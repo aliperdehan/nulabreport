@@ -1,0 +1,843 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{amsmath}
+\usepackage[margin=1in]{geometry}
+\usepackage{xcolor}
+\definecolor{numaroon}{HTML}{943734}
+\usepackage{titlesec}
+\usepackage{enumitem}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{longtable}
+\usepackage{fancyvrb}
+\usepackage[colorlinks=true,linkcolor=numaroon,urlcolor=numaroon]{hyperref}
+\usepackage{tcolorbox}
+\tcbuselibrary{skins,breakable}
+
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.6\baselineskip}
+\titleformat{\section}{\Large\bfseries\color{numaroon}}{\thesection.}{0.5em}{}
+\titleformat{\subsection}{\large\bfseries}{\thesubsection}{0.6em}{}
+\setlist{itemsep=2pt,topsep=4pt}
+
+\newtcolorbox{note}[1][]{colback=numaroon!4,colframe=numaroon!45,
+  boxrule=0.4pt,left=6pt,right=6pt,top=4pt,bottom=4pt,breakable,#1}
+
+\DefineVerbatimEnvironment{code}{Verbatim}
+  {frame=leftline,framerule=1pt,rulecolor=\color{numaroon!35},
+   xleftmargin=10pt,fontsize=\small,samepage=false}
+
+\newcommand{\pkg}[1]{\texttt{#1}}
+\newcommand{\cs}[1]{\texttt{\textbackslash #1}}
+
+\title{\textbf{\color{numaroon}nulabreport}\\[2pt]
+  \large NU chemistry lab-report house style for pandoc + \LaTeX}
+\author{Version 1.4.0 --- 5 September 2026}
+\date{}
+
+\begin{document}
+\maketitle
+\thispagestyle{empty}
+
+\begin{note}
+\textbf{In one sentence.} You write a lab report as plain, readable markdown;
+\pkg{nulabreport} turns it into a PDF in the Nazarbayev University Department of
+Chemistry report format, so you never format anything by hand.
+\end{note}
+
+\tableofcontents
+\clearpage
+
+% ============================================================================
+\section{What this is, and what it is not}
+
+\pkg{nulabreport} is a \LaTeX{} package plus a pandoc filter. Between them they
+encode the departmental lab-report format as a set of \emph{rules}: what a
+heading looks like, how wide the chemicals table's columns are, where the footer
+sits, how a citation is printed. Your markdown says \emph{what} something is --- a
+section, a table, a figure, a citation --- and the package decides how it looks.
+
+That division matters. If a report ever comes out looking wrong, the fix belongs
+in the package, not in that report. Change the rule once and every past and
+future report changes with it. Nudging a single report back into shape is the
+Word habit this is meant to replace.
+
+\textbf{What it does not do:} it has no opinion whatsoever about your content.
+The science, the data, the discussion and the honesty of the error analysis are
+entirely yours. The package only lays out what you wrote.
+
+\subsection{Where the format came from}
+
+Nothing here was designed from taste. Every constant was extracted from two
+sources, and each one is quoted in a comment beside the value it sets, so any of
+it can be re-checked rather than argued about:
+
+\begin{itemize}
+  \item the departmental Word template (\texttt{.dotx}), read as raw XML ---
+    \texttt{styles.xml} for the named paragraph styles, \texttt{footer1.xml} and
+    \texttt{header1.xml} for the page furniture, \texttt{document.xml} for the
+    title-block table;
+  \item three graded reports (LR1, LR4, LR7) rendered to 300\,dpi PNG and
+    measured pixel by pixel, converted to inches.
+\end{itemize}
+
+Section~\ref{sec:provenance} lists the measurements themselves.
+
+% ============================================================================
+\section{Installing}
+
+You do this once. Afterwards a new course folder needs two small files and
+nothing else.
+
+\subsection{Where things live}
+
+Keep the package folder wherever you keep your own projects --- it is designed
+to stay a self-contained directory you can put under version control, hand to a
+classmate, or carry to another machine. Nothing is ever copied into your TeX
+Live installation; two symbolic links make the folder visible to the two
+programs that need it:
+
+\begin{code}
+nulabreport/                   the real files, yours to edit and share
+  nulabreport.sty              the house style
+  nulabreport.lua              the pandoc filter for markdown tables
+  nu-labreport.csl             the citation style
+  chemicals.tex                the compound library
+  nulab.bib                    the shared bibliography
+  nu-logo-black.pdf            logo, vector, black
+  nu-logo-gold.pdf             logo, vector, official gold and olive
+  nu-logo.png                  logo, the Word template's brown raster
+  metadata.yaml                template to copy into a course folder
+  preamble.tex                 template to copy into a course folder
+  install.sh                   creates the links below
+  nulabreport-manual.pdf       this document
+  CHANGELOG.md
+  dependencies/                how to build it inside a fresh container
+
+$TEXMFHOME/tex/latex/nulabreport        -> symlink, so \usepackage finds it
+<pandoc data dir>/csl/nu-labreport.csl  -> symlink, so csl: finds it
+\end{code}
+
+\subsection{Running the installer}
+
+\begin{code}
+cd path/to/nulabreport
+bash install.sh
+\end{code}
+
+It creates the two links and then verifies them. You should see:
+
+\begin{code}
+kpsewhich nulabreport.sty   ->  .../texmf/tex/latex/nulabreport/...
+pandoc csl                  ->  found
+\end{code}
+
+If \texttt{kpsewhich} prints nothing, check where your TeX Live actually looks:
+
+\begin{code}
+kpsewhich -var-value=TEXMFHOME
+\end{code}
+
+and adjust the path at the top of \texttt{install.sh}. No \texttt{mktexlsr} or
+\texttt{texhash} step is needed --- that tree is searched directly.
+
+\subsection{Giving it to a classmate}
+
+Hand over the whole \texttt{nulabreport} folder --- a zip or a git repository,
+either works --- and have them run \texttt{install.sh}. Nothing in the package
+refers to any particular home directory. They will need \TeX{} Live and pandoc~3
+installed; \texttt{install.sh} says so if either is missing. Their own
+\texttt{chemicals.tex} and \texttt{nulab.bib} are then theirs to grow.
+
+% ============================================================================
+\section{Starting a new course}
+
+Copy two files from the package folder into the course's report folder:
+
+\begin{code}
+cp path/to/nulabreport/{metadata.yaml,preamble.tex} .
+\end{code}
+
+Then edit one line of \texttt{preamble.tex} --- the course option:
+
+\begin{code}
+\usepackage[orgchem]{nulabreport}
+\input{chemicals}
+\end{code}
+
+\begin{center}
+\begin{tabular}{@{}lll@{}}
+\toprule
+\textbf{Option} & \textbf{Course} & \textbf{Footer strapline} \\
+\midrule
+\texttt{orgchem} & CHEM211L / 212L & Organic Chemistry Laboratory Report \\
+\texttt{genchem} & CHEM101L        & General Chemistry Laboratory Report \\
+\texttt{qca}     & CHEM220L        & Quantitative Chemical Analysis Laboratory Report \\
+\texttt{biochem} & CHEM341L        & Biochemistry Laboratory Report \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+That is the entire per-course configuration. \texttt{metadata.yaml} normally
+needs no editing at all.
+
+\begin{note}
+\textbf{Why the \cs{usepackage} line is in \texttt{preamble.tex} and not in
+\texttt{metadata.yaml}.} pdfmd passes preambles to pandoc with
+\texttt{-{}-include-in-header}, and a value given there \emph{replaces} a
+\texttt{header-includes:} written in metadata rather than adding to it. Putting
+the package in metadata would therefore silently switch it off. \texttt{preamble.tex}
+is the correct home.
+\end{note}
+
+\subsection{Two front-matter layouts}
+
+Two conventions are in use at NU and both are accepted. They differ only in how
+a report opens; from page two onward the output is identical. Choose with a
+package option:
+
+\begin{code}
+\usepackage[orgchem,form]{nulabreport}        % default
+\usepackage[orgchem,titlepage]{nulabreport}
+\end{code}
+
+\begin{center}
+\begin{tabular}{@{}p{0.18\textwidth}p{0.76\textwidth}@{}}
+\toprule
+\textbf{Option} & \textbf{Opens with} \\
+\midrule
+\texttt{form} &
+  the departmental Word form: an inline title block at the top of page one, the
+  logo in the running header. This is what the \texttt{.dotx} produces, and what
+  most people submitting from Word use. \\[4pt]
+\texttt{titlepage} &
+  a separate title page carrying the university, school, logo, course, report
+  number, title and the people involved. Header and footer are suppressed there
+  and the body starts on page two. This is the convention among people who write
+  in \LaTeX. \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\begin{note}
+Pick one per course and stay with it. Both are accepted, but changing convention
+between reports of the same course is the one thing that reads as careless.
+\end{note}
+
+The title page takes some extra fields, all optional --- leave any of them out
+and that line simply disappears:
+
+\begin{code}
+---
+title: |
+  Lab \#1: Conversion of Acetaminophen into Phenacetin  
+  Lab \#2: Ferric Chloride Test; Analysis of Analgesics by TLC
+author:
+  - "A. Student \role{reporting, conducting}"
+  - "B. Student \role{conducting}"
+date: "7 February 2026"                      # submission date
+experiment: 1
+course: "Organic Chemistry II"
+section: "1 ChemLab"
+instructor: "O. Instructor, R. Instructor"   # comma separated, one per line
+performed: "24 and 31 January 2026"
+---
+\end{code}
+
+Two details worth knowing. \cs{role\{...\}} is optional and just sets a
+parenthetical after a name. And to break the title across lines, use a YAML
+literal block (\texttt{title: |}) and end each line but the last with
+\emph{two trailing spaces} --- that is markdown's hard line break, and it is
+what pandoc turns into a real break.
+
+% ============================================================================
+\section{Writing a report}
+
+\subsection{The front matter}
+
+\begin{code}
+---
+title: "Dehydration of Methylcyclohexanols"
+author: "A. Student"
+date: "01.09.2026"
+experiment: 9
+group: 1
+---
+\end{code}
+
+Those five keys fill the title block. \texttt{group} may be left out entirely
+and the Group field disappears --- the Word template has no Group field either.
+\texttt{experiment} defaults to \texttt{N/A}.
+
+\begin{note}
+\texttt{experiment} and \texttt{group} are not pandoc variables; pdfmd reads
+them from the front matter and translates them into \cs{renewcommand} lines for
+the preamble. If you run pandoc by hand instead of through pdfmd, pass them as a
+second header file.
+\end{note}
+
+\subsection{Headings}
+
+Three levels, all set at 12\,pt --- the same size as body text, exactly as the
+\texttt{LRH1}/\texttt{LRH2}/\texttt{LRH3} Word styles do it:
+
+\begin{center}
+\begin{tabular}{@{}lll@{}}
+\toprule
+\textbf{Markdown} & \textbf{Renders as} & \textbf{Style} \\
+\midrule
+\texttt{\# Introduction}   & \textbf{I.\quad INTRODUCTION} & bold, capitalised, Roman numeral \\
+\texttt{\#\# Theory}       & \textbf{\textit{Theory:}}     & bold italic, colon added for you \\
+\texttt{\#\#\# Glassware}  & \textbf{Glassware}            & bold \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Write \texttt{\#\# Theory}, not \texttt{\#\# Theory:} --- the colon is added
+automatically, because every second-level heading in the graded corpus has one.
+The Roman numeral is automatic too: write the headings in the standard order
+(Introduction, Materials, Chemicals, Calculations, Discussion, Conclusion,
+Questions, References) and the numbering follows.
+
+Body paragraphs are justified with a 0.5\,in first-line indent, including the
+first paragraph after a heading. You do not do anything to get that.
+
+\subsection{Chemicals}
+
+Declare each compound once, ever, in \texttt{chemicals.tex}:
+
+\begin{code}
+\DeclareChemical{acetanilide}{
+  name         = Acetanilide,
+  mm           = 135.16,
+  mp           = 114.3,
+  bp           = 304,
+  density      = 1.219,
+  solubility   = 6.39,
+  flammability = {169\,\si{\celsius} flash point},
+  hazards      = {Nephrotoxin; methaemoglobinaemia; skin sensitiser},
+  source       = pubchem-acetanilide,
+}
+\end{code}
+
+Then a report names the ones it used, in one line:
+
+\begin{code}
+\chemicals{acetanilide, water, phosphoric-acid}{Properties of the chemicals used}
+\end{code}
+
+\begin{center}
+\begin{tabular}{@{}ll@{}}
+\toprule
+\textbf{Field} & \textbf{Meaning} \\
+\midrule
+\texttt{name}         & printed name; \cs{ce\{...\}} is fine here \\
+\texttt{mm}           & molar mass, g/mol \\
+\texttt{mp}, \texttt{bp} & melting and boiling point, \textdegree C \\
+\texttt{mpbp}         & \emph{one merged cell} replacing both, for anything that decomposes \\
+\texttt{density}      & g/mL \\
+\texttt{solubility}   & in water \\
+\texttt{flammability} & flash point, or ``non-flammable'' \\
+\texttt{hazards}      & toxicity and hazards \\
+\texttt{source}       & citation key; stored as provenance, never printed \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+A value containing a comma must be braced: \texttt{hazards=\{Corrosive, toxic\}}.
+
+To override one field for one report only, use the optional argument:
+
+\begin{code}
+\chemical[bp={158 (dec.)}]{phosphoric-acid}
+\end{code}
+
+and to mix library rows with one-off rows, use the long form:
+
+\begin{code}
+\begin{chemicalstable}{Properties of the chemicals used}
+  \chemical{acetanilide}
+  Unknown sample X & --- & --- & --- & --- & --- & --- & --- \\ \hline
+\end{chemicalstable}
+\end{code}
+
+\begin{note}
+\textbf{Citations in the chemicals caption.} The caption is a \LaTeX{} macro
+argument, so pandoc's citation processor never sees a \texttt{[@key]} written
+inside it. Cite the source in the sentence that introduces the table --- ``the
+properties of the reagents used are summarised in Table~1
+\texttt{[@palleros2000]}'' --- which is better practice anyway. Ordinary
+markdown tables (below) do not have this restriction.
+\end{note}
+
+\subsection{Other tables}
+
+Write an ordinary markdown table. The filter renders it in house style: fully
+ruled grid, bold header row that repeats across a page break, centred italic
+caption below.
+
+\begin{code}
+| Quantity                    | Value |
+|:----------------------------|------:|
+| Mass of the empty vial, g   | 0.318 |
+| Mass of vial and product, g | 1.412 |
+
+: Masses recorded and the yield calculated from them [@palleros2000]
+\end{code}
+
+Column alignment comes from the \texttt{:} markers. Citations \emph{do} work in
+these captions.
+
+Column widths depend on which kind of markdown table you wrote, and this is
+worth knowing:
+
+\begin{itemize}
+  \item a \textbf{pipe table} (the one above) carries no widths, so the columns
+    are sized to their contents and the table is centred --- which is what you
+    want for a short two-column table of numbers, rather than having it stretch
+    across the page with half of every row empty;
+  \item a \textbf{grid table} (the \texttt{+---+---+} kind) carries relative
+    widths taken from how wide you drew the columns, and those are honoured as
+    fractions of the text block --- use it when you want a full-width table and
+    control over the proportions.
+\end{itemize}
+
+To put a narrow table (or figure) in the margin with the prose flowing beside
+it, wrap it:
+
+\begin{code}
+\begin{sidetable}{r}{2.6in}
+  \begin{labtable}{|l|r|}{Masses recorded}
+    Mass of the empty vial, g & 0.318 \\ \hline
+    Mass of vial and product, g & 1.412 \\ \hline
+  \end{labtable}
+\end{sidetable}
+Prose written straight after it flows around the table by itself.
+\end{code}
+
+The first argument is \texttt{r}, \texttt{l}, \texttt{R} or \texttt{L}
+(capitals let it move to a better spot); the second is the width to reserve.
+\texttt{sidefigure} is the same for a figure. Put the environment
+\emph{before} the paragraph that should flow beside it, and not in the last few
+lines of a page. This is the layout that in Word needed the paragraph and the
+table to be nudged until their heights matched --- here it just happens.
+
+For a table you need to build by hand --- merged cells, an unusual column set ---
+use \texttt{labtable}, where you give the column specification yourself and end
+each row with \texttt{\textbackslash\textbackslash{} \cs{hline}}:
+
+\begin{code}
+\begin{labtable}{|L{2in}|c|c|}{Retention factors measured}
+  \textbf{Spot} & \textbf{Distance, cm} & $R_f$ \\ \hline
+  Starting material & 2.1 & 0.42 \\ \hline
+  Product           & 3.6 & 0.72 \\ \hline
+\end{labtable}
+\end{code}
+
+\texttt{L\{...\}}, \texttt{C\{...\}} and \texttt{R\{...\}} are fixed-width
+left/centre/right columns; \texttt{l}, \texttt{c}, \texttt{r} auto-size.
+\cs{multicolumn} and \cs{multirow} work normally.
+
+\subsection{Figures, and landscape pages}
+
+\begin{code}
+![Infrared spectrum of the crude product](ir-spectrum.pdf)
+\end{code}
+
+For a wide figure that needs its own landscape page:
+
+\begin{code}
+\begin{landscape}
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\linewidth]{gc-trace.pdf}
+  \caption{Original chromatogram, full retention-time axis}
+\end{figure}
+\end{landscape}
+\end{code}
+
+The page is genuinely landscape --- a wider sheet, with the logo and footer
+upright --- rather than a portrait page rotated sideways. That is what the Word
+original did, and it means the reader never has to turn the page.
+
+\begin{note}
+\textbf{Always use \texttt{[H]} inside \texttt{landscape}}, never
+\texttt{[p]}, \texttt{[t]} or \texttt{[!ht]}. A deferred float is laid out
+whenever \LaTeX{} next flushes it, which can be after the page has gone back to
+portrait width --- the figure then lands on the wide page at the narrow width.
+\texttt{[H]} places it immediately.
+\end{note}
+
+For a table and a figure side by side, as in LR1:
+
+\begin{code}
+\begin{sidebyside}{0.48}{0.48}
+  ... left content and its caption ...
+\sbsnext
+  ... right content and its caption ...
+\end{sidebyside}
+\end{code}
+
+\subsection{Equations and reactions}
+
+Maths and chemical transformations share one number sequence, so you can refer
+to either as ``Formula~$n$'' or ``Reaction~$n$'' and the numbers stay in order.
+
+\begin{code}
+\begin{equation}\label{eq:keq}
+  K_{eq} = \frac{[\text{alkene}][\ce{H2O}]}{[\text{alcohol}]}
+\end{equation}
+
+\begin{reaction}\label{rxn:e1}
+  \chemfig{R-CH(-[3]OH)-CH_2-R'} ->[\ce{H+}, \Delta] \chemfig{R-CH=CH-R'}
+\end{reaction}
+\end{code}
+
+Reference them with \cs{ref\{eq:keq\}}. Numbers are set in bold at the right
+margin, as in the corpus.
+
+A display that nothing in the prose refers to should not be numbered --- use
+\texttt{\$\$\,\dots\,\$\$} in markdown:
+
+\begin{code}
+$$1.412 - (0.318 + 0.094) = \SI{1.000}{\gram}$$
+\end{code}
+
+\textbf{Chemical formulae} use \pkg{mhchem}: \cs{ce\{H2SO4\}}, \cs{ce\{C6H5-OH\}}.
+
+\textbf{Section numbering} is Roman by default (I, II, III), which is one
+convention; Arabic is equally common. \cs{labsetup\{secnumbers=roman\}},
+\texttt{arabic}, or \texttt{none}.
+
+\textbf{Units} use \pkg{siunitx}: \cs{SI\{25.0\}\{\cs{milli}\cs{liter}\}},
+\cs{si\{\cs{celsius}\}}, \cs{SI\{3300\}\{\cs{per}\cs{centi}\cs{meter}\}}. Using
+these rather than typing ``25.0 mL'' keeps the spacing and the minus signs
+consistent, and lets you change a unit style everywhere at once.
+
+\textbf{The maths face} is paired with the body text automatically. pandoc
+otherwise leaves equations in Latin Modern Math, which puts Computer Modern
+letterforms in the middle of Times-like prose; the package sets STIX Two Math,
+the companion face of the same family, instead. If that font is not installed
+the maths simply keeps whatever face it had --- a warning in the log, never a
+failed build --- and under pdflatex nothing changes at all. Override with
+\cs{labsetup\{mathfont=TeX Gyre Termes Math\}}, or
+\cs{labsetup\{mathfont=none\}} to leave maths alone.
+
+Three units siunitx does not define are added here: \cs{molar}, \cs{atm} and
+\cs{torr}. There are also shortcuts for the combinations that come up
+constantly, each expanding to exactly the siunitx spelling it replaces, so the
+output is identical:
+
+\begin{center}
+\begin{tabular}{@{}llll@{}}
+\toprule
+\cs{gmol} & \texttt{g/mol} & \cs{kjmol} & \texttt{kJ/mol} \\
+\cs{kgmol} & \texttt{kg/mol} & \cs{kjg} & \texttt{kJ/g} \\
+\cs{gml} & \texttt{g/mL} & \cs{jmol} & \texttt{J/mol} \\
+\cs{gcm} & \texttt{g/cm\textsuperscript{3}} & \cs{jg} & \texttt{J/g} \\
+\cs{kgm} & \texttt{kg/m\textsuperscript{3}} & \cs{jmolk} & \texttt{J/(mol\,K)} \\
+\cs{moll} & \texttt{mol/L} & \cs{jgk} & \texttt{J/(g\,K)} \\
+\cs{moldm} & \texttt{mol/dm\textsuperscript{3}} & \cs{jmolc}, \cs{jgc} & the \textdegree C forms \\
+\cs{molls} & \texttt{mol/(L\,s)} & \cs{kjmolk}, \cs{kjgk} & \texttt{kJ} forms \\
+\cs{lmols} & \texttt{L/(mol\,s)} & \cs{kjmolc}, \cs{kjgc} & \texttt{kJ}, \textdegree C \\
+\cs{mets} & \texttt{m/s} & \cs{kj} & \texttt{kJ} \\
+\cs{kmh} & \texttt{km/h} & \cs{js} & \texttt{J\,s} \\
+\cs{kpa}, \cs{mpa} & \texttt{kPa}, \texttt{MPa} & \cs{cmol} & \texttt{C/mol} \\
+\cs{ev} & \texttt{eV} & & \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\textbf{Structures} use \pkg{chemfig} with a 30\textdegree{} angle increment, so
+\texttt{[3]} is straight up, \texttt{[1]} is 30\textdegree, \texttt{[6]} is
+horizontal, and so on around the clock. \texttt{[:90]} gives an absolute angle
+if you prefer.
+
+\subsection{Citations and the bibliography}
+
+Sources live once in \texttt{nulab.bib}, shared across every report and every
+course. Cite them in markdown:
+
+\begin{code}
+... intrinsically reversible [@palleros2000].
+... summarised in Table 1 [@palleros2000; @pubchem-acetanilide].
+\end{code}
+
+and end the report with:
+
+\begin{code}
+# References
+
+::: {#refs}
+:::
+\end{code}
+
+They print as superscript brackets --- \textsuperscript{[1]} --- over an APA~7
+reference list with a hanging indent, which is the corpus style. The
+\texttt{::: \{\#refs\} :::} block is what keeps the References heading numbered
+in the Roman sequence; without it pandoc places the list unnumbered at the end.
+
+If you keep sources in Zotero, export \texttt{nulab.bib} with Better BibTeX and
+tick ``keep updated'' --- then Zotero owns the file and you never edit it by
+hand. The \texttt{pubchem-*} keys are the ones \texttt{chemicals.tex} points at,
+so a compound and its source stay together.
+
+\subsection{Pre-lab and in-lab tags}
+
+\begin{code}
+... follows from hyperconjugative stabilisation \prelab{9}.
+... characterised by infrared spectroscopy \inlab{1}.
+\end{code}
+
+printing \textbf{[pre-lab 9]} and \textbf{[in-lab 1]}, the convention used
+throughout the graded reports.
+
+\subsection{Sample blocks}
+
+For courses whose form is issued per report --- CHEM341L works this way --- the
+package supplies only the pieces, not a layout:
+
+\begin{code}
+\sample{3}
+
+\physical{Physical form}{Crystalline solid}
+\physical{Colour}{White}
+
+| Test    | Observation              | Result               |
+|:--------|:-------------------------|:---------------------|
+| Molisch | Purple ring at interface | Carbohydrate present |
+
+: Chemical investigation of sample 3
+\end{code}
+
+Repeat the block per sample. Whatever tables that particular form asks for are
+written as ordinary markdown tables.
+
+\subsection{Building the PDF}
+
+\begin{code}
+pdfmd report.md
+\end{code}
+
+pdfmd finds \texttt{preamble.tex}, \texttt{metadata.yaml} and
+\texttt{nulabreport.lua} beside the document, switches on citation processing
+when it sees a \texttt{[@key]}, and tries lualatex, then xelatex, then pdflatex.
+All three produce identical output.
+
+% ============================================================================
+\section{Reference}
+
+\subsection{Commands}
+
+\begin{center}
+\begin{longtable}{@{}p{0.36\textwidth}p{0.60\textwidth}@{}}
+\toprule
+\textbf{Command} & \textbf{Does} \\
+\midrule \endhead
+\cs{chemicals\{keys\}\{caption\}} & the whole chemicals table, from the library \\
+\cs{chemical[overrides]\{key\}} & one row of it \\
+\cs{DeclareChemical\{key\}\{fields\}} & adds a compound to the library \\
+\cs{prelab\{n\}}, \cs{inlab\{n\}} & \textbf{[pre-lab n]}, \textbf{[in-lab n]} \\
+\cs{sample\{n\}} & ``Sample No.\ n'' heading; resets the property counter \\
+\cs{physical\{label\}\{value\}} & one numbered physical-property line \\
+\cs{sbsnext} & separator inside \texttt{sidebyside} \\
+\cs{labsetup\{key=value\}} & see below \\
+\cs{LabTitleBlock} & the title block; pandoc calls it for you \\
+\bottomrule
+\end{longtable}
+\end{center}
+
+\subsection{Environments}
+
+\begin{center}
+\begin{tabular}{@{}p{0.33\textwidth}p{0.60\textwidth}@{}}
+\toprule
+\textbf{Environment} & \textbf{Does} \\
+\midrule
+\texttt{chemicalstable\{caption\}} & ruled 8-column chemicals table \\
+\texttt{labtable\{cols\}\{caption\}} & ruled table, your column specification \\
+\texttt{sidetable\{r\}\{width\}} & table set in the margin, prose flowing beside it \\
+\texttt{sidefigure\{r\}\{width\}} & the same for a figure \\
+\texttt{labtabular\{cols\}} & the same without a caption (used by the filter) \\
+\texttt{landscape} & a true landscape page \\
+\texttt{sidebyside\{w1\}\{w2\}} & two columns, each with its own caption \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\subsection{\texttt{\textbackslash labsetup} keys}
+
+\begin{center}
+\begin{tabular}{@{}lll@{}}
+\toprule
+\textbf{Key} & \textbf{Default} & \textbf{Effect} \\
+\midrule
+\texttt{kicker} & per course option & right half of the footer strapline \\
+\texttt{separator} & \texttt{\textbackslash\ |\textbackslash\ } & between the two halves; \texttt{\textbackslash\textbackslash} forces a line break instead \\
+\texttt{chembleed} & \texttt{0pt} & how far the chemicals table may spill into the margins \\
+\texttt{scheme} & \texttt{black} & \texttt{black}, \texttt{gold} or \texttt{word} --- logo and badge together \\
+\texttt{footerbg} & per scheme & badge colour: a hex triplet or a colour name \\
+\texttt{footertext} & \texttt{white} & the page number's colour \\
+\texttt{logo} & per scheme & any image file, overriding the scheme's \\
+\texttt{mathfont} & \texttt{STIX Two Math} & maths face; \texttt{none} leaves it untouched \\
+\texttt{secnumbers} & \texttt{roman} & \texttt{roman}, \texttt{arabic} or \texttt{none} \\
+\texttt{pagenumcolour} & \texttt{white} & page number inside the maroon badge \\
+\texttt{logoheight} & \texttt{0.377in} & header logo height \\
+\texttt{badgewidth} & \texttt{0.43in} & maroon badge width \\
+\texttt{footerbottom} & \texttt{0.6833in} & gap from page bottom to footer block \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Anything not on this list is meant to be changed in the package, with the
+comment beside it updated, rather than overridden per report.
+
+% ============================================================================
+\section{How the format was determined}\label{sec:provenance}
+
+Kept so the numbers can be checked rather than argued about. ``Word'' means the
+\texttt{.dotx} XML; ``PDF'' means measured ink in a 300\,dpi render of a graded
+report.
+
+\begin{center}
+\begin{longtable}{@{}p{0.30\textwidth}p{0.16\textwidth}p{0.48\textwidth}@{}}
+\toprule
+\textbf{Thing} & \textbf{Value} & \textbf{Source} \\
+\midrule \endhead
+Page & A4, 1\,in margins & Word \texttt{w:pgSz}, \texttt{w:pgMar} 1440 twip \\
+Body text & 12\,pt, justified, 0.5\,in indent & style \texttt{LRNormal},
+  \texttt{ind firstLine=720} \\
+Heading 1 & 12\,pt bold, capitals & style \texttt{LRH1}, \texttt{w:sz}=24
+  half-points \\
+Heading 2 & 12\,pt bold italic & style \texttt{LRH2} adds \texttt{<w:i/>} \\
+Heading 3 & 12\,pt bold & style \texttt{LRH3}, no italic \\
+Heading indent & 0.25\,in & PDF: ``I.'' at 1.0033\,in, ``INTRODUCTION'' at
+  1.2733\,in \\
+Caption & 10\,pt italic, centred, below & style \texttt{LRCaption},
+  \texttt{w:sz}=20, \texttt{jc=center} \\
+Logo & 1.646 $\times$ 0.377\,in & \texttt{wp:extent} 1505354 $\times$ 344802 EMU \\
+Logo position & 0.49\,in from top & \texttt{w:header}=709 twip; PDF ink 0.4900\,in \\
+Footer badge & 0.43\,in wide & \texttt{gridCol} 621 twip; PDF 0.4300\,in \\
+Badge height & 0.300 / 0.493\,in & PDF, at one / two strapline lines \\
+Footer bottom & 0.6833\,in from page bottom & PDF, identical portrait and landscape \\
+Footer rule & 0.5\,pt & \texttt{w:sz}=4 (eighths of a point) \\
+Maroon & \texttt{\#943734} & \texttt{w:shd w:fill} \\
+Title-block grid & 1828 \textbar{} 435 \textbar{} 1257 \textbar{} 2287
+  \textbar{} 1913 \textbar{} 1296 twip & Word table in \texttt{document.xml} \\
+Chemicals columns & .151 .097 .084 .074 .117 .134 .128 .216 & PDF, vertical
+  rules on LR1 p3 \\
+Landscape page & 842 $\times$ 595.25\,pt, no \texttt{/Rotate} & LR4 p5 MediaBox \\
+\bottomrule
+\end{longtable}
+\end{center}
+
+% ============================================================================
+\section{When something goes wrong}
+
+\textbf{The logo or the footer is missing.} The package was not loaded ---
+check that \texttt{preamble.tex} is beside the document and that pdfmd printed
+\texttt{AUTO TEX}. pdfmd refuses a preamble that contains a document class
+declaration or a document environment \emph{anywhere in the file, comments
+included}.
+
+\textbf{A markdown table came out with plain horizontal rules.} The Lua filter
+did not run --- check for \texttt{AUTO LUA} in pdfmd's output, and that
+\texttt{nulabreport.lua} is beside the document or the metadata.
+
+\textbf{Section headings lost their Roman numerals.} pandoc sets
+\texttt{secnumdepth} to $-\infty$ in its own preamble; the package puts it back.
+If something else in \texttt{preamble.tex} sets it again afterwards, that wins.
+
+\textbf{A figure on a landscape page is too narrow.} It used a placement other
+than \texttt{[H]}. See the note in section~4.5.
+
+\textbf{``Unknown chemical''.} The key is not in \texttt{chemicals.tex}, or
+\texttt{preamble.tex} is missing its \cs{input\{chemicals\}} line.
+
+\textbf{The experiment number prints as N/A.} The front matter has no
+\texttt{experiment:} key, or you ran pandoc directly instead of through pdfmd.
+
+\textbf{Citations print as literal \texttt{[@key]}.} Citation processing did not
+run. pdfmd switches it on automatically; running pandoc by hand needs
+\texttt{-{}-citeproc}.
+
+% ============================================================================
+\section{Changelog}
+
+\subsection*{v1.3.0 --- 5 September 2026}
+
+\begin{itemize}
+  \item Colour is chosen as a scheme rather than one setting at a time, because
+    each of the three accepted logo variants pairs with its own badge colour:
+    \texttt{black} (default), \texttt{gold} (the official artwork) and
+    \texttt{word} (the \texttt{.dotx}'s brown raster with the measured maroon
+    badge). \cs{labsetup\{footerbg=...\}} and \cs{labsetup\{footertext=...\}}
+    override the parts.
+\end{itemize}
+
+\subsection*{v1.2.0 --- 5 September 2026}
+
+\begin{itemize}
+  \item The logo is vector. The old raster was a scrape whose colours had
+    drifted from the official ones; the vector is trimmed to its ink so it
+    reproduces the raster's printed footprint exactly.
+  \item Units siunitx lacks: \cs{molar}, \cs{atm}, \cs{torr}. And
+    \cs{xoverline\{x\}}, an overline scaled to the symbol, for sample means.
+\end{itemize}
+
+\subsection*{v1.1.0 --- 2 September 2026}
+
+\begin{itemize}
+  \item The maths face is paired with the body text automatically (STIX Two
+    Math beside STIX Two Text), instead of being left in Latin Modern Math.
+    Guarded so that a missing font warns rather than failing, and so that
+    pdflatex is unaffected; \cs{labsetup\{mathfont=...\}} overrides it.
+\end{itemize}
+
+\subsection*{v1.0.0 --- 2 September 2026}
+
+First packaged release. Everything below was previously a loose
+\texttt{preamble.tex}.
+
+\begin{itemize}
+  \item Packaged as \pkg{nulabreport} with course options \texttt{orgchem},
+    \texttt{genchem}, \texttt{qca}, \texttt{biochem}.
+  \item Title block rebuilt from the Word table's six-column grid: value columns
+    now align across rows, the date value is flush on the right margin, and the
+    experiment title is roman rather than italic.
+  \item Title block driven by pandoc metadata (\texttt{title}, \texttt{author},
+    \texttt{date}) plus \texttt{experiment} and \texttt{group}.
+  \item Headings corrected to 12\,pt --- the same size as body text --- from the
+    \texttt{LRH1}/\texttt{LRH2}/\texttt{LRH3} styles; second-level headings are
+    block-level with an automatic colon, not run-in.
+  \item Footer rebuilt from measurements: two-line right-justified strapline, a
+    badge whose height follows the line count, and the whole block anchored to
+    the bottom of the page rather than hung below the text.
+  \item Header and footer drawn with \pkg{eso-pic} instead of \pkg{fancyhdr},
+    which could not keep its footer on a landscape page or on the page after one.
+  \item True landscape pages by swapping the physical page registers, replacing
+    \pkg{pdflscape}, whose rotation turned the logo and footer sideways.
+  \item All tables ruled, matching the corpus; a Lua filter renders ordinary
+    markdown tables in house style, with citations working in their captions.
+  \item Chemicals table widths corrected --- the Toxicity column was 0.85\,in
+    against a measured 1.353\,in, which is what made Flammability collide with it.
+  \item Compound library: \cs{DeclareChemical} once, \cs{chemicals} per report.
+  \item References moved to pandoc's citation processor with an APA-7
+    superscript-bracket style, reading BibTeX or inline YAML.
+  \item Equation and reaction numbers set bold; \pkg{chemfig} angle increment
+    set to 30\textdegree.
+  \item The \texttt{qca} strapline sits on its own footer line with no
+    separator, rather than being split mid-phrase; once the line break
+    separates the two halves, a trailing ``\textbar'' only dangles.
+  \item Markdown pipe tables are sized to their contents and centred instead of
+    being stretched across the text block; grid tables keep their proportions.
+  \item \texttt{sidetable} and \texttt{sidefigure} for a narrow table or figure
+    with prose flowing beside it.
+  \item Chemicals column widths rebalanced away from the numeric columns and
+    towards Toxicity/Hazards, so a typical row is two lines rather than four,
+    with \texttt{chembleed} available when even that is not enough.
+\end{itemize}
+
+\end{document}
