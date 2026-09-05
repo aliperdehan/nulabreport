@@ -1,0 +1,1034 @@
+% ==============================================================================
+%  nulabreport — NU chemistry lab-report house style
+%
+%  Ali Perdekhan's lab-report format for the Nazarbayev University Department
+%  of Chemistry, reverse-engineered from the departmental Word template
+%  (word/styles.xml, footer1.xml, header1.xml, document.xml) and from 300 dpi
+%  pixel measurements of graded reports LR1/LR4/LR7. Every constant carries the
+%  measurement it came from, so a future edit can be checked against the source
+%  instead of re-guessed.
+%
+%  Usage:  \usepackage[orgchem]{nulabreport}
+%  Manual: texdoc nulabreport  (or nulabreport-manual.pdf beside this file)
+% ==============================================================================
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{nulabreport}[2026/09/05 v1.4.0 NU chemistry lab-report house style]
+
+% ---------------------------------------------------------------------------
+%  Course options. Each one only picks the right-hand half of the footer
+%  strapline and the default reference style; everything else is shared.
+%  Override either afterwards with \labsetup{kicker=...}.
+% ---------------------------------------------------------------------------
+\RequirePackage{keyval}
+\newcommand{\LabReportKicker}{Laboratory Report}
+% What sits between the department name and the course name in the footer.
+% "\ |\ " lets the strapline wrap wherever it fits (the Word original's
+% behaviour); "\\" forces the course name onto its own line with no separator.
+\newcommand{\LabFootSep}{\ |\ }
+
+\DeclareOption{orgchem}{\renewcommand{\LabReportKicker}{Organic Chemistry Laboratory Report}}
+\DeclareOption{genchem}{\renewcommand{\LabReportKicker}{General Chemistry Laboratory Report}}
+% "Quantitative Chemical Analysis Laboratory Report" cannot share the first
+% footer line with the department name at all, and letting it wrap naturally
+% splits it mid-phrase ("... | Quantitative Chemical / Analysis Laboratory
+% Report"), leaving the "|" separating only the first line. So this course
+% breaks the line explicitly and drops the separator: once the two halves are
+% on separate lines the line break already does the separator's job, and a
+% trailing "|" just dangles. Organic and General Chemistry are short enough to
+% wrap the way the Word original does, so they keep the "|".
+\DeclareOption{qca}{%
+  \renewcommand{\LabReportKicker}{Quantitative Chemical Analysis Laboratory Report}%
+  \renewcommand{\LabFootSep}{\\}}
+\DeclareOption{biochem}{\renewcommand{\LabReportKicker}{Biochemistry Laboratory Report}}
+% Two front-matter conventions are in use at NU and both are accepted. They
+% differ only in how a report opens; everything after page one is identical.
+%
+%   form        the departmental Word form — an inline title block at the top of
+%               page one, logo in the header. This is what the .dotx produces
+%               and what most Word users submit. Default.
+%   titlepage   a separate title page carrying the university, school, logo,
+%               course, report number, title and the students — the convention
+%               among people who write in LaTeX. Header and footer are
+%               suppressed on that page; the body starts on page two.
+%
+% Pick one per course and stay with it; mixing them between reports of the same
+% course is the one thing that reads as careless.
+\newif\ifLab@titlepage \Lab@titlepagefalse
+\DeclareOption{form}{\Lab@titlepagefalse}
+\DeclareOption{titlepage}{\Lab@titlepagetrue}
+\DeclareOption*{\PackageWarning{nulabreport}{Unknown option `\CurrentOption'}}
+\ExecuteOptions{orgchem}
+\ProcessOptions\relax
+
+% ---------------------------------------------------------------------------
+%  1. Colour
+%     numaroon 943734 = the footer cell fill from word/footer1.xml
+%     (w:shd w:fill="943734"), confirmed against the PDF pixels.
+% ---------------------------------------------------------------------------
+\RequirePackage[table]{xcolor}
+% Every colour the house style uses. NU's own artwork exists in three variants
+% that the department accepts interchangeably, and each pairs with its own
+% footer badge — the measured maroon belongs with the brown Word logo and
+% clashes with the gold one. So logo and badge are chosen together, as a
+% scheme, rather than one at a time:
+%
+%   \labsetup{scheme=black}   black vector logo, black badge      (default)
+%   \labsetup{scheme=gold}    official gold/olive logo, olive badge
+%   \labsetup{scheme=word}    the .dotx's brown raster, maroon badge
+%
+% Any part can still be overridden afterwards:
+%   \labsetup{scheme=gold, footerbg=E0B154, footertext=black}
+%   \labsetup{logo=my-logo.pdf}
+\definecolor{numaroon}{HTML}{943734}   % measured from word/footer1.xml w:shd
+\definecolor{nugold}{HTML}{E0B154}     % official shield
+\definecolor{nuolive}{HTML}{58574B}    % official wordmark
+\definecolor{LabFooterBg}{HTML}{000000}
+\newcommand{\LabPageNumColour}{white}
+\newcommand{\LabLogoFile}{nu-logo-black}
+
+\newcommand{\LabScheme}[1]{%
+  \expandafter\ifx\csname Lab@scheme@#1\endcsname\relax
+    \PackageWarning{nulabreport}{Unknown scheme `#1'; keeping the current one}%
+  \else \csname Lab@scheme@#1\endcsname \fi}
+\newcommand{\Lab@scheme@black}{%
+  \renewcommand{\LabLogoFile}{nu-logo-black}%
+  \colorlet{LabFooterBg}{black}\renewcommand{\LabPageNumColour}{white}}
+\newcommand{\Lab@scheme@gold}{%
+  \renewcommand{\LabLogoFile}{nu-logo-gold}%
+  \colorlet{LabFooterBg}{nuolive}\renewcommand{\LabPageNumColour}{white}}
+\newcommand{\Lab@scheme@word}{%
+  \renewcommand{\LabLogoFile}{nu-logo.png}%
+  \colorlet{LabFooterBg}{numaroon}\renewcommand{\LabPageNumColour}{white}}
+
+\RequirePackage{graphicx}
+\RequirePackage{array}
+\RequirePackage{iftex}
+\RequirePackage{calc}
+\RequirePackage{etoolbox}
+
+% ---------------------------------------------------------------------------
+%  Maths face, paired with the body text.
+%  pandoc's template loads unicode-math for lualatex and xelatex, and leaves
+%  maths in Latin Modern Math unless a `mathfont:` is given — which puts
+%  Computer Modern equations in the middle of STIX Two Text prose. STIX Two
+%  Math is the companion face of the same family, designed to sit with it, so
+%  it is used automatically when installed.
+%  Guarded twice: \setmathfont does not exist under pdflatex (no unicode-math),
+%  and \IfFontExistsTF keeps a missing font from being a fatal error — in
+%  either case the maths simply keeps whatever face was already in effect.
+%  Override with \labsetup{mathfont=...}; set it to "none" to leave maths alone.
+% ---------------------------------------------------------------------------
+\newcommand{\LabMathFont}{STIX Two Math}
+\AtEndPreamble{%
+  \@ifundefined{setmathfont}{}{%
+    \def\Lab@none{none}%
+    \ifx\LabMathFont\Lab@none\else
+      \IfFontExistsTF{\LabMathFont}
+        {\setmathfont{\LabMathFont}}
+        {\PackageWarningNoLine{nulabreport}{Maths font `\LabMathFont' not
+           found; maths keeps the default face. Set another with
+           \string\labsetup{mathfont=...}}}%
+    \fi}}
+
+% ---------------------------------------------------------------------------
+%  2. MEASURED GEOMETRY CONSTANTS
+%     A4 with 1 in side margins => text width 6.2667 in. Values are absolute
+%     inches off the reference PDFs; anything that has to adapt to a different
+%     \textwidth is derived from it at use time.
+% ---------------------------------------------------------------------------
+\newlength{\LabLogoH}      \setlength{\LabLogoH}{0.377in}    % wp:extent cy=344802 EMU; PDF ink 0.4900-0.8633 in
+\newlength{\LabHeaderTop}  \setlength{\LabHeaderTop}{0.49in} % w:header=709 twip=0.4924 in; PDF ink top 0.4900 in
+% Badge width: footer1.xml gridCol 621 twip = 0.4313 in; the PDFs measure
+% 0.4300 in on every portrait AND landscape page of LR1/LR4/LR7. Height is NOT
+% fixed — see \LabFooterBlock.
+\newlength{\LabBadgeW}     \setlength{\LabBadgeW}{0.43in}
+% Gap between strapline and badge: two 108-twip cell margins meeting = 0.075 in.
+% PDF: text ends 6.7500, badge starts 6.8367.
+\newlength{\LabBadgeGap}   \setlength{\LabBadgeGap}{0.075in}
+% Vertical padding inside the badge row. Word rows measure 0.3000 in at one text
+% line and 0.4933 in at two => 13.92 pt per line (Times 12 pt single) plus
+% 7.7 pt of padding. LaTeX's strutted 12 pt line is 14.5 pt, so 2x3.4 pt of
+% padding reproduces both heights to within 0.005 in.
+\newlength{\LabFootPad}    \setlength{\LabFootPad}{3.4pt}
+% Distance from the page's bottom edge to the BOTTOM of the footer block.
+% Constant 0.6833 in on portrait and landscape pages alike (w:footer=709 twip =
+% 0.4924 in, plus the empty trailing paragraph in footer1.xml). The block grows
+% UPWARDS from there, which is why a two-line portrait footer's rule sits higher
+% up the page than a one-line landscape one, and why an even longer strapline
+% (QCA) simply pushes the rule up rather than colliding with anything.
+\newlength{\LabFootBottom} \setlength{\LabFootBottom}{0.6833in}
+\newcommand{\LabRuleW}{0.5pt}   % w:sz="4" = 4/8 pt
+
+% ---------------------------------------------------------------------------
+%  \labsetup{...} — the supported way to tweak the house style from a report
+%  or a course preamble. Anything not listed here is meant to be edited in the
+%  package (and documented in the manual) rather than overridden per report.
+% ---------------------------------------------------------------------------
+\define@key{labsetup}{kicker}{\renewcommand{\LabReportKicker}{#1}}
+\define@key{labsetup}{separator}{\renewcommand{\LabFootSep}{#1}}
+\define@key{labsetup}{mathfont}{\renewcommand{\LabMathFont}{#1}}
+\define@key{labsetup}{chembleed}{\setlength{\LabChemBleed}{#1}}
+\define@key{labsetup}{scheme}{\LabScheme{#1}}
+\define@key{labsetup}{secnumbers}{\LabSecNumbers{#1}}
+\define@key{labsetup}{pagenumcolour}{\renewcommand{\LabPageNumColour}{#1}}
+\define@key{labsetup}{pagenumcolor}{\renewcommand{\LabPageNumColour}{#1}}
+\define@key{labsetup}{footertext}{\renewcommand{\LabPageNumColour}{#1}}
+% footerbg takes a hex triplet (E0B154) or a defined colour name (nugold).
+% NB: no \makeatletter/\makeatother around this — a .sty is already read with
+% @ as a letter, and a stray \makeatother would switch it off for every
+% \define@key that follows.
+\newcommand{\Lab@setfooterbg}[1]{%
+  \@ifundefined{\string\color@#1}{\definecolor{LabFooterBg}{HTML}{#1}}%
+                                 {\colorlet{LabFooterBg}{#1}}}
+\define@key{labsetup}{footerbg}{\Lab@setfooterbg{#1}}
+\define@key{labsetup}{logoheight}{\setlength{\LabLogoH}{#1}}
+\define@key{labsetup}{logo}{\renewcommand{\LabLogoFile}{#1}}
+\define@key{labsetup}{badgewidth}{\setlength{\LabBadgeW}{#1}}
+\define@key{labsetup}{footerbottom}{\setlength{\LabFootBottom}{#1}}
+\newcommand{\labsetup}[1]{\setkeys{labsetup}{#1}}
+
+% ---------------------------------------------------------------------------
+%  3. Body text — style "LR Normal" (styles.xml): first-line indent 720 twip
+%     = 0.5 in, justified, no space between paragraphs.
+% ---------------------------------------------------------------------------
+\setlength{\parindent}{0.5in}
+\setlength{\parskip}{0pt}
+
+% ---------------------------------------------------------------------------
+%  4. Headings — styles LRH1 / LRH2 / LRH3.
+%     All three are basedOn Heading1/2/3 but override w:sz to 24 half-points,
+%     i.e. 12 pt: THE SAME SIZE AS BODY TEXT. They inherit <w:b/> from their
+%     parents; LRH2 adds <w:i/>, LRH3 does not. All set spacing before=0
+%     after=0 and jc=both.
+%
+%     In markdown use #, ## and ###. Nothing is run-in: in the graded reports
+%     "Theory:" sits on its own line with the paragraph starting underneath at
+%     the usual 0.5 in indent (LR1 p1, ink rows 2.150 and 2.280 in from the
+%     page top).
+% ---------------------------------------------------------------------------
+\RequirePackage{titlesec}
+% Word sets section headings as a numbered list with a 0.25 in hanging indent
+% and a tab after the number; when the numeral is wider than the stop it
+% advances to the next default stop at 0.5 in. Reproduced here, so "I." puts
+% INTRODUCTION at 0.25 in (LR1 measures 0.2733 in including side bearing) while
+% "VII." does not collide with REFERENCES.
+% Roman numerals (I, II, III...) are one convention; plenty of students use
+% Arabic. \labsetup{secnumbers=roman|arabic|none}
+\newcommand{\LabSecNumeral}{\Roman{section}}
+\newlength{\LabSecNumW}
+\newcommand{\LabSecLabel}{%
+  \settowidth{\LabSecNumW}{\LabSecNumeral.}%
+  \ifdim\LabSecNumW<0.22in
+    \makebox[0.25in][l]{\LabSecNumeral.}%
+  \else
+    \makebox[0.5in][l]{\LabSecNumeral.}%
+  \fi}
+\newcommand{\LabSecNumbers}[1]{%
+  \def\Lab@sn{#1}\def\Lab@sn@r{roman}\def\Lab@sn@a{arabic}\def\Lab@sn@n{none}%
+  \ifx\Lab@sn\Lab@sn@r
+    \renewcommand{\LabSecNumeral}{\Roman{section}}\setcounter{secnumdepth}{1}%
+  \else\ifx\Lab@sn\Lab@sn@a
+    \renewcommand{\LabSecNumeral}{\arabic{section}}\setcounter{secnumdepth}{1}%
+  \else\ifx\Lab@sn\Lab@sn@n
+    \setcounter{secnumdepth}{0}%
+  \else
+    \PackageWarning{nulabreport}{secnumbers must be roman, arabic or none}%
+  \fi\fi\fi}
+\titleformat{\section}[block]
+  {\normalfont\normalsize\bfseries}{\LabSecLabel}{0pt}{\MakeUppercase}
+\titlespacing{\section}{0pt}{0.2\baselineskip}{0pt}
+% LRH2: bold italic. Every one of these in the corpus carries a trailing colon
+% ("Theory:", "Purpose:", "Techniques:", "Procedure:"), so the colon is added
+% automatically — write "## Theory", not "## Theory:".
+\newcommand{\LabHeadTwo}[1]{#1:}
+\titleformat{\subsection}[block]
+  {\normalfont\normalsize\bfseries\itshape}{}{0pt}{\LabHeadTwo}
+\titlespacing{\subsection}{0pt}{0pt}{0pt}
+% LRH3: bold only, no colon.
+\titleformat{\subsubsection}[block]
+  {\normalfont\normalsize\bfseries}{}{0pt}{}
+\titlespacing{\subsubsection}{0pt}{0pt}{0pt}
+\setcounter{secnumdepth}{1}   % only \section carries a Roman numeral
+
+% ---------------------------------------------------------------------------
+%  5. Page furniture — the logo and footer are drawn as absolute page overlays
+%     with eso-pic, NOT with fancyhdr.
+%
+%     Why: the footer's vertical position is defined from the page's BOTTOM
+%     EDGE (\LabFootBottom) and its height varies with how many lines the
+%     strapline wraps to. fancyhdr instead hangs the footer a fixed \footskip
+%     below the text block and pins its width to a \headwidth register that
+%     latches on the first page and never re-reads a changed \textwidth; on a
+%     landscape page it silently dropped the entire centre slot, and the page
+%     after one was left with a stranded footer. eso-pic draws at \shipout time
+%     from the geometry actually in force for that page, so one definition
+%     covers portrait, landscape and everything after.
+% ---------------------------------------------------------------------------
+\RequirePackage{eso-pic}
+\pagestyle{empty}   % nothing must compete with the overlays below
+
+% The logo. `nu-logo.pdf` is VECTOR — the official artwork, lifted from the
+% NU lab-report template at github.com/.../lab-report-template and trimmed to
+% its ink bounding box so that height=\LabLogoH reproduces the raster's printed
+% size exactly. It replaces the old nu-logo.png, which was a rescaled scrape:
+% the .dotx's own alt-text pointed at an image-host URL, and its colours had
+% drifted from the official #E0B154 gold and #58574B olive to #795642 and
+% #4B483F — both darkened by recompression, the shield severely.
+%
+% Shipped: nu-logo-black.pdf, nu-logo-gold.pdf (both vector, trimmed to their
+% ink so height=\LabLogoH reproduces the raster's printed footprint) and
+% nu-logo.png (the .dotx's original brown raster, kept because that is what
+% eight graded reports were submitted with). Pick one with \labsetup{scheme=...}
+% or point \labsetup{logo=...} at any other file.
+\newcommand{\LabLogo}{\includegraphics[height=\LabLogoH]{\LabLogoFile}}
+
+\newsavebox{\LabFootTextBox}
+\newsavebox{\LabFootWhole}
+\newlength{\LabFootTextW}
+\newlength{\LabBadgeH}
+
+% The strapline plus the maroon page badge, as one box. \textwidth is read at
+% call time, so landscape pages get the wider version for free.
+\newcommand{\LabFooterBlock}{%
+  \begingroup
+  \setlength{\fboxsep}{0pt}%
+  \setlength{\parindent}{0pt}\setlength{\parskip}{0pt}%
+  \normalfont\normalsize\color{black}%
+  \setlength{\LabFootTextW}{\dimexpr\textwidth-\LabBadgeW-\LabBadgeGap\relax}%
+  % w:jc="right" on the strapline cell — flush right, ragged left, so the wrap
+  % falls after "Organic Chemistry" and "Laboratory Report" drops to a second
+  % line pushed against the right edge.
+  \sbox{\LabFootTextBox}{%
+    \begin{minipage}{\LabFootTextW}%
+      \raggedleft\strut Department of Chemistry, School of Sciences and
+      Humanities\LabFootSep\LabReportKicker\strut
+    \end{minipage}}%
+  \setlength{\LabBadgeH}{\dimexpr\ht\LabFootTextBox+\dp\LabFootTextBox
+                                 +2\LabFootPad\relax}%
+  \parbox[t]{\textwidth}{%
+    % Top border: single sz4, over the strapline cell only — the badge's own top
+    % border is C0504D and invisible against the fill. PDF: the rule runs
+    % 1.0000-6.8367 in, i.e. stops exactly one badge-width short.
+    \noindent\rule{\dimexpr\textwidth-\LabBadgeW\relax}{\LabRuleW}\par
+    \nointerlineskip
+    \noindent
+    \parbox[c][\LabBadgeH][c]{\LabFootTextW}{\usebox{\LabFootTextBox}}%
+    \hspace{\LabBadgeGap}%
+    \colorbox{LabFooterBg}{%
+      \parbox[c][\LabBadgeH][c]{\LabBadgeW}{\centering
+        \color{\LabPageNumColour}\thepage}}%
+  }%
+  \endgroup
+}
+
+% A title page carries its own logo in the body and no running furniture, so
+% the overlay is switched off for exactly that one shipout.
+\newif\ifLab@nofurniture \Lab@nofurniturefalse
+\AddToShipoutPictureFG{%
+  \ifLab@nofurniture\else
+  % --- logo: top edge \LabHeaderTop below the page top, left edge on the left
+  %     text margin (PDF ink x = 1.0000 in, the margin exactly).
+  \AtPageUpperLeft{%
+    \hspace*{\dimexpr1in+\hoffset+\oddsidemargin\relax}%
+    \raisebox{-\LabHeaderTop}[0pt][0pt]{\raisebox{-\height}{\LabLogo}}}%
+  % --- footer: bottom edge \LabFootBottom above the page bottom, growing up.
+  \AtPageLowerLeft{%
+    \hspace*{\dimexpr1in+\hoffset+\oddsidemargin\relax}%
+    \sbox{\LabFootWhole}{\LabFooterBlock}%
+    \raisebox{\dimexpr\LabFootBottom+\dp\LabFootWhole\relax}[0pt][0pt]{%
+      \usebox{\LabFootWhole}}}%
+  \fi
+}
+
+% ---------------------------------------------------------------------------
+%  6. True landscape pages
+%     LR4's own wide GC page has MediaBox [0 0 842 595.25] and NO /Rotate
+%     entry: Word used a genuinely wider sheet and drew the header and footer on
+%     it upright. pdflscape does the opposite (portrait sheet + /Rotate 90),
+%     which lays the logo and footer on their side. So swap the physical page
+%     registers instead. Two traps:
+%       - geometry's \newgeometry flatly refuses paperwidth/paperheight keys, so
+%         it cannot do this at all (and calls \clearpage internally on the way
+%         in and out, which made the old fancyhdr footer vanish);
+%       - the register is spelled differently per engine. pdfTeX and XeTeX want
+%         \pdfpagewidth; LuaTeX renamed it to \pagewidth and merely warns at the
+%         old spelling, while corrupting the page count.
+%     Margins are absolute offsets from the page edge and survive the swap
+%     untouched; \textwidth/\textheight — and \hsize, \vsize and \columnwidth,
+%     which are what paragraphs, the page builder and float environments
+%     actually measure against and which do NOT follow \textwidth — must be
+%     reset by hand.
+% ---------------------------------------------------------------------------
+\RequirePackage{float}   % for [H]; see the warning at the end of the environment
+\newlength{\LabPortraitW}\newlength{\LabPortraitH}
+\newlength{\LabHMargins}\newlength{\LabVMargins}
+\newlength{\LabSaveTW}\newlength{\LabSaveTH}
+\AtBeginDocument{%
+  \setlength{\LabPortraitW}{\paperwidth}%
+  \setlength{\LabPortraitH}{\paperheight}%
+}
+\newenvironment{landscape}{%
+  \clearpage
+  \setlength{\LabHMargins}{\dimexpr\paperwidth-\textwidth\relax}%
+  \setlength{\LabVMargins}{\dimexpr\paperheight-\textheight\relax}%
+  \setlength{\LabSaveTW}{\textwidth}%
+  \setlength{\LabSaveTH}{\textheight}%
+  \ifluatex
+    \pagewidth=\LabPortraitH \pageheight=\LabPortraitW
+  \else
+    \pdfpagewidth=\LabPortraitH \pdfpageheight=\LabPortraitW
+  \fi
+  \setlength{\paperwidth}{\LabPortraitH}%
+  \setlength{\paperheight}{\LabPortraitW}%
+  \setlength{\textwidth}{\dimexpr\LabPortraitH-\LabHMargins\relax}%
+  \setlength{\linewidth}{\textwidth}%
+  \setlength{\columnwidth}{\textwidth}%
+  \setlength{\hsize}{\textwidth}%
+  \setlength{\textheight}{\dimexpr\LabPortraitW-\LabVMargins\relax}%
+  \setlength{\vsize}{\textheight}%
+}{%
+  \clearpage
+  \ifluatex
+    \pagewidth=\LabPortraitW \pageheight=\LabPortraitH
+  \else
+    \pdfpagewidth=\LabPortraitW \pdfpageheight=\LabPortraitH
+  \fi
+  \setlength{\paperwidth}{\LabPortraitW}%
+  \setlength{\paperheight}{\LabPortraitH}%
+  \setlength{\textwidth}{\LabSaveTW}%
+  \setlength{\linewidth}{\textwidth}%
+  \setlength{\columnwidth}{\textwidth}%
+  \setlength{\hsize}{\textwidth}%
+  \setlength{\textheight}{\LabSaveTH}%
+  \setlength{\vsize}{\textheight}%
+  % IMPORTANT: floats inside this environment must use [H] (float package),
+  % never [p]/[t]/[!ht]. A deferred float is laid out whenever the page builder
+  % next flushes it, which can be AFTER the portrait \linewidth has been
+  % restored — the figure then lands on the wide page at the narrow width.
+}
+
+% ---------------------------------------------------------------------------
+%  7. Captions — style "LR Caption" (styles.xml): basedOn Caption so it keeps
+%     <w:i/>, overrides the colour to black and w:sz to 20 half-points = 10 pt,
+%     spacing after 0, w:jc="center". The caption sits BELOW the float and the
+%     label is NOT bold — in LR1 "Table 2. Data about the chemicals used" is
+%     italic throughout. \footnotesize is exactly 10 pt at a 12 pt base.
+% ---------------------------------------------------------------------------
+\RequirePackage{caption}
+\captionsetup{%
+  font={footnotesize,it},
+  labelfont={},
+  labelsep=period,
+  justification=centering,
+  singlelinecheck=true,
+  skip=2pt,
+  belowskip=0pt}
+
+% A numbered, centred caption whose body is ordinary markdown, so [@citations]
+% inside it are processed by citeproc. The Lua filter emits these around every
+% markdown table caption; you can also write them by hand:
+%
+%     \LabCaptionBegin{table}
+%
+%     Data about the chemicals used [@palleros2000]
+%
+%     \LabCaptionEnd
+\newcommand{\LabCaptionBegin}[1]{%
+  \par\begingroup\refstepcounter{#1}%
+  \footnotesize\itshape\centering
+  \csname #1name\endcsname~\csname the#1\endcsname.\ \ignorespaces}
+\newcommand{\LabCaptionEnd}{\par\endgroup\vspace{0.3\baselineskip}}
+
+% ---------------------------------------------------------------------------
+%  8. Title block — reproduces the six-column Word table at the head of
+%     word/document.xml. Its grid is 1828 | 435 | 1257 | 2287 | 1913 | 1296 twip
+%     (9016 twip = 6.261 in = the whole text width), with the Name value
+%     spanning columns 2-3 and the Experiment No. value in column 2 alone —
+%     which is why the "A" of the name lands directly above the experiment
+%     digit. Word's table is auto-layout so the graded PDFs drift; these widths
+%     are fixed so the columns stay put:
+%
+%       [ Name:          ][ value ......... ]  [ Date Performed: ][ value ]
+%       [ Experiment No. ][ n ]                [ Group:          ][ value ]
+%       [ Title of Experiment: ][ value .................................]
+%
+%     Values come from ordinary pandoc metadata — title, author, date — plus
+%     `experiment:` and `group:` keys that pdfmd translates for you. Leave the
+%     group out and the field disappears entirely (the Word template has no
+%     Group field, and neither does LR1).
+% ---------------------------------------------------------------------------
+\newcommand{\LabExperiment}{N/A}
+\newcommand{\LabGroup}{}
+\newlength{\LabTBLabelA}\setlength{\LabTBLabelA}{1.27in} % "Experiment No." + gap; Word col1 = 1828 twip = 1.269 in
+\newlength{\LabTBLabelB}\setlength{\LabTBLabelB}{1.33in} % "Date Performed:";    Word col5 = 1913 twip = 1.329 in
+\newlength{\LabTBValueB}\setlength{\LabTBValueB}{1.00in} % Word col6 = 1296 twip = 0.900 in; LR1 renders 1.100 in
+\newlength{\LabTBGap}   \setlength{\LabTBGap}{0.62in}    % spacer between the two label/value pairs
+\newlength{\LabTBExpW}  \setlength{\LabTBExpW}{0.48in}   % LR1's experiment-number rule measures 0.4733 in
+\newlength{\LabTBTitleL}\setlength{\LabTBTitleL}{1.72in} % "Title of Experiment:" + gap
+\newlength{\LabTBValueA}
+
+% An underlined fill-in field: the rule is emitted first with zero width and the
+% content box after it, so the rule is exactly #1 wide whatever the content
+% does. Word uses a w:sz=4 bottom cell border; LR1 puts it 1.4 pt below the
+% baseline.
+\newcommand{\LabField}[2]{%
+  \makebox[0pt][l]{\rule[-2pt]{#1}{\LabRuleW}}%
+  \makebox[#1][l]{\hspace{0.3em}#2}%
+}
+
+\makeatletter
+\newcommand{\LabTitleBlock}{%
+  \begingroup
+  \setlength{\parindent}{0pt}\setlength{\parskip}{0pt}%
+  \setlength{\LabTBValueA}{\dimexpr\textwidth-\LabTBLabelA-\LabTBGap
+                           -\LabTBLabelB-\LabTBValueB\relax}%
+  \noindent
+  \makebox[\LabTBLabelA][l]{Name:}%
+  \LabField{\LabTBValueA}{\@author}%
+  \hspace{\LabTBGap}%
+  \makebox[\LabTBLabelB][l]{Date Performed:}%
+  \LabField{\LabTBValueB}{\@date}\par
+  \vspace{2pt}%
+  \noindent
+  \makebox[\LabTBLabelA][l]{Experiment No.}%
+  \LabField{\LabTBExpW}{\hfil\LabExperiment\hfil}%
+  \edef\Lab@tmp{\LabGroup}\ifx\Lab@tmp\@empty\else
+    % pad back out to the same x as "Date Performed:" on the row above
+    \hspace{\dimexpr\LabTBValueA-\LabTBExpW+\LabTBGap\relax}%
+    \makebox[\LabTBLabelB][l]{Group:}%
+    \LabField{\LabTBValueB}{\LabGroup}%
+  \fi\par
+  \vspace{2pt}%
+  \noindent
+  \makebox[\LabTBTitleL][l]{Title of Experiment:}%
+  % Roman, not italic — checked against LR1/LR4/LR7. A long title runs on to the
+  % end of the line rather than wrapping, matching the Word cell; the rule
+  % always stops on the right text margin.
+  \LabField{\dimexpr\textwidth-\LabTBTitleL\relax}{\@title}%
+  \par
+  \endgroup
+  \vspace{0.6\baselineskip}%
+}
+% ---------------------------------------------------------------------------
+%  The alternative front matter: a separate title page. Proportions taken from
+%  a submitted CHEM212L report — university and school at the top, the logo
+%  centred, the course, a rule, the report number, the report's title(s), a
+%  second rule, then the people and the dates. Every field below the course is
+%  optional and simply disappears when it is not set.
+%
+%    ---
+%    title: "Conversion of Acetaminophen into Phenacetin"
+%    author:
+%      - "Ansar Seitkali \role{reporting, conducting}"
+%      - "Zhangir Balgabay \role{conducting}"
+%    date: "7 February 2024"          # submission date
+%    experiment: 1
+%    course: "Organic Chemistry II"   # optional
+%    section: "1 ChemLab"             # optional
+%    instructor: "Ozgur Oztopcu, Roza Oztopcu"   # optional, comma separated
+%    performed: "24 and 31 January 2024"          # optional
+%    ---
+%
+%  \role{...} is optional too — it just sets a parenthetical after a name.
+% ---------------------------------------------------------------------------
+\newcommand{\LabUniversity}{Nazarbayev University}
+\newcommand{\LabSchool}{School of Sciences and Humanities}
+\newcommand{\LabCourse}{}
+\newcommand{\LabSection}{}
+\newcommand{\LabInstructor}{}
+\newcommand{\LabPerformed}{}
+\newcommand{\role}[1]{\,\textbf{\footnotesize(#1)}}
+\newlength{\LabTitleLogoH}\setlength{\LabTitleLogoH}{0.88in}
+
+% one comma-separated field, one name per line
+\ExplSyntaxOn
+\NewDocumentCommand{\LabLines}{m}{
+  \clist_map_inline:nn {#1} { ##1 \par }
+}
+\ExplSyntaxOff
+
+% Is a field set? Deliberately NOT \edef-based: \@title may contain \\ and
+% \@author may contain \and, both of which expand recursively and blow the
+% input stack. expl3's blank test expands the argument once and no further.
+\ExplSyntaxOn
+% +m, not m: xparse arguments are short by default and these branches contain
+% \par.
+\NewDocumentCommand{\LabIfSet}{+m+m}{ \tl_if_blank:oF {#1} {#2} }
+\ExplSyntaxOff
+
+% section set but no course — print it on its own
+\ExplSyntaxOn
+\NewDocumentCommand{\LabIfSetOnlySection}{}{
+  \tl_if_blank:oT {\LabCourse} { \tl_if_blank:oF {\LabSection}
+    { { \large \bfseries \LabSection \par } } }
+}
+\ExplSyntaxOff
+
+\newcommand{\LabTitlePage}{%
+  \begingroup
+  \Lab@nofurnituretrue
+  \thispagestyle{empty}%
+  \setlength{\parindent}{0pt}\centering
+  \vspace*{0.30in}
+  {\LARGE\bfseries\LabUniversity\par}
+  \vspace{0.28in}
+  {\large\bfseries\LabSchool\par}
+  \vspace{0.62in}
+  \includegraphics[height=\LabTitleLogoH]{\LabLogoFile}\par
+  \vspace{0.58in}
+  \LabIfSet{\LabCourse}{%
+    {\large\bfseries\LabCourse\LabIfSet{\LabSection}{;\ \LabSection}\par}}
+  \LabIfSet{\LabCourse}{}%
+  \LabIfSetOnlySection
+  \vspace{0.24in}
+  \rule{0.88\textwidth}{0.4pt}\par
+  \vspace{0.10in}
+  {\Large\bfseries LABORATORY REPORT \#\LabExperiment\par}
+  \vspace{0.14in}
+  {\small\bfseries\@title\par}
+  \vspace{0.14in}
+  \rule{0.88\textwidth}{0.4pt}\par
+  \vspace{0.30in}
+  \LabIfSet{\@author}{%
+    {\bfseries Student:\par}\vspace{0.10in}
+    \begingroup\renewcommand{\and}{\par}\@author\par\endgroup
+    \vspace{0.28in}}
+  \LabIfSet{\LabInstructor}{%
+    {\bfseries Instructor in charge:\par}\vspace{0.08in}
+    \LabLines{\LabInstructor}\vspace{0.24in}}
+  \LabIfSet{\LabPerformed}{Performance Date: \LabPerformed\par}
+  \LabIfSet{\@date}{Submission Date: \@date\par}
+  \vfill
+  \clearpage
+  \endgroup
+  \Lab@nofurniturefalse
+}
+
+% pandoc calls \maketitle whenever a title is present; make that emit whichever
+% front matter the layout option selected.
+\renewcommand{\maketitle}{%
+  \ifLab@titlepage\LabTitlePage\else\LabTitleBlock\fi}
+\makeatother
+
+% ---------------------------------------------------------------------------
+%  9. Tables — the house style is a FULLY RULED Word grid, not booktabs.
+%     Verified across the corpus: LR1's Table 2 (chemicals) and Table 3
+%     (results) are both complete grids with a bold header row and a centred
+%     italic caption below. The Lua filter (nulabreport.lua) turns every
+%     ordinary markdown table into one of these, so plain markdown tables come
+%     out in house style with no LaTeX in the source at all.
+% ---------------------------------------------------------------------------
+\RequirePackage{tabularx}
+\RequirePackage{longtable}
+\RequirePackage{multirow}
+\RequirePackage{siunitx}
+\sisetup{output-decimal-marker={.}, group-separator={,}}
+% Units siunitx has no built-in for. Borrowed from the NU CHEM101L class
+% (github lab-report-template). \molar is the one that matters for titrations:
+%   \SI{0.152}{\molar}   \SI{1.0}{\atm}   \SI{760}{\torr}
+\DeclareSIUnit[quantity-product = \,]{\atm}{atm}
+\DeclareSIUnit[quantity-product = \,]{\torr}{torr}
+\DeclareSIUnit[quantity-product = \,]{\molar}{M}
+
+% Shortcuts for the unit combinations that come up constantly. Each expands to
+% exactly the siunitx spelling it replaces, so the output is identical — they
+% only save typing. Borrowed wholesale from the NU CHEM101L class.
+\newcommand{\lmols}{\liter\per\mole\per\second}
+\newcommand{\gcm}{\gram\per\centi\meter\cubed}
+\newcommand{\gml}{\gram\per\milli\liter}
+\newcommand{\kgm}{\kilo\gram\per\meter\cubed}
+\newcommand{\jmol}{\joule\per\mole}
+\newcommand{\jg}{\joule\per\gram}
+\newcommand{\jmolk}{\joule\per\mole\per\kelvin}
+\newcommand{\jmolc}{\joule\per\mole\per\celsius}
+\newcommand{\jgc}{\joule\per\gram\per\celsius}
+\newcommand{\jgk}{\joule\per\gram\per\kelvin}
+\newcommand{\kj}{\kilo\joule}
+\newcommand{\kjmol}{\kilo\joule\per\mole}
+\newcommand{\kjg}{\kilo\joule\per\gram}
+\newcommand{\kjmolk}{\kilo\joule\per\mole\per\kelvin}
+\newcommand{\kjmolc}{\kilo\joule\per\mole\per\celsius}
+\newcommand{\kjgc}{\kilo\joule\per\gram\per\celsius}
+\newcommand{\kjgk}{\kilo\joule\per\gram\per\kelvin}
+\newcommand{\mets}{\meter\per\second}
+\newcommand{\kmh}{\kilo\meter\per\hour}
+\newcommand{\kpa}{\kilo\pascal}
+\newcommand{\mpa}{\mega\pascal}
+\newcommand{\moll}{\mole\per\liter}
+\newcommand{\moldm}{\mole\per\deci\meter\cubed}
+\newcommand{\molls}{\mole\per\liter\per\second}
+\newcommand{\js}{\joule\second}
+\newcommand{\cmol}{\coulomb\per\mole}
+\newcommand{\gmol}{\gram\per\mole}
+\newcommand{\kgmol}{\kilo\gram\per\mole}
+\newcommand{\ev}{\electronvolt}
+\newcolumntype{M}[1]{>{\centering\arraybackslash}m{#1}}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newcolumntype{C}[1]{>{\centering\arraybackslash}p{#1}}
+\newcolumntype{R}[1]{>{\raggedleft\arraybackslash}p{#1}}
+
+% Width available to a full-width ruled table once the rules and cell padding
+% are taken out. #1 = number of columns.
+\newlength{\LabTblW}
+% How far the chemicals table may spill into the left and right margins. LR1's
+% table is exactly the text width, so this is 0 by default; set it when a
+% report's hazard column really will not fit —
+%   \labsetup{chembleed=0.3in}
+\newlength{\LabChemBleed}\setlength{\LabChemBleed}{0pt}
+\newcommand{\LabTblSetW}[1]{%
+  \setlength{\LabTblW}{\dimexpr\textwidth-#1\tabcolsep-#1\tabcolsep
+                               -\numexpr#1+1\relax\arrayrulewidth\relax}}
+
+% \begin{labtable}{|L{2in}|c|c|}{Caption text}
+%   \textbf{A} & \textbf{B} & \textbf{C} \\ \hline
+%   1 & 2 & 3 \\ \hline
+% \end{labtable}
+% Rows end "\\ \hline" — that is what draws the grid, and it leaves \cline and
+% \multicolumn free for merged cells.
+\newenvironment{labtable}[2]{%
+  \def\Lab@tblcaption{#2}%
+  \par\vspace{0.3\baselineskip}%
+  \begingroup
+  \footnotesize\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.15}%
+  \setlength{\LTleft}{0pt}\setlength{\LTright}{\fill}%
+  \begin{longtable}{#1}\hline
+}{%
+  \end{longtable}%
+  \vspace{-0.4\baselineskip}%
+  % longtable steps the `table` counter itself so a \caption inside it works;
+  % \captionof steps it again, hence the correction.
+  \addtocounter{table}{-1}%
+  \captionof{table}{\Lab@tblcaption}%
+  \endgroup
+  \par\vspace{0.3\baselineskip}%
+}
+
+% Bare ruled tabular with no caption — used by the Lua filter, which emits the
+% caption separately so that citations inside it still reach citeproc.
+% The optional argument is the horizontal placement: "l" (default) pins the
+% table to the left text margin, "c" centres it. The filter asks for "c"
+% whenever the source table gave no column widths, because then the columns are
+% sized to their contents and a narrow table pinned left looks stranded.
+\makeatletter
+\def\Lab@centred{c}
+\newenvironment{labtabular}[2][l]{%
+  \par\vspace{0.3\baselineskip}%
+  \begingroup
+  \footnotesize\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.15}%
+  \def\Lab@place{#1}%
+  \ifx\Lab@place\Lab@centred
+    \setlength{\LTleft}{\fill}\setlength{\LTright}{\fill}%
+  \else
+    \setlength{\LTleft}{0pt}\setlength{\LTright}{\fill}%
+  \fi
+  \begin{longtable}{#2}\hline
+}{%
+  \end{longtable}%
+  \addtocounter{table}{-1}%
+  \endgroup
+}
+\makeatother
+
+% A narrow table or figure set into the margin with the prose flowing beside it
+% — the layout that in Word needed the paragraph and the table to be nudged
+% until their heights matched. Here \LaTeX{} does the flowing:
+%
+%   \begin{sidetable}{r}{2.6in}
+%     \begin{labtable}{|l|r|}{Masses recorded}
+%       ... \\ \hline
+%     \end{labtable}
+%   \end{sidetable}
+%   Prose written straight after it wraps around the table by itself.
+%
+% First argument: r, l, R or L (capitals let the float move to a better spot).
+% Second: the width to reserve. Put the environment BEFORE the paragraph that
+% should flow beside it, and do not start it in the last few lines of a page.
+\RequirePackage{wrapfig}
+\newenvironment{sidetable}[2]{\begin{wraptable}{#1}{#2}\centering}%
+  {\end{wraptable}}
+\newenvironment{sidefigure}[2]{\begin{wrapfigure}{#1}{#2}\centering}%
+  {\end{wrapfigure}}
+
+% A table and a figure side by side, each with its own caption — the layout
+% LR1 p4 uses for "Table 3. Results and calculations" next to "Figure 2. MP
+% apparatus reading".
+%   \begin{sidebyside}{0.48}{0.48}
+%     <left content>
+%   \sbsnext
+%     <right content>
+%   \end{sidebyside}
+\newenvironment{sidebyside}[2]{%
+  \par\noindent\begin{minipage}[t]{#1\textwidth}\centering
+  \def\sbsnext{\end{minipage}\hfill\begin{minipage}[t]{#2\textwidth}\centering}%
+}{%
+  \end{minipage}\par\vspace{0.3\baselineskip}%
+}
+
+% ---------------------------------------------------------------------------
+% 10. Compound library
+%     Declare each compound once, ever — in chemicals.tex beside your reports,
+%     or in your own copy installed with this package — then a report just
+%     names the ones it used:
+%
+%       \chemicals{acetanilide, water}{Data about the chemicals used}
+%
+%     Column widths measured off LR1 p3 (vertical rules at 1.0017 1.9483 2.5583
+%     3.0817 3.5417 4.2717 5.1083 5.9083 7.2617 in), summing to the full
+%     6.26 in text width. As fractions: Compound .1512, MM .0974, m.p. .0836,
+%     b.p. .0735, Density .1166, Solubility .1337, Flammability .1278,
+%     Toxicity .2162.
+%
+%     Fields: name mm mp bp mpbp density solubility flammability hazards source
+%       - mpbp overrides mp and bp with one merged cell, for anything that
+%         decomposes rather than boiling ("~825 (dec.)").
+%       - source is stored but never printed; it is there so the library
+%         records where each number came from. Cite the source in the sentence
+%         that introduces the table.
+%       - a value containing a comma must be {braced}.
+% ---------------------------------------------------------------------------
+\makeatletter
+% Field values live in \Lab@ch@<field> while a compound is being declared or
+% rendered; \DeclareChemical parses the key=value list once and stores each
+% field as \Lab@chem@<key>@<field>.
+% Every assignment below is GLOBAL on purpose. \chemical is expanded at the
+% start of an alignment cell, and TeX groups each cell: a local \def or \let
+% made there is undone the moment the first "&" ends that cell, so every later
+% cell in the row would see stale values. Rows are fully reloaded on each call,
+% so nothing leaks between them.
+\newcommand{\Lab@ch@reset}{%
+  \gdef\Lab@ch@name{}\gdef\Lab@ch@mm{}\gdef\Lab@ch@mp{}\gdef\Lab@ch@bp{}%
+  \gdef\Lab@ch@mpbp{}\gdef\Lab@ch@density{}\gdef\Lab@ch@solubility{}%
+  \gdef\Lab@ch@flammability{}\gdef\Lab@ch@hazards{}\gdef\Lab@ch@source{}}
+\Lab@ch@reset
+\define@key{labchem}{name}{\gdef\Lab@ch@name{#1}}
+\define@key{labchem}{mm}{\gdef\Lab@ch@mm{#1}}
+\define@key{labchem}{mp}{\gdef\Lab@ch@mp{#1}}
+\define@key{labchem}{bp}{\gdef\Lab@ch@bp{#1}}
+\define@key{labchem}{mpbp}{\gdef\Lab@ch@mpbp{#1}}
+\define@key{labchem}{density}{\gdef\Lab@ch@density{#1}}
+\define@key{labchem}{solubility}{\gdef\Lab@ch@solubility{#1}}
+\define@key{labchem}{flammability}{\gdef\Lab@ch@flammability{#1}}
+\define@key{labchem}{hazards}{\gdef\Lab@ch@hazards{#1}}
+\define@key{labchem}{source}{\gdef\Lab@ch@source{#1}}
+
+% store: \Lab@chem@<key>@<field> := \Lab@ch@<field>
+\newcommand{\Lab@ch@store}[2]{%
+  \expandafter\let\expandafter\Lab@ch@tmp\csname Lab@ch@#2\endcsname
+  \global\expandafter\let\csname Lab@chem@#1@#2\endcsname\Lab@ch@tmp}
+% load: \Lab@ch@<field> := \Lab@chem@<key>@<field>
+\newcommand{\Lab@ch@load}[2]{%
+  \expandafter\let\expandafter\Lab@ch@tmp\csname Lab@chem@#1@#2\endcsname
+  \global\expandafter\let\csname Lab@ch@#2\endcsname\Lab@ch@tmp}
+\newcommand{\Lab@ch@eachfield}[2]{%
+  #1{#2}{name}#1{#2}{mm}#1{#2}{mp}#1{#2}{bp}#1{#2}{mpbp}%
+  #1{#2}{density}#1{#2}{solubility}#1{#2}{flammability}%
+  #1{#2}{hazards}#1{#2}{source}}
+
+\newcommand{\DeclareChemical}[2]{%
+  \begingroup
+    \Lab@ch@reset
+    \setkeys{labchem}{#2}%
+    \Lab@ch@eachfield\Lab@ch@store{#1}%
+  \endgroup}
+
+% One row of the chemicals table. The optional argument overrides any field for
+% this report only:  \chemical[bp={158 (dec.)}]{phosphoric-acid}
+\newcommand{\chemical}[2][]{%
+  \@ifundefined{Lab@chem@#2@name}{%
+    \PackageWarning{nulabreport}{Unknown chemical `#2'; declare it with
+      \string\DeclareChemical\space in chemicals.tex}%
+    \multicolumn{8}{|l|}{\textbf{?? unknown chemical `\texttt{#2}'}}\\ \hline
+  }{%
+    % NB: no \begingroup here — the row contains alignment tabs, which must not
+    % be wrapped in a group. Every field is reloaded from the store on each
+    % call, so an override from the optional argument cannot leak to the next
+    % row anyway.
+    \Lab@ch@reset
+    \Lab@ch@eachfield\Lab@ch@load{#2}%
+    \setkeys{labchem}{#1}%
+    \Lab@ch@name & \Lab@ch@mm &
+    \ifx\Lab@ch@mpbp\@empty
+      \Lab@ch@mp & \Lab@ch@bp
+    \else
+      \multicolumn{2}{c|}{\Lab@ch@mpbp}%
+    \fi
+    & \Lab@ch@density & \Lab@ch@solubility & \Lab@ch@flammability
+    & \Lab@ch@hazards \\ \hline
+  }}
+\makeatother
+
+\newcommand{\LabChemHeader}{%
+  \textbf{Compound} & \textbf{MM,}\newline\textbf{g/mol}
+    & \textbf{m.p.,}\newline\textbf{\si{\celsius}}
+    & \textbf{b.p.,}\newline\textbf{\si{\celsius}}
+    & \textbf{Density,}\newline\textbf{g/mL}
+    & \textbf{Solubility}\newline\textbf{in water}
+    & \textbf{Flamma-}\newline\textbf{bility}
+    & \textbf{Toxicity,}\newline\textbf{Hazards} \\ \hline}
+
+% LR1's own proportions were .1512 .0974 .0836 .0735 .1166 .1337 .1278 .2162.
+% Those give the four numeric columns far more room than six characters need
+% while Toxicity/Hazards runs to four lines, so the row is tall and mostly
+% white — the crowding that had to be fixed by hand in Word. The numeric
+% columns are cut back to just over their own header widths and the space is
+% moved to Hazards, which goes from 1.35 in to about 1.95 in and typically
+% wraps to two lines instead of four. Total is still exactly 1.
+\newcolumntype{Q}{%
+  |L{0.150\LabTblW}|L{0.068\LabTblW}|L{0.066\LabTblW}|L{0.078\LabTblW}%
+  |L{0.082\LabTblW}|L{0.108\LabTblW}|L{0.120\LabTblW}|L{0.328\LabTblW}|}
+
+% \chemicals{acetanilide, water}{Caption} — the one-liner for a report.
+% \chemicals{acetanilide, water}{Caption} — the one-liner for a report.
+% expl3's clist mapper is used because it trims the spaces around each item, so
+% both "a,b,c" and "a, b, c" work.
+% The rows are collected into a token list FIRST and only then handed to the
+% table. Running the mapper inside the alignment leaves expl3's loop machinery
+% between rows, which longtable reads as the start of an extra empty row.
+\ExplSyntaxOn
+\tl_new:N \l__nulab_chemrows_tl
+\NewDocumentCommand{\chemicals}{mm}{
+  \tl_clear:N \l__nulab_chemrows_tl
+  \clist_map_inline:nn {#1}
+    { \tl_put_right:Nn \l__nulab_chemrows_tl { \chemical{##1} } }
+  \begin{chemicalstable}{#2}
+    \tl_use:N \l__nulab_chemrows_tl
+  \end{chemicalstable}
+}
+\ExplSyntaxOff
+
+% The long form, for when you need rows the library does not have:
+%   \begin{chemicalstable}{Caption}
+%     \chemical{acetanilide}
+%     Something odd & 1 & 2 & 3 & 4 & 5 & 6 & 7 \\ \hline
+%   \end{chemicalstable}
+\newenvironment{chemicalstable}[2][Q]{%
+  \def\Lab@tblcaption{#2}%
+  \par\vspace{0.3\baselineskip}%
+  \begingroup
+  \footnotesize\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.15}%
+  \addtolength{\textwidth}{2\LabChemBleed}%
+  \LabTblSetW{8}%
+  \setlength{\LTleft}{-\LabChemBleed}\setlength{\LTright}{\fill}%
+  \begin{longtable}{#1}\hline \LabChemHeader
+    \endfirsthead
+    \hline \LabChemHeader
+    \endhead
+}{%
+  \end{longtable}%
+  \vspace{-0.4\baselineskip}%
+  \addtocounter{table}{-1}%
+  \captionof{table}{\Lab@tblcaption}%
+  \endgroup
+  \par\vspace{0.3\baselineskip}%
+}
+
+% ---------------------------------------------------------------------------
+% 11. Chemistry
+% ---------------------------------------------------------------------------
+\RequirePackage[version=4]{mhchem}
+\RequirePackage{chemmacros}
+\chemsetup{formula=mhchem}
+\chemsetup[reactions]{own-counter=false}
+  % Formula / Equation / Reaction / Equilibrium all share the amsmath
+  % `equation` counter: \begin{equation} for maths, \begin{reaction} for
+  % transformations, and refer to either as "Formula N" / "Reaction N".
+  % Use \[ ... \] for a display that nothing refers to — the corpus leaves
+  % those unnumbered (LR1 p4).
+\RequirePackage{chemfig}
+% 30 degrees, so [1]..[12] are the clock positions a chemist actually wants and
+% [3] is straight up (equivalently [:90]). chemfig's own default of 45 makes
+% every substituent angle a guess.
+\setchemfig{atom sep=2.2em, angle increment=30}
+
+% Equation and reaction numbers are set bold at the right margin: "(1)".
+% amsmath (pulled in by chemmacros) routes numbered displays through \tagform@,
+% so both hooks have to be redefined.
+\makeatletter
+\renewcommand{\@eqnnum}{\textbf{(\theequation)}}
+\renewcommand{\tagform@}[1]{%
+  \maketag@@@{\textbf{(\ignorespaces#1\unskip\@@italiccorr)}}}
+\makeatother
+
+% ---------------------------------------------------------------------------
+% 12. Lists, quotes, cross-references, inline tags
+% ---------------------------------------------------------------------------
+\RequirePackage{enumitem}
+\setlist{noitemsep, topsep=0pt, partopsep=0pt, parsep=0pt}
+\RequirePackage{csquotes}
+\RequirePackage{hyperref}
+\AtBeginDocument{\hypersetup{colorlinks=true,
+  linkcolor=LabFooterBg, citecolor=LabFooterBg, urlcolor=blue,
+  pdfborder={0 0 0}}}
+\RequirePackage[capitalize,noabbrev]{cleveref}
+% \xoverline{x} — an overline scaled to the symbol rather than to the widest
+% possible box, so a sample mean reads as x-bar instead of x-with-a-long-lid.
+% From the NU CHEM101L class. Optional argument is the bar's width as a
+% fraction of the symbol: \xoverline[0.9]{V}
+\makeatletter
+\newsavebox\Lab@olA \newsavebox\Lab@olB \newlength\Lab@olLen
+\newcommand*\xoverline[2][0.75]{%
+  \sbox{\Lab@olA}{$\m@th#2$}%
+  \setbox\Lab@olB\null \ht\Lab@olB=\ht\Lab@olA \dp\Lab@olB=\dp\Lab@olA
+  \wd\Lab@olB=#1\wd\Lab@olA
+  \sbox{\Lab@olB}{$\m@th\overline{\copy\Lab@olB}$}%
+  \setlength\Lab@olLen{\the\wd\Lab@olA}\addtolength\Lab@olLen{-\the\wd\Lab@olB}%
+  \ifdim\wd\Lab@olB<\wd\Lab@olA
+    \rlap{\hskip 0.5\Lab@olLen\usebox\Lab@olB}{\usebox\Lab@olA}%
+  \else
+    \hskip -0.5\Lab@olLen\rlap{\usebox\Lab@olA}{\hskip 0.5\Lab@olLen\usebox\Lab@olB}%
+  \fi}
+\makeatother
+
+% [pre-lab 2] / [in-lab 8] — the bracket convention used throughout the corpus
+\newcommand{\prelab}[1]{\textbf{[pre-lab #1]}}
+\newcommand{\inlab}[1]{\textbf{[in-lab #1]}}
+
+% ---------------------------------------------------------------------------
+% 13. References — pandoc's citeproc with nu-labreport.csl (the stock APA-7
+%     "numeric, superscript, brackets" variant): \textsuperscript{[3]} in the
+%     text over an APA 7 reference list, i.e. exactly the corpus style.
+%     pandoc's template defines \cslhangindent and \csllabelwidth before
+%     header-includes, so overriding them here wins. 0.5 in matches LR1 p5-p6.
+% ---------------------------------------------------------------------------
+\makeatletter
+\def\Lab@CSLRightInline#1{%
+  \parbox[t]{\dimexpr\linewidth-\csllabelwidth\relax}{#1}}
+\AtBeginDocument{%
+  \@ifundefined{cslhangindent}{}{\setlength{\cslhangindent}{0.5in}}%
+  \@ifundefined{csllabelwidth}{}{\setlength{\csllabelwidth}{1.6em}}%
+  % pandoc's \CSLRightInline ends with \break, which leaves a spurious blank
+  % line between reference entries; the corpus list is contiguous.
+  \@ifundefined{CSLRightInline}{}{\let\CSLRightInline\Lab@CSLRightInline}%
+}
+\makeatother
+
+% ---------------------------------------------------------------------------
+% 14. Sample blocks (any course)
+%     CHEM341L has no fixed form — the instructor issues a different one per
+%     report — so nothing here hardcodes a layout. \sample starts a numbered
+%     sample section, \physical writes one numbered physical-property line, and
+%     whatever tables that particular form asks for are written as ORDINARY
+%     markdown tables, which nulabreport.lua renders in house style.
+%
+%       \sample{3}
+%
+%       \physical{Physical form}{Crystalline solid}
+%       \physical{Colour}{White}
+%
+%       | Test    | Observation             | Result                |
+%       |:--------|:------------------------|:----------------------|
+%       | Molisch | Purple ring at interface | Carbohydrate present |
+%
+%       : Chemical investigation of sample 3
+% ---------------------------------------------------------------------------
+\newcounter{LabPhysical}
+\newcommand{\sample}[1]{%
+  \par\vspace{0.4\baselineskip}%
+  \noindent\textbf{Sample No.\ #1}\par
+  \setcounter{LabPhysical}{0}%
+  \nopagebreak}
+\newcommand{\physical}[2]{%
+  \stepcounter{LabPhysical}%
+  \par\noindent\hspace*{0.25in}\theLabPhysical. #1: #2\par}
+
+\endinput
