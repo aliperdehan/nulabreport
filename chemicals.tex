@@ -1,0 +1,96 @@
+% ==============================================================================
+%  chemicals.tex — Ali's compound library for nulabreport
+%
+%  Write each compound ONCE, here, and every future report just names it:
+%
+%      \chemicals{acetanilide, water}{Data about the chemicals used}
+%
+%  Fields (all optional except name):
+%      name          printed name; use \ce{...} freely
+%      mm            molar mass, g/mol
+%      mp            melting point, °C
+%      bp            boiling point, °C
+%      mpbp          ONE merged m.p./b.p. cell — for anything that decomposes
+%                    rather than boiling. Overrides mp and bp.
+%      density       g/mL
+%      solubility    in water
+%      flammability  flash point or "non-flammable"
+%      hazards       toxicity / hazards
+%      source        citation key or note. Stored, never printed — it records
+%                    where the numbers came from. Cite the source in the
+%                    sentence that introduces the table.
+%
+%  A value containing a comma must be {braced}: hazards={Corrosive, toxic}.
+%
+%  Loaded automatically if it sits beside your report; otherwise \input it.
+% ==============================================================================
+
+\DeclareChemical{acetanilide}{
+  name         = Acetanilide,
+  mm           = 135.16,
+  mp           = 114.3,
+  bp           = 304,
+  density      = 1.219,
+  solubility   = 6.39,
+  flammability = {169\,\si{\celsius} flash point},
+  hazards      = {Nephrotoxin; methaemoglobinaemia; skin sensitiser},
+  source       = pubchem-acetanilide,
+}
+
+\DeclareChemical{water}{
+  name         = Water (DI),
+  mm           = 18.02,
+  mp           = 0,
+  bp           = 100,
+  density      = 1.000,
+  solubility   = ---,
+  flammability = non-flammable,
+  hazards      = ---,
+  source       = pubchem-water,
+}
+
+\DeclareChemical{methylcyclohexanol-1}{
+  name         = 1-Methylcyclo\-hexanol,
+  mm           = 114.19,
+  mp           = 24--26,
+  bp           = 168--173,
+  density      = 0.92,
+  solubility   = slightly soluble,
+  flammability = {67\,\si{\celsius} flash point},
+  hazards      = {Irritant; harmful if swallowed},
+  source       = pubchem-methylcyclohexanol,
+}
+
+\DeclareChemical{methylcyclohexene-1}{
+  name         = 1-Methylcyclo\-hexene,
+  mm           = 96.17,
+  mp           = $-121$,
+  bp           = 110,
+  density      = 0.81,
+  solubility   = insoluble,
+  flammability = {$-4$\,\si{\celsius} flash point},
+  hazards      = {Highly flammable; irritant},
+  source       = pubchem-methylcyclohexene,
+}
+
+\DeclareChemical{phosphoric-acid}{
+  name         = Phosphoric acid,
+  mm           = 98.00,
+  mpbp         = {42 / 158 (dec.)},
+  density      = 1.685,
+  solubility   = miscible,
+  flammability = non-flammable,
+  hazards      = {Corrosive; causes severe burns},
+  source       = pubchem-phosphoric-acid,
+}
+
+\DeclareChemical{calcium-carbonate}{
+  name         = \ce{CaCO3},
+  mm           = 100.09,
+  mpbp         = {$\sim$825 (dec.)},
+  density      = 2.71,
+  solubility   = insoluble,
+  flammability = non-flammable,
+  hazards      = Respiratory irritant,
+  source       = pubchem-calcium-carbonate,
+}
