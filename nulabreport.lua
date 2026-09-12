@@ -59,7 +59,26 @@
   Known limits: a citation inside a table CELL is rendered at filter time, so
   it only resolves if citeproc has already run (pdfmd orders it that way).
   Row spans are passed through as plain cells.
-----------------------------------------------------------------------------]]
+  ----------------------------------------------------------------------------
+
+  ADDENDUM, 2026-09-13: `tablestyle: grid` in a document's (or course's
+  metadata.yaml) YAML front matter switches every ordinary markdown table in
+  THIS build back to the pre-v1.7.0 convention this comment describes as
+  superseded -- a full ruled grid (like the Chemicals table) with the caption
+  BELOW, centred, not indented, instead of booktabs with the caption above.
+  Default is unchanged (booktabs); this is genchem's own house style, not a
+  reversal of the v1.7.0 decision for orgchem -- that comparison (a dense
+  numeric table read as closer to illegible fully gridded) was made against
+  orgchem's own corpus and still holds there. Genchem's graded corpus was
+  never compared the same way because it was never typeset through this
+  package before now: every genchem report on file was produced in Word,
+  where a plain "Insert Table" is a full grid, and that is the house style
+  genchem's own reports are expected to match, not orgchem's. Read via Meta()
+  below rather than a LaTeX-side switch because this filter runs at the
+  pandoc-AST stage, before the LaTeX side (`\usepackage[genchem]`) ever sees
+  the document -- the two are separate pipeline stages and each needs its own
+  configuration; see metadata.yaml for the key.
+]]
 
 local COLTYPE = {
   AlignLeft    = 'L',
@@ -67,6 +86,29 @@ local COLTYPE = {
   AlignCenter  = 'C',
   AlignDefault = 'L',
 }
+
+-- 'booktabs' (default, orgchem's house style) or 'grid' (genchem's), read
+-- from the document/course metadata.yaml's `tablestyle` key.
+--
+-- Meta() and Table() are declared as TWO SEPARATE filter passes at the
+-- bottom of this file (`return {{Meta=...}, {Table=...}}`), not as two
+-- functions of one filter. Verified empirically, 2026-09-13: a single filter
+-- defining both `Meta` and `Table` globally still calls Table() on every
+-- table in the document BEFORE it calls Meta() — despite `meta` being the
+-- Pandoc document's first field — so `table_style` was read as its stale
+-- default on every table, every time, and genchem's `tablestyle: grid` had
+-- no effect until this was split into a real two-pass sequence: pandoc runs
+-- a list of filters as complete, independent passes in order, so pass 1
+-- (Meta only) is guaranteed to finish — and `table_style` to already hold
+-- the document's real value — before pass 2 (Table only) sees a single
+-- table. This is pandoc's own documented fix for exactly this ordering
+-- problem, not a workaround invented here.
+local table_style = 'booktabs'
+local function readMeta(meta)
+  if meta.tablestyle then
+    table_style = pandoc.utils.stringify(meta.tablestyle)
+  end
+end
 
 --- Render a list of blocks to a LaTeX string.
 local function blocks_to_latex(blocks)
@@ -94,9 +136,12 @@ local NATURAL = {
 --  sprawling with half the row empty. So when no widths are given the columns
 --  are sized to their contents instead (l/c/r) and the table is centred.
 -- No vertical rules in a booktabs table, so the column spec carries no `|`
--- fencing (contrast the chemicalstable/labtabular `Q`-style specs, which
--- still do — they're a different, untouched code path; see §9/§10).
-local function colspec(colspecs)
+-- fencing by default (contrast the chemicalstable/labtabular `Q`-style specs,
+-- which still do). Pass grid=true (genchem's `tablestyle: grid`) to fence
+-- every column with `|`, for the same L/C/R column types, unchanged widths —
+-- a grid table and a booktabs table built from the same source data occupy
+-- exactly the same column widths, only the rules between them differ.
+local function colspec(colspecs, grid)
   local n = #colspecs
   local widths, total, given = {}, 0, 0
   for i, cs in ipairs(colspecs) do
@@ -105,16 +150,17 @@ local function colspec(colspecs)
       widths[i] = w; total = total + w; given = given + 1
     end
   end
+  local pipe = grid and '|' or ''
 
   if given == 0 then
-    local spec = ''
+    local spec = pipe
     for _, cs in ipairs(colspecs) do
-      spec = spec .. (NATURAL[cs[1]] or 'l')
+      spec = spec .. (NATURAL[cs[1]] or 'l') .. pipe
     end
     return spec, 'c'
   end
 
-  local spec = ''
+  local spec = pipe
   for i, cs in ipairs(colspecs) do
     local w = widths[i]
     if not w then
@@ -122,14 +168,17 @@ local function colspec(colspecs)
       w = remaining / math.max(n - given, 1)
     end
     spec = spec .. string.format('%s{%.4f\\LabTblW}',
-                                 COLTYPE[cs[1]] or 'L', w)
+                                 COLTYPE[cs[1]] or 'L', w) .. pipe
   end
   return spec, 'l'
 end
 
---- One table row as LaTeX. No trailing rule — booktabs draws \toprule,
---  one \midrule after the header, and \bottomrule; nothing between rows.
-local function render_row(row, bold)
+--- One table row as LaTeX. No trailing rule by default — booktabs draws
+--  \toprule, one \midrule after the header, and \bottomrule, nothing between
+--  rows. Pass grid=true to append ` \hline` after every row instead, which is
+--  what actually draws the horizontal rules of a full Word-style grid — see
+--  `labtable`'s own doc comment ("Rows end \\ \hline") in nulabreport.sty.
+local function render_row(row, bold, grid)
   local cells = {}
   for _, cell in ipairs(row.cells) do
     local text = blocks_to_latex(cell.contents)
@@ -139,19 +188,33 @@ local function render_row(row, bold)
     end
     cells[#cells + 1] = text
   end
-  return table.concat(cells, ' & ') .. ' \\\\'
+  local line = table.concat(cells, ' & ') .. ' \\\\'
+  -- BUG, 2026-09-13: this line used to just be `return table.concat(...)`,
+  -- unconditionally — the `grid` parameter was added to the signature and
+  -- documented above, but the actual `\hline` it's supposed to add was never
+  -- written, so every genchem "grid" table rendered with a rule only where
+  -- `labtabular`'s own opening `\hline` puts one (the very top) and nowhere
+  -- else, not a rule under every row. Caught by Ali's screenshot, not by any
+  -- earlier check here — the smoke test doesn't build a `tablestyle: grid`
+  -- document, and every visual review before this only looked closely enough
+  -- to confirm vertical rules were present, not that horizontal ones
+  -- actually repeated. Both should be fixed the same way if it happens
+  -- again: build with `tablestyle: grid` explicitly and inspect a table
+  -- longer than one row, not just its presence.
+  if grid then line = line .. ' \\hline' end
+  return line
 end
 
-local function render_rows(rows, bold)
+local function render_rows(rows, bold, grid)
   local out = {}
-  for _, row in ipairs(rows) do out[#out + 1] = render_row(row, bold) end
+  for _, row in ipairs(rows) do out[#out + 1] = render_row(row, bold, grid) end
   return table.concat(out, '\n')
 end
 
-function Table(tbl)
-  local ncols = #tbl.colspecs
-  if ncols == 0 then return nil end
-
+--- The booktabs path (orgchem/qca/biochem default): caption ABOVE as the
+--  table's own first row (see the long comment this replaced, kept verbatim
+--  below it isn't lost) — \toprule/\midrule/\bottomrule, no vertical rules.
+local function table_booktabs(tbl, ncols, caption_latex)
   local spec, placement = colspec(tbl.colspecs)
   local latex = {}
   latex[#latex + 1] = string.format('\\LabTblSetW{%d}', ncols)
@@ -168,15 +231,9 @@ function Table(tbl)
   -- placed here is protected by longtable's OWN page-break test instead,
   -- the same one that already keeps a continuing table's header from
   -- separating from its next row (nulabreport.sty, labtabularbt, v1.7.2,
-  -- 2026-09-08). blocks_to_latex runs the caption through pandoc's writer
-  -- directly rather than leaving it in the document tree, but citeproc has
-  -- already resolved any [@citation] by the time this filter runs (pandoc
-  -- inserts --citeproc at its position on the command line, before
-  -- --lua-filter here), so nothing is lost — the resolved citation markers
-  -- are ordinary inlines by this point, same as any other formatting.
-  local caption = tbl.caption and tbl.caption.long
-  if caption and #caption > 0 then
-    latex[#latex + 1] = '\\caption{' .. blocks_to_latex(caption) .. '}\\\\'
+  -- 2026-09-08).
+  if caption_latex then
+    latex[#latex + 1] = '\\caption{' .. caption_latex .. '}\\\\'
   end
 
   -- header rows repeat on a page break, exactly as the Word tables do
@@ -200,6 +257,77 @@ function Table(tbl)
   if foot ~= '' then latex[#latex + 1] = foot end
 
   latex[#latex + 1] = '\\end{labtabularbt}'
+  return latex
+end
+
+--- The grid path (genchem's `tablestyle: grid`): a full Word-style ruled
+--  grid via the pre-v1.7.0 `labtabular` environment, caption BELOW, centred,
+--  not indented — the same \captionof{table}{...} mechanism `labtable`
+--  already uses for the hand-written Chemicals table, just driven from a
+--  Lua-rendered string instead of a macro argument. `labtabular` already
+--  opens with `\hline` and already does its own `\addtocounter{table}{-1}`
+--  on close (see nulabreport.sty), so the counter is exactly right by the
+--  time \captionof steps it here — no correction needed on this side.
+local function table_grid(tbl, ncols, caption_latex)
+  local spec, placement = colspec(tbl.colspecs, true)
+  local latex = {}
+  latex[#latex + 1] = string.format('\\LabTblSetW{%d}', ncols)
+  latex[#latex + 1] = string.format('\\begin{labtabular}[%s]{%s}', placement, spec)
+
+  local head = render_rows(tbl.head.rows, true, true)
+  if head ~= '' then
+    latex[#latex + 1] = head
+    latex[#latex + 1] = '\\endfirsthead'
+    latex[#latex + 1] = head
+    latex[#latex + 1] = '\\endhead'
+  end
+
+  for _, body in ipairs(tbl.bodies) do
+    local rows = render_rows(body.body, false, true)
+    if rows ~= '' then latex[#latex + 1] = rows end
+  end
+  local foot = render_rows(tbl.foot.rows, false, true)
+  if foot ~= '' then latex[#latex + 1] = foot end
+
+  latex[#latex + 1] = '\\end{labtabular}'
+  if caption_latex then
+    latex[#latex + 1] = '\\captionof{table}{' .. caption_latex .. '}'
+  end
+  -- `labtable` (the hand-written equivalent of this environment) closes with
+  -- exactly this `\par\vspace{0.3\baselineskip}` after its own \captionof —
+  -- omitting it here (BUG, caught by Ali, 2026-09-13) left \captionof's
+  -- paragraph open, which silently ate the indent of whatever came next: not
+  -- just the very next paragraph, but the first REAL paragraph after that,
+  -- even across an intervening \subsubsection heading (the heading itself
+  -- doesn't consume the dangling state the way a genuine new paragraph
+  -- would). Two genchem tables in a row without this looked like an
+  -- unrelated heading-indentation bug at first glance.
+  latex[#latex + 1] = '\\par\\vspace{0.3\\baselineskip}'
+  return latex
+end
+
+function Table(tbl)
+  local ncols = #tbl.colspecs
+  if ncols == 0 then return nil end
+
+  -- citeproc has already resolved any [@citation] in the caption by the time
+  -- this filter runs (pandoc inserts --citeproc at its position on the
+  -- command line, before --lua-filter here), so rendering it to a string now
+  -- loses nothing — the resolved citation markers are ordinary inlines by
+  -- this point, same as any other formatting.
+  local caption = tbl.caption and tbl.caption.long
+  local caption_latex = (caption and #caption > 0) and blocks_to_latex(caption) or nil
+
+  local latex = (table_style == 'grid')
+    and table_grid(tbl, ncols, caption_latex)
+    or table_booktabs(tbl, ncols, caption_latex)
 
   return { pandoc.RawBlock('latex', table.concat(latex, '\n')) }
 end
+
+-- Two sequential passes — see the long comment above `table_style` for why
+-- this can't be one filter defining both `Meta` and `Table` as globals.
+return {
+  { Meta = readMeta },
+  { Table = Table },
+}
