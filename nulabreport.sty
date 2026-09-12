@@ -12,7 +12,7 @@
 %  Manual: texdoc nulabreport  (or docs/nulabreport-manual.pdf in this package)
 % ==============================================================================
 \NeedsTeXFormat{LaTeX2e}
-\ProvidesPackage{nulabreport}[2026/09/12 v1.9.2 NU chemistry lab-report house style]
+\ProvidesPackage{nulabreport}[2026/09/13 v1.10.0 NU chemistry lab-report house style]
 
 % ---------------------------------------------------------------------------
 %  Course options. Each one only picks the right-hand half of the footer
@@ -27,7 +27,20 @@
 \newcommand{\LabFootSep}{\ |\ }
 
 \DeclareOption{orgchem}{\renewcommand{\LabReportKicker}{Organic Chemistry Laboratory Report}}
-\DeclareOption{genchem}{\renewcommand{\LabReportKicker}{General Chemistry Laboratory Report}}
+% genchem also switches the DEFAULT colour scheme to "word" (maroon badge,
+% raster png logo) rather than leaving it on "black" (the vector logo/black
+% badge orgchem reports use). Not a measurement — Ali's explicit instruction,
+% 2026-09-13, while stress-testing the package on a first CHEM101L report:
+% every genchem report is submitted on the departmental Word form itself, so
+% it should carry the Word original's own colours by default. \LabScheme is
+% defined further down (\S1), after this option block runs, so the choice is
+% only recorded here (\Lab@genchemschemetrue) and applied once \LabScheme
+% exists (see "Apply the genchem default scheme" below); a report can still
+% override it afterwards with \labsetup{scheme=...}.
+\newif\ifLab@genchemscheme \Lab@genchemschemefalse
+\DeclareOption{genchem}{%
+  \renewcommand{\LabReportKicker}{General Chemistry Laboratory Report}%
+  \Lab@genchemschemetrue}
 % "Quantitative Chemical Analysis Laboratory Report" cannot share the first
 % footer line with the department name at all, and letting it wrap naturally
 % splits it mid-phrase ("... | Quantitative Chemical / Analysis Laboratory
@@ -107,6 +120,12 @@
 \newcommand{\Lab@scheme@word}{%
   \renewcommand{\LabLogoFile}{nu-logo.png}%
   \colorlet{LabFooterBg}{numaroon}\renewcommand{\LabPageNumColour}{white}}
+
+% Apply the genchem default scheme recorded above, now that \LabScheme exists.
+% A \labsetup{scheme=...} later in a report's own preamble still wins, since
+% this only changes the default, the same way orgchem's un-set default (black)
+% has always worked.
+\ifLab@genchemscheme\LabScheme{word}\fi
 
 \RequirePackage{graphicx}
 \RequirePackage{array}
@@ -965,6 +984,38 @@
   \def\sbsnext{\end{minipage}\hfill\begin{minipage}[t]{#2\textwidth}\centering}%
 }{%
   \end{minipage}\par\vspace{0.3\baselineskip}%
+}
+
+% A genchem Appendix is a run of photographed/scanned lab-manual worksheet
+% pages (the pre-printed "Data and Calculations"/"Advance Study Assignment"
+% sheets, filled in by hand) rather than the drawn figures an orgchem
+% Appendix uses. Added 2026-09-13 stress-testing the package on its first
+% CHEM101L report: before this, a report had to hand-roll
+% \begin{figure}[H]...\includegraphics...\LabCaptionBegin{figure}...\LabCaptionEnd
+% \end{figure} for every scanned page, which is exactly the "every piece of
+% raw LaTeX a report needs is a failure of the package" case (\S5 of
+% CLAUDE.md) -- a plain markdown call belongs here instead.
+%
+%   ```{=latex}
+%   \LabScanFigure{img/data-sheet-1.png}{Data and Calculations worksheet,
+%     Part A, completed by hand.}
+%   ```
+%
+% (Wrapped in a fenced ```{=latex}``` block for the same reason
+% \irspectrum/\irspectrumcompare need it -- see \S15/manual: pandoc's markdown
+% reader truncates a bare multi-argument macro at the first mandatory brace
+% group.) A worksheet photo is a tall portrait scan, not a diagram sized to
+% look right at some hand-picked width, so this scales to the full text width
+% and additionally caps the height at 0.85\textheight (keeping the aspect
+% ratio, via \texttt{keepaspectratio}) so a single scan can never itself grow
+% taller than one page and collide with the footer overlay.
+\newcommand{\LabScanFigure}[2]{%
+  \begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth,height=0.85\textheight,keepaspectratio]{#1}%
+  \LabCaptionBegin{figure} #2
+  \LabCaptionEnd
+  \end{figure}%
 }
 
 % ---------------------------------------------------------------------------
