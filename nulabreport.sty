@@ -9,10 +9,10 @@
 %  instead of re-guessed.
 %
 %  Usage:  \usepackage[orgchem]{nulabreport}
-%  Manual: texdoc nulabreport  (or nulabreport-manual.pdf beside this file)
+%  Manual: texdoc nulabreport  (or docs/nulabreport-manual.pdf in this package)
 % ==============================================================================
 \NeedsTeXFormat{LaTeX2e}
-\ProvidesPackage{nulabreport}[2026/09/05 v1.4.0 NU chemistry lab-report house style]
+\ProvidesPackage{nulabreport}[2026/09/12 v1.9.2 NU chemistry lab-report house style]
 
 % ---------------------------------------------------------------------------
 %  Course options. Each one only picks the right-hand half of the footer
@@ -56,6 +56,14 @@
 \newif\ifLab@titlepage \Lab@titlepagefalse
 \DeclareOption{form}{\Lab@titlepagefalse}
 \DeclareOption{titlepage}{\Lab@titlepagetrue}
+% Whether the title page counts toward pagination, i.e. whether the body's
+% first physical page prints "2" (title page counted, the default — the
+% title page itself carries no visible number either way, since it's always
+% \thispagestyle{empty}) or "1" (title page excluded, \setcounter{page}{1}
+% run right after it). Runtime, not a class option, since the "right" answer
+% is a matter of house taste rather than something fixed per course:
+%   \labsetup{titlepagenumbering=false}   body starts at page "1"
+\newif\ifLab@titlepagecounted \Lab@titlepagecountedtrue
 \DeclareOption*{\PackageWarning{nulabreport}{Unknown option `\CurrentOption'}}
 \ExecuteOptions{orgchem}
 \ProcessOptions\relax
@@ -151,13 +159,34 @@
 % padding reproduces both heights to within 0.005 in.
 \newlength{\LabFootPad}    \setlength{\LabFootPad}{3.4pt}
 % Distance from the page's bottom edge to the BOTTOM of the footer block.
-% Constant 0.6833 in on portrait and landscape pages alike (w:footer=709 twip =
-% 0.4924 in, plus the empty trailing paragraph in footer1.xml). The block grows
-% UPWARDS from there, which is why a two-line portrait footer's rule sits higher
-% up the page than a one-line landscape one, and why an even longer strapline
-% (QCA) simply pushes the rule up rather than colliding with anything.
-\newlength{\LabFootBottom} \setlength{\LabFootBottom}{0.6833in}
+% Originally 0.6833 in, taken literally from the Word template (w:footer=709
+% twip = 0.4924 in, plus the empty trailing paragraph in footer1.xml), constant
+% on portrait and landscape pages alike. Reset to 0.49 in (== \LabHeaderTop) at
+% Ali's explicit request while finalising LR1-2: the footer sat visibly higher
+% than the header sits low, and on a page with a long footnote the two could
+% collide (LR1-2 p13). Matching this to \LabHeaderTop is a deliberate
+% visual-balance choice, not a re-measurement of the .dotx — it trades a
+% slightly wider x-margin-vs-y-margin asymmetry (accepted) for a page that
+% reads as vertically centred and leaves the footnote area real clearance.
+% The block still grows UPWARDS from here.
+\newlength{\LabFootBottom} \setlength{\LabFootBottom}{\LabHeaderTop}
 \newcommand{\LabRuleW}{0.5pt}   % w:sz="4" = 4/8 pt
+
+% article's default is \raggedbottom: a page ships as soon as it has enough
+% lines, and whatever falls short of \textheight is just left blank at the
+% bottom. A footnote is a TeX \insert, typeset immediately after the last
+% body line that fit — not anchored to the page's bottom edge — so on a page
+% that ends a little short (a paragraph followed by a section break, say) the
+% footnote sits hard against the body text with a slab of dead air below it
+% before the footer overlay, instead of at the foot of the page where the
+% name suggests it belongs. \flushbottom fixes this the standard way: it
+% makes every page stretch its interline glue out to exactly \textheight, so
+% the last body line — and the footnote insertion riding just behind it —
+% lands at the bottom of the text block, snug above \LabFootBottom, with the
+% slack absorbed as extra breathing room between paragraphs instead. Ali's
+% own reading of LR1-2 p3 (2026-09-08): the footnote reads right when its own
+% gap opens up before it, not after.
+\flushbottom
 
 % ---------------------------------------------------------------------------
 %  \labsetup{...} — the supported way to tweak the house style from a report
@@ -185,6 +214,8 @@
 \define@key{labsetup}{logo}{\renewcommand{\LabLogoFile}{#1}}
 \define@key{labsetup}{badgewidth}{\setlength{\LabBadgeW}{#1}}
 \define@key{labsetup}{footerbottom}{\setlength{\LabFootBottom}{#1}}
+\define@key{labsetup}{titlepagenumbering}{%
+  \csname Lab@titlepagecounted#1\endcsname}
 \newcommand{\labsetup}[1]{\setkeys{labsetup}{#1}}
 
 % ---------------------------------------------------------------------------
@@ -248,6 +279,33 @@
 \titleformat{\subsubsection}[block]
   {\normalfont\normalsize\bfseries}{}{0pt}{}
 \titlespacing{\subsubsection}{0pt}{0pt}{0pt}
+% LRH4 (####): bold run-in label, e.g. "Glassware:    15 mL round-bottom
+% flask, ...". Explicitly given a FIXED beforeskip here rather than left at
+% article's class default (found and fixed, LR1-2, 2026-09-09): that default
+% is "3.25ex plus 1ex minus .2ex", and \flushbottom (sec. above) stretches
+% whatever glue is available to fill each page out to \textheight exactly —
+% on a page with few other stretch points, the ~1ex of plus-stretch on
+% successive \paragraph instances got grabbed unevenly, so LR1-2 p6 showed
+% "Glassware:" sitting tight under its section heading while "Equipment:"
+% and "Consumables:" opened up to visibly larger, uneven gaps above them,
+% despite being parallel items that should read identically.
+%
+% CORRECTION (found on re-review, LR1-2, 2026-09-09): giving \paragraph a
+% FIXED but NON-ZERO beforeskip (0.75\baselineskip, the first attempt at this
+% fix) removed the unevenness from \flushbottom stretch but introduced a
+% different unevenness of its own: \@startsection's \addvspace collapses two
+% adjacent vertical skips to their max rather than adding them, so a
+% \paragraph immediately after a \section (Glassware, right after "II.
+% MATERIALS") still showed near-zero gap, while a \paragraph after an
+% ordinary body paragraph (Equipment, Consumables) showed the full 0.75
+% baselineskip -- the same "why is there a gap before some of these but not
+% others" complaint in a new shape. The actual requirement is simpler than
+% either attempt: no extra gap at all, ever, so the three items read as one
+% uniform list regardless of what precedes them. Both a stretchy skip and a
+% fixed-but-nonzero one were wrong; the beforeskip is 0pt.
+\titleformat{\paragraph}[runin]
+  {\normalfont\normalsize\bfseries}{}{0pt}{}
+\titlespacing{\paragraph}{0pt}{0pt}{0.5em}
 \setcounter{secnumdepth}{1}   % only \section carries a Roman numeral
 
 % ---------------------------------------------------------------------------
@@ -322,8 +380,16 @@
 }
 
 % A title page carries its own logo in the body and no running furniture, so
-% the overlay is switched off for exactly that one shipout.
+% the overlay is switched off for exactly that one shipout. Also the switch
+% behind \labsetup{furniture=false} (see the key below), for a whole document
+% that wants none of this at all -- a peer-share IR-spectrum handout is "pure
+% LaTeX ir spectra", per Ali's own words, 2026-09-09: no logo, no footer
+% badge, and since the badge is the only place \thepage is ever drawn
+% (\pagestyle{empty} above), turning furniture off also makes every page
+% unnumbered for free, with no separate page-numbering switch needed.
 \newif\ifLab@nofurniture \Lab@nofurniturefalse
+\define@key{labsetup}{furniture}{%
+  \ifstrequal{#1}{false}{\Lab@nofurnituretrue}{\Lab@nofurniturefalse}}
 \AddToShipoutPictureFG{%
   \ifLab@nofurniture\else
   % --- logo: top edge \LabHeaderTop below the page top, left edge on the left
@@ -424,6 +490,28 @@
   skip=2pt,
   belowskip=0pt}
 
+% \labsetup{captions=bare} — for a peer-share handout with no report
+% apparatus at all (see \labsetup{furniture=false} in sec. 5): a figure
+% caption that keeps the same footnotesize-italic-centred look as an
+% ordinary numbered caption, but is neither numbered nor labelled "Figure
+% N." — just the text given, verbatim ("Unknown 1", for instance). Used by
+% \irspectrum/\irspectrumcompare (sec. 15) via \Lab@figcaption below; every
+% other caption in the package (tables, the grid Chemicals table) is
+% untouched and keeps using \caption/\LabCaptionBegin as before regardless
+% of this switch — bare mode is opt-in per figure call, not global surgery
+% on \caption itself.
+\newif\ifLab@barecaptions \Lab@barecaptionsfalse
+\define@key{labsetup}{captions}{%
+  \ifstrequal{#1}{bare}{\Lab@barecaptionstrue}{\Lab@barecaptionsfalse}}
+\newcommand{\Lab@figcaption}[1]{%
+  \ifLab@barecaptions
+    \par\nobreak
+    {\footnotesize\itshape\centering #1\par}%
+    \vspace{2pt}%
+  \else
+    \caption{#1}%
+  \fi}
+
 % A numbered, centred caption whose body is ordinary markdown, so [@citations]
 % inside it are processed by citeproc. The Lua filter emits these around every
 % markdown table caption; you can also write them by hand:
@@ -438,6 +526,41 @@
   \footnotesize\itshape\centering
   \csname #1name\endcsname~\csname the#1\endcsname.\ \ignorespaces}
 \newcommand{\LabCaptionEnd}{\par\endgroup\vspace{0.3\baselineskip}}
+
+% Booktabs data tables (the Lua filter's output, every ordinary markdown
+% table since v1.7.0 — see labtabularbt below) caption ABOVE the table, not
+% below, and that turns out to need a different mechanism entirely, not just
+% a mirrored \LabCaptionBegin/\LabCaptionEnd. Two things went wrong with a
+% hand-rolled caption placed as its own paragraph before \begin{labtabularbt}
+% (tried and abandoned here, LR1-2, 2026-09-08): first, \LabCaptionBegin's
+% own trailing \vspace{0.3\baselineskip} (written for a caption BELOW its
+% float, where the gap belongs after) put the gap on the wrong side, reading
+% as "captioning air" between Table 2's label and its data. Second — and this
+% survived even a same-side vspace fix — nothing tied that separate caption
+% paragraph to the \begin{labtabularbt} that followed it, so on a page that
+% ran out of room right there, TeX broke the page BETWEEN them: Table 2's
+% caption stranded alone at the foot of one page, the whole table starting
+% fresh on the next. Patching that with \needspace{...} in turn broke Table 3
+% (a table long enough to span two pages): it has no way to know a table
+% might need to break internally a few rows in rather than staying together
+% as one atomic unit, so it forced perfectly fitting tables to jump a page
+% early, once even splitting the caption from its own header across pages
+% the other way.
+%
+% The actual fix is to stop fighting longtable and use the mechanism it
+% already has for exactly this: \caption{...} placed INSIDE the longtable,
+% before the header rows, as its own row ending in \\. longtable's own
+% LT@testpage page-break test already treats everything up through
+% \endfirsthead as one inseparable unit when deciding whether a table fits
+% on the current page — a caption inside that unit is protected by the same
+% logic that already keeps a table's header from being separated from its
+% first row, with no custom spacing math to get wrong. It also reuses
+% \caption itself (this is the same \caption the figure macros already call,
+% governed by the \captionsetup above), rather than a second, hand-rolled
+% path that has to be kept in sync with it by hand. See nulabreport.lua's
+% Table() for where this is emitted; \LabCaptionBegin/\LabCaptionEnd remain
+% exactly as they were, for every caption-BELOW use (all figures, and the
+% grid Chemicals table), untouched by any of this.
 
 % ---------------------------------------------------------------------------
 %  8. Title block — reproduces the six-column Word table at the head of
@@ -596,10 +719,29 @@
   \LabIfSet{\LabInstructor}{%
     {\bfseries Instructor in charge:\par}\vspace{0.08in}
     \LabLines{\LabInstructor}\vspace{0.24in}}
+  % The two date lines sit near the BOTTOM of the page (measured against a
+  % graded reference, LR1-2, 2026-09-09: OCh LR#1's title page keeps a large
+  % gap above them and lands them just above the page's lower margin), not
+  % pinned right under the instructor block — hence \vfill BEFORE them, not
+  % after.
+  \vfill
   \LabIfSet{\LabPerformed}{Performance Date: \LabPerformed\par}
   \LabIfSet{\@date}{Submission Date: \@date\par}
-  \vfill
+  % Measured against the same reference PDF (pdfplumber, both on an A4/841.89pt
+  % page): the reference's Submission Date baseline sits 67.1pt from the
+  % bottom edge; ours, with the previous 0.4in reserve, sat 110.2pt from the
+  % bottom -- 43.1pt too high. Widening this reserve (tried first) only moved
+  % the dates further UP, not down: \vfill sits ABOVE the dates, so it steals
+  % space FROM whatever this reserve does not use, and widening the reserve
+  % shrinks the \vfill, pushing the whole date block earlier (higher) to keep
+  % the page height constant -- confirmed empirically by testing 1.0in, which
+  % moved the measurement to 153.4pt, exactly 43.2pt worse in the same
+  % direction. The reserve needs to SHRINK by 43.1pt to move the dates down
+  % by that amount, and shrinking it 43.1pt past the original 0.4in goes
+  % negative -- 0.4in - 43.1pt = -14.3pt = -0.2in.
+  \vspace{-0.2in}
   \clearpage
+  \ifLab@titlepagecounted\else\setcounter{page}{1}\fi
   \endgroup
   \Lab@nofurniturefalse
 }
@@ -611,15 +753,30 @@
 \makeatother
 
 % ---------------------------------------------------------------------------
-%  9. Tables — the house style is a FULLY RULED Word grid, not booktabs.
-%     Verified across the corpus: LR1's Table 2 (chemicals) and Table 3
-%     (results) are both complete grids with a bold header row and a centred
-%     italic caption below. The Lua filter (nulabreport.lua) turns every
-%     ordinary markdown table into one of these, so plain markdown tables come
-%     out in house style with no LaTeX in the source at all.
+%  9. Tables — two house styles, picked by what the table is for, not one
+%     rule for everything.
+%
+%     The Materials/Chemicals table (\chemicals{}/chemicalstable, further
+%     below) is a FULLY RULED Word grid — verified across the corpus: LR1's
+%     own Table 2 (chemicals) is a complete grid with a bold header row and a
+%     centred italic caption below, and that is what a short reference-lookup
+%     table needs to match.
+%
+%     Every ORDINARY markdown table — a run of data, not a lookup — instead
+%     gets booktabs (labtabularbt, below): \toprule/\midrule/\bottomrule, no
+%     vertical rules, bold header, centred italic caption ABOVE. The Lua
+%     filter (nulabreport.lua) makes that conversion automatic, so a plain
+%     markdown table comes out in house style with no LaTeX in the source.
+%     Decided by a side-by-side render comparison against the old
+%     everything-is-a-grid rule, LR1-2, 2026-09-08 — Ali's call, not a
+%     default nobody chose: a dense table (LR1-2's RF/retention-factor table,
+%     its IR-assignment table) was close to illegible fully gridded, and
+%     read cleanly in booktabs; the Chemicals table, tried the same way for
+%     comparison, did not benefit and stayed on the grid. See CHANGELOG.
 % ---------------------------------------------------------------------------
 \RequirePackage{tabularx}
 \RequirePackage{longtable}
+\RequirePackage{booktabs}
 \RequirePackage{multirow}
 \RequirePackage{siunitx}
 \sisetup{output-decimal-marker={.}, group-separator={,}}
@@ -675,9 +832,17 @@
 % report's hazard column really will not fit —
 %   \labsetup{chembleed=0.3in}
 \newlength{\LabChemBleed}\setlength{\LabChemBleed}{0pt}
-\newcommand{\LabTblSetW}[1]{%
-  \setlength{\LabTblW}{\dimexpr\textwidth-#1\tabcolsep-#1\tabcolsep
-                               -\numexpr#1+1\relax\arrayrulewidth\relax}}
+% \LabTblSetWFrom{width}{ncols} does the actual column-width arithmetic
+% against an EXPLICIT width; \LabTblSetW{ncols} is just that against the
+% real \textwidth, which is what every ordinary (non-bled) table wants.
+% chemicalstable needs a WIDENED figure for this arithmetic (see its own
+% comment below on why it now takes that route instead of touching the real
+% \textwidth register), so it calls \LabTblSetWFrom directly with
+% \textwidth+2\LabChemBleed rather than going through \LabTblSetW.
+\newcommand{\LabTblSetWFrom}[2]{%
+  \setlength{\LabTblW}{\dimexpr#1-#2\tabcolsep-#2\tabcolsep
+                               -\numexpr#2+1\relax\arrayrulewidth\relax}}
+\newcommand{\LabTblSetW}[1]{\LabTblSetWFrom{\textwidth}{#1}}
 
 % \begin{labtable}{|L{2in}|c|c|}{Caption text}
 %   \textbf{A} & \textbf{B} & \textbf{C} \\ \hline
@@ -725,6 +890,44 @@
 }{%
   \end{longtable}%
   \addtocounter{table}{-1}%
+  \endgroup
+}
+
+% Booktabs counterpart of labtabular, used by the Lua filter for every
+% ordinary markdown table (RF-style data tables, IR-assignment tables, and
+% so on) — everything except Materials/Chemicals, which stays the full ruled
+% grid via \chemicals{}/chemicalstable below. Decided after a side-by-side
+% render comparison, LR1-2, 2026-09-08: a dense numeric table reads better
+% with booktabs' minimal rules, while the short reference-lookup Chemicals
+% table keeps the grid the graded Word corpus itself uses.
+%
+% No \toprule immediately after \begin{longtable} here (contrast labtabular
+% above): the filter puts a real \caption{...} — the same \caption the
+% figure macros use, governed by \captionsetup above — as the table's own
+% first row, ended with \\, and \toprule comes after that. Doing the caption
+% this way rather than as a separate paragraph before this environment
+% means longtable's own page-break test treats caption+header+first row as
+% one inseparable unit, exactly the way it already protects a continuing
+% table's header from being separated from its next row — no hand-rolled
+% spacing or \needspace guess needed to keep a table's caption from
+% stranding itself on the wrong page (see the caption-ABOVE discussion
+% above \LabCaptionBegin/\LabCaptionEnd, v1.7.2, 2026-09-08).
+% Interior rows carry no rule at all; \toprule/\midrule bracket the header
+% (repeated on every page a table breaks across) and a single \bottomrule
+% closes the whole table regardless of how many pages it ran over.
+\newenvironment{labtabularbt}[2][l]{%
+  \begingroup
+  \footnotesize\setlength{\tabcolsep}{5pt}\renewcommand{\arraystretch}{1.2}%
+  \def\Lab@place{#1}%
+  \ifx\Lab@place\Lab@centred
+    \setlength{\LTleft}{\fill}\setlength{\LTright}{\fill}%
+  \else
+    \setlength{\LTleft}{0pt}\setlength{\LTright}{\fill}%
+  \fi
+  \begin{longtable}{#2}
+}{%
+  \bottomrule
+  \end{longtable}%
   \endgroup
 }
 \makeatother
@@ -850,7 +1053,23 @@
     \ifx\Lab@ch@mpbp\@empty
       \Lab@ch@mp & \Lab@ch@bp
     \else
-      \multicolumn{2}{c|}{\Lab@ch@mpbp}%
+      % Merged m.p./b.p. cell for compounds that decompose rather than boil
+      % cleanly. This used to be \multicolumn{2}{c|}{...} — plain "c" has no
+      % fixed width, so it never wraps: a long "(dec.)" annotation forced the
+      % whole two-column span (and the table around it) wider to fit one
+      % line. Giving it the same combined width the mp+bp columns already
+      % measure at (Q, above: 0.066 + 0.078 = 0.144\LabTblW, plus the
+      % \tabcolsep/rule the merge removes) lets an mpbp value break the
+      % annotation onto its own line instead — with \newline, not \\: inside
+      % a \multicolumn{n}{p{...}}{...} cell, \\ is never rebound to mean
+      % "line break" the way it is for an ordinary p-column in the table's
+      % own preamble (confirmed by isolated test: even
+      % \multicolumn{2}{>{\centering\arraybackslash}p{3cm}|}{a\\b} raises
+      % "Missing \endgroup inserted" and drops the whole document). \newline
+      % is the primitive-level break and is unaffected by that. Reported by
+      % Ali, LR1-2, 2026-09-08.
+      \multicolumn{2}{>{\centering\arraybackslash}p{\dimexpr
+        0.144\LabTblW+2\tabcolsep+\arrayrulewidth\relax}|}{\Lab@ch@mpbp}%
     \fi
     & \Lab@ch@density & \Lab@ch@solubility & \Lab@ch@flammability
     & \Lab@ch@hazards \\ \hline
@@ -906,8 +1125,25 @@
   \par\vspace{0.3\baselineskip}%
   \begingroup
   \footnotesize\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.15}%
-  \addtolength{\textwidth}{2\LabChemBleed}%
-  \LabTblSetW{8}%
+  % Column widths are computed against \textwidth+2\LabChemBleed (the bled
+  % figure) directly, via \LabTblSetWFrom, rather than by temporarily
+  % \addtolength-ing the real \textwidth register and calling \LabTblSetW —
+  % found and fixed here, LR1-2, 2026-09-09: the old \addtolength approach
+  % sat inside this \begingroup/\endgroup, which properly undoes it for the
+  % INPUT PROCESSOR's later typesetting, but \AddToShipoutPictureFG's footer
+  % (\LabFooterBlock, which itself reads \textwidth) runs from the \output
+  % routine at \shipout time — decoupled from that grouping, and driven by
+  % how far the input processor has read by the time THIS page's contents
+  % are actually shipped (TeX buffers ahead). On the physical page carrying
+  % the chemicals table that meant the footer's strapline sometimes wrapped
+  % using the WIDENED \textwidth instead of the real one (LR1-2 p6: "Organic
+  % Chemistry Laboratory" / "Report" instead of the correct "Organic
+  % Chemistry" / "Laboratory Report" every other page uses) — a one-page,
+  % seemingly random-looking wrap inconsistency with no correspondingly
+  % obvious cause in the input. Never mutate \textwidth itself for a
+  % same-page effect meant to be purely local; pass the adjusted figure
+  % explicitly instead, exactly as here.
+  \LabTblSetWFrom{\dimexpr\textwidth+2\LabChemBleed\relax}{8}%
   \setlength{\LTleft}{-\LabChemBleed}\setlength{\LTright}{\fill}%
   \begin{longtable}{#1}\hline \LabChemHeader
     \endfirsthead
@@ -956,8 +1192,14 @@
 \setlist{noitemsep, topsep=0pt, partopsep=0pt, parsep=0pt}
 \RequirePackage{csquotes}
 \RequirePackage{hyperref}
+% linkcolor/citecolor use nuirred (the same accent red as the IR-spectrum
+% plot line, defined below) rather than LabFooterBg -- LabFooterBg resolves
+% to black under the default scheme=black, which makes every in-document
+% jump link (Figure/Table cross-references, [n] citation markers) visually
+% indistinguishable from plain text despite being genuinely clickable. This
+% is now the package's default, not a per-report override (LR1-2, 2026-09-09).
 \AtBeginDocument{\hypersetup{colorlinks=true,
-  linkcolor=LabFooterBg, citecolor=LabFooterBg, urlcolor=blue,
+  linkcolor=nuirred, citecolor=nuirred, urlcolor=blue,
   pdfborder={0 0 0}}}
 \RequirePackage[capitalize,noabbrev]{cleveref}
 % \xoverline{x} — an overline scaled to the symbol rather than to the widest
@@ -979,9 +1221,36 @@
   \fi}
 \makeatother
 
-% [pre-lab 2] / [in-lab 8] — the bracket convention used throughout the corpus
-\newcommand{\prelab}[1]{\textbf{[pre-lab #1]}}
-\newcommand{\inlab}[1]{\textbf{[in-lab #1]}}
+% [pre-lab 2] / [in-lab 8] — the bracket convention used throughout the corpus.
+% \mbox-wrapped: "pre-lab" has a breakable hyphen and the following space is an
+% ordinary breakpoint, so an unlucky line end split "[pre-\nlab 4]" across two
+% lines. \mbox forbids any break inside the tag, matching how the corpus's own
+% short bracketed tags always read as one unbroken unit. Reported by Ali,
+% LR1-2, 2026-09-08.
+\newcommand{\prelab}[1]{\mbox{\textbf{[pre-lab #1]}}}
+\newcommand{\inlab}[1]{\mbox{\textbf{[in-lab #1]}}}
+
+% Rf — the retention factor symbol, written by hand as *R*~f~ (italic R, roman
+% subscript f) dozens of times per TLC-heavy report. One macro, matching the
+% p-family above (\p, \pH, \pOH, \pKa, \pKb already come from chemmacros).
+\newcommand{\Rf}{\ensuremath{R_{\mathrm{f}}}}
+
+% Footnotes were never styled here and were falling back to plain LaTeX
+% article defaults — a full-\textwidth rule and 10pt/12pt spacing that reads
+% as visibly different from the rest of the house style, and which on a page
+% with a long note could run right up against the footer overlay (LR1-2 p13,
+% together with the \LabFootBottom fix above). A short rule (matching the
+% house rule weight, not full width — the corpus's own graded reports use a
+% short footnote rule, not the article default) and footnotesize text with a
+% hanging indent under the mark, consistent with every other small-text
+% element in this package (captions, chemical tables).
+\makeatletter
+\renewcommand{\footnoterule}{%
+  \kern-3pt\hrule width 0.35\textwidth height \LabRuleW\kern 2.6pt}
+\renewcommand{\@makefntext}[1]{%
+  \parindent 1em%
+  \noindent\makebox[1.8em][r]{\@makefnmark}\,#1}
+\makeatother
 
 % ---------------------------------------------------------------------------
 % 13. References — pandoc's citeproc with nu-labreport.csl (the stock APA-7
@@ -1030,5 +1299,235 @@
 \newcommand{\physical}[2]{%
   \stepcounter{LabPhysical}%
   \par\noindent\hspace*{0.25in}\theLabPhysical. #1: #2\par}
+
+% ---------------------------------------------------------------------------
+% 15. IR spectra — native vector figures read straight from CSV
+%
+%     Replaces the old workflow (matplotlib PNG/SVG built outside LaTeX) for
+%     the ordinary case, single spectrum AND comparison alike: pgfplots reads
+%     the CSV pair produced by the .SPA parser documented in
+%     SPA_PROCESSING_INSTRUCTIONS.md directly, no external plotting step.
+%       - the ARCHIVAL csv (semicolon, decimal comma) is Ali's own export,
+%         full range, untouched by anything here;
+%       - the PLAIN csv (comma, dot-decimal, header "wavenumber,intensity")
+%         is what these macros read, and is clipped to >=650 cm^-1 at write
+%         time (the iS5's detector noise below that is never plotted, per the
+%         house rule — see SPA_PROCESSING_INSTRUCTIONS.md sec. 4).
+%       - the y-axis label (Transmittance % / Absorbance) is an explicit
+%         argument here, not a heuristic this package runs: the .SPA parser
+%         guesses a sensible default when it writes the CSV, but the report
+%         author sees and can override the guess right here in the call,
+%         rather than only by re-running the parsing script.
+%
+%     Peak coordinates are supplied by whoever built the CSV, not looked up
+%     here: the same Python step that identifies a peak already has the
+%     array in memory, so it emits the numbers once, verified, rather than
+%     this package re-deriving y from x via a fragile nearest-neighbour
+%     search over a few thousand unevenly-visited TeX comparisons. This is
+%     the same "verify with code" rule the rest of the package already runs
+%     on every calculation (INSTRUCTIONS_for_future_claude_LR.md sec. 8).
+%     Concretely: whatever future session identifies a peak from the raw
+%     .SPA data for the Discussion is the SAME script step that emits that
+%     peak's x/label_y pair for the figure call below — one source of truth,
+%     so a peak discussed in prose is never left unlabelled on its own figure.
+%
+%     Peak labels sit BELOW the trough, between the curve and the x-axis —
+%     the OMNIC/Spectragryph/literature convention — with a short grey
+%     leader tick, rotated 90 degrees. Each peak is given as x/label_y —
+%     the wavenumber and the label's already-chosen y-position (i.e.
+%     trough_y minus whatever gap avoids the neighbours), not x/y/offset:
+%     see \Lab@irpeaklist below for why, and for the real, reproduced
+%     pgfplots bug that ruled out both \foreach and \pgfplotsforeachungrouped
+%     for firing that loop. Collisions in the fingerprint region are handled
+%     the same way the rest of the package handles a stubborn layout: render,
+%     look at the PNG, nudge the number, rerun — not automatic collision
+%     avoidance.
+%
+%     Choosing label_y itself is the part worth doing by measurement rather
+%     than by eye (found wrong on LR1-2 p12 fig. 4, 2026-09-09: several
+%     fingerprint-region labels sat 10-22 units below their own trough, with
+%     the short 3-unit tick left dangling in blank space well short of the
+%     curve, while the SAME figure's other labels — chosen closer to their
+%     troughs — read fine). The reliable recipe: read the actual CSV, take
+%     the minimum y within a small window of the target wavenumber (+/-15
+%     cm-1 is plenty), and set label_y to that trough minus about 5-8 units
+%     — enough for the tick to visibly reach the curve without the label
+%     text touching it. Only stagger a label further below that floor when
+%     two peaks sit close enough in x for their (vertically rotated) label
+%     text to collide otherwise, as the existing carbonyl/C-H cluster above
+%     already does.
+%
+%     Sizing that gap: keep it SMALL by default — label_y = trough_y minus
+%     roughly 5 (just past the 3-unit tick, plus a sliver of clearance) —
+%     the label should read as sitting just under its own trough, not
+%     floating halfway down the axis. Only push a label further down, in
+%     increments of about 5 more, when its wavenumber is close enough to a
+%     neighbour that their rotated text would otherwise overlap (the
+%     fingerprint region, mostly); an isolated peak never needs more than
+%     the default ~5. Confirmed by eye on real data — Ali flagged a first
+%     pass that used gaps of 10-26 as "far below the line".
+%
+%     Because peak labels are placed BELOW the data minimum by an amount
+%     that has nothing to do with the data's own range, pgfplots' automatic
+%     y-scaling (enlarge y limits) generally will NOT leave enough headroom
+%     for the lowest label once a real spectrum's fingerprint region is
+%     labelled — this was confirmed while prototyping, not a guess. Pass an
+%     explicit ymin low enough for the lowest label_y in the call, e.g.
+%     \irspectrum[ymin=30]{...}: this is the same "explicit, overridable"
+%     approach as the y-axis label above, decided once by whoever built the
+%     peak list rather than guessed silently in here.
+%
+%     Scaling: width/height are ordinary pgfplots options, overridable via
+%     the optional argument, so the SAME macro serves a normal inline
+%     portrait figure and a full-magnification figure inside \landscape
+%     (\irspectrum[width=\linewidth,height=0.62\linewidth]{...} typically
+%     wants a wider aspect than the portrait default) — see manual sec. 4.5
+%     for the [H]-inside-landscape rule, which still applies here.
+%
+%     \irspectrumcompare stacks two spectra in independent panels with their
+%     OWN y-scales (a groupplots column), rather than overlaying them on one
+%     shared axis: real reports here have one trace bottoming out around
+%     44 %T against another sitting on a 95 % baseline, and overlaid on one
+%     axis the weaker trace reads as noise. The depth difference is itself
+%     part of the finding, so each panel is scaled to show its own trace
+%     properly, not squashed to share the other's range.
+% ---------------------------------------------------------------------------
+\RequirePackage{pgfplots}
+\RequirePackage{tikz}
+\usetikzlibrary{pgfplots.groupplots}
+\pgfplotsset{compat=1.18}
+\definecolor{nuirred}{HTML}{B03A2E}  % SPA_PROCESSING_INSTRUCTIONS.md sec. 5 house colour
+
+% @-names below need catcode 11 for @: automatic while nulabreport.sty itself
+% loads (package files get this for free), but this snippet is also \input
+% directly for prototyping, where it is NOT automatic — hence the explicit
+% \makeatletter/\makeatother, harmless either way.
+\makeatletter
+
+% Fixed leader-tick length, in y-axis data units (Transmittance %/Absorbance).
+% A short tick pointing up from the label toward the curve reads the same as
+% Spectragryph's own ticks without needing the label's exact vertical gap
+% from the trough (that gap is a free per-peak choice, made in Python).
+\newcommand{\Lab@irtickval}{3}
+
+% Internal: one peak label + leader tick, placed BELOW the trough.
+% #1 = x (wavenumber), #2 = label_y (the label's chosen y-position, already
+% below the trough by whatever gap avoids its neighbours)
+\newcommand{\Lab@irpeak}[2]{%
+  \draw[gray!65, thin] (axis cs:#1,#2) -- (axis cs:#1,#2+\Lab@irtickval);
+  \node[rotate=90, anchor=east, font=\scriptsize, inner sep=1pt,
+        fill=white, fill opacity=0.85, text opacity=1]
+    at (axis cs:#1,#2) {#1};
+}
+
+% Fires \Lab@irpeak per x/label_y pair. Deliberately NOT \foreach and NOT
+% \pgfplotsforeachungrouped: both were tried and both are broken for this
+% exact job, reproduced in isolation while prototyping, not hypothetical:
+%   - plain \foreach (pgffor) opens a TeX group per iteration, which
+%     collides with the axis/tikzpicture environment's own group bookkeeping
+%     and throws "Missing \endgroup inserted" / "ended by \end{document}"
+%     past the first iteration (also true of LaTeX's \@for — same cause,
+%     since it also groups its loop body).
+%   - \pgfplotsforeachungrouped avoids THAT error — every iteration's macro
+%     body genuinely runs (confirmed with \typeout) — but something in its
+%     own "ungrouped" replay mechanism (\pgfplotsapplistXX* feeding
+%     \pgfplotsforeachentryinCSVisterminated) discards every \fill/\node
+%     issued before the LAST iteration: only the final peak ever reaches the
+%     page, silently, with no error and no warning. Reproduced with plain
+%     \fill circles (no \node, no rotation, no anchor) on TeX Live 2023's
+%     pgfplots, so it is a property of that replay mechanism itself, not a
+%     node-anchoring or coordinate-system quirk.
+% The fix is a hand-rolled, ungrouped, purely-recursive delimited-argument
+% loop: no \begingroup/\endgroup anywhere, so nothing for the axis to choke
+% on, and no dependence on pgfplots' own (buggy, for this use) replay queue.
+% Terminates on a \relax/\relax sentinel appended to the list at call time.
+% Guards the empty-list case (a spectrum with nothing worth labelling):
+% without this, an empty #1 feeds the delimited scanner a bare comma before
+% it expects one and mis-splits the sentinel itself.
+\def\Lab@irpeaklist#1{%
+  \def\Lab@irpeaklist@chk{#1}%
+  \ifx\Lab@irpeaklist@chk\@empty
+  \else
+    \Lab@irpeaklist@i#1,\relax/\relax,%
+  \fi
+}
+\def\Lab@irpeaklist@i#1/#2,{%
+  \ifx\relax#1%
+  \else
+    \Lab@irpeak{#1}{#2}%
+    \expandafter\Lab@irpeaklist@i
+  \fi
+}
+
+% \irspectrum[pgfplots options]{csv}{y-axis label}{peaks}{caption}
+%   peaks = comma list of x/label_y pairs: 3320.8/70.9,3160.8/61.6,...
+%   (pass ymin=<n> in the optional argument once real peaks are labelled —
+%   see the headroom note above)
+\newcommand{\irspectrum}[5][]{%
+  \begin{figure}[H]
+  \centering
+  \begin{tikzpicture}
+    \begin{axis}[
+      width=14.5cm, height=9.5cm,
+      x dir=reverse, xmin=650, xmax=4000,
+      enlarge y limits={upper=0.08,lower=0.15},
+      xlabel={Wavenumber / cm\textsuperscript{-1}},
+      ylabel={#3},
+      axis lines=box, tick align=outside,
+      xtick={4000,3500,3000,2500,2000,1500,1000},
+      minor x tick num=4,
+      every axis plot/.append style={line width=0.5pt},
+      #1,
+    ]
+    \addplot[color=nuirred] table[x=wavenumber,y=intensity,col sep=comma] {#2};
+    \Lab@irpeaklist{#4}
+    \end{axis}
+  \end{tikzpicture}
+  \Lab@figcaption{#5}
+  \end{figure}%
+}
+
+% \irspectrumcompare[pgfplots options]{csv-top}{csv-bottom}{panel-opts-top}{panel-opts-bottom}{peaks-top}{peaks-bottom}{caption}
+%   Two stacked panels, independent y-scales, shared x-axis (wavenumber) on
+%   the bottom panel only. #1 applies to BOTH panels (shared x-range, house
+%   colour, etc). #4/#5 are each a full pgfplots key list for THAT panel
+%   alone — always include ylabel there, and ymin once that panel's peaks
+%   are labelled (see the headroom note above; independent y-scales is the
+%   whole point of this macro, so there is no shared default to fall back
+%   on): {ylabel={Transmittance \%}, ymin=30}. Top panel is typically
+%   "before" (reagent), bottom "after" (product), matching how the
+%   Discussion narrates the reaction.
+\newcommand{\irspectrumcompare}[8][]{%
+  \begin{figure}[H]
+  \centering
+  \begin{tikzpicture}
+    \begin{groupplot}[
+      group style={
+        group size=1 by 2,
+        vertical sep=8pt,
+        x descriptions at=edge bottom,
+      },
+      width=14.5cm, height=6.2cm,
+      x dir=reverse, xmin=650, xmax=4000,
+      xlabel={Wavenumber / cm\textsuperscript{-1}},
+      axis lines=box, tick align=outside,
+      xtick={4000,3500,3000,2500,2000,1500,1000},
+      minor x tick num=4,
+      every axis plot/.append style={line width=0.5pt},
+      enlarge y limits={upper=0.08,lower=0.15},
+      #1,
+    ]
+    \nextgroupplot[#4]
+    \addplot[color=nuirred] table[x=wavenumber,y=intensity,col sep=comma] {#2};
+    \Lab@irpeaklist{#6}
+    \nextgroupplot[#5]
+    \addplot[color=nuirred] table[x=wavenumber,y=intensity,col sep=comma] {#3};
+    \Lab@irpeaklist{#7}
+    \end{groupplot}
+  \end{tikzpicture}
+  \Lab@figcaption{#8}
+  \end{figure}%
+}
+\makeatother
 
 \endinput
