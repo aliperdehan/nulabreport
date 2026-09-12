@@ -12,7 +12,7 @@
 %  Manual: texdoc nulabreport  (or docs/nulabreport-manual.pdf in this package)
 % ==============================================================================
 \NeedsTeXFormat{LaTeX2e}
-\ProvidesPackage{nulabreport}[2026/09/13 v1.10.0 NU chemistry lab-report house style]
+\ProvidesPackage{nulabreport}[2026/09/13 v1.11.2 NU chemistry lab-report house style]
 
 % ---------------------------------------------------------------------------
 %  Course options. Each one only picks the right-hand half of the footer
@@ -119,7 +119,11 @@
   \colorlet{LabFooterBg}{nuolive}\renewcommand{\LabPageNumColour}{white}}
 \newcommand{\Lab@scheme@word}{%
   \renewcommand{\LabLogoFile}{nu-logo.png}%
-  \colorlet{LabFooterBg}{numaroon}\renewcommand{\LabPageNumColour}{white}}
+  % Page number is BLACK on the maroon badge under the real departmental
+  % style, not white — corrected 2026-09-13 (Ali's own reading of the actual
+  % Word template; the earlier white was carried over unchecked from the
+  % black/gold schemes, where white is in fact correct against a dark badge).
+  \colorlet{LabFooterBg}{numaroon}\renewcommand{\LabPageNumColour}{black}}
 
 % Apply the genchem default scheme recorded above, now that \LabScheme exists.
 % A \labsetup{scheme=...} later in a report's own preamble still wins, since
@@ -386,7 +390,36 @@
     % Top border: single sz4, over the strapline cell only — the badge's own top
     % border is C0504D and invisible against the fill. PDF: the rule runs
     % 1.0000-6.8367 in, i.e. stops exactly one badge-width short.
-    \noindent\rule{\dimexpr\textwidth-\LabBadgeW\relax}{\LabRuleW}\par
+    %
+    % Lowered by its own full weight, \LabRuleW, via \raisebox — NOT by
+    % changing \rule's own height/depth (a rule is drawn with its full
+    % height ABOVE its reference baseline and zero depth, so lengthening it
+    % only grows it further upward, away from the badge, never down into
+    % it), and NOT by \rule's own optional lower argument either (tried,
+    % 2026-09-13: TeX's box model converts a \rule's own raise/lower
+    % directly into a matching height/depth change, so \nointerlineskip's
+    % gap to whatever follows stays exactly the same regardless of the
+    % lower amount — confirmed by measuring the actual PDF operators, not
+    % assumed, after the two things above were each tried and measurably
+    % did nothing or did the wrong thing). \raisebox{-\LabRuleW}[0pt][0pt]
+    % instead draws the shifted rule but REPORTS zero height and zero depth
+    % to the paragraph it sits in, so the badge/strapline row that follows
+    % via \nointerlineskip is completely unaffected by the shift — this is
+    % what an earlier attempt at this (v1.11.1, inflating the badge's own
+    % \colorbox content instead) got wrong, and why it silently did nothing
+    % until the base term was mis-set and it did far too much, striking
+    % through the page's last body line.
+    %
+    % Effect: the rule keeps its own \LabRuleW thickness but both its edges
+    % move \LabRuleW further down the page, so its OWN TOP edge lands where
+    % its bottom edge used to sit — level with the badge's top (measured:
+    % 0.001 pt apart, i.e. exactly, given the badge's top is itself a
+    % filled edge with no sub-point ambiguity of its own) — rather than the
+    % rule's centreline sitting \LabRuleW/2 above that level, which is what
+    % \rule alone gave, and which is what a viewer that anti-aliases a
+    % stroke and a fill differently could still read as a hairline gap.
+    \noindent\raisebox{-\LabRuleW}[0pt][0pt]{%
+      \rule{\dimexpr\textwidth-\LabBadgeW\relax}{\LabRuleW}}\par
     \nointerlineskip
     \noindent
     \parbox[c][\LabBadgeH][c]{\LabFootTextW}{\usebox{\LabFootTextBox}}%
@@ -997,8 +1030,7 @@
 % CLAUDE.md) -- a plain markdown call belongs here instead.
 %
 %   ```{=latex}
-%   \LabScanFigure{img/data-sheet-1.png}{Data and Calculations worksheet,
-%     Part A, completed by hand.}
+%   \LabScanFigure{img/data-sheet-1.png}
 %   ```
 %
 % (Wrapped in a fenced ```{=latex}``` block for the same reason
@@ -1009,12 +1041,22 @@
 % and additionally caps the height at 0.85\textheight (keeping the aspect
 % ratio, via \texttt{keepaspectratio}) so a single scan can never itself grow
 % taller than one page and collide with the footer overlay.
-\newcommand{\LabScanFigure}[2]{%
+%
+% The caption is an OPTIONAL second argument, omitted by default: the graded
+% corpus's own Appendix scans carry no "Figure N." caption at all -- they are
+% the raw worksheet pages, not numbered figures the prose refers back to --
+% so a bare \LabScanFigure{path} prints the photo alone. Pass one only for the
+% rare case a report genuinely wants to caption a photographed page:
+% \LabScanFigure{path}[Some caption text]. Corrected 2026-09-13; every
+% earlier call took a caption as a second mandatory argument, wrongly
+% matching the orgchem convention (its own scanned/drawn figures, e.g. the
+% Palleros ones, ARE captioned and cross-referenced) onto genchem's Appendix,
+% which is not.
+\NewDocumentCommand{\LabScanFigure}{mo}{%
   \begin{figure}[H]
   \centering
   \includegraphics[width=\textwidth,height=0.85\textheight,keepaspectratio]{#1}%
-  \LabCaptionBegin{figure} #2
-  \LabCaptionEnd
+  \IfValueT{#2}{\LabCaptionBegin{figure} #2\LabCaptionEnd}%
   \end{figure}%
 }
 
