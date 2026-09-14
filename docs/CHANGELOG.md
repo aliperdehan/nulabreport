@@ -8,12 +8,1055 @@ without changing what you type.
 The version string lives in one place, `nulabreport.sty`:
 
 ```latex
-\ProvidesPackage{nulabreport}[2026/09/02 v1.4.0 NU chemistry lab-report house style]
+\ProvidesPackage{nulabreport}[2026/09/05 v1.5.0 NU chemistry lab-report house style]
 ```
 
 Bump it there and add an entry here in the same commit. `\listfiles` in a test
 document prints the version actually being used, which is the quickest way to
 check an install is not stale.
+
+---
+
+## v1.12.0 — 2026-09-13
+
+### Added
+
+- **Configurable, symmetric vertical spacing** around displays (equations,
+  reactions, `$$...$$`), tables and captions, all previously either
+  hardcoded or (for display math) genuinely asymmetric by LaTeX's own
+  default. Three new lengths, each a `\labsetup{}` key, each used
+  identically on BOTH sides of what it governs so the two cannot drift
+  apart by construction: `\labsetup{displayskip=...}`,
+  `\labsetup{tableskip=...}`, `\labsetup{captionskip=...}`. Defaults keep
+  the package's existing visible amount of space (copied from whichever
+  side each replaces already used for "after") — not reduced to zero; an
+  earlier session tried eliminating this spacing outright and made pages
+  read as worse, not better. `\LabCaptionBegin`/`\LabCaptionEnd` (the
+  hand-rolled figure-caption pair) and every table environment
+  (`labtable`, `labtabular`, `chemicalstable`, `sidebyside`, and the Lua
+  filter's grid-table output) now use these shared lengths instead of a
+  patchwork of independent `0.3\baselineskip`s.
+- **`\LabLinkColour`** — hyperlink/citation colour as a scheme-dependent
+  macro (default `nuirred`, same as the IR-spectrum plot line), overridden
+  to the exact same maroon as the footer badge under `scheme=word`/genchem.
+  Per Ali's request: genchem's citation numbers and cross-reference links
+  should read as the same house accent colour as the page badge, not a
+  separately-chosen red.
+- **Genchem grid tables now default an unmarked column to CENTRED content**,
+  not left-ragged — `COLTYPE_GRID`/`NATURAL_GRID` in `nulabreport.lua`, used
+  only when `tablestyle: grid`. A markdown pipe table never carries
+  explicit `:---:` alignment in this package's own usage, so every column
+  was rendering ragged-left before this; a full-width grid column is often
+  much wider than short numeric/label content, and ragged-left text in a
+  wide ruled cell reads as "not centred" even though the table itself
+  already spans the full text width. Matches genuine Word "Insert Table"
+  output, which is genchem's target house style; orgchem's booktabs path
+  (a deliberate v1.7.0 decision, dense data tables) is untouched.
+
+### Fixed
+
+- **`\captionof` used right after `\end{longtable}` — with no enclosing
+  real `\begin{...}...\end{...}` environment, which is exactly how
+  `labtable`, `chemicalstable` and the Lua filter's grid-table output all
+  called it — silently stripped the indentation from every paragraph from
+  that point onward, not just the one immediately following, until the
+  next sectioning heading.** Reported by Ali from a real render; reproduced
+  down to a 6-line minimal case with only the vanilla `caption` and
+  `indentfirst` packages, nothing of this package involved, confirming it
+  is a documented `caption`-package limitation ("Package caption Warning:
+  \setcaptiontype outside box or environment") rather than anything specific
+  to this file. `indentfirst` (already loaded here) does not cover this
+  path — it only patches `\@afterheading`, and whatever `\captionof` needs
+  here is a different hook entirely; `\@currenvir` (what the warning
+  actually tests) is only ever set by a genuine `\begin`/`\end` pair, never
+  by a bare `\begingroup`/`\endgroup`, which is why wrapping the call in
+  `\begingroup` (as `labtable`/`chemicalstable` already did) never avoided
+  it. Fix: a new `\LabCaptionOf{type}{text}` wraps every `\captionof` call
+  in this package in a genuine no-op environment
+  (`Lab@captionbox`), confirmed in isolation to remove both the warning and
+  the indentation loss before being applied to all three call sites. This
+  very plausibly explains long-standing, previously-unexplained
+  indentation complaints in past orgchem reports too — `chemicalstable`
+  (the Materials/Chemicals table every orgchem report uses) has called
+  bare `\captionof` this way since long before this session.
+- **Equation/reaction/formula spacing's asymmetry had a genuine, fixable
+  structural cause** (see "Added" above): LaTeX's `\abovedisplayshortskip`
+  and `\belowdisplayshortskip` — the "short" variants used whenever the
+  line immediately before/after a display doesn't reach the full measure —
+  are different lengths in every standard class (12pt size: 0pt vs 7pt),
+  which the package had never overridden. All four registers are now
+  forced equal via `\labsetup{displayskip=...}`'s machinery, applied at
+  `\AtBeginDocument` specifically because amsmath (pulled in by chemmacros,
+  loaded much later in this file) resets these as part of its own setup —
+  an inline call at load time was silently overwritten before this was
+  found. Verified directly (not assumed): traced all four registers'
+  actual values at `\begin{document}` and confirmed they are now identical.
+  A smaller residual gap (roughly one line's worth) remains and is NOT
+  fixed here: it comes from TeX's own interline-glue calculation, which
+  depends on the differing height/depth of a text line versus a math
+  display's own box, confirmed independent of `\flushbottom`/`\raggedbottom`
+  (identical in both). Eliminating that would need a per-display
+  box-height-normalization hack, a materially bigger and riskier change
+  than this fix, for a purely cosmetic residual — flagged for whoever
+  revisits this, not attempted here.
+
+## v1.11.2 — 2026-09-13
+
+Replaces v1.11.1's footer rule/badge fix, which was measurably a no-op (it
+changed a sibling `\rule`'s own height, which a `\colorbox`'s content-based
+sizing turned out not to respond to the way assumed) rather than the earlier
+v1.11.1 change misfiring in the *harmful* direction — that one was v1.11.1's
+OTHER bug, already fixed within v1.11.1 itself.
+
+### Fixed
+
+- **The strapline rule now sits with its own TOP edge level with the maroon
+  badge's top edge** (measured: 0.001 pt apart), not merely touching it near
+  the centre of its stroke weight. Two earlier approaches were tried and
+  rejected on the same page before this one, each confirmed by measuring the
+  actual PDF operators rather than assumed:
+  1. Giving the rule extra height/depth via its own optional lower argument
+     (`\rule[-x]{w}{h}`) does nothing to its gap with what follows — TeX's
+     box model converts the shift directly into a matching height/depth
+     change, so `\nointerlineskip`'s stacking arithmetic reproduces the same
+     gap regardless of the shift amount.
+  2. Growing the badge's own `\colorbox` content via a sibling zero-width
+     `\rule` (v1.11.1) measurably did nothing to the rendered badge — some
+     other factor in how `\colorbox` sizes itself from mixed content
+     defeated the intended max()-of-siblings effect, not caught before
+     release because the only check made was "does the harmful over-inflated
+     version regress to a safe size," not "does the corrected version
+     actually move anything."
+  The fix that actually works: `\raisebox{-\LabRuleW}[0pt][0pt]{\rule{...}}`
+  shifts the visible rule down by its own full weight but REPORTS zero
+  height and zero depth to the paragraph — the strapline/badge row that
+  follows is therefore completely unaffected by the shift, which is what
+  makes this approach safe against the exact failure mode that made
+  v1.11.1's first attempt strike through the page's last body line.
+
+## v1.11.1 — 2026-09-13
+
+Two real bugs in v1.11.0's `tablestyle: grid` feature, both caught by Ali
+from an actual rendered report, neither caught by review here beforehand —
+and one defensive hardening from the same session.
+
+### Fixed
+
+- **`render_row`'s `grid` parameter did nothing.** The signature and the doc
+  comment were added in v1.11.0, but the line that was supposed to append
+  `\hline` was never actually written — the function just returned the same
+  string regardless of `grid`. A genchem table therefore rendered with a
+  rule only where `labtabular`'s own opening `\hline` puts one (the very
+  top), plus its usual outer border, and nothing between rows — vertical
+  rules present (those come from `colspec`, which WAS correctly fixed),
+  horizontal ones mostly absent. Fixed by actually appending `\hline` when
+  `grid` is true.
+- **A genchem grid table with a caption ate the indentation of the next real
+  paragraph — not always the very next one, but the first one after any
+  intervening heading.** `table_grid()` appended `\captionof{table}{...}`
+  after `\end{labtabular}` with nothing following it, unlike `labtable`
+  (its hand-written equivalent), which has always closed with
+  `\par\vspace{0.3\baselineskip}` after the exact same `\captionof` call.
+  Skipping that left `\captionof`'s paragraph open, and whatever consumed
+  that dangling state wasn't the next heading (headings don't seem to reset
+  it), just the next genuine paragraph — which made two genchem tables in a
+  row look like an unrelated heading-indentation bug on the first pass.
+  Fixed by adding the same `\par\vspace{0.3\baselineskip}`.
+- Neither bug is a defect in `report.md`'s own tables *by itself* — a third,
+  separate authoring mistake compounded them there: writing the caption as
+  its own `*Table N. …*` markdown paragraph, rather than pandoc's native
+  table-caption syntax (a `: caption text` line touching the table), meant
+  `tbl.caption` was empty for every table in that report and neither code
+  path's caption logic ever ran at all. All three had to be fixed together
+  before a genchem table matched the intended design.
+
+### Added
+
+- **The footer's strapline rule and the maroon badge fill now deliberately
+  overlap by half the rule's own weight**, rather than merely sharing a
+  coordinate. Investigated after Ali reported the rule sitting visibly above
+  the badge: rendering at 600 dpi and reading the actual PDF drawing
+  operators both confirmed the two already agree to within 0.001 pt — but
+  the rule renders as a STROKED line (LuaTeX's own handling for a rule this
+  thin, not a package choice) while the badge is a plain FILL, two different
+  PDF painting operators that can still show a hairline anti-aliasing seam
+  in a renderer that treats them differently, even at that level of
+  coordinate agreement. Not reproduced in any render checked here, but
+  costs nothing visually to close outright: the badge's `\colorbox` now
+  contains an invisible zero-width `\rule` taller than `\LabBadgeH` by
+  `\LabRuleW/2`, which extends the FILL half a hairline into the stroke's
+  own territory without moving the page number (still centred in the
+  unchanged `\LabBadgeH`) or the badge's measured width/bottom edge
+  (confirmed: `\dp\LabFootWhole`, which the whole footer's page position is
+  anchored from, is unaffected — only the badge's height above its own
+  baseline changed).
+
+## v1.11.0 — 2026-09-13
+
+Further correction from the same CHEM101L stress-test session as v1.10.0,
+after Ali reviewed the first genchem render against his own knowledge of the
+real departmental style.
+
+### Added
+
+- **`tablestyle: grid` (metadata.yaml key)** — genchem's own table house
+  style: every ordinary markdown table renders as a full Word-style ruled
+  grid with its caption centred and BELOW, instead of orgchem's booktabs
+  with the caption above. This is not a reversal of the v1.7.0 booktabs
+  decision — that comparison was made against orgchem's own corpus (a dense
+  numeric table read as closer to illegible fully gridded) and still holds
+  there. Genchem was never compared the same way because no genchem report
+  had gone through this package before v1.10.0; every genchem report on file
+  was produced in Word, where a plain "Insert Table" IS a full grid, so that
+  is the house style genchem's own reports are expected to match. Implemented
+  in `nulabreport.lua`'s `Table()`, which now reads the style from `Meta()`
+  (the pandoc-AST stage, ahead of `\usepackage[genchem]`, which the Lua
+  filter never sees) and branches to a new `table_grid()` — the pre-v1.7.0
+  `labtabular` environment plus `\captionof{table}{...}` after `\end`,
+  reusing the exact caption mechanism `\chemicals{}`/`chemicalstable` already
+  has — instead of `table_booktabs()` (the unchanged v1.7.0 path, factored
+  out of `Table()` but behaviourally identical). Default remains booktabs;
+  orgchem/qca/biochem need no changes.
+- **`\LabScanFigure`'s caption is now optional** (`\LabScanFigure{path}` /
+  `\LabScanFigure{path}[caption]`, via `\NewDocumentCommand{}{mo}`), default
+  none. v1.10.0 shipped it with a MANDATORY caption, wrongly carrying over
+  orgchem's convention (its own scanned/drawn figures, e.g. the Palleros
+  ones, are captioned and cross-referenced) onto genchem's Appendix, where
+  the graded corpus's own worksheet scans carry no "Figure N." caption at
+  all — they are raw pages, not numbered figures the prose refers back to.
+
+### Fixed
+
+- **The maroon footer badge's page number is now black, not white**, under
+  `scheme=word` (and therefore under genchem's default, set in v1.10.0).
+  Corrected from Ali's own reading of the real departmental template; the
+  earlier white was carried over unchecked from the black/gold schemes,
+  where white is correct against a dark badge — word's badge is a lighter
+  maroon that wants black text instead. See `\Lab@scheme@word`.
+
+### Investigated, not reproduced
+
+- **A reported footer-rule/badge vertical-alignment mismatch** ("the rule
+  sits slightly higher than the top of the badge box") was checked by
+  rendering a real report at 300 dpi and inspecting the rule-to-badge
+  junction pixel-by-pixel (the same method §3 of CLAUDE.md prescribes): the
+  rule's bottom edge and the badge's top edge land on the same row, with a
+  clean, flush corner where the rule's right end meets the badge's top-left
+  corner — no gap or step at any zoom level checked. Not fixed here because
+  nothing reproduced; flagged for whoever next hears this report, with the
+  exact page/build it was seen on, so it can be measured rather than guessed
+  at a second time.
+
+## v1.10.0 — 2026-09-13
+
+### Added
+
+- **`genchem` now also defaults the colour scheme to `word`** (maroon footer
+  badge, raster `nu-logo.png` header logo) instead of leaving it on the
+  package-wide default of `black`. Not a measurement: Ali's explicit
+  instruction while stress-testing the package on its first CHEM101L report —
+  every genchem report is submitted on the departmental Word form itself, so
+  it should carry that form's own colours without a separate
+  `\labsetup{scheme=word}` line in every genchem course's `preamble.tex`.
+  `orgchem`/`qca`/`biochem` are unaffected; a report can still override the
+  default afterwards with `\labsetup{scheme=...}`.
+- **`\LabScanFigure{path}{caption}`** — a genchem Appendix is a run of
+  photographed/scanned lab-manual worksheet pages, not the drawn figures an
+  orgchem Appendix uses, and until now embedding one meant hand-rolling
+  `\begin{figure}[H]...\includegraphics...\LabCaptionBegin{figure}...
+  \LabCaptionEnd\end{figure}` in every report — exactly the "every piece of
+  raw LaTeX a report needs is a failure of the package" case the house style
+  otherwise avoids. Scales the scan to the full text width, caps its height at
+  `0.85\textheight` with `keepaspectratio` so one tall portrait scan can never
+  grow past a page and collide with the footer overlay, and reuses
+  `\LabCaptionBegin`/`\LabCaptionEnd` so its caption looks identical to every
+  other figure/table caption in the house style. Like `\irspectrum`, it must
+  be called from inside a fenced ```` ```{=latex} ```` block — a bare call in
+  markdown is truncated at the first mandatory brace group.
+
+## v1.9.2 — 2026-09-12
+
+### Housekeeping
+
+- **Package directory reorganized — top level cut from 22 entries to 16, none
+  of it behavioural.** Two passes, both verified with `dependencies/smoke-test.sh`
+  (all three engines, all three layouts, all three colour schemes) and a real
+  rebuild of a live report (LR3) afterward, not just inspected by eye:
+  1. `dependencies/` itself was a flat mix of build scripts, vendored
+     third-party sources, one-off dev scripts, and reference images under one
+     name that fit none of them. Split into `dependencies/vendor/{chemfig,fonts}`
+     (third-party, pinned), `dependencies/reference/` (logo comparison renders,
+     provenance only), and promoted `parse_vqud.py`/`spa_peaks.py` — which
+     aren't build dependencies at all, they're data-processing tools Ali runs
+     — to a new top-level `tools/`.
+  2. The package root had everything at one level: the style, its data files,
+     three logo binaries, the manual (`.tex`+`.pdf`), and three docs files, all
+     flat. Split into `docs/` (`CHANGELOG.md`, `LOCAL-NOTES.md`,
+     `nulabreport-manual.tex`/`.pdf`) and `assets/` (the three `nu-logo*`
+     files); `dependencies/LR_sample.md` moved beside the scripts that
+     actually use it (`smoke-test.sh` builds it).
+     **What stayed at the root, and why:** `nulabreport.sty`, `nulabreport.lua`,
+     `chemicals.tex`, `nulab.bib`, `nu-labreport.csl`, `metadata.yaml`,
+     `preamble.tex`, `install.sh` — the files a report-building pipeline
+     actually touches every time, several of them the *target* of symlinks
+     that already exist in report folders elsewhere on disk (confirmed by a
+     full search of the user's home directory before moving anything: two
+     symlinks to `nulabreport.lua` — `~/Downloads/LR3` and the live
+     `CHEM212L/labreports/LR1-2` on OneDrive — plus one each to
+     `metadata.yaml` and `nulab.bib` from LR3). None of those four files
+     moved, so none of those symlinks needed touching.
+     `CLAUDE.md` also stayed at the root, for a different reason: Claude
+     Code auto-loads a project's `CLAUDE.md` only from the project root, not
+     from a subdirectory, so moving it would silently stop future sessions
+     from reading it.
+  Verified kpathsea resolves a file recursively inside `TEXMFHOME` before
+  relying on it for the logo/compound-library moves (`kpsewhich` finds
+  `assets/nu-logo-black.pdf` and `chemicals.tex` exactly as it did at the old
+  flat paths — no code change needed in `nulabreport.sty`). Updated every
+  path reference this changed: `nulabreport.sty`'s manual comment,
+  `install.sh`'s manual-location message, both `dependencies/*.sh` scripts,
+  `dependencies/README.md`, `CLAUDE.md`'s file table and its `CHANGELOG.md`
+  cross-references, and the manual's own file-listing section (§2.1),
+  recompiled so the shipped PDF matches. Historical changelog entries below
+  are left exactly as written — they describe the layout at the time, not
+  today's.
+
+## v1.9.1 — 2026-09-12
+
+### Fixed
+
+- **`chemicals.tex`'s DNPH entry broke every build that reached it, with an
+  error pointing nowhere near the actual cause.** `name = 2,4-Dinitro\-phenyl\-hydrazine,`
+  carried a literal, unbraced comma in "2,4-". `\DeclareChemical` parses its
+  field list with `\setkeys{labchem}{...}` (xkeyval), which splits on any
+  unprotected comma; every other multi-token field in the file is wrapped in
+  `{}` for exactly this reason, but this one wasn't. The mis-split value's
+  tail then walked into `\-` (discretionary hyphen, a control sequence, not
+  a character), and xkeyval's key-lookup machinery hit it mid-`\csname`,
+  surfacing as `! Missing \endcsname inserted.` at whatever unrelated line
+  happened to close the group next — LR3_draft.md, e.g., reported the error
+  on its own line 460, nowhere near dnph. Found by reconstructing the full
+  standalone .tex pandoc hands to the engine (`pandoc ... -t latex
+  --standalone --include-in-header preamble.tex ...`) and compiling that
+  directly, which put the real failing line in front of lualatex's own
+  error instead of pdfmd's truncated tail. Fixed: `name = {2,4-Dinitro\-phenyl\-hydrazine},`.
+  **Any future compound name with a bare comma needs the same brace-wrap —
+  this isn't specific to DNPH.**
+
+### Notes
+
+- **`preamble.tex`'s `\input{tex/chemicals}` trap recurred, verbatim, on
+  LR3.** This is the exact failure mode already recorded under v1.8.1 for
+  LR1-2 — a report-local `tex/chemicals.tex` that doesn't exist (LR3 had no
+  `tex/` directory at all) rather than the shared master. The fix applied
+  here was the one the v1.8.1 entry recommended but left undone: LR3's
+  `preamble.tex` now reads `\input{chemicals}` (bare, no `tex/` prefix),
+  which resolves through the package's own `TEXMFHOME` symlink
+  (`kpsewhich chemicals.tex` confirms it finds the master) — no local copy,
+  no fork possible. Every course preamble should use the bare form unless a
+  report deliberately wants its own compound-library fork, which nothing in
+  this project currently does.
+- **Multi-argument raw-LaTeX macro calls (`\irspectrum`, `\irspectrumcompare`)
+  written bare in a report's markdown silently truncate.** Pandoc's markdown
+  reader recognizes an unknown `\command[opt]{arg}` as one raw-passthrough
+  unit, but only up to the *first* mandatory brace group — everything after
+  is read back as ordinary paragraph text, and the writer re-escapes those
+  braces as literal `\{`/`\}` characters. For `\irspectrum`, which takes four
+  mandatory groups, this ships three of them as visible garbage text and
+  breaks the paragraph structure the `pgfplots` `axis` environment needs
+  mid-figure — LaTeX fails with `Paragraph ended before
+  \pgfplots@@environment@axis was complete`, again pointing at the wrong
+  line. LR3_draft.md had all 8 of its `\irspectrum` calls written this way.
+  Fixed by wrapping each call in a raw block:
+
+  ````
+  ```{=latex}
+  \irspectrum
+    [ymin=45]
+    {ir_unknowns/plain/1_plain.csv}
+    {Transmittance \%}
+    {726.1/87.0, ...}
+    {Infrared spectrum of unknown 1.}
+  ```
+  ````
+
+  which pandoc's `raw_attribute` extension passes through completely
+  untouched. `` `\label{tbl:id}`{=latex} `` (inline, backtick form) was
+  already the documented pattern for a single short raw token — this is the
+  same mechanism for a multi-line, multi-argument call. Neither
+  `nulabreport-manual.tex` §15 nor any example shows the markdown-embedded
+  form of `\irspectrum` (only the pure-`.tex` demo in `examples/`); worth
+  adding to the manual before the next report needs it.
+
+## v1.9.0 — 2026-09-09
+
+### Added
+
+- **`\labsetup{furniture=false}` and `\labsetup{captions=bare}`** — for a
+  document that is not a lab report at all: a peer-share handout of raw IR
+  spectra ("just pure latex ir spectra", Ali's own spec, 2026-09-09).
+  `furniture=false` exposes the switch the title page already used on
+  itself (`\Lab@nofurniture`, sec. 5) as a public, documented key so a whole
+  document can turn off the logo/footer overlay, not just one shipout; since
+  the footer badge is the only place `\thepage` is ever drawn
+  (`\pagestyle{empty}` has been in force since the eso-pic rewrite), that
+  also makes every page unnumbered, for free.
+  `captions=bare` makes `\irspectrum`/`\irspectrumcompare` (sec. 15) caption
+  with no figure counter and no "Figure N." label — just the text given,
+  e.g. "Unknown 1" — drawn as a small italic line pinned near the page's
+  bottom edge (`\LabBareFooterGap`, same eso-pic overlay mechanism as the
+  report's own footer, a second independent `\AddToShipoutPictureFG`
+  registration) rather than typeset inline right after the plot. Revised
+  mid-session from a first draft that put the caption inline, directly under
+  the plot: built as an 8-page handout and reviewed by Ali, that version
+  read as unbalanced — the plot sat in the upper two-thirds of an otherwise
+  empty landscape page, caption crowded against the x-axis label, a slab of
+  dead space below both. Pinning the caption to the bottom instead lets the
+  plot use a height close to the full `\textheight` (see the landscape-
+  height pitfall below), with the caption sitting where a page-identifying
+  label reads naturally, rather than competing with the plot for the same
+  vertical space. Deliberately scoped to `\irspectrum`/`\irspectrumcompare`
+  only; every other caption in the package (tables, the grid Chemicals
+  table) is unaffected regardless of this switch.
+- **`dependencies/spa_peaks.py`** — an OMNIC `.SPA` reader (the validated
+  parser from `SPA_PROCESSING_INSTRUCTIONS.md`, copied verbatim, not
+  re-derived) plus two peak-picking modes: `--mode manual` (you already have
+  the wavenumbers; it finds each trough and a non-colliding `label_y`) and
+  `--mode auto`, a genuine automated search parameterised the way
+  Spectragryph's own peak-label dialog is (`--threshold`, `--prominence`,
+  `--digits-x`/`--digits-y`, `--type`, `--angle`). Documented in the script's
+  own docstring, plainly, as this script's own interpretation of those two
+  dialog fields, not a verified reproduction of Spectragryph's closed-source
+  internals — and that `--type` (x+y / x / y) only changes the script's own
+  review printout, never the figure: `\Lab@irpeak` has only ever drawn the
+  wavenumber, matching every real spectrum in this package's own corpus and
+  standard organic-chemistry practice, so bare mode does not add intensity
+  labels to the plot itself.
+
+### Fixed / documented
+
+- **`\global\renewcommand` does not actually persist past the end of a
+  group, on this TeX Live — `\global\def`/`\gdef` do.** Found while wiring
+  up the bottom-pinned bare caption above: `\irspectrum`'s figure content
+  is boxed via `\bgroup`/`\egroup` under the hood (LaTeX's normal float-
+  capture mechanism, still in effect for an `[H]` float), so storing the
+  caption text for the page overlay to read later needed a genuinely global
+  assignment. `\global\renewcommand{\Lab@barefootertext}{...}` looks like
+  the documented, idiomatic way to do that, and produced no error — but the
+  value was silently back to empty the instant `\end{figure}` closed the
+  group, confirmed in isolation with a three-line test (`\global\def`,
+  `\gdef`, and `\global\renewcommand` each setting the same macro inside a
+  bare `{...}` group): the first two took effect past the group, the third
+  did not. `\Lab@figcaption` now uses `\gdef` directly. Worth remembering
+  for any future macro that needs to leave a value behind for
+  `\AddToShipoutPictureFG` to read at shipout time.
+- **A figure taller than a `landscape` page's own `\textheight` produces a
+  silent extra blank page, not just an overfull box.** Found building the
+  8-page IR-spectrum handout above: an early draft at `height=0.82\linewidth`
+  on a 0.6in-margin, one-figure-per-page document rendered each spectrum
+  onto its own page as expected, but doubled the page count to 16 — every
+  real spectrum followed by a genuinely blank landscape page. Root cause:
+  `landscape`'s `\textheight` is the *original portrait page's width* minus
+  its margins (about 6.1in on this package's own A4/1in course geometry,
+  regardless of how wide the landscape sheet is), and `\irspectrum`'s figure
+  is a single atomic `[H]` box — ask for one taller than that and
+  `\flushbottom`'s page-filling accounting ships the extra page rather than
+  refusing outright. The existing landscape-IR-spectrum example in the
+  manual (`height=0.62\linewidth`) already fits *because* that fraction was
+  tuned to this package's own course margins, not because the fraction
+  itself is safe in general — confirmed by reproducing the same overflow at
+  0.82 and clearing it at an explicit `height=6.6in` (later `6.8in`, once
+  the caption moved out of the plot's own flow — see above) for the wider
+  margins/page used here. Documented in the manual (sec. 4.6) as a named
+  pitfall: after writing any new `landscape` + `\irspectrum` figure, check
+  the actual rebuilt page count against how many figures you wrote, and
+  treat any mismatch as an `Overfull \vbox` first, not a content bug.
+
+## v1.8.3 — 2026-09-09
+
+### Fixed
+
+- **Chemicals table: Solubility values colliding with Flammability, no gap.**
+  Ali's actual `pdfmd`+STIX build (not the sandbox's prior fallback font)
+  showed several 3-4-digit water-solubility values — K2CO3's "110 g/100 mL",
+  butanone's "22.3 g/100 mL", ethyl acetate's "8.3 g/100 mL" more mildly —
+  running straight into the next column's first word ("non-flammable",
+  "−9 °C flash point") with zero space between them. Root cause, measured
+  rather than guessed: `chemicals.tex` writes each solubility as one
+  unbreakable siunitx run (`{110\,\si{\gram}/100\,\si{\milli\litre}}`, no
+  legal LaTeX break point inside it), and the `Q` columntype's `L{}` cells
+  don't wrap or truncate an overlong run — they let it protrude straight
+  into the neighbouring cell. pdfplumber's character boxes on the compiled
+  PDF confirmed the exact overflow: "110 g/100 mL" ran 3.3 pt past the
+  Solubility column's right rule, "22.3 g/100 mL" 5.7 pt past it, enough to
+  overlap the very next cell's first glyph. Fixed by reallocating column
+  width in the `Q` columntype (`nulabreport.sty`): Solubility widened
+  0.108→0.128 of `\LabTblW`, Toxicity/Hazards narrowed 0.328→0.308 to keep
+  the total at exactly 1. Verified on the rebuilt PDF: every solubility
+  value, including all three that used to collide, now has proper spacing
+  before Flammability.
+
+- **Figure 1 and Figure 2 captions splitting "Figure N." onto its own line
+  — root-caused, patch tried and reverted on Ali's explicit call, not yet
+  fixed in LR1-2 itself.** Root cause, confirmed with an isolated
+  `pandoc -t latex` test rather than assumed: a markdown line consisting
+  solely of a complete, balanced-brace macro call (`\LabCaptionBegin{figure}`
+  alone on its own line, the pattern the macro's own doc comment used to
+  show as correct) is parsed by pandoc's raw_tex extension as its own
+  standalone `RawBlock`; the LaTeX writer then unconditionally inserts a
+  blank line between distinct blocks, which compiles to a real `\par`,
+  splitting "Figure N." from the caption text. Joining the caption's first
+  words onto the same line as `\LabCaptionBegin{figure}` does remove that
+  split — confirmed via `pandoc -t latex` and a rendered PDF — but doing so
+  on LR1-2 also collapsed a different vertical gap Ali reported as visibly
+  inconsistent with the rest of the document once he saw it built (he asked
+  for the join to be reverted rather than trading one inconsistency for
+  another under deadline). The two gaps interact somewhere in the same
+  `\par`/blank-line mechanics and haven't yet been disentangled — that's
+  the open item, not the root cause, which stands as described above. The
+  macro's doc comment has been corrected regardless (it demonstrated the
+  broken two-line pattern), since the underlying pandoc trap is real even
+  though LR1-2's specific fix was rolled back. Reverting also restored the
+  page positions Ali expected (ferric-chloride paragraph on page 3,
+  Purpose on page 4, Calculations on page 8) — see the flushbottom-cascade
+  note below, which this revert simply runs in reverse.
+
+- **Both fixes above freed real vertical space, which reflowed the whole
+  document forward by about a page — expected, not a regression.** Under
+  `\flushbottom`, recovering the wasted blank-paragraph space from the
+  caption bug (present since the figures were first written, not something
+  this session introduced) let content that used to just barely spill onto
+  the next page fit on the current one, and that saving cascades forward:
+  measured on LR1-2, the ferric-chloride-test paragraph in the Introduction
+  moved from page 3 to page 2, and the Calculations section heading from
+  page 8 to page 7 — one full page earlier throughout the front half of the
+  document. The total page count held at 23 (the same slack was simply
+  reabsorbed later on), and, checked specifically because the v1.8.2 entry
+  below already burned us once on trusting page count alone: the appendix
+  layout that was so carefully tuned two entries ago — Figures 10/11/12
+  (the three authentic-reference IR spectra) together on page 22, Figures
+  13/14 (the peer spectra) on page 23 — is unchanged. Lesson: a
+  `\flushbottom` document at a fixed page target will visibly reflow every
+  time *any* upstream vertical space changes, even a fix that has nothing
+  to do with pagination on its face; that is the mechanism working as
+  designed, not instability. A local, hand-placed `\vspace` patch written
+  to compensate for the old (buggy) spacing will double-compensate once
+  the underlying bug is fixed at the package level, and should be removed
+  rather than kept "just in case." **Update, same day:** the caption half
+  of this cascade was reverted (see above) once Ali saw the built result —
+  the page numbers this bullet describes are what the caption fix alone
+  produced, not LR1-2's current, reverted state. Only the column-width fix
+  is still contributing to the cascade in the shipped document.
+
+- **Open thread, flagged by Ali, not designed here: object-to-object
+  spacing (figures, tables, chemfig schemes, IR spectra, anything
+  float-like) should probably be a single rule, not whatever each macro
+  happens to do.** His proposal, worth trying next time there's room to
+  do it properly rather than under deadline: a default gap when a
+  float-like object borders prose on a given side, halved (or some other
+  fraction) when it borders another float-like object on that side
+  instead — so two adjacent figures (peer spectra 13/14, the actual
+  complaint that prompted this) don't each carry a full prose-facing gap
+  toward each other. Currently every macro that opens a caption or a
+  float sets its own spacing ad hoc (`\LabCaptionEnd`'s
+  `\vspace{0.3\baselineskip}`, `chembleed`, individual figure macros'
+  `skip=2pt`/`belowskip=0pt` in `\captionsetup`, etc.) with no shared
+  concept of "what's on the other side of this gap." Investigate whether
+  a single length register plus a check of the previous/next block type
+  can replace the per-macro constants before adding another one.
+
+## v1.8.2 — 2026-09-09
+
+### Added
+
+- **In-document links, coloured.** `\cref`/`\Cref` (cleveref, already loaded)
+  now has real `\label{}`s to jump to on every table and figure, not just the
+  two equations that already used it. `hyperref`'s `linkcolor`/`citecolor`
+  changed from `LabFooterBg` (black under the default `scheme=black`, so a
+  functioning jump link looked identical to plain text) to `nuirred` — the
+  same accent red already used for the IR-spectrum plot line — as the
+  package's own default, not a per-report override. `urlcolor` is unchanged
+  (`blue`). Verified on LR1-2 by extracting the compiled PDF's annotation
+  dictionaries with pdfplumber: a `\cref{tbl:chemicals}` reference resolves
+  to a real `/GoTo` link (`D: table.1`), and — this was worth checking
+  explicitly, since it looked plausible but unconfirmed for several
+  sessions — a `[@citation]` marker resolves to a real `/GoTo` link straight
+  to its entry in the References list (`D: ref-<citekey>`); both render in
+  the new accent colour (measured character fill colour `(0.6902, 0.22745,
+  0.18039)`, i.e. `B03A2E`). `link-citations: true` in `metadata.yaml` and
+  `colorlinks=true` here were already in place — this was a real, working
+  feature that had simply never been colour-differentiated or verified.
+  How to label a table built by nulabreport's own pandoc table filter
+  (`nulabreport.lua`'s `Table()`): pandoc's `{#tbl:id}` caption-attribute
+  syntax does **not** attach to the Table block in this pandoc version (a
+  `pandoc -t native` round-trip showed the attribute staying in the caption
+  as literal text, `Attr` empty) — instead put a raw-inline LaTeX span
+  inside the markdown caption text itself: `` `\label{tbl:id}`{=latex} ``.
+  `blocks_to_latex` (used by `Table()` to render the caption) passes a
+  `RawInline` straight through, so this needs no Lua-filter change. A table
+  built directly with `\chemicals{...}{caption}` just takes `\label{...}`
+  typed into the caption argument like any ordinary LaTeX caption.
+
+### Fixed
+
+- **Chemicals table never actually cited PubChem.** All thirteen `pubchem-*`
+  entries in `nulab.bib` were "stored, never printed" provenance records
+  (`chemicals.tex`'s own `source` field points to them, but nothing in the
+  document body ever wrote `[@pubchem-...]`) — so despite the numeric
+  corrections two sessions ago being genuinely PubChem-verified, the
+  compiled report cited nothing for the whole table. Fixed the way the
+  older, already-graded reports do it (see `chemicals_extracted.md`'s
+  per-report reference lists, e.g. LR4/LR5/LR6): one combined entry,
+  `pubchem-lr12`, naming all thirteen compounds with their CID in its own
+  title text, cited once — `[@pubchem-lr12]` — in the sentence introducing
+  the table, not inside `\chemicals{}{caption}`'s own argument. That
+  argument is a LaTeX macro argument, which pandoc's citation processor
+  never sees (this is documented already, under "Known limitations" —
+  it just hadn't been connected to this specific request). The thirteen
+  individual `pubchem-*` entries stay in `nulab.bib` as internal provenance
+  only.
+
+### Changed
+
+- **Peer IR-spectra height (LR1-2 Figures 13/14) — and the upstream sentence
+  that made the first attempt at this far worse than it needed to be.**
+  Citing the new combined PubChem entry above added one six-line
+  reference-list entry, which — on a document built with `\flushbottom` and
+  already only ~6 pt of slack on its final page — pushed the report from 23
+  to 24 pages. The first fix drafted the introductory sentence as two lines
+  ("Physical and hazard data for the chemicals used (Table 1) are drawn
+  from the PubChem compound records for each compound[3]") and tried to
+  compensate purely by shrinking the two peer figures: bisecting
+  `\irspectrum`'s `height=` key (package default `9.5cm`) against the
+  rebuilt page count found `height=3.8cm` as the threshold — a much bigger
+  cut than the new entry's own height would suggest, confirming
+  `\flushbottom`'s glue only has a couple of points of stretch per heading
+  to absorb a change before content reflows in whole-line jumps that
+  cascade forward. But checking *only* the final page count missed a real
+  regression this caused earlier in the same cascade: the two-line sentence
+  pushed Figure 12 off page 22 entirely, breaking a layout of three
+  authentic-reference spectra sitting together that page had had all
+  along, and leaving Figure 12 stranded alone on page 23 above 13/14 — Ali
+  caught this by eye; page count alone would never have shown it. Cutting
+  the intro sentence down to one line ("Physical and hazard data for the
+  chemicals used[3]." — dropping the `(Table 1)` cross-reference and the
+  redundant "compound records for each compound") removed enough upstream
+  height that Figure 12 stayed on page 22 *and* the compensating cut needed
+  on Figures 13/14 shrank to `height=8.1cm` each — barely more than the
+  original naive guess, and a far smaller, more legible reduction than
+  `3.8cm`. Re-bisected against both the rebuilt page count and against
+  which page each of Figures 10/11/12 landed on, not page count alone;
+  `height=8.1cm` is the largest value (0.1 cm steps) that keeps Figure 12
+  on page 22 and the whole document at 23 pages, with page 23's bottom
+  margin measured at the same ~6.4 pt as the original, unmodified page 23.
+  Lesson for next time: when compensating a `\flushbottom` reflow, check
+  every page the cascade could plausibly have touched, by eye or by which
+  named figure/table landed where — not just the final page count, which
+  can go back to the right number while an earlier page has quietly lost a
+  figure it used to hold. `\label{tbl:chemicals}` (added above) is
+  currently unreferenced by any `\cref` in the report body as a result of
+  this trim; it still resolves fine for a future reference to Table 1, it
+  just isn't pointed at from this particular sentence any more.
+
+## v1.8.1 — 2026-09-09
+
+### Fixed
+
+- **Materials heading spacing (Glassware/Equipment/Consumables) — the v1.8.0
+  fix was itself wrong.** That fix gave `\paragraph` a fixed but *non-zero*
+  beforeskip (`0.75\baselineskip`) to stop `\flushbottom` stretching it
+  unevenly. It removed the stretch, but reintroduced the exact complaint in
+  a new shape: `\@startsection`'s `\addvspace` collapses two adjacent
+  vertical skips to their *max* rather than summing them, so a `\paragraph`
+  immediately after a `\section` ("Glassware", right after "II. MATERIALS")
+  still showed near-zero gap, while a `\paragraph` after an ordinary body
+  paragraph ("Equipment", "Consumables") showed the full 0.75-baselineskip
+  gap — uneven again, just for a different reason, and still visible on
+  LR1-2 p6 after the v1.8.0 sync. Ali flagged this as the same unresolved
+  issue a fifth time. The actual requirement was simpler than either fix:
+  zero extra gap, always, regardless of what precedes the heading. Beforeskip
+  is now `0pt`. Verified against a fresh render: all three items now sit
+  with identical, uniform spacing at every transition (measured, not just
+  read — pdfplumber before/after on LR1-2 p6).
+- **Title page dates sat too high.** Measured against the same reference PDF
+  used for the v1.8.0 layout work (pdfplumber, both PDFs on an A4/841.89pt
+  page): the reference's "Submission Date" baseline sits 67.1pt from the
+  page's bottom edge; LR1-2's sat 110.2pt from the bottom, 43.1pt too high.
+  The trailing `\vspace` after the date lines (0.4in) is what the preceding
+  `\vfill` steals its stretch from, so *widening* that reserve — tried
+  first, on the reasoning that more reserved space would push the dates
+  down — instead pushed them further up (confirmed empirically: setting it
+  to 1.0in moved the measurement to 153.4pt, worse in the same direction,
+  because `\vfill` sits above the dates and shrinks by whatever the reserve
+  below grows by, moving the whole block earlier from the top to keep the
+  page height constant). The reserve needed to *shrink*, past zero:
+  `\vspace{-0.2in}`. Re-measured after the fix: 81.5pt (Performance Date)
+  and 67.0pt (Submission Date) — matching the reference's 81.5pt and 67.1pt
+  to within rendering tolerance.
+- **Seven `chemicals.tex` values corrected against real PubChem data, and
+  one flagged as unverifiable.** Ali had downloaded the actual PUG-REST JSON
+  record for every compound in this report by hand into
+  `~/Downloads/pubchem/` (PubChem's robots.txt blocks Claude's own automated
+  fetch tool, but not a manual browser download — a real workaround, not a
+  "PubChem refuses automated requests" excuse, which is what `nulab.bib`
+  incorrectly claimed before this fix). Cross-checking `chemicals.tex`
+  against those files line by line found: acetaminophen's decomposition
+  temperature (~387→>500, matching the source's actual "&gt;500" boiling
+  point rather than an unsourced number); ethyl iodide's melting point
+  (−111→−108); potassium carbonate's density (2.43→2.29 g/cm³, three
+  citations agree); butanone's water solubility (27.5→22.3 g/100 mL); MTBE's
+  water solubility (26→51 g/L); magnesium sulfate's water solubility
+  (35→71 g/100 mL); and ferric chloride's melting/boiling figures tightened
+  to the source's own values (306/315→304/316). Phenacetin's density
+  (1.24 g/mL) was found to have **no PubChem-reported value behind it at
+  all** — the downloaded record contains only a dead "search Springer
+  Materials for density" link, no actual number — despite being cited to
+  `pubchem-phenacetin`; left in place but flagged in both `chemicals.tex`
+  and `nulab.bib` rather than silently re-cited, pending a real source.
+  `nulab.bib`'s thirteen `pubchem-*` entries for this report now carry their
+  actual verified CIDs in the title (previously omitted under a false claim
+  that they "were not verified"), matching the house style already used for
+  `pubchem-acetanilide` and the others added before this report.
+
+- **NaOH, NaCl, and FeCl3 were labelled by working concentration
+  ("(5% aq.)", "(sat. aq.)", "(0.1% aq.)") but tabulated with pure-solid
+  physical constants.** A real 5% NaOH solution does not melt at 318°C or
+  have a density of 2.13 g/mL; those are solid NaOH's values, correctly
+  sourced but wrongly labelled. Ali's call: drop the concentration
+  qualifiers (plain "NaOH", "NaCl", "FeCl3") rather than research the
+  dilute-solution-specific constants, since the working concentration is
+  already stated in the Procedure prose where it matters.
+- **`LR1-2/tex/chemicals.tex` had silently forked from the shared master
+  copy in `~/dev/tex/nulabreport/chemicals.tex`.** `preamble.tex`'s
+  `\input{tex/chemicals}` reads a report-local copy, not the package's own
+  (the master's header comment "Loaded automatically if it sits beside your
+  report; otherwise `\input` it" only covers the *automatic* case; LR1-2 is
+  on the explicit-`\input` path). Every fix above was made in the master
+  first and verified there, then this fork surfaced when Table 1 in the
+  actual LR1-2 build still showed the old, wrong numbers after a rebuild --
+  every single edit this session had been landing in a file the report
+  never reads. Resolved for now by overwriting the local copy with the
+  master's current content; the underlying two-copies-of-one-source-of-truth
+  setup is still there and worth resolving properly (delete the local copy
+  and rely on the automatic load, or symlink it) so this can't recur.
+
+### Notes
+
+- **A CID error found in unrelated backlog research, not this report:** the
+  `chemicals_extracted.md` inventory (compiled for LR1–LR8 by an earlier
+  session) lists CID 23005 as petroleum ether; the actual PubChem record at
+  that CID is an unrelated drug-like molecule,
+  2-[bis(2-hydroxyethyl)amino]-1-(4-chlorophenyl)-2-phenylethanone. Not
+  fixed here — petroleum ether isn't used in LR1-2 — but worth catching
+  before that CID is ever cited in a future report.
+
+---
+
+## v1.8.0 — 2026-09-09
+
+### Added
+
+- **`\labsetup{titlepagenumbering=true|false}`.** Whether the `titlepage`
+  layout's body counts the title page in its pagination — `true` (the
+  existing, unchanged default) prints "2" on the body's first physical page;
+  `false` runs `\setcounter{page}{1}` right after the title page instead, so
+  the body starts at "1". Runtime rather than a class option, since which
+  reads clearer is a matter of house taste, not something fixed per course.
+  Raised on LR1-2: the current behaviour is self-consistent (page "2" is
+  genuinely PDF page 2) but Ali asked whether starting at "2" might read as
+  confusing to a grader; this makes it a one-line choice instead of a
+  judgment call baked into the package. LR1-2 itself still uses the default
+  (`true`) — nothing was switched without being asked.
+- **Two independent title-page date fields.** `\LabPerformed` already existed
+  as a package macro but had no title-page call site wired up to it; pdfmd's
+  `DOCUMENT_LATEX_KEYS` already maps a document's `performed:` front-matter
+  key to `\renewcommand{\LabPerformed}{...}`, so no pdfmd change was needed
+  either — only `\LabTitlePage` itself was missing the second line. The title
+  page's date block now prints "Performance Date: <performed>" above
+  "Submission Date: <date>" (each line only appears when its field is set),
+  instead of a single "Submission Date" that was, in practice, always
+  `\today`. A report that wants both simply sets `performed:` in its front
+  matter alongside the usual `date: "\today"`.
+
+### Fixed
+
+- **Chemicals table's bleed silently widened footers on the same physical
+  page.** `chemicalstable` used to do
+  `\addtolength{\textwidth}{2\LabChemBleed}` to widen itself into the
+  margins, then restore `\textwidth` afterwards. `\AddToShipoutPictureFG`
+  (eso-pic) draws the header/footer at `\shipout` time, which runs from
+  TeX's output routine — decoupled from the input processor's
+  `\begingroup`/`\endgroup` grouping that the temporary widen/restore relied
+  on. TeX buffers pages ahead of where it currently ships out, so a
+  `\textwidth` mutation that was correctly scoped for the *input processor's*
+  later typesetting could still be in effect when a *different, already
+  laid-out* page was actually shipped — on LR1-2 this made page 6's footer
+  strapline wrap after the wrong word ("...Organic Chemistry Laboratory" /
+  "Report" instead of "...Organic Chemistry" / "Laboratory Report"), on a
+  page that has nothing to do with the Chemicals table at all. Root cause
+  confirmed by checking that the wrap changed depending on unrelated content
+  earlier in the document, which only makes sense if some global state was
+  leaking. Fixed by never touching the real `\textwidth` register: a new
+  `\LabTblSetWFrom{width}{ncols}` takes the width to compute columns against
+  as an explicit argument, and `chemicalstable` calls it with
+  `\textwidth+2\LabChemBleed` directly (`\LTleft`/`\LTright` handle the
+  actual bleed into the margins). `\LabTblSetW{ncols}` — the old entry point,
+  used nowhere else that mutates `\textwidth` — is now defined in terms of
+  the new helper, unchanged for every existing caller.
+- **Materials heading spacing (Glassware/Equipment/Consumables) was uneven,
+  not just tight.** Measured on LR1-2 p6: "Glassware:" sat 2.5 pt below
+  "II. MATERIALS", while "Equipment:" and "Consumables:" sat 21-33 pt below
+  their preceding paragraphs — inconsistent, not merely small. Root cause:
+  `\paragraph`'s `article`-class default beforeskip, `3.25ex plus 1ex minus
+  .2ex`, is stretchy glue, and `\flushbottom` (added in v1.7.1) stretches
+  whatever stretchy glue exists on a page to fill `\textheight` exactly — on
+  a page this sparse, that meant the three headings absorbed very different
+  amounts of stretch. Fixed with a `titlesec` `\titleformat`/`\titlespacing`
+  pair giving `\paragraph` a fixed, non-stretchy space above
+  (`0.75\baselineskip`, no plus/minus) — `[runin]` shape, so the existing
+  "Glassware:    <content>" run-in convention is unaffected (confirmed
+  `\subsubsection`'s `[block]` shape would have broken that convention,
+  and was not used).
+
+### Notes
+
+- **Figure 2's caption spilling to the next page (LR1-2) turned out to
+  already be fixed** by the two fixes above, once both were in place — the
+  `\small`-flowchart-text change Ali suggested as the fix was tried and found
+  unnecessary once the actual causes (chembleed leak, paragraph spacing) were
+  removed; the flowchart keeps its original text size.
+- **`\irspectrum` peak-label placement, documented for future adjustment.**
+  Figure 4 (LR1-2, crude product IR) had fingerprint-region labels sitting
+  visibly far from the curve compared to Figure 3, traced to the label's
+  fixed 3-unit leader tick not reaching that far — the fix was to measure
+  each peak's actual CSV trough value in a ±15 cm⁻¹ window (a short Python
+  script over the same CSV `\irspectrum` reads) and set `label_y` to roughly
+  `trough − 5` to `trough − 8`, not to guess a value and eyeball the render.
+  This recipe is now written into the peak-label documentation comment above
+  `\irspectrum` in `nulabreport.sty` §15, so a future session reaches for a
+  measurement instead of rediscovering it.
+
+---
+
+## v1.7.3 — 2026-09-08
+
+### Fixed
+
+- **Booktabs table captions ("captioning air") — the real fix.** Ali flagged
+  Table 2's caption on LR1-2 as reading like "captioning air": floating free
+  above its table instead of labelling it. Two things were wrong, found in
+  sequence:
+  1. `\LabCaptionBegin`/`\LabCaptionEnd` were written for a caption BELOW its
+     float (every figure, and the grid Chemicals table) — no gap before, a
+     gap after. A caption ABOVE a table needs the mirror image, and using the
+     same macros put the gap on the wrong side.
+  2. Even fixed on the right side, a caption typeset as its own paragraph
+     ahead of `\begin{labtabularbt}` has nothing tying it to the table that
+     follows — on a page that ran out of room right there, TeX could (and on
+     LR1-2 p8, did) break the page *between* the caption and its table,
+     stranding the caption alone at the foot of one page while the whole
+     table started fresh on the next. A `\needspace` patch aimed at that
+     second problem then caused a worse one on a different, longer table
+     (Table 3): it has no notion that a table might legitimately need to
+     break a few rows in rather than staying together as one atomic unit, so
+     it forced a table that fit fine to jump a page anyway, and in the
+     process momentarily produced a page with a duplicated header row and the
+     caption sandwiched in the wrong place.
+
+  The actual fix drops both hand-rolled approaches: the caption is now a
+  real `\caption{...}` — the same one the figure macros already use, styled
+  by the `\captionsetup` in §7 — placed as the table's own first row, inside
+  `\begin{labtabularbt}...\end{labtabularbt}`, ahead of the header. longtable
+  already has a page-break test that treats everything up to `\endfirsthead`
+  as one inseparable unit (the same logic that already keeps a continuing
+  table's repeated header glued to its next row); putting the caption inside
+  that unit means longtable's own tested algorithm keeps a table's caption
+  with its table for free, with no custom spacing math to get wrong.
+  `nulabreport.lua`'s `Table()` now bakes the caption into the raw LaTeX
+  block instead of leaving it as a separate document-tree paragraph;
+  citeproc already resolves `[@citation]`s before this filter runs (it's
+  positioned via `--citeproc` before `--lua-filter` on the pdfmd/smoke-test
+  command line), so nothing is lost. `labtabularbt`'s old
+  `\addtocounter{table}{-1}` — needed by the *other* grid-table macro's
+  `\captionof`, which double-steps the counter — over-corrected once a real
+  `\caption` was doing the (single) stepping itself and was removed; every
+  table now numbers sequentially again (verified against a 4-table document:
+  Table 1 Chemicals, 2, 3, 4, all correct, where the intermediate design
+  above briefly mis-numbered every booktabs table "Table 2").
+  `\LabCaptionBegin`/`\LabCaptionEnd` themselves are completely untouched —
+  every caption-below use (figures, Chemicals table) is unaffected.
+  Verified against LR1-2's actual Table 2 (short, previously orphaned — now
+  moves as a whole to the page with room, caption snug above it) and Table 3
+  (long, breaks across two pages — now starts wherever it actually fits,
+  with a clean single repeated header on the continuation page, no wasted
+  blank page and no duplicate-header artefact), plus the full smoke test.
+
+---
+
+## v1.7.1 — 2026-09-08
+
+### Fixed
+
+- **`\flushbottom` instead of article's default `\raggedbottom`.** A footnote
+  is typeset as a TeX insertion immediately after the last body line that fit
+  on the page — not anchored to the page's bottom edge — so under
+  `\raggedbottom`, a page that happened to end a little short (a paragraph
+  followed by a section break, say) left the footnote sitting hard against
+  the body text with a slab of dead air below it before the footer overlay,
+  instead of at the foot of the page where the name suggests it belongs.
+  Flagged by Ali on LR1-2 p3: the gap should open up *before* the footnote,
+  not after. `\flushbottom` makes every page stretch its interline glue to
+  fill `\textheight` exactly, so the last body line — and the footnote riding
+  behind it — lands snug above `\LabFootBottom`. Verified against the full
+  smoke test (all three engines agree on pagination, landscape pages still
+  genuinely wide) and a full visual pass of LR1-2's 20 pages; no artefacts
+  found. Reflows page count for any existing report — LR1-2 dropped from 23
+  pages to 20 purely from this change, before any content was touched.
+- `dependencies/smoke-test.sh`'s footer-position assertion was still checking
+  against the original `0.6833 in` .dotx measurement; it now checks `0.49 in`,
+  matching the deliberate `\LabFootBottom` reset recorded in `nulabreport.sty`
+  §2 and the v1.7.0 entry below. The test was failing on a since-intentional
+  value, not a regression — a stale assertion, not a stale build.
+
+---
+
+## v1.7.0 — 2026-09-08
+
+### Added
+
+- **Booktabs tables for ordinary markdown, alongside the ruled grid.** Every
+  markdown table the Lua filter converts (`nulabreport.lua`'s `Table()`) now
+  renders as booktabs — `\toprule`/`\midrule`/`\bottomrule`, no vertical
+  rules, bold header, caption ABOVE — via a new `labtabularbt` environment.
+  The Materials/Chemicals table is untouched: it never went through this
+  filter (it's built by `\chemicals{}`/`chemicalstable` directly) and keeps
+  the full ruled grid with the caption below, exactly as before. This was a
+  side-by-side decision, not a guess: the same real Chemicals table and the
+  same real RF (retention-factor) table from LR1-2 were rendered fully
+  gridded and booktabs, caption below and above, and shown to Ali. Verdict —
+  Chemicals stays gridded/below (a short reference lookup, and it's what the
+  graded Word corpus itself uses); the RF table and the IR-assignment table
+  (both dense data, not lookups) move to booktabs/above. The old ruled-grid
+  environment (`labtabular`, caption via `\LabCaptionBegin` below the table)
+  is untouched and still there for a future table that wants it by hand —
+  nothing was removed, the filter just no longer reaches for it by default.
+
+### Fixed
+
+- **`\prelab{N}`/`\inlab{N}` could break mid-tag** (`[pre-\nlab 4]`) because
+  "pre-lab" has a breakable hyphen and the following space is an ordinary
+  breakpoint. Both macros now wrap their output in `\mbox`, matching how
+  every other short bracketed tag in the corpus reads as one unbroken unit.
+  Reported by Ali, LR1-2.
+
+### Notes
+
+- **The italic caption / bold `[pre-lab N]` tag "not applying" was a sandbox
+  font gap, not a package bug.** `dependencies/fonts/` had shipped with only
+  `STIXTwoText-Regular`; xelatex silently substituted Regular for every bold
+  and italic request (`Font shape .../b/n undefined`, `/m/it`, `/b/it` — all
+  three), which is why `\LabCaptionBegin`'s `\itshape` and `\textbf{[in-lab
+  N]}` rendered upright in every sandbox screenshot this session, including
+  ones that looked fine on inspection because nothing was cross-checked
+  against the xelatex log. `\LabCaptionBegin`/`\LabCaptionEnd` and
+  `\prelab`/`\inlab` were never at fault. Fixed by installing the full
+  Regular/Bold/Italic/BoldItalic family (`dependencies/fonts/`, Ali's own
+  copy) — not a `.sty` change.
+
+---
+
+## v1.6.0 — 2026-09-08
+
+### Added
+
+- **`\Rf`** — the retention factor symbol (italic *R*, roman subscript f),
+  written by hand dozens of times per TLC-heavy report until now. Matches the
+  existing p-family (`\p`, `\pH`, `\pOH`, `\pKa`, `\pKb`, from chemmacros).
+
+### Fixed
+
+- **Chemicals table: merged m.p./b.p. cell never wrapped.** A compound
+  declared with `mpbp` (decomposes rather than boils cleanly) rendered its
+  merged cell as `\multicolumn{2}{c|}{...}` — plain `c` has no fixed width, so
+  a long `(dec.)` annotation forced the whole two-column span, and the table
+  around it, wider to fit on one line rather than wrapping. Now a fixed-width
+  centred paragraph column, sized to the same combined width the mp+bp
+  columns already measure at (0.066 + 0.078 = 0.144 of the table width, plus
+  the `\tabcolsep`/rule the merge removes), so an `\newline` inside an `mpbp`
+  value drops the annotation onto its own line instead. Note `\newline`, not
+  `\\`: inside a `\multicolumn{n}{p{...}}{...}` cell, `\\` is never rebound to
+  mean "line break" the way it is for an ordinary p-column in the table's own
+  preamble — confirmed by an isolated test where even
+  `\multicolumn{2}{>{\centering\arraybackslash}p{3cm}|}{a\\b}` raises
+  "Missing \endgroup inserted" and drops the whole document. `\newline` is the
+  primitive-level break and is unaffected. Reported by Ali, LR1-2.
+- **Footer sat visibly higher than the header sits low**, and on a page with a
+  long footnote the two could collide (LR1-2 p13). `\LabFootBottom` (distance
+  from the page's bottom edge to the bottom of the footer block) is now tied
+  to `\LabHeaderTop` instead of the literal 0.6833 in taken from the Word
+  template. This is a deliberate visual-balance choice at Ali's explicit
+  request, not a re-measurement of the .dotx — the original 0.6833 in
+  provenance is kept in the comment. Trades a slightly wider
+  x-margin-vs-y-margin asymmetry for a page that reads as vertically centred
+  and leaves the footnote area real clearance.
+- **Footnotes had no house style** and fell back to plain LaTeX `article`
+  defaults — a full-`\textwidth` rule and 10 pt/12 pt spacing visibly
+  different from the rest of the package, which on a page with a long note
+  could run right up against the footer overlay (LR1-2 p13, same page as
+  above). Footnote rule shortened to match the house rule weight (the corpus's
+  own graded reports use a short rule, not the article-default full-width
+  one); footnote text set in footnotesize with a hanging indent under the
+  mark, consistent with every other small-text element in the package
+  (captions, chemical tables).
+
+---
+
+## v1.5.0 — 2026-09-05
+
+### Added
+
+- **`\irspectrum` and `\irspectrumcompare`** — native pgfplots figures for IR
+  spectra, reading the plain CSV produced by the `.SPA` parser
+  (`SPA_PROCESSING_INSTRUCTIONS.md`) directly, so the same file is both what a
+  future session reads to identify a peak and what the figure plots — one
+  source of truth instead of a separate matplotlib rendering step.
+  `\irspectrum` draws one spectrum with peak labels sitting BELOW the trough
+  (OMNIC/Spectragryph convention), rotated, with a short leader tick.
+  `\irspectrumcompare` stacks two spectra in independent-y-scale panels
+  (a groupplots column) rather than overlaying them, because a weak trace
+  overlaid against a strong one on a shared axis reads as noise. Both work
+  unchanged inside `landscape` for a full-magnification figure — see manual
+  sec. 4.6. Resolves the pgfplots-vs-R/tikzDevice question that had only ever
+  been settled in chat: pgfplots reads CSV directly, no external plotting
+  dependency needed.
+- The CSV pair's PLAIN file (dot-decimal, `wavenumber,intensity`) is now
+  clipped to ≥650 cm⁻¹ **at write time** by the parsing script, not only in
+  whatever consumes it afterwards — the iS5's detector noise below that never
+  reaches a plotting step at all. The ARCHIVAL file (semicolon, decimal comma,
+  Spectragryph-mirroring) is untouched, full range, exactly as exported.
+
+### Fixed
+
+- A real pgfplots bug, reproduced in isolation, not hypothetical: neither
+  plain `\foreach` nor `\pgfplotsforeachungrouped` can be used to loop
+  drawing commands (labels, leader ticks) inside an `axis` environment.
+  `\foreach` throws "Missing \endgroup inserted" past the first iteration
+  (it opens a TeX group per loop body, which collides with the axis's own
+  group bookkeeping); `\pgfplotsforeachungrouped` throws no error and runs
+  every iteration's body (confirmed with `\typeout`), but its own "ungrouped"
+  replay mechanism silently discards every draw except the last one's — only
+  the final peak in a list ever reached the page. `\irspectrum`'s peak-list
+  loop is a hand-rolled, purely-recursive delimited-argument macro instead:
+  no groups, no replay queue, nothing for the axis to choke on.
+
+### Notes
+
+- pgfplots' automatic y-range (`enlarge y limits`) is computed too late to
+  cover peak labels placed below the data minimum — pass an explicit `ymin`
+  once a spectrum's peaks are labelled (documented at the top of sec. 15 in
+  `nulabreport.sty`).
+
+---
 
 ---
 
