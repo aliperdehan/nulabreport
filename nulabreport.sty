@@ -12,7 +12,7 @@
 %  Manual: texdoc nulabreport  (or docs/nulabreport-manual.pdf in this package)
 % ==============================================================================
 \NeedsTeXFormat{LaTeX2e}
-\ProvidesPackage{nulabreport}[2026/09/13 v1.11.2 NU chemistry lab-report house style]
+\ProvidesPackage{nulabreport}[2026/09/13 v1.12.0 NU chemistry lab-report house style]
 
 % ---------------------------------------------------------------------------
 %  Course options. Each one only picks the right-hand half of the footer
@@ -106,6 +106,15 @@
 \definecolor{LabFooterBg}{HTML}{000000}
 \newcommand{\LabPageNumColour}{white}
 \newcommand{\LabLogoFile}{nu-logo-black}
+% Hyperlink/citation colour — see \S12's \hypersetup, which reads this rather
+% than a literal colour name so it can follow the scheme. Default (black/gold
+% schemes) is nuirred, defined in \S12; word/genchem overrides it below to the
+% exact same maroon as the footer badge, per Ali's request, 2026-09-13 —
+% deliberately the SAME colour value as \colorlet{LabFooterBg}{numaroon}
+% above, not a separately-chosen red, so citation numbers and cross-reference
+% links read as the same house accent colour as the page badge on a genchem
+% report.
+\newcommand{\LabLinkColour}{nuirred}
 
 \newcommand{\LabScheme}[1]{%
   \expandafter\ifx\csname Lab@scheme@#1\endcsname\relax
@@ -113,17 +122,22 @@
   \else \csname Lab@scheme@#1\endcsname \fi}
 \newcommand{\Lab@scheme@black}{%
   \renewcommand{\LabLogoFile}{nu-logo-black}%
-  \colorlet{LabFooterBg}{black}\renewcommand{\LabPageNumColour}{white}}
+  \colorlet{LabFooterBg}{black}\renewcommand{\LabPageNumColour}{white}%
+  \renewcommand{\LabLinkColour}{nuirred}}
 \newcommand{\Lab@scheme@gold}{%
   \renewcommand{\LabLogoFile}{nu-logo-gold}%
-  \colorlet{LabFooterBg}{nuolive}\renewcommand{\LabPageNumColour}{white}}
+  \colorlet{LabFooterBg}{nuolive}\renewcommand{\LabPageNumColour}{white}%
+  \renewcommand{\LabLinkColour}{nuirred}}
 \newcommand{\Lab@scheme@word}{%
   \renewcommand{\LabLogoFile}{nu-logo.png}%
   % Page number is BLACK on the maroon badge under the real departmental
   % style, not white — corrected 2026-09-13 (Ali's own reading of the actual
   % Word template; the earlier white was carried over unchecked from the
   % black/gold schemes, where white is in fact correct against a dark badge).
-  \colorlet{LabFooterBg}{numaroon}\renewcommand{\LabPageNumColour}{black}}
+  \colorlet{LabFooterBg}{numaroon}\renewcommand{\LabPageNumColour}{black}%
+  % Links/citations match the footer badge's own maroon exactly — same
+  % colour value, not a separate red — per Ali's request, 2026-09-13.
+  \renewcommand{\LabLinkColour}{numaroon}}
 
 % Apply the genchem default scheme recorded above, now that \LabScheme exists.
 % A \labsetup{scheme=...} later in a report's own preamble still wins, since
@@ -533,14 +547,77 @@
 %     italic throughout. \footnotesize is exactly 10 pt at a 12 pt base.
 % ---------------------------------------------------------------------------
 \RequirePackage{caption}
+
+% ---------------------------------------------------------------------------
+%  7a. Configurable, SYMMETRIC vertical spacing around displays — equations,
+%      reactions and standalone formulae; tables; captions. Reported by Ali,
+%      2026-09-13: the space before one of these elements was consistently
+%      more than the space after it, and there was no way to tune either
+%      side without editing the package. Root cause turned out to be
+%      structural, not a single wrong number: LaTeX's own display-math
+%      spacing is asymmetric BY DEFAULT (\abovedisplayshortskip and
+%      \belowdisplayshortskip — the "short" variants that kick in whenever
+%      the line immediately before/after a display doesn't reach the full
+%      measure — are genuinely different lengths in every standard class,
+%      12pt size: 0pt vs 7pt), and the caption/table spacing elsewhere in
+%      this file was several independent hardcoded amounts (some captions
+%      had a trailing \vspace and no matching leading one) rather than one
+%      shared value.
+%
+%      Fix: one named length per category, used on BOTH sides, so the two
+%      cannot drift apart by construction; each is a \labsetup{} key.
+%      Defaults are each copied from whichever of the two sides this
+%      package already used for its "after" spacing — NOT reduced to zero.
+%      An earlier session tried eliminating this spacing outright and it
+%      made pages read as worse, not better; symmetric-but-present is the
+%      goal, not none.
+%
+%        \labsetup{displayskip=10pt}   equations, reactions, $$...$$
+%        \labsetup{tableskip=4pt}      space above/below a table (+ its
+%                                      caption, for the grid style)
+%        \labsetup{captionskip=4pt}    space around a caption placed via
+%                                      \caption/\captionof OR by hand via
+%                                      \LabCaptionBegin/\LabCaptionEnd
+% ---------------------------------------------------------------------------
+\newlength{\LabDisplaySkip}
+\newlength{\LabTableSkip}
+\newlength{\LabCaptionSkip}
+% \belowdisplayskip is already the class's own "after" value at this point
+% in the preamble (size12.clo runs during \documentclass, well before this
+% package loads) — copied rather than guessed, per "same as the bottom one".
+\setlength{\LabDisplaySkip}{\belowdisplayskip}
+\setlength{\LabTableSkip}{0.3\baselineskip}   % matches the "after" every
+\setlength{\LabCaptionSkip}{0.3\baselineskip} % table/caption already used
+
+\newcommand{\Lab@applydisplayskip}{%
+  \setlength{\abovedisplayskip}{\LabDisplaySkip}%
+  \setlength{\belowdisplayskip}{\LabDisplaySkip}%
+  \setlength{\abovedisplayshortskip}{\LabDisplaySkip}%
+  \setlength{\belowdisplayshortskip}{\LabDisplaySkip}}
+\newcommand{\Lab@applycaptionskip}{%
+  \captionsetup{skip=\LabCaptionSkip, belowskip=\LabCaptionSkip}}
+% Deferred to \AtBeginDocument, NOT called inline here: amsmath (pulled in
+% by chemmacros, \S11, loaded much later in this file) resets
+% \abovedisplayskip/\belowdisplayskip/their short variants as part of its
+% OWN setup, so an inline call here at \S7a's load position was silently
+% overwritten by the time chemmacros loaded — measured directly (equation
+% before/after gaps stayed unequal after this looked, on inspection, like
+% it should have fixed them) rather than assumed. \AtBeginDocument runs
+% after every package in the preamble has finished loading, which is the
+% only point this package can be sure amsmath is done setting these.
+\AtBeginDocument{\Lab@applydisplayskip}
+
+\define@key{labsetup}{displayskip}{\setlength{\LabDisplaySkip}{#1}\Lab@applydisplayskip}
+\define@key{labsetup}{tableskip}{\setlength{\LabTableSkip}{#1}}
+\define@key{labsetup}{captionskip}{\setlength{\LabCaptionSkip}{#1}\Lab@applycaptionskip}
+
 \captionsetup{%
   font={footnotesize,it},
   labelfont={},
   labelsep=period,
   justification=centering,
-  singlelinecheck=true,
-  skip=2pt,
-  belowskip=0pt}
+  singlelinecheck=true}
+\Lab@applycaptionskip
 
 % \labsetup{captions=bare} — for a peer-share handout with no report
 % apparatus at all (see \labsetup{furniture=false} in sec. 5): a figure
@@ -574,10 +651,32 @@
 %
 %     \LabCaptionEnd
 \newcommand{\LabCaptionBegin}[1]{%
-  \par\begingroup\refstepcounter{#1}%
+  \par\vspace{\LabCaptionSkip}\begingroup\refstepcounter{#1}%
   \footnotesize\itshape\centering
   \csname #1name\endcsname~\csname the#1\endcsname.\ \ignorespaces}
-\newcommand{\LabCaptionEnd}{\par\endgroup\vspace{0.3\baselineskip}}
+\newcommand{\LabCaptionEnd}{\par\endgroup\vspace{\LabCaptionSkip}}
+
+% \captionof{...}{...} used OUTSIDE any real \begin{...}...\end{...}
+% environment — which is exactly how `labtable`, `chemicalstable` and the
+% Lua filter's grid-table output all use it, right after \end{longtable} —
+% triggers "Package caption Warning: \setcaptiontype outside box or
+% environment" and, far worse than the warning itself (found 2026-09-13,
+% reported by Ali from a real render, reproduced down to a 6-line minimal
+% case with nothing of this package loaded): silently strips the
+% indentation from the FIRST REAL PARAGRAPH AFTER IT, and keeps stripping
+% it from every paragraph after that until the next sectioning heading,
+% not just the one immediately following. `indentfirst` (already loaded via
+% this package's own body-text setup) does not cover this path — it only
+% patches `\@afterheading`, and whatever the caption package does here to
+% require "a box or environment" is something else, not that hook.
+% `\@currenvir` (what the warning is actually testing) is only ever set by
+% a genuine \begin/\end pair, never by a bare \begingroup/\endgroup, which
+% is why `labtable`/`chemicalstable` calling \captionof inside their own
+% \begingroup did not avoid this. Fix: give \captionof a real, otherwise
+% inert environment to sit inside, confirmed to remove BOTH the warning and
+% the indentation loss in isolation before being applied here.
+\newenvironment{Lab@captionbox}{}{}
+\newcommand{\LabCaptionOf}[2]{\begin{Lab@captionbox}\captionof{#1}{#2}\end{Lab@captionbox}}
 
 % Booktabs data tables (the Lua filter's output, every ordinary markdown
 % table since v1.7.0 — see labtabularbt below) caption ABOVE the table, not
@@ -904,7 +1003,7 @@
 % \multicolumn free for merged cells.
 \newenvironment{labtable}[2]{%
   \def\Lab@tblcaption{#2}%
-  \par\vspace{0.3\baselineskip}%
+  \par\vspace{\LabTableSkip}%
   \begingroup
   \footnotesize\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.15}%
   \setlength{\LTleft}{0pt}\setlength{\LTright}{\fill}%
@@ -913,11 +1012,13 @@
   \end{longtable}%
   \vspace{-0.4\baselineskip}%
   % longtable steps the `table` counter itself so a \caption inside it works;
-  % \captionof steps it again, hence the correction.
+  % \captionof steps it again, hence the correction. The -0.4\baselineskip
+  % above cancels longtable's OWN extra pre-caption spacing and is unrelated
+  % to the before/after symmetry \LabTableSkip provides below — leave it.
   \addtocounter{table}{-1}%
-  \captionof{table}{\Lab@tblcaption}%
+  \LabCaptionOf{table}{\Lab@tblcaption}%
   \endgroup
-  \par\vspace{0.3\baselineskip}%
+  \par\vspace{\LabTableSkip}%
 }
 
 % Bare ruled tabular with no caption — used by the Lua filter, which emits the
@@ -929,7 +1030,7 @@
 \makeatletter
 \def\Lab@centred{c}
 \newenvironment{labtabular}[2][l]{%
-  \par\vspace{0.3\baselineskip}%
+  \par\vspace{\LabTableSkip}%
   \begingroup
   \footnotesize\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.15}%
   \def\Lab@place{#1}%
@@ -1013,10 +1114,10 @@
 %     <right content>
 %   \end{sidebyside}
 \newenvironment{sidebyside}[2]{%
-  \par\noindent\begin{minipage}[t]{#1\textwidth}\centering
+  \par\vspace{\LabTableSkip}\noindent\begin{minipage}[t]{#1\textwidth}\centering
   \def\sbsnext{\end{minipage}\hfill\begin{minipage}[t]{#2\textwidth}\centering}%
 }{%
-  \end{minipage}\par\vspace{0.3\baselineskip}%
+  \end{minipage}\par\vspace{\LabTableSkip}%
 }
 
 % A genchem Appendix is a run of photographed/scanned lab-manual worksheet
@@ -1215,7 +1316,7 @@
 %   \end{chemicalstable}
 \newenvironment{chemicalstable}[2][Q]{%
   \def\Lab@tblcaption{#2}%
-  \par\vspace{0.3\baselineskip}%
+  \par\vspace{\LabTableSkip}%
   \begingroup
   \footnotesize\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.15}%
   % Column widths are computed against \textwidth+2\LabChemBleed (the bled
@@ -1246,9 +1347,9 @@
   \end{longtable}%
   \vspace{-0.4\baselineskip}%
   \addtocounter{table}{-1}%
-  \captionof{table}{\Lab@tblcaption}%
+  \LabCaptionOf{table}{\Lab@tblcaption}%
   \endgroup
-  \par\vspace{0.3\baselineskip}%
+  \par\vspace{\LabTableSkip}%
 }
 
 % ---------------------------------------------------------------------------
@@ -1285,14 +1386,16 @@
 \setlist{noitemsep, topsep=0pt, partopsep=0pt, parsep=0pt}
 \RequirePackage{csquotes}
 \RequirePackage{hyperref}
-% linkcolor/citecolor use nuirred (the same accent red as the IR-spectrum
-% plot line, defined below) rather than LabFooterBg -- LabFooterBg resolves
-% to black under the default scheme=black, which makes every in-document
-% jump link (Figure/Table cross-references, [n] citation markers) visually
-% indistinguishable from plain text despite being genuinely clickable. This
-% is now the package's default, not a per-report override (LR1-2, 2026-09-09).
+% linkcolor/citecolor use \LabLinkColour (nuirred by default -- the same
+% accent red as the IR-spectrum plot line, defined below -- overridden to the
+% footer badge's exact maroon under scheme=word/genchem, \S1) rather than
+% LabFooterBg directly -- LabFooterBg resolves to black under the default
+% scheme=black, which makes every in-document jump link (Figure/Table
+% cross-references, [n] citation markers) visually indistinguishable from
+% plain text despite being genuinely clickable. This is now the package's
+% default, not a per-report override (LR1-2, 2026-09-09).
 \AtBeginDocument{\hypersetup{colorlinks=true,
-  linkcolor=nuirred, citecolor=nuirred, urlcolor=blue,
+  linkcolor=\LabLinkColour, citecolor=\LabLinkColour, urlcolor=blue,
   pdfborder={0 0 0}}}
 \RequirePackage[capitalize,noabbrev]{cleveref}
 % \xoverline{x} — an overline scaled to the symbol rather than to the widest
