@@ -34,7 +34,7 @@
 
 \title{\textbf{\color{numaroon}nulabreport}\\[2pt]
   \large NU chemistry lab-report house style for pandoc + \LaTeX}
-\author{Version 1.4.0 --- 5 September 2026}
+\author{Version 1.5.0 --- 5 September 2026}
 \date{}
 
 \begin{document}
@@ -106,19 +106,23 @@ nulabreport/                   the real files, yours to edit and share
   nu-labreport.csl             the citation style
   chemicals.tex                the compound library
   nulab.bib                    the shared bibliography
-  nu-logo-black.pdf            logo, vector, black
-  nu-logo-gold.pdf             logo, vector, official gold and olive
-  nu-logo.png                  logo, the Word template's brown raster
   metadata.yaml                template to copy into a course folder
   preamble.tex                 template to copy into a course folder
   install.sh                   creates the links below
-  nulabreport-manual.pdf       this document
-  CHANGELOG.md
+  assets/                      nu-logo-black.pdf, nu-logo-gold.pdf, nu-logo.png
+  docs/                        nulabreport-manual.pdf (this document), CHANGELOG.md,
+                                LOCAL-NOTES.md
   dependencies/                how to build it inside a fresh container
+  tools/                       standalone data-processing scripts (SPA, VQUD)
 
 $TEXMFHOME/tex/latex/nulabreport        -> symlink, so \usepackage finds it
 <pandoc data dir>/csl/nu-labreport.csl  -> symlink, so csl: finds it
 \end{code}
+
+The logo and documentation files are found regardless of which subdirectory
+they sit in: kpathsea searches \texttt{TEXMFHOME} recursively, so
+\texttt{\textbackslash includegraphics\{nu-logo-black\}} resolves
+\texttt{assets/nu-logo-black.pdf} exactly as it would a top-level file.
 
 \subsection{Running the installer}
 
@@ -480,6 +484,190 @@ For a table and a figure side by side, as in LR1:
 \end{sidebyside}
 \end{code}
 
+\subsection{IR spectra}
+
+\texttt{\textbackslash irspectrum} draws one spectrum straight from the plain
+CSV the \texttt{.SPA} parser writes --- see \texttt{SPA\_PROCESSING\_} \texttt{INSTRUCTIONS.md}
+in the course project --- no external plotting step, and no PNG/SVG to keep
+in sync with the data:
+
+\begin{code}
+\irspectrum
+  [ymin=40]
+  {resgent_plain.csv}
+  {Transmittance \%}
+  {3320.8/76.5,3160.8/69.3,3107.7/76.75,1650.8/63.35,
+   1609.3/57.83,1562.1/48.76,1504.2/53.83,1224.6/52.51,836.0/57.38}
+  {Reagent (acetaminophen) IR spectrum.}
+\end{code}
+
+The four arguments after the optional pgfplots options are: the CSV file, the
+y-axis label (Transmittance \% or Absorbance --- an explicit choice here, not
+a silent guess), the peak list, and the caption. Each peak is
+\texttt{wavenumber/label\_y}: the label's own y-position, already chosen to
+sit just below that peak's trough. \texttt{label\_y} is not looked up by this
+macro --- it comes from whichever script identified the peak in the first
+place, so a peak discussed in the Discussion is mechanically the same peak
+labelled on the figure.
+
+\begin{note}
+\textbf{Always pass an explicit \texttt{ymin}} once a spectrum has labelled
+peaks. pgfplots' automatic y-range is computed from the plotted curve alone,
+too late to also cover labels placed below the data minimum, so an unlabelled
+range clips them silently. Set \texttt{ymin} a little below the lowest
+\texttt{label\_y} in the call.
+\end{note}
+
+Keep each peak's gap small: \texttt{label\_y} = trough $-$ about 5 is the
+usual choice --- enough to clear the 3-unit leader tick with a sliver of
+clearance --- and only larger where two wavenumbers are close enough that
+their rotated labels would otherwise overlap (the fingerprint region, mostly).
+A label sitting far below its own trough reads as detached from the peak it
+names.
+
+For comparing two spectra, \texttt{\textbackslash irspectrumcompare} stacks
+them in two panels with \emph{independent} y-scales, rather than overlaying
+them on one shared axis:
+
+\begin{code}
+\irspectrumcompare
+  {resgent_plain.csv}
+  {ch1_plain.csv}
+  {ylabel={Transmittance \%}, ymin=40}
+  {ylabel={Transmittance \%}, ymin=15}
+  {3320.8/76.5,1650.8/63.35,1224.6/52.51}
+  {1656.6/38,1506.1/30,1241.9/24,1045.2/44}
+  {Reagent (top) vs.\ crude product (bottom), independent y-scales.}
+\end{code}
+
+The two panel arguments (\texttt{\#4}/\texttt{\#5}) are each a full pgfplots
+key list for that panel alone --- always include \texttt{ylabel} there, and
+\texttt{ymin} once that panel's own peaks are labelled; there is no shared
+default to fall back on, because independent scaling is the entire point of
+this macro. Overlaying two traces of very different depth on one axis makes
+the weaker one look like noise --- the depth difference is itself part of the
+finding, so each panel is scaled to show its own trace properly.
+
+Both macros work unchanged inside \texttt{landscape} for a full-magnification
+figure on its own wide page:
+
+\begin{code}
+\begin{landscape}
+\irspectrum
+  [width=\linewidth, height=0.62\linewidth, ymin=40]
+  {resgent_plain.csv}
+  {Transmittance \%}
+  {3320.8/76.5, ... }
+  {Reagent IR spectrum, full magnification.}
+\end{landscape}
+\end{code}
+
+The \texttt{[H]}-inside-\texttt{landscape} rule above applies here too ---
+both macros already wrap their figure in \texttt{[H]}, so nothing extra is
+needed, but do not add \texttt{[p]}/\texttt{[t]}/\texttt{[!ht]} via the
+optional argument.
+
+\paragraph{A silent trap: a figure taller than the landscape page produces an
+extra blank page, with no warning you'll notice.} \texttt{height} is not
+free to pick by feel. \texttt{landscape}'s \texttt{textheight} is the
+\emph{original portrait page's width} minus its margins --- on this
+package's own A4/1in geometry that is about 6.1in, regardless of how wide
+the landscape sheet itself is. Ask \texttt{\textbackslash irspectrum} for a
+figure taller than that and pdfLaTeX/LuaLaTeX does not refuse: it typesets
+the (correctly single, correctly landscape) figure into an \texttt{Overfull
+\textbackslash vbox} that overflows the page, and \texttt{\textbackslash
+flushbottom}'s page-filling accounting then ships an extra, genuinely
+blank landscape page right after it --- found while building an 8-page
+IR-spectrum handout, 2026-09-09: \texttt{height=0.82\textbackslash
+linewidth} on a 0.6in-margin, one-figure-per-page document produced 16
+pages, one real spectrum and one blank page each, with nothing in the log
+louder than an easily-missed \texttt{Overfull \textbackslash vbox} warning.
+The existing example above uses \texttt{0.62\textbackslash linewidth}
+specifically because that is what fits this package's own course margins
+(1in sides, 1.17in bottom) --- it is not a safe default for a
+different-margin document. Whenever the margins change, measure: render,
+count the actual PDF pages against how many figures you wrote, and if they
+don't match, before touching anything else check the log for
+\texttt{Overfull \textbackslash vbox}, then shrink \texttt{height} (an
+absolute length is easier to reason about here than a \texttt{\textbackslash
+linewidth} fraction) until it clears the page's \texttt{\textbackslash
+textheight} with the caption's own space left over.
+
+\subsection{A bare, report-free handout: \texttt{furniture=false} and
+\texttt{captions=bare}}
+
+Not every use of \texttt{\textbackslash irspectrum} is inside a lab report.
+Sharing a set of raw IR spectra with classmates wants none of the house
+report apparatus --- no logo, no footer badge (and therefore no page
+numbers, since the badge is the only place \texttt{\textbackslash thepage}
+is ever drawn), no title block, just the spectra:
+
+\begin{code}
+\usepackage{nulabreport}
+\labsetup{furniture=false, captions=bare}
+\end{code}
+
+With no \texttt{title:} in the document's metadata, pandoc never calls
+\texttt{\textbackslash maketitle}, so no title page or inline title block
+appears either --- between that and the two keys above, a document built
+this way is exactly \texttt{\textbackslash irspectrum} calls (each inside
+its own \texttt{landscape} block, per the height caveat above) and nothing
+else. \texttt{captions=bare} replaces the usual numbered ``Figure
+$N$.\ \ldots'' with the caption text alone, unnumbered, so
+\texttt{\{Unknown 1\}} as the fifth argument prints as exactly that, not
+``Figure 1. Unknown 1.'' This pair of keys only touches the IR-spectrum
+figures and the furniture overlay; every other numbered caption and table
+in the package is unaffected, so it is safe to leave \texttt{furniture} and
+\texttt{captions} at their defaults everywhere else.
+
+The bare caption is not typeset inline under the plot. It is drawn as a
+small italic line pinned near the page's bottom edge (the
+\texttt{\textbackslash LabBareFooterGap} length, a second, independent
+\texttt{\textbackslash AddToShipoutPictureFG} registration alongside the
+report's own furniture overlay --- eso-pic accumulates these rather than
+letting one replace another). An inline version was tried first and looked
+unbalanced once actually built and reviewed: the plot sat in the upper
+two-thirds of an otherwise-empty landscape page, the caption crowded
+against the x-axis label, with a slab of dead space below both. Pinning it
+to the bottom instead means \texttt{height} can be given a value close to
+the full landscape \texttt{\textbackslash textheight} (see the overflow
+caveat above --- for this package's own A4 geometry at \texttt{margin=0.6in}
+that ceiling is about 7.3in; \texttt{height=6.8in} leaves comfortable
+clearance for both the axis's own x-label and the caption below it), so the
+plot fills the page and the caption reads as a page label, not a
+competitor for the same vertical space.
+
+One implementation pitfall worth knowing if you touch this mechanism:
+\texttt{\textbackslash irspectrum}'s figure content is boxed via
+\texttt{\textbackslash bgroup}/\texttt{\textbackslash egroup} under the
+hood (LaTeX's ordinary float-capture machinery, still in effect for an
+\texttt{[H]} float), so the caption text has to be stored somewhere that
+survives past \texttt{\textbackslash end\{figure\}} for the page overlay to
+read later. \texttt{\textbackslash global\textbackslash renewcommand}
+looks like the documented way to do that and raises no error --- but on
+this TeX Live it silently does \emph{not} persist past the group, confirmed
+in isolation with a three-line test (\texttt{\textbackslash global
+\textbackslash def}, \texttt{\textbackslash gdef}, and
+\texttt{\textbackslash global\textbackslash renewcommand} each setting the
+same macro inside a bare \texttt{\{...\}} group): the first two took effect
+outside the group, the third did not. \texttt{\textbackslash Lab@figcaption}
+uses \texttt{\textbackslash gdef} directly for exactly this reason.
+
+\texttt{dependencies/spa\_peaks.py} parses a raw OMNIC \texttt{.SPA} file
+(the same validated reader used throughout this package) and picks peaks
+two ways: \texttt{--mode manual}, given wavenumbers you already identified,
+computes each one's non-colliding \texttt{label\_y}; \texttt{--mode auto}
+runs a real automated search, parameterised the way Spectragryph's own
+peak-label dialog is (\texttt{--threshold}, \texttt{--prominence},
+\texttt{--digits-x}/\texttt{--digits-y}, \texttt{--type}). Its own docstring
+says plainly that this is the script's own documented interpretation of
+those two dialog fields, not a verified reproduction of Spectragryph's
+closed-source internals, and that \texttt{--type} only changes the
+script's own review printout: the figure itself always labels wavenumber
+alone, matching every real spectrum already in this package's corpus.
+Either mode prints the exact \texttt{\textbackslash irspectrum}
+peak-list string, ready to paste in.
+
 \subsection{Equations and reactions}
 
 Maths and chemical transformations share one number sequence, so you can refer
@@ -687,6 +875,8 @@ All three produce identical output.
 \texttt{logoheight} & \texttt{0.377in} & header logo height \\
 \texttt{badgewidth} & \texttt{0.43in} & maroon badge width \\
 \texttt{footerbottom} & \texttt{0.6833in} & gap from page bottom to footer block \\
+\texttt{furniture} & \texttt{true} & \texttt{false} turns off the logo/footer overlay for the whole document (and, since the badge is the only place \texttt{\textbackslash thepage} is ever drawn, every page becomes unnumbered too) \\
+\texttt{captions} & \texttt{numbered} & \texttt{bare} makes \texttt{\textbackslash irspectrum}/\texttt{\textbackslash irspectrumcompare} caption without a figure number or the word ``Figure'' --- just the text given \\
 \bottomrule
 \end{tabular}
 \end{center}
@@ -765,6 +955,17 @@ run. pdfmd switches it on automatically; running pandoc by hand needs
 
 % ============================================================================
 \section{Changelog}
+
+\subsection*{v1.5.0 --- 5 September 2026}
+
+\begin{itemize}
+  \item \cs{irspectrum} and \cs{irspectrumcompare}: native pgfplots
+    figures for IR spectra read straight from the \texttt{.SPA} parser's
+    CSV, with peak labels below the trough and a stacked,
+    independent-y-scale comparison view. See \S4.6.
+  \item The plain CSV is clipped to $\geq$650\,cm\textsuperscript{-1} at
+    write time, not only wherever it is later plotted.
+\end{itemize}
 
 \subsection*{v1.3.0 --- 5 September 2026}
 
