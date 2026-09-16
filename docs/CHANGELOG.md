@@ -17,6 +17,41 @@ check an install is not stale.
 
 ---
 
+## v1.14.0 — 2026-09-16
+
+Backup taken before this round:
+`_superseded/nulabreport.sty.pre-unknownfield.20260916-232803.bak`,
+`nulabreport-manual.tex.pre-unknownfield...bak`,
+`CHANGELOG.md.pre-unknownfield...bak`,
+`pdfmd.py.pre-unknownfield...bak` (the last is `~/dev/python-projects/pdfmd.py`,
+outside this package).
+
+### Added
+
+- **`unknown:` front-matter field, `titlepage` layout only.** Renders
+  `Unknown: <value>` just above the Performance Date / Submission Date lines
+  near the bottom of the separate title page — the assigned unknown-sample
+  number that recurs across both QCA (titrations) and orgchem (unknown-ID)
+  reports but has no fixed spot on the departmental Word form, so (like
+  `course`/`section`/`instructor`/`performed`) it only exists on
+  `\labsetup{titlepage}`. New macro `\LabUnknown` (empty by default, dropped
+  entirely via `\LabIfSet` when unset — same pattern as every other optional
+  title-page field). `unknown` was added to `DOCUMENT_LATEX_KEYS` in
+  `pdfmd.py` alongside `experiment`/`group`/`course`/`section`/`instructor`/
+  `performed`, so it is translated to `\renewcommand{\LabUnknown}{...}` the
+  same way those already were — a bare `pandoc` invocation still needs it
+  passed as a second header file (see CLAUDE.md §5 on why bare `pandoc` is
+  never equivalent to `pdfmd`).
+  Placement: added directly above the existing `\vfill` + two-date-line
+  block in `\LabTitlePage` (`nulabreport.sty`), inside the same
+  bottom-anchored group. Since `\vfill` sits *above* the whole block, not
+  between its lines, adding `Unknown:` there pushes the block up by one
+  line's height and leaves the previously-measured Submission Date baseline
+  exactly where it was (see the `\vspace{-0.2in}` measurement note already
+  in that macro) — no new geometry measurement needed.
+
+---
+
 ## v1.13.3 — 2026-09-16
 
 Backup taken before this round:
