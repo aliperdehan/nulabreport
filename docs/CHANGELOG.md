@@ -17,6 +17,51 @@ check an install is not stale.
 
 ---
 
+## v1.14.1 — 2026-09-16
+
+Backup taken before this round:
+`_superseded/nulabreport.sty.pre-barefootercaption.20260916-183555.bak`,
+`CHANGELOG.md.pre-barefootercaption.20260916-183555.bak`.
+
+### Fixed
+
+- **`\labsetup{captions=bare}` had silently regressed to an inline caption**
+  -- v1.9.0 introduced it as a shipout-time footer overlay (`\Lab@figcaption`
+  storing the caption text via `\gdef\Lab@barefootertext`, drawn by a
+  second `\AddToShipoutPictureFG` registration pinned near the page's
+  bottom edge, deliberately chosen over an inline caption because an inline
+  one left the plot in the upper two-thirds of the page with dead space
+  below -- see that entry). At some point since, `\Lab@figcaption`'s bare
+  branch had been replaced with a plain `\par\nobreak {...\itshape #1\par}
+  \vspace{2pt}` -- no overlay, no `\Lab@barefootertext`, no
+  `\LabBareFooterGap` (both macros were gone from the file entirely).
+  Nothing in this CHANGELOG or in `\Lab@figcaption`'s own comment recorded
+  a decision to change it back to inline; it just quietly reverted the
+  exact thing v1.9.0's entry explains rejecting. Found 2026-09-16 building
+  an 11-spectrum peer-share PDF (LR4) and comparing it, pixel-for-pixel,
+  against Ali's own already-graded reference build
+  (`LR3/ir_unknowns/IR_unknowns_lab2.pdf`): the reference's caption sits
+  ~0.35-0.45in above the true page bottom edge; the regressed build left
+  ~0.65in of empty space below the caption instead, with the caption
+  crowded up against the axis label -- exactly the "unbalanced" complaint
+  the original bottom-pinning fix was written to solve. `\LabBareFooterGap`
+  is restored, set equal to `\LabHeaderTop` (the same footer-zone value
+  already used for the ordinary furniture footer's own bottom edge,
+  matched deliberately rather than independently re-measured) rather than
+  hand-picked from the pixel measurement, since the two are meant to line
+  up whether or not furniture is on. Verified by rebuilding the same
+  11-spectrum document and re-measuring: caption baseline now lands in the
+  same zone as the reference build, not against the axis label.
+- **`docs/CHANGELOG.md` alone is not enough of a paper trail for a feature
+  like this to survive a refactor.** Whoever removed the overlay presumably
+  had *some* reason, or simply didn't realise `\Lab@figcaption`'s bare
+  branch was live production code rather than a leftover draft -- either
+  way nothing else in the package flagged the change as intentional. No
+  process fix applied here beyond restoring the feature and writing this
+  entry; flagged for whoever next touches `\Lab@figcaption` or the
+  furniture/eso-pic overlays to read this section before "simplifying"
+  either one again.
+
 ## v1.14.0 — 2026-09-16
 
 Backup taken before this round:
