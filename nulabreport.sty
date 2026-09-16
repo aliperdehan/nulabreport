@@ -12,7 +12,7 @@
 %  Manual: texdoc nulabreport  (or docs/nulabreport-manual.pdf in this package)
 % ==============================================================================
 \NeedsTeXFormat{LaTeX2e}
-\ProvidesPackage{nulabreport}[2026/09/14 v1.13.0 NU chemistry lab-report house style]
+\ProvidesPackage{nulabreport}[2026/09/16 v1.13.2 NU chemistry lab-report house style]
 
 % ---------------------------------------------------------------------------
 %  Course options. Each one only picks the right-hand half of the footer
@@ -636,6 +636,113 @@
 \define@key{labsetup}{prelabtitleskip}{\setlength{\LabPrelabTitleSkip}{#1}}
 \define@key{labsetup}{captionskip}{\setlength{\LabCaptionSkip}{#1}\Lab@applycaptionskip}
 
+% ---------------------------------------------------------------------------
+%  7b. Residual asymmetry above vs. below a NUMBERED equation/reaction display,
+%      AND the same asymmetry around a bare `$$...$$` (pandoc turns that into
+%      `\[...\]` before this package ever sees it). RESOLVED 2026-09-16 --
+%      at the pandoc/Lua-filter level, NOT inside this .sty -- see
+%      `nulabreport.lua`'s `FixDisplaySpacing`/`FixDisplayMathPara` for the
+%      actual fix. This comment records WHY it lives there and not here, and
+%      the failed attempts that led to that decision -- read it before
+%      touching either file for this again; it cost a full investigation
+%      session across two rounds and the findings don't live anywhere else.
+%
+%      Root cause (confirmed, not guessed): the four \LabDisplaySkip
+%      registers (\S7a) ARE correctly equal at \begin{document} -- reverified
+%      directly with \the\abovedisplayskip etc. The visible asymmetry is a
+%      SEPARATE effect on top of that: TeX's automatic interline glue
+%      (baselineskip vs. \prevdepth), inserted when a display's own box is
+%      appended to the vertical list, stacks unevenly between the two sides.
+%      Confirmed independent of \flushbottom/\raggedbottom. A literal
+%      `\nointerlineskip`, typed immediately before `\begin{equation}`/`\[`
+%      (after a real \par) and immediately after `\end{equation}`/`\]`, is
+%      the EXACT, content-independent cancellation for this -- exact because
+%      it suppresses whatever automatic glue TeX would have computed, rather
+%      than subtracting a guessed amount.
+%
+%      ROUND 1 (compile-breaking): a `\vspace*{-2\baselineskip}` /
+%      `\vspace*{-1\baselineskip}` correction (a GUESSED multiple, not exact
+%      cancellation -- tried first because \vspace is mode-agnostic and
+%      \nointerlineskip is not) applied via `\pretocmd{\equation}{...}` /
+%      `\apptocmd{\endequation}{...}` measured perfectly in an isolated test
+%      document but, on a REAL report, faulted
+%
+%          ! Use of \equation doesn't match its definition.
+%
+%      This document's kernel (2020+ LaTeX) implements `\equation` via
+%      xparse/`\mathdisplay` internals (`\meaning\equation` shows
+%      `\mathdisplay@push \st@rredfalse \global\@eqnswtrue
+%      \mathdisplay{equation}\incr@eqnum \mathopen{}`) that `\pretocmd`/
+%      `\apptocmd` corrupt. `\AtBeginEnvironment`/`\BeforeBeginEnvironment`
+%      {equation}{...} and even the KERNEL'S OWN
+%      `\AddToHook{env/equation/before}{...}` all instead fault "You can't
+%      use \prevdepth' in horizontal/display math mode" for
+%      `\nointerlineskip` specifically -- none of the "official", supposedly
+%      safer hook points actually deliver strict vertical mode here. Lesson
+%      that mattered most: an isolated synthetic test compiling and measuring
+%      correctly is NOT sufficient evidence a patch is safe -- both failures
+%      above were caught only by rebuilding a REAL report.
+%
+%      ROUND 2 (content-collision, same session): switching the -2/-1
+%      `\baselineskip` correction to fire via the kernel's `\AddToHook`
+%      (avoids the compile-crash, since it doesn't touch `\equation`'s own
+%      definition) revealed TWO further failure modes only visible in real
+%      report content, neither exercised by the isolated test:
+%        (a) applied to a run of BACK-TO-BACK equations with no prose between
+%            them (eq:mean/eq:sd/eq:rsd in a real report) the "after" fix of
+%            one and the "before" fix of the next STACK, subtracting a
+%            combined -3\baselineskip where the true extra glue for an
+%            equation-to-equation transition is near zero -- visibly
+%            OVERLAPPING text. A conditional guard (skip the "before"
+%            correction when the previous vertical-mode event was another
+%            equation's "after" hook, tracked with a boolean flag, reset via
+%            the kernel's `\AddToHook{para/begin}` since plain `\everypar`
+%            is silently clobbered by titlesec/indentfirst's own heading
+%            handling by the time a report reaches its second heading) fixed
+%            this specific case.
+%        (b) even with that guard, the SAME fixed "-2\baselineskip" overshot
+%            for a real equation with a tall element (eq:mean's own
+%            \sum_{i=1}^{n}, taller than the isolated test's plain "x = y"),
+%            producing a near-collision between the superscript and the
+%            preceding text line. A guessed CONSTANT multiple of
+%            \baselineskip cannot adapt to arbitrary content height/depth --
+%            confirming this is genuinely the "per-display
+%            box-height-normalization hack" earlier CHANGELOG entries flagged
+%            as out of scope, not a simpler problem than that.
+%
+%      RESOLUTION: stop trying to make TeX cancel its own automatic glue via
+%      a guessed constant, and stop trying to patch `\equation`/`\[`
+%      internals at all. `\nointerlineskip` IS exact and DOES adapt
+%      correctly to any content height (it does not add or subtract a fixed
+%      amount; it suppresses a computation, whatever that computation would
+%      have been) -- the blocker was only ever that no TeX-level hook point
+%      into `\equation`/`\[` reliably delivers the strict vertical mode it
+%      needs. Pandoc's Lua filter runs BEFORE any of this: it rewrites the
+%      source TEXT of an `equation`/`equation*` RawBlock, and of a Para
+%      containing nothing but one display-math node, to include literal
+%      `\par\nointerlineskip` lines adjacent to the display -- exactly the
+%      hand-typed pattern already confirmed safe, applied automatically,
+%      with no TeX macro touched and therefore no TeX mode to get wrong.
+%      (The `\par` before every `\nointerlineskip`, including sides that
+%      should already be in vertical mode, was itself found necessary the
+%      hard way: `\]`, unlike `\end{equation}`, resumes the SAME paragraph in
+%      HORIZONTAL mode afterwards -- traditional mid-sentence display-math
+%      behaviour -- so a bare `\nointerlineskip` right after `\]` faulted on
+%      a real report even though `\end{equation}\nointerlineskip` alone had
+%      tested safe. `\par` in vertical mode is a documented no-op, so it costs
+%      nothing on the sides that didn't need it.) See `nulabreport.lua` for
+%      the implementation and CHANGELOG v1.13.2 for the measured before/after
+%      numbers on a real report (both `equation` and former `$$` blocks).
+%
+%      NOT covered by this fix, untested: chemmacros' `reaction`/`reaction*`
+%      (expl3/xparse-generated, `\__cmd_start_env:nnnnn{!O{}}{reaction}{...}`
+%      per \meaning -- almost certainly needs its OWN RawBlock pattern added
+%      to `FixDisplaySpacing` in nulabreport.lua, not assumed to already
+%      match `equation`'s regex); `align`/`gather`/other amsmath display
+%      environments, for the same reason.
+% ---------------------------------------------------------------------------
+
+
 \captionsetup{%
   font={footnotesize,it},
   labelfont={},
@@ -643,6 +750,42 @@
   justification=centering,
   singlelinecheck=true}
 \Lab@applycaptionskip
+
+% ---------------------------------------------------------------------------
+%  7c. `\begin{center}...\end{center}` around a non-floating figure (a plot
+%      \input, not a `figure` float) reads with a visibly huge gap before its
+%      \LabCaptionBegin{figure} caption. Reported by Ali with a screenshot,
+%      2026-09-16, same session as \S7b above but a DIFFERENT and much
+%      simpler root cause — do not confuse the two or assume \S7b's fix
+%      touches this; it doesn't (`center` isn't a display/equation).
+%
+%      `center` expands (confirmed with \meaning\center on this document's
+%      kernel) to plain `\trivlist\centering\item\relax` — i.e. `\list{}{}`
+%      with none of ITS OWN parameters overridden, so it uses whatever
+%      \topsep/\partopsep/\parsep happen to be in effect: the CLASS
+%      defaults (10pt/3pt/5pt at 12pt, confirmed by \the\topsep etc. in this
+%      document), never touched by this package before now. \S12's
+%      `\setlist{topsep=0pt,...}` (enumitem) does NOT reach `center` — it
+%      scopes its override to itemize/enumerate/description only, which is
+%      why that existing zero-topsep fix never applied here.
+%      `tex/fig-cl-distribution.tex`'s own `\begin{center}\input{...}
+%      \end{center}` convention (also used by earlier reports, e.g. LR1-2's
+%      fig-prelab2-flowchart.tex) is the ONLY place this package sees
+%      `center` used for report content — nothing internal to this package
+%      relies on `center`'s own default spacing (confirmed: no
+%      `\begin{center}` anywhere else in this file) — so zeroing these three
+%      lengths specifically for `center` is safe: it cannot be robbing space
+%      any other user of `center` was counting on, because there isn't one.
+%      The figure's actual spacing is already fully and deliberately
+%      controlled by the report author's own `\vspace{...}` before the
+%      `\input` and by `\LabCaptionSkip` (\S7a) after it, via
+%      `\LabCaptionBegin` — `center`'s default topsep was simply stacking an
+%      unwanted extra ~10pt on top of both of those, uncontrolled by either.
+\let\Lab@OrigCenter\center
+\let\Lab@OrigEndCenter\endcenter
+\renewenvironment{center}{%
+  \setlength{\topsep}{0pt}\setlength{\partopsep}{0pt}\setlength{\parsep}{0pt}%
+  \Lab@OrigCenter}{\Lab@OrigEndCenter}
 
 % \labsetup{captions=bare} — for a peer-share handout with no report
 % apparatus at all (see \labsetup{furniture=false} in sec. 5): a figure
