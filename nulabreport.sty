@@ -12,7 +12,7 @@
 %  Manual: texdoc nulabreport  (or docs/nulabreport-manual.pdf in this package)
 % ==============================================================================
 \NeedsTeXFormat{LaTeX2e}
-\ProvidesPackage{nulabreport}[2026/09/16 v1.14.0 NU chemistry lab-report house style]
+\ProvidesPackage{nulabreport}[2026/09/16 v1.14.1 NU chemistry lab-report house style]
 
 % ---------------------------------------------------------------------------
 %  Course options. Each one only picks the right-hand half of the footer
@@ -800,11 +800,54 @@
 \newif\ifLab@barecaptions \Lab@barecaptionsfalse
 \define@key{labsetup}{captions}{%
   \ifstrequal{#1}{bare}{\Lab@barecaptionstrue}{\Lab@barecaptionsfalse}}
+
+% RESTORED 2026-09-16 (v1.14.1): this used to be a shipout-time footer
+% overlay (see docs/CHANGELOG.md v1.9.0/v1.9.1 -- \LabBareFooterGap,
+% \Lab@barefootertext, \gdef not \global\renewcommand, same eso-pic
+% mechanism as the furniture footer in sec. 5) and was found silently
+% replaced by a plain inline \par/\vspace{2pt} paragraph -- a real
+% regression, not a rewrite anyone documented deciding on: it typeset the
+% caption directly under the plot instead of pinned to the page's bottom
+% edge, leaving a slab of empty space at the true bottom of the page,
+% exactly the "unbalanced" look v1.9.0's own CHANGELOG entry describes
+% rejecting the first time. Confirmed by pixel-measuring a build against
+% Ali's own already-graded reference (IR_unknowns_lab2.pdf, LR3/ir_unknowns):
+% the reference caption's baseline sits ~0.35-0.45in above the true page
+% bottom edge; the regressed inline version left ~0.65in of dead space
+% below it instead. Whatever session simplified \Lab@figcaption to the
+% inline form did not update this comment or the CHANGELOG, so there is no
+% record of why -- if a future session finds an actual reason bare mode
+% needs to be inline, that decision belongs here and in the CHANGELOG, not
+% a silent drop.
+\newcommand{\Lab@barefootertext}{}
+\newlength{\LabBareFooterGap}
+% Measured, not guessed, against Ali's own already-graded reference build
+% (LR3/ir_unknowns/IR_unknowns_lab2.pdf): a 300dpi render of its page 1
+% ("Unknown 1", no caption descenders) has the caption's bottom edge
+% 0.350in above the true page bottom edge (pixel row measured directly,
+% not eyeballed -- see CLAUDE.md sec. 4's own PIL/numpy recipe). Trying
+% \LabHeaderTop (0.49in, the value the ordinary furniture footer's own
+% bottom edge uses) first landed measurably higher than the reference
+% (0.490in vs 0.350in dist-to-bottom, ~0.14in off) -- close enough to look
+% plausible, wrong enough that Ali caught it immediately, which is exactly
+% why this package's own rule is measure the actual page, not reuse a
+% same-ballpark constant from a different element. 0.350in below.
+\setlength{\LabBareFooterGap}{0.350in}
+\newsavebox{\Lab@barefooterbox}
+\AddToShipoutPictureFG{%
+  \LabIfSet{\Lab@barefootertext}{%
+    \sbox{\Lab@barefooterbox}{\footnotesize\itshape\Lab@barefootertext}%
+    \AtPageLowerLeft{%
+      \makebox[\paperwidth][c]{%
+        \raisebox{\dimexpr\LabBareFooterGap+\dp\Lab@barefooterbox\relax}[0pt][0pt]{%
+          \usebox{\Lab@barefooterbox}}}}%
+    \gdef\Lab@barefootertext{}%
+  }%
+}
+
 \newcommand{\Lab@figcaption}[1]{%
   \ifLab@barecaptions
-    \par\nobreak
-    {\footnotesize\itshape\centering #1\par}%
-    \vspace{2pt}%
+    \gdef\Lab@barefootertext{#1}%
   \else
     \caption{#1}%
   \fi}
