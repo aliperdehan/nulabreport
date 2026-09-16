@@ -12,7 +12,7 @@
 %  Manual: texdoc nulabreport  (or docs/nulabreport-manual.pdf in this package)
 % ==============================================================================
 \NeedsTeXFormat{LaTeX2e}
-\ProvidesPackage{nulabreport}[2026/09/16 v1.13.3 NU chemistry lab-report house style]
+\ProvidesPackage{nulabreport}[2026/09/16 v1.14.0 NU chemistry lab-report house style]
 
 % ---------------------------------------------------------------------------
 %  Course options. Each one only picks the right-hand half of the footer
@@ -1003,6 +1003,7 @@
 %    section: "1 ChemLab"             # optional
 %    instructor: "Ozgur Oztopcu, Roza Oztopcu"   # optional, comma separated
 %    performed: "24 and 31 January 2024"          # optional
+%    unknown: 3                                    # optional, QCA/orgchem
 %    ---
 %
 %  \role{...} is optional too — it just sets a parenthetical after a name.
@@ -1013,6 +1014,11 @@
 \newcommand{\LabSection}{}
 \newcommand{\LabInstructor}{}
 \newcommand{\LabPerformed}{}
+% An assigned unknown-sample number (QCA titrations, orgchem unknown-ID
+% experiments) — recurs across both course families but has no fixed spot on
+% the departmental form, so it only exists on the \labsetup{titlepage} layout.
+% Optional: empty by default, and \LabIfSet below drops the line entirely.
+\newcommand{\LabUnknown}{}
 \newcommand{\role}[1]{\,\textbf{\footnotesize(#1)}}
 \newlength{\LabTitleLogoH}\setlength{\LabTitleLogoH}{0.88in}
 
@@ -1076,8 +1082,12 @@
   % graded reference, LR1-2, 2026-09-09: OCh LR#1's title page keeps a large
   % gap above them and lands them just above the page's lower margin), not
   % pinned right under the instructor block — hence \vfill BEFORE them, not
-  % after.
+  % after. \LabUnknown, when set, joins that same bottom-anchored block,
+  % directly above Performance Date — it pushes the block up by one line
+  % without disturbing the measured Submission Date baseline below, since
+  % \vfill (which absorbs the change) sits above all of it, not between.
   \vfill
+  \LabIfSet{\LabUnknown}{Unknown: \LabUnknown\par}
   \LabIfSet{\LabPerformed}{Performance Date: \LabPerformed\par}
   \LabIfSet{\@date}{Submission Date: \@date\par}
   % Measured against the same reference PDF (pdfplumber, both on an A4/841.89pt
