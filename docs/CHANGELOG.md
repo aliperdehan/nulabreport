@@ -17,6 +17,83 @@ check an install is not stale.
 
 ---
 
+## v1.13.0 — 2026-09-14
+
+### Added
+
+- **`prelab` package option** — `\usepackage[orgchem,prelab]{nulabreport}`.
+  Swaps `\maketitle` to `\LabPrelabTitleBlock`: just the title (plus a small
+  author/date byline if the document's own front matter sets `author:`), no
+  Name/Date Performed/Experiment No./Group cover block — a pre-lab checklist
+  is prep, not a graded submission, and has none of those fields to fill in.
+  Spacing after the title is one tunable length,
+  `\labsetup{prelabtitleskip=...}` (default `0.5\baselineskip`) — a manual
+  knob was chosen over an auto-shrink-until-it-fits scheme as not worth the
+  added complexity for what one line already covers. Independent of
+  `form`/`titlepage`; `titlepage` wins if both are given. First draft: the
+  procedure/checklist body itself is deliberately NOT this option's
+  concern — plain pandoc task lists (`- [ ]`) already do that job, see
+  `LR4/prelab/prelab4.md`.
+- **`\prelabphysical{ids}{caption}` / `\prelabhazards{ids}{caption}`** (and
+  their long-form `prelabphysicaltable`/`prelabhazardtable` environments,
+  `\prelabphysicalrow`/`\prelabhazardrow` for one-off rows) — two narrower
+  chemicals tables for when hazard/toxicity text runs far longer than a
+  report's `\chemicals` row has room for (0.328\LabTblW). Both reuse
+  `chemicals.tex`'s existing `\DeclareChemical` library and `\chemical`'s own
+  `[field=override]` syntax verbatim, split into a physical-properties table
+  (compound/MM/m.p./b.p./density/solubility) and a flammability/hazards
+  table (compound/flammability/hazards, hazards getting 0.548 of the row) —
+  so a compound declared once for a report is never retyped for its prelab,
+  the exact drift trap §7/§8 below already document twice for other files.
+  Column fractions are the current `Q` columntype's own eight, regrouped and
+  rescaled to 1 per table — derived, not independently measured the way
+  `Q`'s were, so treat as a starting point. No `\LabChemBleed` support yet
+  (uses the plain, unbled `\LabTblSetW`); add it the way `chemicalstable`
+  does if a real render's hazards column needs it. An unknown id warns and
+  renders a visible `?? unknown chemical` fallback row instead of raising a
+  LaTeX error — see Fixed, below, for why that took real doing.
+
+### Fixed
+
+- **`\chemical`'s unknown-chemical fallback raised "Misplaced \omit" /
+  "Incomplete \ifcsname" / "Extra \fi" instead of printing its warning row —
+  a real, if previously untriggered, bug, not something new to v1.13.0.**
+  Found while building the two macros above and isolating why THEIR
+  unknown-chemical branch (same shape, same fallback pattern) failed the
+  same way, with a long series of standalone MWEs outside pandoc entirely
+  (no real report has apparently ever typo'd a `\chemical` id badly enough
+  to hit this branch). Root cause, isolated by elimination — confirmed NOT
+  `\multicolumn` (removed it, still broke), NOT `\PackageWarning`/`\typeout`
+  specifically (a real but SEPARATE finding along the way — any
+  write-side-effect macro inside a longtable row corrupts its multi-pass
+  remeasurement the moment the same row shape repeats, full stop, warning
+  or no conditional involved), NOT `\@ifnextchar`-style optional-argument
+  peeking specifically (a plain mandatory-only `\NewDocumentCommand{}{m}`
+  reproduces it too) — but specifically: **a macro defined via
+  `\newcommand[n][default]` (`\newcommand[n]` also affected) whose
+  OUTERMOST `\if`-family conditional evaluates FALSE, called from inside a
+  `longtable` row, desyncs e-TeX's conditional-nesting tracking.** A
+  *nested* conditional (the `\ifx` mpbp merge) skipping while the outer
+  context is unconditional — exactly what real reports have always done,
+  since no real report has ever passed an id that turned out not to
+  exist — never triggers it. Full isolation trail (14+ MWEs) is not
+  reproduced here; see `CLAUDE.md` §9 for the condensed rule, kept because
+  it will bite again if forgotten. Fix: `\chemical`,
+  `\prelabphysicalrow`/`\prelabhazardrow` no longer test existence at
+  all — they're unconditional now, assuming the id is valid (the nested
+  mpbp `\ifx` is untouched and still safe). `\chemicals`/`\prelabphysical`/
+  `\prelabhazards` do the existence check instead, once per id, in their
+  own `\clist_map_inline` pass BEFORE the table opens (provably safe — nothing
+  there is inside a longtable row), dispatching to a new unconditional
+  `\Lab@chem@unknown`/`\Lab@prelabphys@unknown`/`\Lab@prelabhaz@unknown` row
+  macro for an id that doesn't exist. Direct "long form" callers of the row
+  macros (bypassing the wrapper) lose the nice fallback message for a
+  typo'd id — `\Lab@ch@load`'s csname auto-vivification renders it as
+  quietly-empty cells instead of a visible warning row, not a crash either
+  way — flagged, not fixed further, for whoever next touches this.
+
+---
+
 ## v1.12.0 — 2026-09-13
 
 ### Added
