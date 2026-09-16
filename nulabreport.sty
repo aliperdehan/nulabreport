@@ -12,7 +12,7 @@
 %  Manual: texdoc nulabreport  (or docs/nulabreport-manual.pdf in this package)
 % ==============================================================================
 \NeedsTeXFormat{LaTeX2e}
-\ProvidesPackage{nulabreport}[2026/09/16 v1.13.2 NU chemistry lab-report house style]
+\ProvidesPackage{nulabreport}[2026/09/16 v1.13.3 NU chemistry lab-report house style]
 
 % ---------------------------------------------------------------------------
 %  Course options. Each one only picks the right-hand half of the footer
@@ -1272,9 +1272,44 @@
 % Interior rows carry no rule at all; \toprule/\midrule bracket the header
 % (repeated on every page a table breaks across) and a single \bottomrule
 % closes the whole table regardless of how many pages it ran over.
+% A short table (few narrow numeric columns, no explicit widths given —
+% \S15's `colspec` in nulabreport.lua sizes those to natural l/c/r content
+% instead of stretching to \LabTblW, exactly to avoid a two-column table of
+% short numbers sprawling across the full page) still sprawled anyway, 2026
+% -09-16 (Ali, "Table 2" of a QCA report — 4 columns, short numeric
+% content, but stretched to the SAME width as every full-width table).
+% Root cause, confirmed by direct measurement (swapping the real caption
+% for a one-word placeholder in an otherwise-identical rebuild collapsed the
+% table to its correct natural width; restoring the full caption text but
+% capping \LTcapwidth reproduced that SAME narrow width exactly, to the
+% point): `\caption{...}` placed as the table's OWN FIRST ROW (the
+% caption-above mechanism the long comment two paragraphs up explains and
+% defends) is measured by longtable, by default, against `\LTcapwidth`
+% (longtable's own dedicated length for exactly this, not `\linewidth` or
+% `\textwidth`), which longtable itself defaults to a WIDE, effectively
+% unconstrained value — so a caption long enough to need real line-breaking
+% (this report's ran two full sentences) forced the surrounding NATURAL
+% -width data columns to stretch to match however wide longtable measured
+% that caption's own unwrapped box, defeating \S15's whole point. A minimal
+% reproduction with a short one-line caption did NOT show this (short text
+% never needs enough width to exceed the columns' own natural sum in the
+% first place) — confirmed only by testing against this real report's own
+% actual (long) caption text, not a synthetic stand-in; a future check of
+% this should do the same, not a short placeholder caption.
+% Fixed the documented way: `\LTcapwidth` is longtable's own length for
+% this. Capped it to a FRACTION of the ambient \linewidth (not a fixed
+% absolute length — this environment is used at different effective widths,
+% e.g. \LabChemBleed bleeds) so the caption still comfortably wraps to two
+% or three lines without being able to dictate the data columns' width.
+% \labsetup{tablecapwidth=0.5} (the default) is the fraction, not the
+% dimension — tune the NUMBER, e.g. to 0.6 for a report whose captions run
+% especially long, rather than fighting \LTcapwidth directly.
+\newcommand{\LabTblCapFrac}{0.5}
+\define@key{labsetup}{tablecapwidth}{\renewcommand{\LabTblCapFrac}{#1}}
 \newenvironment{labtabularbt}[2][l]{%
   \begingroup
   \footnotesize\setlength{\tabcolsep}{5pt}\renewcommand{\arraystretch}{1.2}%
+  \setlength{\LTcapwidth}{\LabTblCapFrac\linewidth}%
   \def\Lab@place{#1}%
   \ifx\Lab@place\Lab@centred
     \setlength{\LTleft}{\fill}\setlength{\LTright}{\fill}%
@@ -1518,9 +1553,40 @@
 % columns are cut back to just over their own header widths and the space is
 % moved to Hazards, which goes from 1.35 in to about 1.95 in and typically
 % wraps to two lines instead of four. Total is still exactly 1.
+%
+% Solubility widened again, 2026-09-16 (a QCA report, Ali): the header
+% hyphenating ("Solubil-/ity/in water", three lines) is INTENTIONAL and
+% fine, same idea as "Flamma-"/"bility" a few columns over — NOT the
+% problem, and not touched here. The actual problem is the BODY: solubility
+% values like "245 g/100 g"/"35.5 g/100 g" run flush against the following
+% column's rule, the "g" (and "mL", for NaCl's "36 g/100 mL") crowding right
+% up against it with no breathing room. Measured directly, not guessed:
+% \settowidth in \footnotesize against this document's own preamble gives
+% "245 g/100 g" = 48.3pt and "35.5 g/100 g" = 51.1pt; a column's usable
+% content width is its L{} width minus 2\tabcolsep (3pt here, so 6pt total).
+% The old width (.108 of a 390pt \LabTblW with no \LabChemBleed set) gave
+% only 35.52pt of content width — narrower than the values themselves, so
+% the crowding (short of an actual overfull-hbox overflow only because `L`
+% still allows a break, here between the number and its unit) was never
+% avoidable at that size. Widened to .155 (content width 54.45pt,
+% comfortably over the widest measured value with margin left over) by
+% taking the same 0.047 back out of Hazards (.328 -> .281) this comment's
+% own earlier revision took FROM the numeric columns TO Hazards — Hazards
+% runs long enough in every row that a few more wrapped lines there is the
+% trade this package already made once before and is making again, rather
+% than let a solubility value crowd the rule. Density (.082) is UNCHANGED —
+% its own header hyphenates for the same intentional reason as Solubility's,
+% and its body is a bare 4-character number with no unit to crowd anything.
+% Total is still exactly 1 (.150+.068+.066+.078+.082+.155+.120+.281).
+% Re-verify with \settowidth against whatever chemicals a future report's
+% \chemicals{...} call actually lists — this number is sized to the
+% QCA/LR1 chemical set's specific longest solubility value (245 g/100 g),
+% not a universal constant; a future report with a longer value or a
+% Hazards phrase that badly needs the space back may need to retune this
+% the same way, not assume this fraction is permanent.
 \newcolumntype{Q}{%
   |L{0.150\LabTblW}|L{0.068\LabTblW}|L{0.066\LabTblW}|L{0.078\LabTblW}%
-  |L{0.082\LabTblW}|L{0.108\LabTblW}|L{0.120\LabTblW}|L{0.328\LabTblW}|}
+  |L{0.082\LabTblW}|L{0.155\LabTblW}|L{0.120\LabTblW}|L{0.281\LabTblW}|}
 
 % \chemicals{acetanilide, water}{Caption} — the one-liner for a report.
 % \chemicals{acetanilide, water}{Caption} — the one-liner for a report.
