@@ -17,6 +17,80 @@ check an install is not stale.
 
 ---
 
+## v1.13.3 — 2026-09-16
+
+Backup taken before this round:
+`_superseded/nulabreport.sty.pre-tablewidths.20260916-203431.bak`,
+`nulabreport.lua.pre-tablewidths...bak`, `CHANGELOG.md.pre-tablewidths...bak`.
+
+### Fixed
+
+- **`\chemicals{...}`'s Solubility column crowded solubility values
+  ("245 g/100 g", "35.5 g/100 g") flush against the following column's
+  rule**, no breathing room before the "g"/"mL" unit. NOT the header
+  hyphenation ("Solubil-/ity/in water") — that's intentional, same idea as
+  "Flamma-"/"bility" a few columns over, and was NOT touched. Measured
+  directly: \settowidth in \footnotesize against this document's own
+  preamble gives "245 g/100 g" = 48.3pt, needing more than the old column's
+  35.52pt of usable content width (0.108\LabTblW minus 2\tabcolsep). Widened
+  Solubility .108 -> .155, taking the same amount back out of Hazards
+  (.328 -> .281) that an earlier revision (see the comment above the `Q`
+  columntype) took FROM the numeric columns INTO Hazards — Hazards has
+  the room to give up a bit again. Density (.082) is unchanged; its header
+  hyphenation is the same intentional pattern and its body is a bare
+  4-character number with nothing to crowd. Reported by Ali from a real
+  render (relayed via another session's read-through) that also flagged
+  Table 2 (below) in the same pass.
+- **A short, all-numeric `Table` from the Lua filter (no explicit column
+  widths, e.g. a 4-column results table: sample #, two masses, a
+  percentage) was stretched to the FULL page width**, reading sparse with
+  large gaps between short values — despite `nulabreport.lua`'s own
+  `colspec()` already being written specifically to avoid this (size such a
+  table to its natural l/c/r content width instead of `\LabTblW`, see its
+  own doc comment). Root cause was NOT in this package: **`pdfmd.py`** (the
+  external pandoc wrapper this package's reports are built with, not part
+  of nulabreport) auto-applies its own generic table-width Lua filter to
+  every LaTeX-family render, rewriting any column with a `nil`/default
+  width into an explicit numeric fraction — unconditionally, on EVERY table
+  with any default-width column, not only ones that actually risked
+  overflowing a page margin. That filter runs BEFORE `nulabreport.lua` on
+  pandoc's command line, so by the time this package's own `Table()` ran,
+  `colspec()` saw `given = 4` (all four columns already fraction-assigned)
+  instead of `given = 0`, and took the fixed-width, full-`\LabTblW`-stretch
+  branch instead of the natural one — defeating the whole point of that
+  branch existing. Confirmed by direct measurement, not inference: swapping
+  the real (long) caption for a one-word placeholder in an otherwise
+  identical rebuild collapsed the table to its correct natural width, and a
+  fresh compile of the exact same generated `.tex` via `lualatex` directly
+  (bypassing `pdfmd.py` entirely) ALSO gave the correct narrow result —
+  isolating the discrepancy specifically to `pdfmd.py`'s own pandoc
+  invocation, not this package or the underlying LaTeX. **Fixed in
+  `pdfmd.py` itself** (not here): its `TABLE_WIDTH_LUA_FILTER` now only
+  rewrites a table's column widths when the table's estimated natural
+  width (a character-count heuristic, already computed for the proportions
+  it assigns) would actually exceed a reasonable one-line budget for a
+  standard document — a short numeric table under that budget is now left
+  alone, `nil` widths and all, exactly as `nulabreport.lua`'s own
+  `colspec()` was already designed to receive. See `pdfmd.py`'s own
+  `TABLE_WIDTH_LUA_FILTER` comment for the full writeup; nothing in THIS
+  package changed for this half of the fix. If a future report sees this
+  same "short table stretched full-width" symptom again, check `pdfmd.py`'s
+  version/patch state before re-diagnosing `nulabreport.lua` — this exact
+  investigation cost real time because the symptom looks, from inside a
+  nulabreport report, exactly like a bug in this package's own table code.
+- `labtabularbt` (used by every Lua-filter-generated booktabs table, i.e.
+  `table_booktabs` in nulabreport.lua) now also sets longtable's own
+  `\LTcapwidth` (`\labsetup{tablecapwidth=...}`, a *fraction* of
+  `\linewidth`, default `0.5`) — found necessary independent of the
+  `pdfmd.py` bug above: `\caption{...}` placed as a table's own first row
+  (this package's deliberate page-break-safety choice, see the long comment
+  above `table_booktabs`) is measured by longtable against `\LTcapwidth`,
+  which longtable itself defaults to a wide, effectively unconstrained
+  value — so a caption long enough to need real line-breaking could ALSO,
+  independent of the `nil`-width bug above, force a natural-width table's
+  columns to stretch to match. Confirmed both bugs were real and additive
+  by testing each fix in isolation before combining them.
+
 ## v1.13.2 — 2026-09-16
 
 Backup taken before this round: `_superseded/nulabreport.lua.pre-displayresidual.
