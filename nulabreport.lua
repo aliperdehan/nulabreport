@@ -368,9 +368,99 @@ function Table(tbl)
   return { pandoc.RawBlock('latex', table.concat(latex, '\n')) }
 end
 
+-- Above/below asymmetry around a display equation (`\begin{equation}` or a
+-- bare `$$...$$`, which pandoc's own writer already turns into `\[...\]`
+-- before this filter ever sees it as a Para/Math node) is a TeX-primitive-
+-- level effect: automatic interline glue (baselineskip vs. \prevdepth)
+-- stacks unevenly with \abovedisplayskip/\belowdisplayskip around the
+-- transition into/out of a display, on top of a correctly-symmetric
+-- \LabDisplaySkip (nulabreport.sty \S7a). See nulabreport.sty \S7b and
+-- CHANGELOG v1.13.1 for the full measurement trail — short version: a
+-- literal `\nointerlineskip` typed directly before `\begin{...}`/`\[` and
+-- after `\end{...}`/`\]`, with NO intervening blank line (i.e. no `\par`
+-- between it and the display), is the ONLY mechanism confirmed both safe
+-- (compiles) and exact (adapts to any content height, unlike a guessed
+-- `\vspace{-N\baselineskip}` correction, which was tried at the .sty level
+-- and PROVEN UNSAFE: it overshot into a visible collision both between two
+-- consecutive equations and for a single equation with a tall element like
+-- a sum's limits). Patching `\equation`/`\[` themselves at the TeX macro
+-- level to insert that `\nointerlineskip` automatically is ALSO unsafe on
+-- this document's kernel (`\pretocmd`/`\apptocmd`/`\AtBeginEnvironment`/
+-- even the kernel's own `\AddToHook{env/equation/before}` all either
+-- corrupt `\equation`'s definition outright or fault with "You can't use
+-- `\prevdepth' in horizontal/display math mode" — `\nointerlineskip` needs
+-- strict vertical mode and none of these hooks reliably deliver it here).
+--
+-- This filter sidesteps all of that by inserting the literal, proven-safe
+-- text INSTEAD of patching any TeX macro: pandoc, not LaTeX, does the work,
+-- so there is no TeX mode to get wrong.
+--
+-- CORRECTED 2026-09-16 (same day, second pass — Ali reported "nothing
+-- changed" after the first version of this fix shipped): the first version
+-- registered a `RawBlock` handler on the theory that a markdown paragraph
+-- consisting of nothing but `\begin{equation}...\end{equation}` becomes a
+-- top-level `RawBlock`. It compiled and the `$$` half of the fix genuinely
+-- worked, which is exactly why "nothing changed" was surprising rather than
+-- an obvious filter bug — the equation half silently did nothing, with no
+-- error, because that theory was WRONG. Confirmed with a throwaway debug
+-- filter dumping `pandoc.write(pandoc.Pandoc({el}), "native")` for every
+-- Para/RawBlock: a bare `\begin{equation}...\end{equation}` markdown
+-- paragraph is actually a `Para` containing exactly one `RawInline` (format
+-- "tex"), never a `RawBlock` at all — `RawBlock` is what `\vspace{...}`-
+-- style single-line raw commands or the Lua-generated table markup above
+-- become, not a multi-line raw environment sitting in its own paragraph.
+-- Lesson: a plausible-sounding assumption about pandoc's AST is not a
+-- substitute for dumping the actual AST — do that FIRST for any future
+-- filter targeting a specific raw-LaTeX shape, not after "it doesn't seem
+-- to work."
+--
+-- `FixDisplaySpacing` below handles BOTH real shapes from one `Para`
+-- handler: a `Para` of exactly one `RawInline` matching a complete
+-- `\begin{equation}...\end{equation}` (or starred), and a `Para` of exactly
+-- one `Math` `DisplayMath` node (what `$$...$$` becomes). Either way the
+-- rewrite keeps the `\nointerlineskip` lines INSIDE the SAME returned
+-- RawBlock, never as separate blocks pandoc's writer would then separate
+-- with a blank-line \par — the identical trap `\LabCaptionBegin` hit, \S7
+-- of CLAUDE.md.
+--
+-- `\par` before EVERY `\nointerlineskip` below, including the one right
+-- after `\begin{equation}`/`\[` where the preceding blank line should
+-- already guarantee vertical mode: found necessary the hard way for `\]`
+-- specifically (a real report's `\[...\]`, unlike `\begin{equation}
+-- ...\end{equation}`, resumes the SAME paragraph in HORIZONTAL mode after
+-- `\]` — traditional mid-sentence display-math behaviour — so a bare
+-- `\nointerlineskip` straight after `\]` faulted "You can't use `\prevdepth'
+-- in horizontal mode" on a real report even though the equivalent
+-- `\end{equation}\nointerlineskip` pattern had tested safe in isolation).
+-- `\par` in vertical mode is a documented no-op, so this costs nothing on
+-- the sides where it turns out not to be needed.
+function FixDisplaySpacing(el)
+  if #el.content ~= 1 then return nil end
+  local c = el.content[1]
+
+  if c.t == 'RawInline' and (c.format == 'tex' or c.format == 'latex') then
+    local text = c.text
+    local is_equation = text:match('^%s*\\begin{equation}.*\\end{equation}%s*$')
+      or text:match('^%s*\\begin{equation%*}.*\\end{equation%*}%s*$')
+    if is_equation then
+      return pandoc.RawBlock('latex',
+        '\\par\\nointerlineskip\n' .. text .. '\n\\par\\nointerlineskip')
+    end
+    return nil
+  end
+
+  if c.t == 'Math' and c.mathtype == 'DisplayMath' then
+    return pandoc.RawBlock('latex',
+      '\\par\\nointerlineskip\n\\[' .. c.text .. '\\]\n\\par\\nointerlineskip')
+  end
+
+  return nil
+end
+
 -- Two sequential passes — see the long comment above `table_style` for why
 -- this can't be one filter defining both `Meta` and `Table` as globals.
 return {
   { Meta = readMeta },
   { Table = Table },
+  { Para = FixDisplaySpacing },
 }
