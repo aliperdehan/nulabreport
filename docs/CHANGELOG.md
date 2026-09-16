@@ -17,6 +17,157 @@ check an install is not stale.
 
 ---
 
+## v1.13.2 — 2026-09-16
+
+Backup taken before this round: `_superseded/nulabreport.lua.pre-displayresidual.
+20260916-topic2.bak` (the .sty/.md backups from v1.13.1 above already cover the
+.sty; this round's .sty change is comment-only, see below).
+
+### Fixed
+
+- **The equation/`$$` above-vs-below asymmetry flagged as investigated-but-
+  unresolved in v1.13.1 is now actually fixed — at the pandoc/Lua-filter
+  level, not in `nulabreport.sty`.** Ali confirmed by screenshot that some
+  `$$` blocks looked fine and others didn't; that inconsistency was the clue
+  that finally cracked it (see `nulabreport.sty` \S7b for the complete,
+  much longer story — two more failed mechanisms this round alone, kept
+  there rather than repeated here). Short version: `nulabreport.lua` now
+  rewrites the source text of every `equation`/`equation*` RawBlock, and of
+  a paragraph containing nothing but one `$$...$$`/display-math node (which
+  pandoc already turns into `\[...\]`), to include a literal
+  `\par\nointerlineskip` immediately adjacent to the display on both sides —
+  the one mechanism confirmed exact (adapts to any content height, unlike a
+  guessed length) AND safe (no TeX macro touched, so no TeX mode to get
+  wrong) after two full rounds of failed alternatives. Measured on this
+  report's own Sample-1→2 `$$` transition: before-gap 19.3pt → 11.6pt,
+  after-gap 7.6pt → 9.0pt (ratio ~2.5:1 → ~1.3:1). Visually confirmed no
+  collision anywhere in a full rebuild of LR1's actual `report.md` —
+  including the two contexts that broke earlier attempts this same session
+  (three numbered equations back-to-back with no prose between them, and a
+  tall `\sum_{i=1}^{n}` equation) — not just an isolated test.
+  `nulabreport.sty` \S7b is now a documentation-only postmortem of what was
+  tried and why it lives in the `.lua` filter instead; there is no new
+  `.sty` code from this entry.
+
+  **CORRECTION, same day:** the paragraph above describes the intended fix,
+  not what actually shipped in the first commit under this version number —
+  Ali reported "for some reason, nothing changed" and was right: the
+  `equation`/`equation*` half of the fix silently did nothing (the `$$` half
+  genuinely did work, which is why the bug wasn't obvious from a compile
+  error or an exception). Cause: the filter's `RawBlock` handler assumed a
+  bare `\begin{equation}...\end{equation}` markdown paragraph becomes a
+  top-level pandoc `RawBlock` — a plausible-sounding guess that was never
+  checked against the actual AST and turned out to be wrong. Dumping
+  `pandoc.write(pandoc.Pandoc({el}), "native")` for every `Para`/`RawBlock`
+  showed the real shape: it's a `Para` containing exactly one `RawInline`
+  (format "tex"), not a `RawBlock` at all. `RawBlock` is what single-line
+  raw commands and this filter's own Lua-generated table markup become, not
+  a multi-line raw environment sitting in its own paragraph. Fixed by moving
+  the equation-matching logic into the SAME `Para` handler already used for
+  `$$` (which checks for a lone `Math`/`DisplayMath` inline instead), now
+  checking for either shape. Re-verified the fix for real this time:
+  confirmed `\nointerlineskip` actually appears around all 8 equations in
+  LR1's generated `.tex` (not just the four `$$`-derived ones), then redid
+  the full compile-and-collision-check pass from scratch. Lesson recorded in
+  `nulabreport.lua`'s own comment, worth repeating here too: for any future
+  filter targeting a specific raw-LaTeX shape, dump the actual AST first —
+  do not infer the node type from what seems structurally reasonable, even
+  when (as here) the guess is detailed and specific enough to sound
+  confident.
+
+## v1.13.1 — 2026-09-16
+
+Backup taken before this session's changes:
+`_superseded/nulabreport.sty.pre-displayresidual.20260916-162405.bak` (and a
+matching `CHANGELOG.md.pre-displayresidual.20260916-162405.bak`) — from
+immediately before the equation-spacing investigation below, i.e. before
+`\S7b`/`\S7c` were touched at all. Restore from there, not from `v1.13.0`'s
+git/tag state if one exists, if this version needs to be rolled back.
+
+### Fixed
+
+- **External hyperlinks (`\url`/`\href` to an outside address, e.g. a PubChem
+  citation link) still rendered LaTeX's default blue** while every
+  in-document link (Figure/Table cross-references, `[n]` citations) already
+  used `\LabLinkColour`. `\S12`'s `\hypersetup` set `linkcolor`/`citecolor`
+  to `\LabLinkColour` but left `urlcolor=blue` — a separate hyperref key,
+  simply missed when that override was added (LR1-2, 2026-09-09). Now all
+  three use `\LabLinkColour`. Reported by Ali from a real LR1 render.
+- **`\LabCaptionBegin{figure}` (or `{table}`) alone on its own markdown line,
+  caption text starting on the next, splits "Figure N."/"Table N." from the
+  caption onto two visible lines.** This exact bug and its cause (pandoc's
+  `raw_tex` extension parses a complete, balanced-brace macro call alone on a
+  line as its own `RawBlock`; the LaTeX writer always inserts a blank
+  line — a real `\par` — between distinct blocks) was already documented in
+  `CLAUDE.md` §7 as fixed after biting LR1-2 twice — but the macro's own doc
+  comment here in `nulabreport.sty` still showed the broken two-line form,
+  and it recurred in a later orgchem report (LR1) as a direct result.
+  Corrected the comment to the one-line form and added the pandoc-mechanism
+  explanation directly here too, not only in `CLAUDE.md`, since the stale
+  comment is very plausibly *why* it recurred. Report-level: LR1's own
+  `report.md` had this exact bug, fixed there too.
+- **A non-floating figure's `\begin{center}...\end{center}` (the
+  `tex/fig-cl-distribution.tex`-style convention, `\input` a plot inside
+  `center` rather than a `figure` float) left a visibly huge gap before its
+  `\LabCaptionBegin{figure}` caption.** Root cause: `center` expands to
+  plain `\trivlist\centering\item\relax`, which uses whatever
+  `\topsep`/`\partopsep`/`\parsep` are ambient — the unmodified CLASS
+  defaults (10pt/3pt/5pt at 12pt) — because `\S12`'s `\setlist{topsep=0pt,
+  ...}` (enumitem) scopes to itemize/enumerate/description only and never
+  reaches `center`. The figure's spacing was already meant to be fully
+  controlled by the report author's own `\vspace{...}` before the `\input`
+  plus `\LabCaptionSkip` (`\S7a`) after it; `center`'s default topsep was
+  silently stacking ~10pt on top of both, uncontrolled by either. Fixed by
+  zeroing those three lengths specifically inside a redefined `center`
+  (confirmed safe: `center` is not used anywhere inside this package's own
+  macros, only by report authors for this one convention, so nothing else
+  was relying on its default spacing). Reported by Ali with a screenshot.
+
+### Investigated, NOT fixed — read before re-attempting
+
+- **The residual above/below asymmetry around a numbered `equation` display
+  (flagged as a known, deliberately-deferred issue in v1.12.0 below) was
+  investigated at length this session and NOT resolved.** Root cause is now
+  fully understood (TeX's automatic interline glue stacking unevenly with
+  the already-correctly-equalized `\LabDisplaySkip` registers around a
+  display transition — see the long comment at `\S7b` in `nulabreport.sty`
+  for the full measurement trail). A working correction was found
+  (`\vspace*{-2\baselineskip}` above / `\vspace*{-1\baselineskip}` below,
+  empirically tuned, closes the gap to exact equality on a plain equation
+  and to a small content-dependent residual on a tall one) — **but every
+  package-level way tried to apply it automatically either silently failed
+  to help (a synthetic-only test) or, worse, broke real compilation
+  outright**: `\pretocmd{\equation}{...}`/`\apptocmd{\endequation}{...}`
+  (etoolbox) compiles a real report to a fatal `! Use of \equation doesn't
+  match its definition.` — this document's kernel implements `\equation` via
+  xparse/`\mathdisplay` internals that a plain token-prepend/append corrupts.
+  `\AtBeginEnvironment`/`\BeforeBeginEnvironment{equation}{...}` both fault
+  with a TeX mode error before even reaching that point. Full failure list,
+  the exact `\meaning\equation` output, and the one mechanism confirmed safe
+  (a literal `\nointerlineskip` typed by hand around each equation in a
+  report's own `.tex`, not a package-level fix) are documented at `\S7b` —
+  do not re-attempt `\pretocmd`/`\AtBeginEnvironment`/`\BeforeBeginEnvironment`
+  on `\equation` again without a genuinely new mechanism; all three are
+  confirmed dead ends on this kernel, not "maybe worth retrying."
+  **`nulabreport.sty` was reverted to a documentation-only state for this
+  item** (no live spacing-correction code shipped) after the compile-break
+  was caught by rebuilding a real report, not just the isolated test that
+  had looked successful.
+- **Bare `$$...$$` shows the identical above-bigger-than-below asymmetry**
+  (confirmed by Ali via screenshot) and is untouched by anything above or
+  below: it is TeX's raw math-shift primitive, not a named macro, so there
+  is no `\pretocmd`-style hook available without changing `$`'s catcode
+  (far too invasive to attempt). Not investigated further.
+- Untested: whether `\[ ... \]` (functionally identical rendering to `$$`)
+  would behave differently, whether chemmacros' `reaction`/`reaction*`
+  (expl3/xparse-generated, likely a similarly hostile patch target as
+  `equation`) show the same issue, and the Lua-filter-level angle noted at
+  the end of `\S7b`'s comment (rewrite the raw LaTeX text pandoc emits,
+  inserting the proven-safe `\nointerlineskip` around every
+  `equation`/`reaction` block, instead of patching TeX macros at all —
+  flagged as the most promising untried angle, not attempted for lack of
+  remaining session time).
+
 ## v1.13.0 — 2026-09-14
 
 ### Added
