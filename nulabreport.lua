@@ -86,6 +86,25 @@ local COLTYPE = {
   AlignCenter  = 'C',
   AlignDefault = 'L',
 }
+-- Grid tables (genchem's `tablestyle: grid`) default an unmarked column
+-- (AlignDefault -- what every column is unless the markdown source used
+-- explicit `:---`/`---:`/`:---:` syntax, which none of this package's own
+-- tables do) to CENTRED content, not left-ragged. Added 2026-09-13, reported
+-- by Ali: a full-width grid column is often much wider than its own content
+-- (five reagent-volume columns sharing a page, say), and left-ragged text
+-- inside a wide ruled cell reads as "not centred" even though the table
+-- ITSELF already spans the full text width -- this is a per-cell content
+-- alignment fix, not a table-block position fix. Genuine Word "Insert Table"
+-- output centres this kind of short numeric/label content by default, which
+-- is the house style genchem is meant to match; orgchem's booktabs path
+-- (dense data tables, a deliberate v1.7.0 decision) is untouched -- it still
+-- uses the plain COLTYPE map above via colspec(colspecs) with no `grid` arg.
+local COLTYPE_GRID = {
+  AlignLeft    = 'L',
+  AlignRight   = 'R',
+  AlignCenter  = 'C',
+  AlignDefault = 'C',
+}
 
 -- 'booktabs' (default, orgchem's house style) or 'grid' (genchem's), read
 -- from the document/course metadata.yaml's `tablestyle` key.
@@ -125,6 +144,10 @@ end
 local NATURAL = {
   AlignLeft = 'l', AlignRight = 'r', AlignCenter = 'c', AlignDefault = 'l',
 }
+-- Grid-table counterpart, same reasoning as COLTYPE_GRID above.
+local NATURAL_GRID = {
+  AlignLeft = 'l', AlignRight = 'r', AlignCenter = 'c', AlignDefault = 'c',
+}
 
 --- Build the column specification.
 --  Returns the spec and the placement ("l" or "c").
@@ -151,11 +174,13 @@ local function colspec(colspecs, grid)
     end
   end
   local pipe = grid and '|' or ''
+  local natural_map = grid and NATURAL_GRID or NATURAL
+  local coltype_map = grid and COLTYPE_GRID or COLTYPE
 
   if given == 0 then
     local spec = pipe
     for _, cs in ipairs(colspecs) do
-      spec = spec .. (NATURAL[cs[1]] or 'l') .. pipe
+      spec = spec .. (natural_map[cs[1]] or (grid and 'c' or 'l')) .. pipe
     end
     return spec, 'c'
   end
@@ -168,7 +193,7 @@ local function colspec(colspecs, grid)
       w = remaining / math.max(n - given, 1)
     end
     spec = spec .. string.format('%s{%.4f\\LabTblW}',
-                                 COLTYPE[cs[1]] or 'L', w) .. pipe
+                                 coltype_map[cs[1]] or (grid and 'C' or 'L'), w) .. pipe
   end
   return spec, 'l'
 end
@@ -217,6 +242,16 @@ end
 local function table_booktabs(tbl, ncols, caption_latex)
   local spec, placement = colspec(tbl.colspecs)
   local latex = {}
+  -- \tabcolsep is 6pt (LaTeX's plain default) at this point -- labtabularbt
+  -- only sets it to 5pt once its OWN \begingroup opens, a line below. Setting
+  -- it here FIRST, not after, matters: \LabTblSetW reads \tabcolsep's
+  -- CURRENT value to size \LabTblW, so computing it against the wrong
+  -- (6pt) value left every fixed-width column undersized by 2*ncols*1pt,
+  -- and the table short of the text's full width by that much -- confirmed
+  -- by measuring an actual render (a claimed-full-width Table 1 fell 48pt
+  -- short of \textwidth, exactly 2*8*(6pt-3pt) for the grid path's 3pt,
+  -- caught 2026-09-13 by Ali noticing the table wasn't actually flush right).
+  latex[#latex + 1] = '\\tabcolsep=5pt\\relax'
   latex[#latex + 1] = string.format('\\LabTblSetW{%d}', ncols)
   latex[#latex + 1] = string.format('\\begin{labtabularbt}[%s]{%s}', placement, spec)
 
@@ -271,6 +306,9 @@ end
 local function table_grid(tbl, ncols, caption_latex)
   local spec, placement = colspec(tbl.colspecs, true)
   local latex = {}
+  -- See the identical comment in table_booktabs() above -- same bug, same
+  -- fix, matching labtabular's OWN 3pt rather than labtabularbt's 5pt.
+  latex[#latex + 1] = '\\tabcolsep=3pt\\relax'
   latex[#latex + 1] = string.format('\\LabTblSetW{%d}', ncols)
   latex[#latex + 1] = string.format('\\begin{labtabular}[%s]{%s}', placement, spec)
 
@@ -291,7 +329,12 @@ local function table_grid(tbl, ncols, caption_latex)
 
   latex[#latex + 1] = '\\end{labtabular}'
   if caption_latex then
-    latex[#latex + 1] = '\\captionof{table}{' .. caption_latex .. '}'
+    -- \LabCaptionOf, not a bare \captionof — see its definition in
+    -- nulabreport.sty for why: \captionof used right after \end{labtabular}
+    -- with no enclosing \begin/\end environment (a bare \begingroup doesn't
+    -- count) silently strips the indentation of every paragraph from here
+    -- to the next heading, not just the next one.
+    latex[#latex + 1] = '\\LabCaptionOf{table}{' .. caption_latex .. '}'
   end
   -- `labtable` (the hand-written equivalent of this environment) closes with
   -- exactly this `\par\vspace{0.3\baselineskip}` after its own \captionof —
@@ -302,7 +345,7 @@ local function table_grid(tbl, ncols, caption_latex)
   -- doesn't consume the dangling state the way a genuine new paragraph
   -- would). Two genchem tables in a row without this looked like an
   -- unrelated heading-indentation bug at first glance.
-  latex[#latex + 1] = '\\par\\vspace{0.3\\baselineskip}'
+  latex[#latex + 1] = '\\par\\vspace{\\LabTableSkip}'
   return latex
 end
 
