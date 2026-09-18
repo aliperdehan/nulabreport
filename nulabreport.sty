@@ -12,7 +12,7 @@
 %  Manual: texdoc nulabreport  (or docs/nulabreport-manual.pdf in this package)
 % ==============================================================================
 \NeedsTeXFormat{LaTeX2e}
-\ProvidesPackage{nulabreport}[2026/09/16 v1.14.2 NU chemistry lab-report house style]
+\ProvidesPackage{nulabreport}[2026/09/18 v1.14.3 NU chemistry lab-report house style]
 
 % ---------------------------------------------------------------------------
 %  Course options. Each one only picks the right-hand half of the footer
@@ -2248,8 +2248,30 @@
 %   on): {ylabel={Transmittance \%}, ymin=30}. Top panel is typically
 %   "before" (reagent), bottom "after" (product), matching how the
 %   Discussion narrates the reaction.
+%
+% PLACEMENT: [tbp], not [H] -- changed 2026-09-18 (v1.14.3), LR3. Two panels
+% at height=6.2cm each + 8pt sep + caption is close to a full text page, and
+% [H] ("print exactly here, float.sty, never move") turned "doesn't fit the
+% remaining page" into a large FIXED blank region earlier in the page flow
+% (before the paragraphs/table preceding the call in the source), not a
+% clean move to the next page. Confirmed by direct experiment, not guessed:
+% forcing \raggedbottom left the blank region unchanged (ruling out
+% \flushbottom's page-filling stretch, sec. above, as the cause), while
+% removing the \irspectrumcompare call outright removed the blank region
+% completely (247pt on one page, apparently caused via a comparable
+% mechanism at another page with a nearby float too big to fit). See LR3's
+% own `backups/review/findings.md` (2026-09-18) for the measured before/
+% after and the page-by-page evidence. [H]'s one documented reason (the
+% "[H]-inside-landscape" rule on \irspectrum, sec. above) does not apply to
+% \irspectrumcompare in any report that's used it so far -- none has ever
+% put it inside `landscape`. \irspectrum itself is untouched: its own [H]
+% has not shown this failure (it's ~9.5cm tall, comfortably under a full
+% page) and appears deliberately inside `landscape` in some reports, where
+% a real float cannot be trusted to move sensibly across the page-dimension
+% swap -- do not "fix" both macros at once on the strength of only one
+% being reported broken.
 \newcommand{\irspectrumcompare}[8][]{%
-  \begin{figure}[H]
+  \begin{figure}[tbp]
   \centering
   \begin{tikzpicture}
     \begin{groupplot}[
