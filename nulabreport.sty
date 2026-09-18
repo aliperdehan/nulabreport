@@ -12,7 +12,7 @@
 %  Manual: texdoc nulabreport  (or docs/nulabreport-manual.pdf in this package)
 % ==============================================================================
 \NeedsTeXFormat{LaTeX2e}
-\ProvidesPackage{nulabreport}[2026/09/16 v1.14.1 NU chemistry lab-report house style]
+\ProvidesPackage{nulabreport}[2026/09/16 v1.14.2 NU chemistry lab-report house style]
 
 % ---------------------------------------------------------------------------
 %  Course options. Each one only picks the right-hand half of the footer
@@ -1046,7 +1046,9 @@
 %    section: "1 ChemLab"             # optional
 %    instructor: "Ozgur Oztopcu, Roza Oztopcu"   # optional, comma separated
 %    performed: "24 and 31 January 2024"          # optional
-%    unknown: 3                                    # optional, QCA/orgchem
+%    unknown: 3                                    # optional, QCA/orgchem;
+%                                                   # "1, 2" for several --
+%                                                   # prints "Unknowns:" then
 %    ---
 %
 %  \role{...} is optional too — it just sets a parenthetical after a name.
@@ -1061,7 +1063,19 @@
 % experiments) — recurs across both course families but has no fixed spot on
 % the departmental form, so it only exists on the \labsetup{titlepage} layout.
 % Optional: empty by default, and \LabIfSet below drops the line entirely.
+% More than one: comma-separate them ("1, 2") the same convention as
+% \LabInstructor — \LabUnknownLabel below counts the commas to switch the
+% printed label between "Unknown"/"Unknowns" automatically.
 \newcommand{\LabUnknown}{}
+\ExplSyntaxOn
+% clist_count:n does not split \LabUnknown itself (an n-type argument is not
+% expanded), so generate the :o variant (one expansion, same reasoning as
+% \LabIfSet's \tl_if_blank:oF above) rather than leaving it undefined.
+\cs_generate_variant:Nn \clist_count:n { o }
+\NewDocumentCommand{\LabUnknownLabel}{}{
+  \int_compare:nTF { \clist_count:o {\LabUnknown} > 1 } { Unknowns } { Unknown }
+}
+\ExplSyntaxOff
 \newcommand{\role}[1]{\,\textbf{\footnotesize(#1)}}
 \newlength{\LabTitleLogoH}\setlength{\LabTitleLogoH}{0.88in}
 
@@ -1130,7 +1144,7 @@
   % without disturbing the measured Submission Date baseline below, since
   % \vfill (which absorbs the change) sits above all of it, not between.
   \vfill
-  \LabIfSet{\LabUnknown}{Unknown: \LabUnknown\par}
+  \LabIfSet{\LabUnknown}{\LabUnknownLabel: \LabUnknown\par}
   \LabIfSet{\LabPerformed}{Performance Date: \LabPerformed\par}
   \LabIfSet{\@date}{Submission Date: \@date\par}
   % Measured against the same reference PDF (pdfplumber, both on an A4/841.89pt
