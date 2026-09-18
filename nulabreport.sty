@@ -12,7 +12,7 @@
 %  Manual: texdoc nulabreport  (or docs/nulabreport-manual.pdf in this package)
 % ==============================================================================
 \NeedsTeXFormat{LaTeX2e}
-\ProvidesPackage{nulabreport}[2026/09/18 v1.14.3 NU chemistry lab-report house style]
+\ProvidesPackage{nulabreport}[2026/09/18 v1.14.5 NU chemistry lab-report house style]
 
 % ---------------------------------------------------------------------------
 %  Course options. Each one only picks the right-hand half of the footer
@@ -2149,6 +2149,34 @@
 \pgfplotsset{compat=1.18}
 \definecolor{nuirred}{HTML}{B03A2E}  % SPA_PROCESSING_INSTRUCTIONS.md sec. 5 house colour
 
+% \irspectrumcompare's [tbp] change (immediately below) fixed a real
+% mid-text blank-hole bug (see docs/CHANGELOG.md v1.14.3) but exposed a
+% SEPARATE, standard LaTeX default: a page made up ENTIRELY of float
+% material (nothing else fits beside a ~half-page-tall \irspectrumcompare,
+% so it lands alone) is, by plain LaTeX kernel default, VERTICALLY CENTRED
+% on that page -- \@fptop/\@fpsep/\@fpbot (the skip glue inserted
+% above/between/below floats on such a page) are all `0pt plus 1fil` out
+% of the box, i.e. equal infinite stretch on both sides. Found on LR3,
+% 2026-09-18, immediately after the [H]->[tbp] change: the figure read as
+% centred with ~161pt above it and ~170pt below, not pinned to the top
+% with slack only at the bottom as expected. Confirmed independent of
+% \flushbottom/\raggedbottom (identical pixel measurements under both --
+% this is the float-page mechanism, not the page-filling one \S1's
+% \flushbottom comment documents; do not conflate the two). Fix is the
+% standard one (LaTeX Companion / comp.text.tex FAQ): zero the TOP skip so
+% floats start right at the top of a float-only page, and leave the
+% BOTTOM skip stretchable so leftover space collects only below --
+% \@fptop/\@fpbot are skip REGISTERS (\newskip in the kernel), set with
+% \setlength, NOT macros -- a first attempt with \renewcommand faulted
+% "Missing number, treated as zero." Verified by direct pixel
+% measurement, not assumed: the ~161pt leading gap above the figure on its
+% own page dropped to ~10pt (ordinary top margin) after this, with the
+% full leftover collecting below the caption as expected.
+\makeatletter
+\setlength{\@fptop}{0pt}
+\setlength{\@fpbot}{0pt plus 1fil}
+\makeatother
+
 % @-names below need catcode 11 for @: automatic while nulabreport.sty itself
 % loads (package files get this for free), but this snippet is also \input
 % directly for prototyping, where it is NOT automatic — hence the explicit
@@ -2249,7 +2277,7 @@
 %   "before" (reagent), bottom "after" (product), matching how the
 %   Discussion narrates the reaction.
 %
-% PLACEMENT: [tbp], not [H] -- changed 2026-09-18 (v1.14.3), LR3. Two panels
+% PLACEMENT: [t], not [H] -- changed 2026-09-18 (v1.14.3/.5), LR3. Two panels
 % at height=6.2cm each + 8pt sep + caption is close to a full text page, and
 % [H] ("print exactly here, float.sty, never move") turned "doesn't fit the
 % remaining page" into a large FIXED blank region earlier in the page flow
@@ -2258,20 +2286,54 @@
 % forcing \raggedbottom left the blank region unchanged (ruling out
 % \flushbottom's page-filling stretch, sec. above, as the cause), while
 % removing the \irspectrumcompare call outright removed the blank region
-% completely (247pt on one page, apparently caused via a comparable
-% mechanism at another page with a nearby float too big to fit). See LR3's
-% own `backups/review/findings.md` (2026-09-18) for the measured before/
-% after and the page-by-page evidence. [H]'s one documented reason (the
-% "[H]-inside-landscape" rule on \irspectrum, sec. above) does not apply to
-% \irspectrumcompare in any report that's used it so far -- none has ever
-% put it inside `landscape`. \irspectrum itself is untouched: its own [H]
-% has not shown this failure (it's ~9.5cm tall, comfortably under a full
-% page) and appears deliberately inside `landscape` in some reports, where
-% a real float cannot be trusted to move sensibly across the page-dimension
-% swap -- do not "fix" both macros at once on the strength of only one
-% being reported broken.
+% completely. [H]'s one documented reason (the "[H]-inside-landscape" rule
+% on \irspectrum, sec. above) does not apply to \irspectrumcompare in any
+% report that's used it so far -- none has ever put it inside `landscape`.
+% \irspectrum itself is untouched: its own [H] has not shown this failure
+% (it's ~9.5cm tall, comfortably under a full page) and appears
+% deliberately inside `landscape` in some reports, where a real float
+% cannot be trusted to move sensibly across the page-dimension swap -- do
+% not "fix" both macros at once on the strength of only one being reported
+% broken.
+%
+% [t], NOT [tbp]: v1.14.3 first shipped [tbp] (allowing a dedicated "float
+% page" as a fallback). That fallback is a DIFFERENT LaTeX code path that
+% unconditionally forces a page break right after the float (confirmed via
+% \tracingpages: a p=-10000 penalty ships the page immediately once a float
+% lands via the floats-only-page route), which is why every comparison
+% figure landed alone on its own page even though each is only ~50% of
+% \textheight and should comfortably share a page with ordinary text.
+% Dropping `p` (and `b`, which never mattered here) forces the kernel to
+% keep retrying [t] on later pages instead of ever taking that route.
+% Confirmed by real measurement, not assumed: after this change two of the
+% three comparison figures in LR3 (the ones following propiophenone/
+% acetophenone and cinnamaldehyde) DO now share their page with the table/
+% prose that follows, and the document is a full page shorter. Verified
+% this is not a \flushbottom artifact either -- identical under
+% \raggedbottom.
+%
+% ONE known, unresolved exception: LR3's FIRST comparison figure (2-
+% butanone vs 2-pentanone, following Table 5) still lands alone even under
+% [t], and neither \topfraction/\textfraction/\floatpagefraction tuning,
+% \raggedbottom, a \FloatBarrier right after the preceding table, nor
+% shrinking this figure to as little as 4.8cm/panel (a real readability
+% cost, and still didn't work) changed that -- all tested directly, not
+% guessed. \tracingpages shows \pagegoal already anomalously reduced
+% (283.6pt instead of the normal ~688pt) at the exact point this specific
+% float is retried, which the other two comparison figures do NOT show --
+% something about what precedes THIS one (Table 5 itself spans a page
+% break, unlike Table 7 before the cinnamaldehyde figure) leaves the page
+% builder in a different state, but the exact mechanism was not isolated
+% before this was shipped. If you pick this back up: a minimal standalone
+% reproduction (a `labtabularbt` table forced to span a page break,
+% followed by a few paragraphs, followed by an `\irspectrumcompare`-sized
+% float) outside the full 28-page report would isolate this far faster
+% than testing against the real document -- not done here for lack of
+% time, flagged for whoever next has reason to chase it. See LR3's own
+% `backups/review/findings.md` (2026-09-18) for the full experimental
+% record (every test tried, exact measurements, exact commands).
 \newcommand{\irspectrumcompare}[8][]{%
-  \begin{figure}[tbp]
+  \begin{figure}[t]
   \centering
   \begin{tikzpicture}
     \begin{groupplot}[
