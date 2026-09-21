@@ -12,7 +12,7 @@
 %  Manual: texdoc nulabreport  (or docs/nulabreport-manual.pdf in this package)
 % ==============================================================================
 \NeedsTeXFormat{LaTeX2e}
-\ProvidesPackage{nulabreport}[2026/09/18 v1.14.5 NU chemistry lab-report house style]
+\ProvidesPackage{nulabreport}[2026/09/21 v1.15.0 NU chemistry lab-report house style]
 
 % ---------------------------------------------------------------------------
 %  Course options. Each one only picks the right-hand half of the footer
@@ -374,7 +374,13 @@
 %     covers portrait, landscape and everything after.
 % ---------------------------------------------------------------------------
 \RequirePackage{eso-pic}
-\pagestyle{empty}   % nothing must compete with the overlays below
+% A prelab document gets no department letterhead at all (see \ifLab@nofurniture
+% below, defaulted true for it) and so needs its page numbers from somewhere --
+% plain LaTeX page numbering, not the furniture badge's \thepage draw, which
+% is switched off along with everything else it draws. A full graded report
+% still wants \pagestyle{empty}, since \thepage is drawn by the footer badge
+% instead (see \S5) and a second, ordinary page number would duplicate it.
+\ifLab@prelab \pagestyle{plain} \else \pagestyle{empty} \fi
 
 % The logo. `nu-logo.pdf` is VECTOR — the official artwork, lifted from the
 % NU lab-report template at github.com/.../lab-report-template and trimmed to
@@ -467,7 +473,18 @@
 % badge, and since the badge is the only place \thepage is ever drawn
 % (\pagestyle{empty} above), turning furniture off also makes every page
 % unnumbered for free, with no separate page-numbering switch needed.
+%
+% `prelab` defaults this true (2026-09-21): a pre-lab checklist is never the
+% department letterhead document a full report is, and every pre-lab so far
+% has wanted the same "just the content, plain page numbers" look the
+% peer-share IR handout above already established by hand -- baked into the
+% class option itself, per \S1's "fix the rule, never the report", rather
+% than making every pre-lab document call \labsetup{furniture=false} itself.
+% Still a runtime key, not a hardwired \ifLab@prelab check, so a prelab
+% document that DOES want the full letterhead can ask for it back with
+% \labsetup{furniture=true} after loading the package.
 \newif\ifLab@nofurniture \Lab@nofurniturefalse
+\ifLab@prelab \Lab@nofurnituretrue \fi
 \define@key{labsetup}{furniture}{%
   \ifstrequal{#1}{false}{\Lab@nofurnituretrue}{\Lab@nofurniturefalse}}
 \AddToShipoutPictureFG{%
@@ -1200,6 +1217,7 @@
 \RequirePackage{longtable}
 \RequirePackage{booktabs}
 \RequirePackage{multirow}
+\RequirePackage{multicol}
 \RequirePackage{siunitx}
 \sisetup{output-decimal-marker={.}, group-separator={,}}
 % Units siunitx has no built-in for. Borrowed from the NU CHEM101L class
@@ -1759,17 +1777,25 @@
 %  documented \textwidth-mutation footer bug — add it the same way
 %  chemicalstable does, only if a real hazards column turns out to need it).
 \makeatletter
-\newcolumntype{Y}{|L{0.272\LabTblW}|L{0.123\LabTblW}|L{0.120\LabTblW}|L{0.141\LabTblW}|L{0.149\LabTblW}|L{0.195\LabTblW}|}
-\newcolumntype{Z}{|L{0.251\LabTblW}|L{0.201\LabTblW}|L{0.548\LabTblW}|}
+% No vertical/row rules (|, \hline) -- see prelabphysicaltable/prelabhazardtable
+% below: these are booktabs tables (\S4's "ruled grids for Materials/Chemicals,
+% booktabs for everything else", v1.7.0), same as any ordinary markdown table
+% in this package. Only chemicalstable (the labreport's actual Chemicals
+% table) gets the full Word grid -- \prelabphysical/\prelabhazards are not
+% that table, just built by copying its shape rather than labtabularbt's when
+% first written (v1.13.0), which is the bug this comment is fixing
+% (2026-09-21, Ali).
+\newcolumntype{Y}{L{0.272\LabTblW}L{0.123\LabTblW}L{0.120\LabTblW}L{0.141\LabTblW}L{0.149\LabTblW}L{0.195\LabTblW}}
+\newcolumntype{Z}{L{0.251\LabTblW}L{0.201\LabTblW}L{0.548\LabTblW}}
 
 \newcommand{\LabPrelabPhysicalHeader}{%
   \textbf{Compound} & \textbf{MM,}\newline\textbf{g/mol}
     & \textbf{m.p.,}\newline\textbf{\si{\celsius}}
     & \textbf{b.p.,}\newline\textbf{\si{\celsius}}
     & \textbf{Density,}\newline\textbf{g/mL}
-    & \textbf{Solubility}\newline\textbf{in water} \\ \hline}
+    & \textbf{Solubility}\newline\textbf{in water} \\ \midrule}
 \newcommand{\LabPrelabHazardHeader}{%
-  \textbf{Compound} & \textbf{Flammability} & \textbf{Toxicity \& Hazards} \\ \hline}
+  \textbf{Compound} & \textbf{Flammability} & \textbf{Toxicity \& Hazards} \\ \midrule}
 
 % One row each — same \Lab@ch@reset/load/setkeys sequence \chemical uses
 % above, just emitting a different column subset. mpbp's merged-cell width
@@ -1797,29 +1823,29 @@
     \Lab@ch@mp & \Lab@ch@bp
   \else
     \multicolumn{2}{>{\centering\arraybackslash}p{\dimexpr
-      0.261\LabTblW+2\tabcolsep+\arrayrulewidth\relax}|}{\Lab@ch@mpbp}%
+      0.261\LabTblW+2\tabcolsep\relax}}{\Lab@ch@mpbp}%
   \fi
-  & \Lab@ch@density & \Lab@ch@solubility \\ \hline}
+  & \Lab@ch@density & \Lab@ch@solubility \\}
 \newcommand{\prelabhazardrow}[2][]{%
   \Lab@ch@reset
   \Lab@ch@eachfield\Lab@ch@load{#2}%
   \setkeys{labchem}{#1}%
-  \Lab@ch@name & \Lab@ch@flammability & \Lab@ch@hazards \\ \hline}
+  \Lab@ch@name & \Lab@ch@flammability & \Lab@ch@hazards \\}
 % Unconditional fallback rows, dispatched to by \prelabphysical/
 % \prelabhazards (never by these row macros themselves) for an id already
 % confirmed not to exist -- same shape as \Lab@chem@unknown above and for
 % the same reason: no \newcommand[n][default], no \if inside.
 \newcommand{\Lab@prelabphys@unknown}[1]{%
-  \textbf{?? unknown chemical `\texttt{#1}'} & & & & & \\ \hline}
+  \textbf{?? unknown chemical `\texttt{#1}'} & & & & & \\}
 \newcommand{\Lab@prelabhaz@unknown}[1]{%
-  \textbf{?? unknown chemical `\texttt{#1}'} & & \\ \hline}
+  \textbf{?? unknown chemical `\texttt{#1}'} & & \\}
 \makeatother
 
 % The long forms, mirroring chemicalstable's own escape hatch for a row the
 % library does not have:
 %   \begin{prelabphysicaltable}{Caption}
 %     \prelabphysicalrow{cinnamaldehyde}
-%     Something odd & 1 & 2 & 3 & 4 & 5 \\ \hline
+%     Something odd & 1 & 2 & 3 & 4 & 5 \\
 %   \end{prelabphysicaltable}
 \newenvironment{prelabphysicaltable}[2][Y]{%
   \def\Lab@tblcaption{#2}%
@@ -1827,11 +1853,12 @@
   \begingroup
   \footnotesize\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.15}%
   \LabTblSetW{6}%
-  \begin{longtable}{#1}\hline \LabPrelabPhysicalHeader
+  \begin{longtable}{#1}\toprule \LabPrelabPhysicalHeader
     \endfirsthead
-    \hline \LabPrelabPhysicalHeader
+    \toprule \LabPrelabPhysicalHeader
     \endhead
 }{%
+  \bottomrule
   \end{longtable}%
   \vspace{-0.4\baselineskip}%
   \addtocounter{table}{-1}%
@@ -1845,11 +1872,12 @@
   \begingroup
   \footnotesize\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.15}%
   \LabTblSetW{3}%
-  \begin{longtable}{#1}\hline \LabPrelabHazardHeader
+  \begin{longtable}{#1}\toprule \LabPrelabHazardHeader
     \endfirsthead
-    \hline \LabPrelabHazardHeader
+    \toprule \LabPrelabHazardHeader
     \endhead
 }{%
+  \bottomrule
   \end{longtable}%
   \vspace{-0.4\baselineskip}%
   \addtocounter{table}{-1}%
@@ -1918,6 +1946,9 @@
 % [3] is straight up (equivalently [:90]). chemfig's own default of 45 makes
 % every substituent angle a guess.
 \setchemfig{atom sep=2.2em, angle increment=30}
+% bonds are not joined automatically by default; this setting fixes it
+% the default 1.5ex cram width is too thick; 0.6ex is a good compromise
+\setchemfig{cram width=0.6ex, bond join}
 
 % Equation and reaction numbers are set bold at the right margin: "(1)".
 % amsmath (pulled in by chemmacros) routes numbered displays through \tagform@,
@@ -2238,32 +2269,82 @@
   \fi
 }
 
-% \irspectrum[pgfplots options]{csv}{y-axis label}{peaks}{caption}
-%   peaks = comma list of x/label_y pairs: 3320.8/70.9,3160.8/61.6,...
-%   (pass ymin=<n> in the optional argument once real peaks are labelled —
-%   see the headroom note above)
-\newcommand{\irspectrum}[5][]{%
-  \begin{figure}[H]
-  \centering
+% Internal: the tikzpicture/axis body \irspectrum wraps, factored out so
+% both its float and non-floating render paths (below) share one copy
+% instead of two that could drift.
+\newcommand{\Lab@irspectrumplot}[4]{%
   \begin{tikzpicture}
     \begin{axis}[
       width=14.5cm, height=9.5cm,
       x dir=reverse, xmin=650, xmax=4000,
       enlarge y limits={upper=0.08,lower=0.15},
       xlabel={Wavenumber / cm\textsuperscript{-1}},
-      ylabel={#3},
+      ylabel={#2},
       axis lines=box, tick align=outside,
       xtick={4000,3500,3000,2500,2000,1500,1000},
       minor x tick num=4,
       every axis plot/.append style={line width=0.5pt},
       #1,
     ]
-    \addplot[color=nuirred] table[x=wavenumber,y=intensity,col sep=comma] {#2};
+    \addplot[color=nuirred] table[x=wavenumber,y=intensity,col sep=comma] {#3};
     \Lab@irpeaklist{#4}
     \end{axis}
-  \end{tikzpicture}
-  \Lab@figcaption{#5}
-  \end{figure}%
+  \end{tikzpicture}%
+}
+
+% \irspectrum[pgfplots options][placement]{csv}{y-axis label}{peaks}{caption}
+%   peaks = comma list of x/label_y pairs: 3320.8/70.9,3160.8/61.6,...
+%   (pass ymin=<n> in the first optional argument once real peaks are
+%   labelled — see the headroom note above)
+%
+%   Second optional argument (added 2026-09-18, v1.14.6): the LaTeX float
+%   placement spec, default "H" -- every call before this version, in every
+%   report, passes only the first bracket, so xparse's own default (its
+%   `O{H}` below) reproduces the old hardcoded `[H]` exactly; nothing
+%   existing changes behaviour. [H] remains the default because it is
+%   still the right choice for the common case: a single \irspectrum
+%   (9.5cm) surrounded by its own subsection's discussion essentially
+%   always fits where it's called, and \irspectrum is sometimes used
+%   inside `landscape`, where only [H] can be trusted (a real float cannot
+%   move sensibly across that macro's page-dimension swap, sec. above).
+%
+%   A real LaTeX placement letter (t/b/p, in any combination) makes this a
+%   genuine float -- tried first for LR3's appendix, WRONG for that case
+%   and reverted: a float can reorder relative to the surrounding text, so
+%   several \irspectrum calls each sitting right after their own bullet
+%   point came out with the bullets and figures in different relative
+%   order than the source (four bullets in a row, their figures reshuffled
+%   onto a different page) -- exactly the "analysis -> spectrum, analysis
+%   -> spectrum" pairing a report using this is likely to want defeated.
+%   Real floats remain available for cases that DO want the float
+%   algorithm's reordering (nothing in this codebase uses one yet).
+%
+%   `[none]` (the value, not a placement letter) instead renders NON-
+%   floating -- \begin{center}...\captionof{figure}{...}...\end{center},
+%   the same pattern sec. 7c above already validates and fixes the topsep/
+%   partopsep/parsep spacing for. A non-floating block can never reorder
+%   relative to source position (so strict interleaving holds, like [H]),
+%   but unlike [H] it is never inserted through the float-placement
+%   system at all -- when it doesn't fit the remaining page, normal TeX
+%   page-breaking just starts a fresh page for it, the same as any other
+%   oversized paragraph-level box, WITHOUT the "doesn't fit here, wastes
+%   the remaining space instead of moving on" failure [H] (a genuine,
+%   if pinned, float) has. This is what LR3's appendix uses. Trade-off:
+%   loses [H]'s one advantage over a non-float, safety inside `landscape`
+%   (untested here) -- keep using [H] there.
+\NewDocumentCommand{\irspectrum}{O{} O{H} m m m m}{%
+  \ifstrequal{#2}{none}{%
+    \begin{center}
+    \Lab@irspectrumplot{#1}{#4}{#3}{#5}
+    \captionof{figure}{#6}
+    \end{center}
+  }{%
+    \begin{figure}[#2]
+    \centering
+    \Lab@irspectrumplot{#1}{#4}{#3}{#5}
+    \Lab@figcaption{#6}
+    \end{figure}%
+  }%
 }
 
 % \irspectrumcompare[pgfplots options]{csv-top}{csv-bottom}{panel-opts-top}{panel-opts-bottom}{peaks-top}{peaks-bottom}{caption}
@@ -2363,6 +2444,161 @@
   \Lab@figcaption{#8}
   \end{figure}%
 }
+\makeatother
+
+% ---------------------------------------------------------------------------
+% 16. Procedure steps — pre-lab bench-record checklists (v1.15.0, 2026-09-21)
+%
+%     Replaces hand-typed "- Obs: ______ / - Time: ______" sub-bullets under
+%     every `- [ ]` procedure step (LR4/prelab/prelab4.md's original style)
+%     with one macro call per step. Built from
+%     backups/prelab-checklist-macro-request.md's own rough shape.
+%
+%     \begin{proclist} ... \end{proclist} wraps a run of steps.
+%     \procstep[keys]{step text} — a checkbox, the step text, then whichever
+%     of the fields below were requested. No field is on by default except
+%     obs/time (see the "one step, one timestamp" rule this exists to
+%     enforce — CLAUDE.md's prelab-checklist-macro-request.md background).
+%
+%     Keys (family `labprocstep`):
+%       expected={text}   an italic "Expected: text" line before Obs
+%       noobs=true          suppress the Obs: line (shown by default)
+%       obslabel={text}    relabel it, e.g. "Obs (layers)"
+%       notime=true          suppress the Time: line (shown by default)
+%       timelabel={text}   relabel it, e.g. "Time (start)"
+%       photo=true          "Photo? ☐" line
+%       mass=true           "Mass:" blank
+%       yield=true           "%yield:" blank
+%       blank=true           "Blank/control:" blank
+%       extra={label}       one more "label:" blank, for one-offs
+%         ("Extra rounds", "Bands observed", "m.p.") that don't fit a fixed
+%         key — the colon is added automatically; repeat the key for more
+%         than one.
+%
+%     \procheader{id}{title} — thin wrapper for a procedure subsection
+%     heading ("E21.2 — Oxidation of benzhydrol..."); a plain markdown `###`
+%     heading does exactly the same thing in this package already, so this
+%     exists only so a raw-LaTeX `{=latex}` block of \procstep calls can
+%     carry its own heading without dropping back to markdown and back.
+%     \proccleanup{text} — the "Cleaning up: ..." paragraph after a
+%     procedure, matching the corpus's existing *Cleaning up:* convention.
+%
+%     HARD RULE, confirmed by direct testing (`pandoc file.md -o file.tex
+%     --standalone`), not guessed: write step text in literal LaTeX
+%     (\textit{...}, \%, \qty{...}{...}, \ce{...}), never markdown syntax
+%     (*italic*, bare %, _underscore_). A `\procstep[opt]{arg}` call — one
+%     optional bracket, one mandatory brace — survives pandoc's raw-LaTeX
+%     passthrough completely unfenced AS LONG AS its argument contains no
+%     markdown-active character; one bare `*` inside the argument (e.g.
+%     `*trans*-cinnamaldehyde`, the corpus's own convention everywhere
+%     ELSE) makes pandoc misparse the call as literal text and print
+%     `\textbackslash procstep{[}...` instead of running it — reproduced
+%     directly, not theoretical. This is NOT the same failure as
+%     \irspectrum's (open threads / \S8): that one is multi-mandatory-arg
+%     truncation regardless of content; this one is content-triggered and
+%     hits a single-mandatory-arg macro too. Wrapping every call in a
+%     ```{=latex}``` fence would also dodge it, but trades it for a WORSE
+%     landmine: a literal `%` inside a raw LaTeX block is read as an actual
+%     LaTeX comment character, silently truncating the rest of the line —
+%     confirmed the same way. Literal-LaTeX-only is simpler, already how
+%     \qty/\ce are written in every step today, and doesn't need a fence.
+%     A \procstep call must not contain a blank line (pandoc would split it
+%     into two blocks, breaking the raw-tex passthrough) — one call, one
+%     paragraph, same rule \irspectrum already follows.
+%
+%     NOT the e-TeX conditional-nesting trap from \S9 (CLAUDE.md /
+%     \Lab@ch@reset's own comment): that corruption is specific to a
+%     macro's outermost \if branching FALSE inside a longtable/tabular row's
+%     alignment scanning. \procstep is used inside a `proclist`/`itemize`
+%     list, never a table, so ordinary \newif conditionals are safe here —
+%     confirmed by the ordinary \chemical-style unconditional caution not
+%     being needed; ordinary \ifLab@procstep@... branches are used directly.
+% ---------------------------------------------------------------------------
+\makeatletter
+\RequirePackage{enumitem}
+% \square (the checkbox glyph, matching the corpus's existing "Photo? $\square$"
+% convention) is normally supplied for free by pandoc's own default template,
+% which auto-adds amssymb whenever a document uses math -- true for every real
+% prelab so far, but not a dependency this package should lean on by accident.
+\RequirePackage{amssymb}
+
+\newlist{proclist}{itemize}{1}
+\setlist[proclist]{label=$\square$, leftmargin=1.8em, topsep=4pt, itemsep=8pt}
+\newlist{Lab@procstep@fields}{itemize}{1}
+\setlist[Lab@procstep@fields]{label=\textendash, leftmargin=1.4em, topsep=2pt, itemsep=2pt}
+
+% Two horizontal blanks for handwriting into — widths are a first-pass
+% default for Ali to render against and tune (backups/prelab-checklist-
+% macro-request.md frames the whole macro this way), not a measured
+% constant from the departmental template the way \S1's "measure, never
+% guess" constants are. Two lengths, not one (2026-09-21, Ali): a full-line
+% \dotfill sized a short answer (a clock time, a mass, a m.p.) the same as
+% a prose one (Obs, Bands observed) — the long form stays for those; Time/
+% Mass/%yield get the short one instead.
+\newcommand{\Lab@procstep@blank}{\dotfill}
+\newcommand{\Lab@procstep@blankshort}{\makebox[3cm][l]{\dotfill}}
+
+\newif\ifLab@procstep@photo    \newif\ifLab@procstep@mass
+\newif\ifLab@procstep@yield    \newif\ifLab@procstep@blankfield
+\newif\ifLab@procstep@noobs    \newif\ifLab@procstep@notime
+\newcommand{\Lab@procstep@reset}{%
+  \gdef\Lab@procstep@expected{}%
+  \gdef\Lab@procstep@obslabel{Obs}%
+  \gdef\Lab@procstep@timelabel{Time}%
+  \gdef\Lab@procstep@extralist{}%
+  \Lab@procstep@photofalse \Lab@procstep@massfalse
+  \Lab@procstep@yieldfalse \Lab@procstep@blankfieldfalse
+  \Lab@procstep@noobsfalse \Lab@procstep@notimefalse}
+\Lab@procstep@reset
+
+\define@key{labprocstep}{expected}{\gdef\Lab@procstep@expected{#1}}
+\define@key{labprocstep}{obslabel}{\gdef\Lab@procstep@obslabel{#1}}
+\define@key{labprocstep}{timelabel}{\gdef\Lab@procstep@timelabel{#1}}
+% Repeatable: each `extra={...}` appends one more \item to a token list
+% rather than overwriting a single macro, so "extra={Mass:}, extra={m.p.:}"
+% on one step (E21.2's recrystallisation step needs both) both render.
+\newcommand{\Lab@procstep@addextra}[1]{%
+  \g@addto@macro{\Lab@procstep@extralist}{\item #1: \Lab@procstep@blank}}
+\define@key{labprocstep}{extra}{\Lab@procstep@addextra{#1}}
+\define@key{labprocstep}{noobs}[true]{\csname Lab@procstep@noobs#1\endcsname}
+\define@key{labprocstep}{notime}[true]{\csname Lab@procstep@notime#1\endcsname}
+\define@key{labprocstep}{photo}[true]{\csname Lab@procstep@photo#1\endcsname}
+\define@key{labprocstep}{mass}[true]{\csname Lab@procstep@mass#1\endcsname}
+\define@key{labprocstep}{yield}[true]{\csname Lab@procstep@yield#1\endcsname}
+\define@key{labprocstep}{blank}[true]{\csname Lab@procstep@blankfield#1\endcsname}
+
+\newcommand{\procstep}[2][]{%
+  \Lab@procstep@reset
+  \setkeys{labprocstep}{#1}%
+  \item #2\par
+  \begin{Lab@procstep@fields}
+    \ifx\Lab@procstep@expected\@empty\else
+      \item \textit{Expected:} \Lab@procstep@expected
+    \fi
+    \ifLab@procstep@noobs\else
+      \item \Lab@procstep@obslabel: \Lab@procstep@blank
+    \fi
+    \ifLab@procstep@notime\else
+      \item \Lab@procstep@timelabel: \Lab@procstep@blankshort
+    \fi
+    \ifLab@procstep@blankfield
+      \item Blank/control: \Lab@procstep@blank
+    \fi
+    \ifLab@procstep@mass
+      \item Mass: \Lab@procstep@blankshort
+    \fi
+    \ifLab@procstep@yield
+      \item \%yield: \Lab@procstep@blankshort
+    \fi
+    \Lab@procstep@extralist
+    \ifLab@procstep@photo
+      \item Photo? $\square$
+    \fi
+  \end{Lab@procstep@fields}%
+}
+
+\newcommand{\procheader}[2]{\subsection*{#1 --- #2}}
+\newcommand{\proccleanup}[1]{\par\smallskip\noindent\textit{Cleaning up:} #1\par}
 \makeatother
 
 \endinput
