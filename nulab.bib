@@ -12,6 +12,20 @@
 %  Cite in markdown as [@palleros2000] or [@palleros2000; @pubchem-acetanilide].
 % ==============================================================================
 
+@misc{pubchem,
+  % Generic, shared "sourced from PubChem" citation -- pre-lab checklists
+  % cite this bare key (see prelab-metadata.yaml's own comment on why), not
+  % the labreport-only pubchem-<compound>/pubchem-<report> keys below, which
+  % carry per-report CID lists in their own title per CLAUDE.md §7. Moved
+  % here 2026-09-21 from what used to be every pre-lab's own inline
+  % `references:` YAML block (prelab4.md, prelab5.md) -- same entry, now
+  % shared instead of retyped per document.
+  author  = {{National Center for Biotechnology Information}},
+  title   = {PubChem Compound Database},
+  year    = {2026},
+  url     = {https://pubchem.ncbi.nlm.nih.gov},
+}
+
 @book{palleros2000,
   author    = {Palleros, Daniel R.},
   title     = {Experimental organic chemistry},
@@ -478,6 +492,16 @@
   urldate = {2026-09-13},
 }
 
+@misc{libretexts-freezing-point-depression,
+  % Cited for the freezing-point-depression mechanism/equation specifically,
+  % alongside zumdahl2010 for the general colligative-properties theory.
+  author  = {LibreTexts},
+  title   = {Freezing point depression},
+  year    = {n.d.},
+  url     = {https://chem.libretexts.org/Bookshelves/Physical_and_Theoretical_Chemistry_Textbook_Maps/Supplemental_Modules_(Physical_and_Theoretical_Chemistry)/Physical_Properties_of_Matter/Solutions_and_Mixtures/Colligative_Properties/Freezing_Point_Depression},
+  urldate = {2026-09-22},
+}
+
 @book{zumdahl2010,
   author    = {Zumdahl, Steven S. and Zumdahl, Susan A.},
   title     = {Chemistry},
@@ -785,6 +809,56 @@
   note    = {Revision date 19-Dec-2025, revision number 7},
   url     = {https://www.fishersci.com/store/msds?partNumber=AC177121000&productDescription=POTassium+HYDROGEN+PHTHALATE&vendorId=VN00032119&countryCode=US&language=en},
   urldate = {2026-09-20},
+}
+
+@misc{pubchem-lr4-5,
+  % Combined citation for LR4-5/prelab/prelab5.md (CHEM212L, E21.2 addendum),
+  % per the one-combined-entry-per-report convention (CLAUDE.md §7) -- cited
+  % once, in the sentence introducing the properties/hazards tables, not per
+  % row. The individual pubchem-<compound> entries below remain internal
+  % chemicals.tex provenance only, never [@...]-cited themselves.
+  author  = {{National Center for Biotechnology Information}},
+  title   = {PubChem compound summaries for benzhydrol (CID 7037), benzophenone (CID 3102), sodium hypochlorite (CID 23665760), ethyl acetate (CID 8857), and tetrabutylammonium hydrogen sulfate (CID 94433)},
+  year    = {2026},
+  url     = {https://pubchem.ncbi.nlm.nih.gov},
+  urldate = {2026-09-21},
+}
+
+@misc{pubchem-benzhydrol,
+  % CID added 2026-09-21 from the downloaded record (COMPOUND_CID_7037.json).
+  author  = {{National Center for Biotechnology Information}},
+  title   = {PubChem compound summary for CID 7037, benzhydrol},
+  year    = {2026},
+  url     = {https://pubchem.ncbi.nlm.nih.gov/compound/7037},
+  urldate = {2026-09-21},
+}
+
+@misc{pubchem-benzophenone,
+  % CID added 2026-09-21 from the downloaded record (COMPOUND_CID_3102.json).
+  author  = {{National Center for Biotechnology Information}},
+  title   = {PubChem compound summary for CID 3102, benzophenone},
+  year    = {2026},
+  url     = {https://pubchem.ncbi.nlm.nih.gov/compound/3102},
+  urldate = {2026-09-21},
+}
+
+@misc{pubchem-sodium-hypochlorite,
+  % CID added 2026-09-21 from the downloaded record
+  % (COMPOUND_CID_23665760.json).
+  author  = {{National Center for Biotechnology Information}},
+  title   = {PubChem compound summary for CID 23665760, sodium hypochlorite},
+  year    = {2026},
+  url     = {https://pubchem.ncbi.nlm.nih.gov/compound/23665760},
+  urldate = {2026-09-21},
+}
+
+@misc{pubchem-tbahs,
+  % CID added 2026-09-21 from the downloaded record (COMPOUND_CID_94433.json).
+  author  = {{National Center for Biotechnology Information}},
+  title   = {PubChem compound summary for CID 94433, tetrabutylammonium hydrogen sulfate},
+  year    = {2026},
+  url     = {https://pubchem.ncbi.nlm.nih.gov/compound/94433},
+  urldate = {2026-09-21},
 }
 
 @article{grubbs1969,
