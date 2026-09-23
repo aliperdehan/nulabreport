@@ -12,7 +12,7 @@
 %  Manual: texdoc nulabreport  (or docs/nulabreport-manual.pdf in this package)
 % ==============================================================================
 \NeedsTeXFormat{LaTeX2e}
-\ProvidesPackage{nulabreport}[2026/09/21 v1.15.0 NU chemistry lab-report house style]
+\ProvidesPackage{nulabreport}[2026/09/21 v1.16.0 NU chemistry lab-report house style]
 
 % ---------------------------------------------------------------------------
 %  Course options. Each one only picks the right-hand half of the footer
@@ -2347,7 +2347,7 @@
   }%
 }
 
-% \irspectrumcompare[pgfplots options]{csv-top}{csv-bottom}{panel-opts-top}{panel-opts-bottom}{peaks-top}{peaks-bottom}{caption}
+% \irspectrumcompare[pgfplots options][placement]{csv-top}{csv-bottom}{panel-opts-top}{panel-opts-bottom}{peaks-top}{peaks-bottom}{caption}
 %   Two stacked panels, independent y-scales, shared x-axis (wavenumber) on
 %   the bottom panel only. #1 applies to BOTH panels (shared x-range, house
 %   colour, etc). #4/#5 are each a full pgfplots key list for THAT panel
@@ -2357,6 +2357,45 @@
 %   on): {ylabel={Transmittance \%}, ymin=30}. Top panel is typically
 %   "before" (reagent), bottom "after" (product), matching how the
 %   Discussion narrates the reaction.
+%
+%   Second optional argument (added 2026-09-21, v1.16.0, LR4-5 prelab5):
+%   same convention \irspectrum's own second optional argument already
+%   uses (sec. above) -- a real LaTeX placement spec (default "t", so
+%   every call before this version reproduces the old hardcoded [t]
+%   exactly), or the literal value `none` for a NON-floating render:
+%   `\begin{center}...\captionof{figure}{...}...\end{center}`, printed
+%   exactly at the call site, never reordered relative to surrounding
+%   text by the float algorithm. Added after real-document evidence, not
+%   speculatively: prelab5.md placed this call deliberately (right after
+%   a procedure's "Cleaning up" paragraph, immediately before a
+%   `\pagebreak` into the next section) specifically to fill that
+%   section's own trailing blank space on its page -- but plain [t]
+%   pulled the float to the TOP of that page instead, ahead of the
+%   `\procstep` text that precedes the call in the source, leaving the
+%   figure floating disconnected from its own context with dead space
+%   between its caption and the text below (confirmed by rendering both
+%   ways and comparing, not guessed). `[none]` fixes this the same way it
+%   already fixes the analogous case for \irspectrum: strict source-order
+%   placement, and on overflow, ordinary TeX page-breaking (not the float
+%   algorithm) starts a fresh page for it. Trade-off is the same one
+%   \irspectrum's own comment already documents: a non-floating call can
+%   never reorder to a page with more room, so IT is now the caller's job
+%   to size/place it so it actually fits (see the "stretch height, don't
+%   leave a gap" note below) -- and it loses whatever margin the [t]/[tbp]
+%   investigation below fought hard to win back, so prefer plain
+%   `\irspectrumcompare[...]{...}` (still the default) for the ordinary
+%   case of "put this figure somewhere in the flow, let it move if it
+%   doesn't fit"; reach for `[none]` only when the call is deliberately
+%   placed to fill a SPECIFIC, already-measured gap, the way prelab5.md's
+%   is. Sizing that gap is an ordinary pgfplots `height` override in #1
+%   (applies to both panels, same as any other pgfplots key there) --
+%   measure the actual available space (e.g. pixel-measure a render of
+%   the page as-is, the way CLAUDE.md sec. 3 already asks for any geometry
+%   claim) rather than guessing a height and hoping it's close; prelab5.md
+%   uses `height=8.5cm` (the same value LR3 already uses for its own
+%   `\irspectrumcompare` calls) against a measured 6.97in gap, landing at
+%   a computed ~6.7in total block height with a small intentional margin
+%   left over rather than cutting it exactly to the edge.
 %
 % PLACEMENT: [t], not [H] -- changed 2026-09-18 (v1.14.3/.5), LR3. Two panels
 % at height=6.2cm each + 8pt sep + caption is close to a full text page, and
@@ -2413,9 +2452,11 @@
 % time, flagged for whoever next has reason to chase it. See LR3's own
 % `backups/review/findings.md` (2026-09-18) for the full experimental
 % record (every test tried, exact measurements, exact commands).
-\newcommand{\irspectrumcompare}[8][]{%
-  \begin{figure}[t]
-  \centering
+% Internal: the tikzpicture/groupplot body \irspectrumcompare wraps, factored
+% out (2026-09-21, v1.16.0) so both its float and non-floating ([none]) render
+% paths below share one copy instead of two that could drift -- same reason
+% \Lab@irspectrumplot exists for \irspectrum (sec. above).
+\newcommand{\Lab@irspectrumcompareplot}[7]{%
   \begin{tikzpicture}
     \begin{groupplot}[
       group style={
@@ -2440,9 +2481,21 @@
     \addplot[color=nuirred] table[x=wavenumber,y=intensity,col sep=comma] {#3};
     \Lab@irpeaklist{#7}
     \end{groupplot}
-  \end{tikzpicture}
-  \Lab@figcaption{#8}
-  \end{figure}%
+  \end{tikzpicture}%
+}
+\NewDocumentCommand{\irspectrumcompare}{O{} O{t} m m m m m m m}{%
+  \ifstrequal{#2}{none}{%
+    \begin{center}
+    \Lab@irspectrumcompareplot{#1}{#3}{#4}{#5}{#6}{#7}{#8}
+    \captionof{figure}{#9}
+    \end{center}
+  }{%
+    \begin{figure}[#2]
+    \centering
+    \Lab@irspectrumcompareplot{#1}{#3}{#4}{#5}{#6}{#7}{#8}
+    \Lab@figcaption{#9}
+    \end{figure}%
+  }%
 }
 \makeatother
 
