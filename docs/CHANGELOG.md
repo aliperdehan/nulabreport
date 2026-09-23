@@ -17,6 +17,304 @@ check an install is not stale.
 
 ---
 
+## v1.16.1 — 2026-09-23
+
+### Fixed
+
+- **`\procstep` crashed with `! LaTeX Error: Something's wrong--perhaps a
+  missing \item.` on any step that suppressed every optional field** —
+  `noobs` and `notime` together, with no `expected=`/`extra=`/`mass=`/
+  `yield=`/`blank=`/`photo=` key to fill the gap. The macro always opened
+  the inner `Lab@procstep@fields` list environment unconditionally, then
+  wrote each field's `\item` inline, guarded by its own `\if`; a step
+  whose every guard was false opened that environment with literally
+  nothing inside before `\end{Lab@procstep@fields}` — an empty
+  `itemize`-family list is exactly what LaTeX's own `\@noitemerr`
+  mechanism rejects. Reproduced directly, not guessed: found on
+  `LR4-5/prelab/prelab5.5.md`'s second `\procstep` call
+  (`\procstep[noobs, notime]{Into a 125 or 250 mL Erlenmeyer flask...}`,
+  no other keys) — a perfectly legitimate step (nothing worth timing or
+  observing) that the package simply couldn't render. Fixed by building
+  the field list into a macro first (`\Lab@procstep@fieldlist`, the same
+  pattern `\Lab@procstep@extralist`/`extra=` already used) and only
+  opening `Lab@procstep@fields` at all when that macro ends up non-empty
+  — a step with zero fields now renders as a bare checkbox item, same as
+  it would if `Lab@procstep@fields` supported an empty body, which
+  `enumitem`/`itemize` never has.
+
+## v1.16.0 — 2026-09-21
+
+### Added
+
+- **`\irspectrumcompare`'s own second optional argument, `[none]`** (§15) —
+  the same non-floating-placement convention `\irspectrum` has had since
+  its own placement-argument addition, now on its two-panel sibling.
+  Default stays `[t]`, so every existing call (LR3's three) is unaffected.
+  Found needed on `LR4-5/prelab/prelab5.md`: a call placed deliberately
+  right after a procedure's "Cleaning up" paragraph, immediately before a
+  `\pagebreak`, specifically to fill that page's own measured 6.97in of
+  trailing blank space — plain `[t]` instead floated the figure to the
+  TOP of the page, ahead of the `\procstep` text preceding the call in
+  the source, leaving it visually disconnected from its own context with
+  a dead gap between its caption and the text below (confirmed by
+  rendering both ways, not guessed). `[none]` prints the figure exactly
+  at the call site instead — same trade-off \irspectrum's own `[none]`
+  already documents: it can never float to a page with more room, so
+  sizing it to the space it's meant to fill (an ordinary `height=` in the
+  first optional argument) is now the caller's job. See `\irspectrumcompare`'s
+  own doc comment in `nulabreport.sty` for the full writeup.
+
+---
+
+## v1.15.0 — 2026-09-21
+
+### Added
+
+- **`\procstep`/`\proclist`/`\procheader`/`\proccleanup`** — pre-lab
+  bench-record checklist macros (§16), replacing the hand-typed
+  `- Obs: ______` / `- Time: ______` sub-bullets `LR4/prelab/prelab4.md`'s
+  original style needed under every procedure step. `\procstep[keys]{text}`
+  renders a checkbox, the step text, and exactly one Obs: and one Time:
+  line by default — structurally enforcing the "one step, one action, one
+  timestamp" rule `backups/prelab-checklist-macro-request.md` asked for,
+  rather than relying on remembering to split a multi-action bullet by
+  hand. Optional keys: `expected`, `noobs`/`obslabel`, `notime`/`timelabel`,
+  `photo`, `mass`, `yield`, `blank`, `extra` (repeatable). See
+  `backups/findings.md` in the LR4-5 prelab folder for the design
+  rationale and the pandoc-fencing investigation behind the "write step
+  text in literal LaTeX, never markdown `*asterisks*`" rule the macro's own
+  doc comment states.
+- **`prelab` now defaults `furniture=false` and switches to
+  `\pagestyle{plain}`** (§5), instead of every pre-lab document calling
+  `\labsetup{furniture=false}` itself: a pre-lab checklist has never wanted
+  the department letterhead/footer badge, and `\pagestyle{empty}` (the
+  package's own default, since the footer badge is normally the only place
+  `\thepage` is drawn) would otherwise leave a furniture-less document with
+  no page numbers at all. Still an overridable runtime key, not a hardwired
+  check — `\labsetup{furniture=true}` after loading the package restores
+  the full letterhead for a `prelab` document that wants it.
+- **`prelab-metadata.yaml` / `prelab-preamble.tex`** — shared, symlinked
+  (not copied, unlike `metadata.yaml`/`preamble.tex`) pandoc metadata and
+  preamble for pre-lab documents, mirroring the full-report pair. A
+  document using them needs only a `title:` field of its own. Migrates
+  `LR4-5/prelab/prelab5.md` off its original standalone ad hoc
+  `header-includes` (chemfig/mhchem/chemmacros/siunitx/tikz — all already
+  `\RequirePackage`d by `nulabreport.sty` itself) onto
+  `\usepackage[prelab]{nulabreport}`, giving it `\procstep` and direct
+  `\prelabphysical`/`\prelabhazards` access to the shared `chemicals.tex`
+  entries instead of a hand-typed markdown table.
+- **`nulab.bib`: generic `pubchem`/existing `crc97` keys for pre-lab
+  citations** — a pre-lab cites `[@pubchem]`/`[@crc97]` once, in the
+  sentence introducing a table (matching `prelab4.md`'s own convention,
+  with per-compound CID/database traceability in an HTML comment, not the
+  bib entry itself), never the labreport-only `pubchem-<compound>`/
+  `pubchem-<report>` keys (§7's one-combined-entry-per-report convention).
+
+### Fixed
+
+- `chemicals.tex`'s `sodium-hypochlorite` entry had an unbraced comma in
+  its `name` field (`\ce{NaOCl} (aq., bleach)`) — broke `keyval` parsing
+  the moment anything actually loaded `chemicals.tex` and used the entry
+  (`Package keyval Error: bleach) undefined`), caught while building the
+  `\usepackage[prelab]{nulabreport}` migration above, not by the entry's
+  own addition earlier the same day. Braced, per the file's own header
+  rule ("a value containing a comma must be `{braced}`").
+
+## v1.14.8 — 2026-09-20
+
+### Changed
+
+- `\chemfig` `cram width` is now `0.6ex` (the default 1.5ex was flagged as
+  too thick) and `bond join` is now true by default
+- `multicol` is now among required packages
+
+## v1.14.7 — 2026-09-18
+
+### Added
+
+- **`\irspectrum`'s second (placement) argument, added in v1.14.6, now also
+  accepts the value `none` — renders non-floating** (`\begin{center}`/
+  `\captionof{figure}` instead of a `figure` environment, the same
+  pattern already validated and spacing-fixed for `center` in sec. 7c
+  above). A real placement letter (`[t]` etc.) was tried first for LR3's
+  appendix and reverted as the wrong fix: a genuine float can reorder
+  relative to surrounding text, and with several `\irspectrum` calls each
+  meant to sit right after their own bullet point, that scrambled the
+  pairing (four bullets ended up in a row on one page, their own figures
+  reshuffled onto a different page, the exact "analysis → spectrum,
+  analysis → spectrum" order a caller doing this is trying to get).
+  `[none]` keeps `[H]`'s guarantee that nothing ever reorders (still
+  strict source-order rendering) while fixing what actually needed
+  fixing: unlike `[H]` — a real, if pinned, float, still inserted through
+  the float-placement system — a non-floating block that doesn't fit the
+  remaining page just starts a fresh page for itself under ordinary TeX
+  page-breaking, the same as any other oversized paragraph-level box,
+  without `[H]`'s "doesn't fit here, wastes the remaining space instead
+  of moving on" failure (the same mechanism already fixed for
+  `\irspectrumcompare` in v1.14.3, now also possible to avoid here without
+  giving up strict ordering). Internals refactored to share one copy of
+  the tikzpicture/axis body (`\Lab@irspectrumplot`) between the float and
+  non-floating render paths, rather than duplicating it. `[H]` stays the
+  default; LR3's appendix passes `[none]` explicitly.
+
+## v1.14.6 — 2026-09-18
+
+### Added
+
+- **`\irspectrum` takes a second, optional placement argument** —
+  `\irspectrum[pgfplots options][placement]{csv}{y-axis label}{peaks}
+  {caption}`, default `H` (identical to every call before this version;
+  `\NewDocumentCommand`'s `O{H}` reproduces the old hardcoded `[H]`
+  exactly when only one bracket is given, so nothing existing changes).
+  Needed converting the macro from `\newcommand` to xparse's
+  `\NewDocumentCommand` (xparse was already loaded transitively — several
+  other macros in this file already use it). Motivated by LR3's appendix,
+  which packs several `\irspectrum` calls close together (one right after
+  each unknown's own bullet point) — `[H]` there hit the exact same
+  "doesn't fit the remaining page, wastes it instead of moving on"
+  failure already fixed for `\irspectrumcompare` in v1.14.3, same
+  mechanism, different macro. `[H]` stays the default: it's still right
+  for a single `\irspectrum` surrounded by its own subsection (Figures 1/
+  3/5 in LR3's own body), and for any use inside `landscape`, where only
+  `[H]` can be trusted (a real float can't move sensibly across that
+  macro's page-dimension swap). Pass `[t]` explicitly only where several
+  sit close together outside `landscape`, as LR3's appendix now does.
+
+## v1.14.5 — 2026-09-18
+
+### Fixed
+
+- **`\irspectrumcompare`'s v1.14.3 fix ([H]→`[tbp]`) still left every
+  comparison figure landing alone on its own page, wasting the ~50% of
+  the page it didn't need** — Ali caught, by eye, that the figure took a
+  whole page when it's only about half a page tall, and asked why the
+  following text wasn't filling the rest instead of leaving it blank
+  (pinned to the top, per v1.14.4, doesn't change THAT it's alone, only
+  where the blank space sits). Root cause, found with `\tracingpages`: the
+  `p` (dedicated float page) fallback in `[tbp]` is a genuinely different
+  LaTeX code path from ordinary top-of-page placement — once a float ships
+  via a floats-only page, the kernel forces a page break (`p=-10000`
+  penalty) immediately after it, regardless of how much of the page the
+  float actually used. Fix: `[tbp]` → `[t]` (drop the `p`/`b` fallbacks,
+  forcing the kernel to keep retrying top-of-page placement on later pages
+  instead of ever taking the floats-only-page route). Verified real
+  effect, not assumed: two of LR3's three comparison figures now correctly
+  share their page with the table/prose that follows, and the document
+  gained a full page back.
+- **Not fully fixed**: one of the three (the first, following a table that
+  itself spans a page break) still lands alone even under `[t]`. Tried and
+  ruled out, all confirmed by direct rebuild+measurement: `\topfraction`/
+  `\textfraction`/`\floatpagefraction` tuning (no effect), `\raggedbottom`
+  (no effect, identical to `\flushbottom`), a `\FloatBarrier` immediately
+  after the preceding table (zero effect — byte-identical output),
+  shrinking the figure to as little as 4.8cm/panel (still didn't share,
+  at a real readability cost that isn't worth paying for something that
+  doesn't work anyway). `\tracingpages` shows `\pagegoal` already
+  anomalously reduced exactly where this float is retried, which the
+  other two comparison figures don't show — genuinely not isolated before
+  this shipped; see the full experimental record (every command run, every
+  measurement) in LR3's own `backups/review/findings.md` and the extended
+  comment above `\irspectrumcompare` in `nulabreport.sty` for what to try
+  next (a minimal standalone reproduction outside the full report, not
+  attempted here for lack of time).
+
+## v1.14.4 — 2026-09-18
+
+Backup taken before this round:
+`_superseded/nulabreport.sty.pre-fptop-centering.20260918-*.bak`.
+
+### Fixed
+
+- **A page made up entirely of float material (nothing else fits beside a
+  large `\irspectrumcompare`, so it lands alone) was vertically CENTRED on
+  the page** — plain LaTeX kernel default: `\@fptop`/`\@fpsep`/`\@fpbot`
+  (the skip glue above/between/below floats on such a page) are all `0pt
+  plus 1fil` out of the box, equal infinite stretch both sides. Found
+  immediately after v1.14.3's `[H]`→`[tbp]` change fixed the mid-text
+  blank-hole bug: Ali caught, by eye, that the figure now read as centred
+  (~161pt above, ~170pt below) rather than pinned to the top with slack
+  only below. Confirmed independent of `\flushbottom`/`\raggedbottom`
+  (identical pixel measurements under both — a different mechanism from
+  the page-filling one `\flushbottom`'s own comment, §1, documents; do not
+  conflate the two). Fixed the standard way: `\setlength{\@fptop}{0pt}`,
+  `\setlength{\@fpbot}{0pt plus 1fil}` — these are skip *registers*, not
+  macros; a first attempt with `\renewcommand` faulted "Missing number,
+  treated as zero." Verified by direct pixel measurement: the leading gap
+  dropped from ~161pt to ~10pt (ordinary top margin), full leftover space
+  now collects below the caption only. See LR3's own
+  `backups/review/findings.md` for the measured before/after.
+
+## v1.14.3 — 2026-09-18
+
+Backup taken before this round:
+`_superseded/nulabreport.sty.pre-irspectrumcompare-float.20260918-*.bak`.
+
+### Fixed
+
+- **`\irspectrumcompare` placed `[H]` (float.sty, "print exactly here,
+  never move") left a large fixed blank region earlier in the page —
+  before the paragraphs/table preceding the call in the source — whenever
+  the two-panel figure (height=6.2cm per panel + separation + caption,
+  close to a full text page) didn't fit the remaining space on the current
+  page.** Found on LR3 (CHEM212L), which added three of these in one
+  review-response pass: two pages ended up with a 247pt and a 333pt blank
+  hole respectively, reported by Ali as "gap before/after" a figure/table
+  by eye. Diagnosed with real compile access (a cloud session without
+  shell access had first, reasonably, suspected `\flushbottom`'s
+  documented page-filling stretch — see this file's own `\S7` `\flushbottom`
+  entries below and `nulabreport`'s `CLAUDE.md` §7 — since that mechanism
+  is real and does produce comparable symptoms elsewhere in this package's
+  history). Confirmed NOT that, by direct experiment rather than
+  inference: forcing `\raggedbottom` instead left both blank regions
+  unchanged (247→242pt, 333→329pt — noise, not a fix), while removing the
+  offending `\irspectrumcompare` call outright removed its associated
+  blank region completely. Root cause is `[H]`'s interaction with the
+  engine's page-builder when a float that size can't fit — not fully
+  isolated to one exact TeX primitive, but the causal link to `[H]` +
+  this macro's size is proven, not guessed. Fix: `[H]` → `[tbp]` for
+  `\irspectrumcompare` only (real floats move an oversized figure to the
+  top of the next page as a clean unit instead). `\irspectrum` (the
+  single-panel spectrum, ~9.5cm tall) is untouched — it has never shown
+  this failure and is sometimes used inside `landscape`, where `[H]` is
+  still the documented, deliberate choice (a real float cannot be trusted
+  to move sensibly across that macro's page-dimension swap). See LR3's own
+  `backups/review/findings.md` (2026-09-18) for the full page-by-page
+  measurements this was diagnosed from.
+
+## v1.14.2 — 2026-09-16
+
+Backup taken before this round:
+`_superseded/nulabreport.sty.pre-unknownplural.20260916-235105.bak`,
+`nulabreport-manual.tex.pre-unknownplural...bak`,
+`CHANGELOG.md.pre-unknownplural...bak`,
+`pdfmd.py.pre-unknownskey.20260916-235642.bak` (`~/dev/python-projects/pdfmd.py`,
+outside this package).
+
+### Added
+
+- **`unknown:` now switches between "Unknown"/"Unknowns" by itself,
+  following v1.14.0's addition of the field.** A student is sometimes
+  assigned one unknown sample, sometimes several (comma-separated, same
+  convention as `instructor`) — a fixed "Unknown:" label read wrong for the
+  plural case. New `\LabUnknownLabel` (`nulabreport.sty`, expl3) counts
+  `\LabUnknown`'s comma-list items with a generated `\clist_count:o`
+  variant (`\clist_count:n` alone does not expand its argument, so it never
+  saw past the bare `\LabUnknown` token — caught by an actual build:
+  "Undefined control sequence" on `\clist_count:o` before the variant was
+  generated) and prints "Unknowns" when there is more than one, "Unknown"
+  otherwise; `\LabIfSet` in `\LabTitlePage` now calls it instead of the
+  hardcoded label. `unknown: 3` still renders `Unknown: 3`; `unknown: "1,
+  2"` renders `Unknowns: 1, 2`. Verified both ways with an actual xelatex
+  render, not just by reading the macro.
+- **`unknowns:` (plural) accepted as an alias for the same front-matter
+  key, in `pdfmd.py`'s `DOCUMENT_LATEX_KEYS`.** Both spellings translate to
+  `\LabUnknown` — write whichever reads right for a singular or plural
+  value. Verified end-to-end through `pdfmd.py` itself (not a hand-rolled
+  `\renewcommand`): `unknowns: "1, 2"` in a report's own front matter builds
+  and renders `Unknowns: 1, 2`.
+
+---
+
 ## v1.14.1 — 2026-09-16
 
 Backup taken before this round:
