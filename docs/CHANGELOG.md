@@ -17,6 +17,84 @@ check an install is not stale.
 
 ---
 
+## v1.17.0 — 2026-09-23
+
+### Added
+
+- **`\irspectrumstack[opts][placement]{panels}{caption}`** (§15): N >= 2
+  stacked IR panels, one `\irpanel{csv}{panel options}{peaks}` per panel,
+  top to bottom. Same per-panel meaning as `\irspectrumcompare`, same
+  `[t]`/`[none]` placement convention. Written for LR4-5, whose two pairs of
+  two-panel figures each repeated the product spectrum (aldehyde / product
+  / stock alcohol; benzhydrol / product / NIST benzophenone).
+  `\irspectrumcompare` is now a thin wrapper
+  (`\irspectrumstack[height=6.2cm,#1][#2]{\irpanel..\irpanel..}{#9}`);
+  LR3 (28 pp.) and prelab5 (4 pp.) rebuilt pixel-identical at 60 dpi except
+  prelab5 p. 3's scheme arrow (the arrow change below).
+- **Default panel height** for a stack with no `height` of its own:
+  `(min(\topfraction, 1 - \textfraction) x \textheight - 2.0cm) / N`.
+  The `\textfraction` term is the finding of this release: a `[t]` float
+  can only go in the top area of a page that still leaves `\textfraction`
+  (0.2) for text, so no float taller than 0.8 `\textheight` is ever placed,
+  however high `\topfraction` goes, and with no `p` fallback (v1.14.5) it
+  and every later `[t]` float are flushed at `\end{document}`. A first
+  version using `\topfraction` alone did exactly that to LR4-5 (0.95 in its
+  preamble): the 3-panel stack measured 20.1cm against the 0.8 x 22.43 =
+  17.9cm cap, and Figures 3–6 all landed after the appendix. This is very
+  likely also the unexplained ~8.7cm/panel ceiling recorded in LR3's
+  `preamble.tex` (2 x 8.7cm + labels + caption + `\textfloatsep` ≈ 17.9cm);
+  not re-tested on LR3. The 2.0cm overhead is 0.82cm measured (3-panel
+  stack, four-line caption, LR4-5 p. 25 at 300 dpi) + `\textfloatsep` +
+  ~0.5cm for a longer caption.
+- **`sidefigure`/`sidetable` width `auto`**: wrapfig's own `0pt` mode, the
+  wrap sized to the content's natural width (one hbox: a graphic, chemfig
+  or tabular), caption set to the same width. No width to guess for a
+  chemfig structure.
+- **Scheme arrows sized to their labels.** A horizontal chemfig `\arrow`
+  with no explicit length is lengthened so its visible shaft is
+  `\LabArrowLabelPad` (0.5em) longer than its wider label at each end, never
+  shorter than chemfig's default (`arrow coeff` 1 x `compound sep` 5em,
+  minus 1em `arrow offset` each end: ~27pt under `\footnotesize`, against a
+  ~45pt "CH3OH, 0 °C" label in LR4-5's first compile, which ran onto both
+  molecules). Per-call factors (`[,2.6]`, `[,3.2]`) fixed that but were
+  guesses, too long, and pushed Reaction 2 11.6pt past the text width with
+  its number on a line of its own. Implemented by wrapping chemfig's
+  internal `\CF_arrowf` (same in the vendored v1.71 and TeX Live 2026);
+  skipped with a warning if a future chemfig renames it. An explicit
+  `[,coeff]` still wins.
+
+- **Overlong `$$...$$` displays break themselves** (§ after the chemfig
+  settings). Pandoc writes `$$...$$` as `\[...\]`; that is now measured
+  first. If it fits, the original amsmath `\[ \]` runs unchanged (LR3,
+  prelab5 and LR4-5 pixel-identical at 60 dpi). If it is wider than
+  `\linewidth`: split at top-level `\qquad` into separate equations, each
+  split at its top-level `=` and packed greedily, continuation lines
+  starting `= ...` under the first `=` (the layout of QCA LR2's
+  hand-written `aligned` in eq:cinaoh). Only brace depth 0 is split, so
+  nothing inside `\frac`/`\sqrt`/`\si`/`\text` is touched. A piece that is
+  still too wide on its own, or any display containing `\left` (splitting
+  would unpair `\left`/`\right`), is scaled down to `\linewidth` with a
+  warning. Found needed on QCA LR2, whose two standard-deviation chains ran
+  past the margin; both now break into three aligned lines each (p. 6, page
+  count unchanged at 12). Numbered `equation`s and hand-written
+  environments are not touched. Line spacing is amsmath's
+  (`\normalbaselineskip + \jot`), with `2\jot` minimum clearance for tall
+  fractions and roots; the stack had to restore `\prevdepth` after each
+  unpack, or no interline glue was added at all.
+
+### Fixed
+
+- **`sidefigure`/`sidetable` never wrapped anything.** They were
+  `\begin{wrapfigure}…\end{wrapfigure}` inside `\newenvironment`; wrapfig
+  starts wrapping with `\aftergroup`, which then fired inside the outer
+  environment's group, so the `\everypar` hook it installs was undone at
+  `\end{sidefigure}` and the box sat unplaced until `\end{document}`
+  flushed it — no warning of any kind. Both reports that used it were
+  affected: QCA LR2's KHP printed on p. 12 after the References, LR4-5's
+  TBAHS on p. 28. Now calls `\wrapfigure`/`\endwrapfigure` directly, as
+  wrapfig's manual prescribes for wrapper environments; reproduced and
+  verified in a cut-down LR4-5 document before and after.
+
 ## v1.16.1 — 2026-09-23
 
 ### Fixed
