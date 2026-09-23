@@ -989,3 +989,154 @@
   hazards      = {Suspected mutagen and carcinogen; suspected reproductive toxicant},
   source       = pubchem-phenolphthalein,
 }
+
+% ==============================================================================
+%  2026-09-21 additions -- CHEM212L LR4-5 prelab addendum, Unit 21.2 (oxidation
+%  of benzhydrol to benzophenone with bleach/TBAHS phase-transfer catalysis;
+%  see LR4-5/prelab/prelab5.md), which replaces the previously-scheduled E21.4
+%  (the department's MnO2 bottle is stale). Every value below was read
+%  directly out of the downloaded PubChem PUG-View JSON for the CID named in
+%  `source` (Fall26/CHEM212L/pubchem/); a property genuinely absent from the
+%  record (no Experimental Properties entry at all, not merely a value I
+%  chose not to use) is left as `---`, with a comment saying so, per the
+%  pubchem folder's own citation-integrity rule -- never filled from general
+%  chemistry knowledge that wasn't actually read off the record.
+% ==============================================================================
+
+\DeclareChemical{benzhydrol}{
+  % LR4-5 prelab, E21.2 -- starting material, CAS 91-01-0. PubChem (CID 7037)
+  % has no mp/bp/density/solubility at all (only a qualitative physical
+  % description); crc97 entry 4502 does: mp/bp below, qualitative solubility.
+  % No density/nD tabulated there either.
+  name         = Benzhydrol,
+  mm           = 184.23,
+  mp           = {65 $\pm$ 1},
+  bp           = {302 $\pm$ 6},
+  density      = ---,
+  solubility   = {slight (H$_2$O); very soluble (EtOH, ether, CCl$_4$, CHCl$_3$)},
+  flammability = ---,
+  hazards      = {Skin and eye irritant; may cause respiratory irritation},
+  source       = {pubchem-benzhydrol, crc97},
+}
+
+\DeclareChemical{benzophenone}{
+  % LR4-5 prelab, E21.2 -- product, CAS 119-61-9. mp/bp/density are crc97
+  % entry 718 (agrees with pubchem-benzophenone's own readings to within
+  % 0.5 degC/0.001 g/cm3); solubility is pubchem's quantitative figure
+  % (crc97 only states "insoluble", qualitatively consistent).
+  name         = Benzophenone,
+  mm           = 182.22,
+  mp           = 48.0,
+  bp           = 305.9,
+  density      = 1.111,
+  solubility   = {0.137\,\si{\gram\per\litre}},
+  flammability = {146\,\si{\celsius} flash point},
+  hazards      = {Suspected carcinogen; may cause organ damage through repeated or prolonged exposure},
+  source       = {pubchem-benzophenone, crc97},
+}
+
+\DeclareChemical{sodium-hypochlorite}{
+  % LR4-5 prelab, E21.2 -- oxidant, CAS 7681-52-9, used here as dilute
+  % (~0.7 mol/L, bleach-strength) aqueous NaOCl, not the pure salt (anhydrous
+  % NaOCl is explosive -- crc97 entry 2597 -- and essentially never isolated).
+  % bp 111 degC "in solution" and density 1.093 g/mL (5% solution) are
+  % pubchem-sodium-hypochlorite's own aqueous-phase figures. mp 18 degC is
+  % the pentahydrate's, cross-confirmed by crc97 entry 2598.
+  name         = {\ce{NaOCl} (aq., bleach)},
+  mm           = 74.44,
+  mp           = {18 (pentahydrate)},
+  bp           = 111,
+  density      = 1.093,
+  solubility   = miscible,
+  flammability = {non-flammable; strong oxidiser},
+  hazards      = {Oxidiser; severe skin burns and eye damage; very toxic to aquatic life},
+  source       = {pubchem-sodium-hypochlorite, crc97},
+}
+
+\DeclareChemical{tbahs}{
+  % LR4-5 prelab, E21.2 -- phase-transfer catalyst, CAS 32503-27-8. No
+  % mp/bp/density/solubility on pubchem-tbahs (CID 94433); crc97 tabulates
+  % the bromide/chloride/fluoride/iodide/sulfate salts of this cation but not
+  % the hydrogen sulfate (bisulfate) salt used here -- checked, not found.
+  %
+  % Filled in 2026-09-23 from two supplementary sources: the Fisher/Acros
+  % Organics SDS (Cat. Nos. AC420100000/-0100/-0500/-05000, rev. 19-Dec-2025
+  % rev. 6 -- sds-tbahs) and chemicalbook.com's CB0414623 product page
+  % (chemicalbook-tbahs). mm is their shared 339.53 (more precise than the
+  % 339.5 previously carried over from pubchem-tbahs's own figure). mp is
+  % the SDS's 168-172 degC; chemicalbook's independently reported 171-174
+  % degC overlaps it and is taken as corroborating, not contradicting.
+  % solubility is the SDS's own ">50% (w/v) water" bucket; chemicalbook
+  % separately lists "H2O: soluble 10% (w/v), clear, colorless", which reads
+  % as a QC appearance spec at that one tested concentration, not a
+  % solubility ceiling, so it's not treated as contradicting the SDS figure.
+  % (Both sources also report a comparable acidic pH for the aqueous
+  % solution -- SDS: 2.1 at 50 g/L; chemicalbook: 1-2 at 100 g/L -- not
+  % tabulated here, no field for it, but worth knowing for a report
+  % involving this as a phase-transfer catalyst in aqueous mixtures.)
+  %
+  % bp and density deliberately left as --- rather than filled from
+  % chemicalbook: it lists bp 213.3-593.92 degC and density 1.01 g/cm3
+  % (bulk density 650 kg/m3 separately), but the SDS -- the more
+  % authoritative source for an actual lab reagent -- reports "No
+  % information available" for both, and a 380 degC-wide boiling range is
+  % implausible for a single reagent grade (quaternary ammonium salts like
+  % this one typically decompose at/near their melting point rather than
+  % boiling cleanly, consistent with the SDS having no bp on file at all).
+  % Reads as an unlabelled computed/QSPR estimate rather than a measured
+  % value -- exactly the kind of unverified figure CLAUDE.md's
+  % citation-laundering note (see phenacetin) says not to launder into this
+  % table. Pull a real density from a titration if a report needs one.
+  name         = Tetrabutylammonium hydrogen sulfate (TBAHS),
+  mm           = 339.53,
+  mp           = 168--172,
+  bp           = ---,
+  density      = ---,
+  solubility   = {>50\% (w/v), water},
+  flammability = {combustible solid; no flash point on record},
+  hazards      = {Harmful if swallowed; causes severe skin burns and eye
+                  damage; may cause respiratory irritation; harmful to
+                  aquatic life with long-lasting effects},
+  source       = {sds-tbahs, chemicalbook-tbahs, pubchem-tbahs},
+}
+
+\DeclareChemical{petroleum-ether}{
+  % Resolves the "no clean CID" known gap noted in nulab.bib/CLAUDE.md --
+  % PubChem does carry a record for petroleum ether, but as a RefChemID
+  % "reference chemical" (a mixture/fraction type), not a compound CID; CID
+  % 23005 (previously and wrongly cited by an old CHEM211L inventory) is an
+  % unrelated drug-like molecule -- see the "Known gaps" comment above.
+  % No confirmed citing report as of 2026-09-23: chemicals_extracted.md
+  % (CHEM211L) once listed this under LR2, but a later nulabreport session
+  % (CHANGELOG v1.8.0 notes) found petroleum ether isn't actually used in
+  % LR1-2's build. This entry is ready-if-needed -- confirm the citing
+  % report before treating it as more than that.
+  %
+  % mm left as --- -- a mixture has no single molar mass. bp/flammability/
+  % density come from crc97 (Section 16, "Flammability Hazards of Common
+  % Solvents" table, plus its glossary entry under "Petroleum ether"), which
+  % describe the common C5-C6 laboratory-solvent grade (bp 35-60 degC --
+  % matches Fisher/Sigma "petroleum ether, 35-60 degC" SDS grade), i.e. the
+  % grade actually sold/used as a lab reagent. PubChem's RefChemID record
+  % itself (CAS 8002-05-9, NIOSH/CAMEO/USCG-sourced) describes a broader
+  % industrial petroleum-ether product under the same CAS number -- C5-C13,
+  % bp 30-238 degC (86-460 degF), mp -73.9 degC (-99 degF), density 0.75 at
+  % 20 degC (68 degF) -- those figures are deliberately NOT used here, as
+  % they'd misstate the actual reagent-grade solvent a report would cite;
+  % they are, however, the source for the CAS number, GHS classification and
+  % hazard statements below, which apply to petroleum ether regardless of
+  % the specific boiling cut. mp left as --- -- no single discrete melting
+  % point applies to a boiling-range solvent mixture.
+  name         = Petroleum ether,
+  mm           = ---,
+  mp           = ---,
+  bp           = 35--60,
+  density      = {0.6 (approx.)},
+  solubility   = insoluble,
+  flammability = {$<-18$\,\si{\celsius} flash point (crc97)},
+  hazards      = {Extremely flammable liquid and vapor; aspiration hazard;
+                  skin, eye and respiratory irritant; may cause drowsiness
+                  or dizziness; possible organ damage through prolonged or
+                  repeated exposure},
+  source       = {crc97, pubchem-petroleum-ether},
+}
