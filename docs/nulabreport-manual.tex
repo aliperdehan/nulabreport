@@ -247,9 +247,21 @@ course: "Organic Chemistry II"
 section: "1 ChemLab"
 instructor: "O. Instructor, R. Instructor"   # comma separated, one per line
 performed: "24 and 31 January 2026"
-unknown: 3                                    # optional, QCA/orgchem unknown-ID
+unknown: 3                                    # optional, QCA/orgchem unknown-ID;
+                                               # "1, 2" for several -- comma
+                                               # separated, same as instructor
 ---
 \end{code}
+
+\begin{note}
+\texttt{unknown} switches its own printed label automatically: a single
+value renders \texttt{Unknown: 3}, and a comma-separated list of more than
+one renders \texttt{Unknowns: 1, 2} instead -- counted from the commas, so
+this is the one field where the separator convention actually changes the
+rendered text, not just how the value is split across lines. \texttt{unknowns}
+(plural) is accepted as the same key -- pdfmd translates either spelling to
+the same \cs{LabUnknown}, so write whichever reads right for the count.
+\end{note}
 
 Two details worth knowing. \cs{role\{...\}} is optional and just sets a
 parenthetical after a name. And to break the title across lines, use a YAML
