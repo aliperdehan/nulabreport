@@ -754,6 +754,15 @@
 % ether is a mixture/fraction, not a single PubChem compound, so no CID will
 % ever cleanly cover it. Cite a vendor SDS (e.g. Fisher/Sigma "petroleum
 % ether") instead if it needs numbers in a report.
+% RESOLVED 2026-09-23: PubChem turns out to carry petroleum ether under a
+% different record type -- RefChemID 905417, a "reference chemical" (its
+% mixture/fraction type, distinct from a compound CID); see pubchem-
+% petroleum-ether below and the chemicals.tex entry's comment. No confirmed
+% citing report as of this date, though -- chemicals_extracted.md's old LR2
+% attribution was superseded by a later finding that petroleum ether isn't
+% actually used in LR1-2 (see docs/CHANGELOG.md v1.8.0 notes) -- so this
+% still isn't the "someone actually needs this in a report" target state,
+% just a data gap closed.
 
 % --- 2026-09-19 additions -----------------------------------------------------
 % Sodium bicarbonate fills the gap flagged above; both pulled by hand via
@@ -812,13 +821,15 @@
 }
 
 @misc{pubchem-lr4-5,
-  % Combined citation for LR4-5/prelab/prelab5.md (CHEM212L, E21.2 addendum),
+  % Combined citation for the LR4-5 report (CHEM212L, E21.3 + E21.2); first
+  % created for LR4-5/prelab/prelab5.md (E21.2 addendum) and extended on
+  % 2026-09-23 with the E21.3 compounds when report.md was drafted,
   % per the one-combined-entry-per-report convention (CLAUDE.md §7) -- cited
   % once, in the sentence introducing the properties/hazards tables, not per
   % row. The individual pubchem-<compound> entries below remain internal
   % chemicals.tex provenance only, never [@...]-cited themselves.
   author  = {{National Center for Biotechnology Information}},
-  title   = {PubChem compound summaries for benzhydrol (CID 7037), benzophenone (CID 3102), sodium hypochlorite (CID 23665760), ethyl acetate (CID 8857), and tetrabutylammonium hydrogen sulfate (CID 94433)},
+  title   = {PubChem compound summaries for trans-cinnamaldehyde (CID 637511), trans-cinnamyl alcohol (CID 5315892), sodium borohydride (CID 4311764), methanol (CID 887), tert-butyl methyl ether (CID 15413), sodium chloride (CID 5234), magnesium sulfate (CID 24083), benzhydrol (CID 7037), benzophenone (CID 3102), sodium hypochlorite (CID 23665760), ethyl acetate (CID 8857), and tetrabutylammonium hydrogen sulfate (CID 94433)},
   year    = {2026},
   url     = {https://pubchem.ncbi.nlm.nih.gov},
   urldate = {2026-09-21},
@@ -871,4 +882,63 @@
   year    = {1969},
   url     = {http://www.jstor.org/stable/1266761},
   urldate = {2026-09-20},
+}
+
+@misc{nist-webbook-lr4-5,
+  % Combined WebBook citation for the LR4-5 report (one combined entry per
+  % report, cited once where the reference spectra are introduced); the
+  % individual entries below are kept for reuse.
+  author  = {{National Institute of Standards and Technology}},
+  title   = {NIST Chemistry WebBook infrared spectra for cinnamaldehyde (CAS 104-55-2), cinnamyl alcohol (CAS 104-54-1), benzhydrol (CAS 91-01-0), benzophenone (CAS 119-61-9), ethyl acetate (CAS 141-78-6) and carbon dioxide (CAS 124-38-9)},
+  year    = {2026},
+  url     = {https://webbook.nist.gov},
+  urldate = {2026-09-22},
+}
+@misc{nist-webbook-cinnamyl-alcohol,
+  author  = {{National Institute of Standards and Technology}},
+  title   = {NIST Chemistry WebBook infrared spectrum for CAS 104-54-1, cinnamyl alcohol},
+  year    = {2026},
+  url     = {https://webbook.nist.gov/cgi/cbook.cgi?ID=C104541&Mask=80#IR-Spec},
+  urldate = {2026-09-22},
+}
+@misc{nist-webbook-benzhydrol,
+  author  = {{National Institute of Standards and Technology}},
+  title   = {NIST Chemistry WebBook infrared spectrum for CAS 91-01-0, benzhydrol},
+  year    = {2026},
+  url     = {https://webbook.nist.gov/cgi/inchi?ID=C91010&Type=IR-SPEC&Index=1},
+  urldate = {2026-09-22},
+}
+@misc{nist-webbook-benzophenone,
+  author  = {{National Institute of Standards and Technology}},
+  title   = {NIST Chemistry WebBook infrared spectrum for CAS 119-61-9, benzophenone},
+  year    = {2026},
+  url     = {https://webbook.nist.gov/cgi/cbook.cgi?ID=C119619&Type=IR-SPEC&Index=1},
+  urldate = {2026-09-22},
+}
+@misc{nist-webbook-ethyl-acetate,
+  author  = {{National Institute of Standards and Technology}},
+  title   = {NIST Chemistry WebBook infrared spectrum for CAS 141-78-6, ethyl acetate},
+  year    = {2026},
+  url     = {https://webbook.nist.gov/cgi/cbook.cgi?ID=C141786&Type=IR-SPEC&Index=2},
+  urldate = {2026-09-22},
+}
+@misc{nist-webbook-carbon-dioxide,
+  author  = {{National Institute of Standards and Technology}},
+  title   = {NIST Chemistry WebBook infrared spectra for CAS 124-38-9, carbon dioxide},
+  year    = {2026},
+  url     = {https://webbook.nist.gov/cgi/cbook.cgi?ID=C124389&Type=IR-SPEC&Index=0},
+  urldate = {2026-09-22},
+}
+
+@misc{pubchem-petroleum-ether,
+  % RefChemID record, not a compound CID -- see the "RESOLVED 2026-09-23"
+  % note above and the chemicals.tex entry's comment. PubChem doesn't expose
+  % a browsable /compound/<id>-style page for this record type, so the
+  % PUG-View REST JSON endpoint itself (confirmed reachable, HTTP 200,
+  % 2026-09-23) is cited as the url.
+  author  = {{National Center for Biotechnology Information}},
+  title   = {PubChem reference-chemical summary for RefChemID 905417, petroleum ether},
+  year    = {2026},
+  url     = {https://pubchem.ncbi.nlm.nih.gov/rest/pug_view/data/refchem/905417/JSON},
+  urldate = {2026-09-23},
 }
