@@ -12,7 +12,7 @@
 %  Manual: texdoc nulabreport  (or docs/nulabreport-manual.pdf in this package)
 % ==============================================================================
 \NeedsTeXFormat{LaTeX2e}
-\ProvidesPackage{nulabreport}[2026/09/21 v1.16.0 NU chemistry lab-report house style]
+\ProvidesPackage{nulabreport}[2026/09/23 v1.16.1 NU chemistry lab-report house style]
 
 % ---------------------------------------------------------------------------
 %  Course options. Each one only picks the right-hand half of the footer
@@ -2599,6 +2599,7 @@
   \gdef\Lab@procstep@obslabel{Obs}%
   \gdef\Lab@procstep@timelabel{Time}%
   \gdef\Lab@procstep@extralist{}%
+  \gdef\Lab@procstep@fieldlist{}%
   \Lab@procstep@photofalse \Lab@procstep@massfalse
   \Lab@procstep@yieldfalse \Lab@procstep@blankfieldfalse
   \Lab@procstep@noobsfalse \Lab@procstep@notimefalse}
@@ -2624,30 +2625,44 @@
   \Lab@procstep@reset
   \setkeys{labprocstep}{#1}%
   \item #2\par
-  \begin{Lab@procstep@fields}
-    \ifx\Lab@procstep@expected\@empty\else
-      \item \textit{Expected:} \Lab@procstep@expected
-    \fi
-    \ifLab@procstep@noobs\else
-      \item \Lab@procstep@obslabel: \Lab@procstep@blank
-    \fi
-    \ifLab@procstep@notime\else
-      \item \Lab@procstep@timelabel: \Lab@procstep@blankshort
-    \fi
-    \ifLab@procstep@blankfield
-      \item Blank/control: \Lab@procstep@blank
-    \fi
-    \ifLab@procstep@mass
-      \item Mass: \Lab@procstep@blankshort
-    \fi
-    \ifLab@procstep@yield
-      \item \%yield: \Lab@procstep@blankshort
-    \fi
-    \Lab@procstep@extralist
-    \ifLab@procstep@photo
-      \item Photo? $\square$
-    \fi
-  \end{Lab@procstep@fields}%
+  % Build the field list into a macro first, rather than writing \item
+  % directly between \begin{Lab@procstep@fields}...\end, so a step that
+  % suppresses every field (noobs, notime, and none of expected/extra/
+  % mass/yield/blank/photo set) can skip the environment entirely instead
+  % of opening it with nothing in it. An enumitem/itemize-family list with
+  % zero \item before \end is exactly what LaTeX's own \@noitemerr rejects
+  % ("Something's wrong--perhaps a missing \item.") -- reproduced directly
+  % via LR4-5/prelab/prelab5.5.md's second \procstep call
+  % (\procstep[noobs, notime]{...}, no other keys), not a hypothetical.
+  \ifx\Lab@procstep@expected\@empty\else
+    \g@addto@macro{\Lab@procstep@fieldlist}{\item \textit{Expected:} \Lab@procstep@expected}%
+  \fi
+  \ifLab@procstep@noobs\else
+    \g@addto@macro{\Lab@procstep@fieldlist}{\item \Lab@procstep@obslabel: \Lab@procstep@blank}%
+  \fi
+  \ifLab@procstep@notime\else
+    \g@addto@macro{\Lab@procstep@fieldlist}{\item \Lab@procstep@timelabel: \Lab@procstep@blankshort}%
+  \fi
+  \ifLab@procstep@blankfield
+    \g@addto@macro{\Lab@procstep@fieldlist}{\item Blank/control: \Lab@procstep@blank}%
+  \fi
+  \ifLab@procstep@mass
+    \g@addto@macro{\Lab@procstep@fieldlist}{\item Mass: \Lab@procstep@blankshort}%
+  \fi
+  \ifLab@procstep@yield
+    \g@addto@macro{\Lab@procstep@fieldlist}{\item \%yield: \Lab@procstep@blankshort}%
+  \fi
+  \ifx\Lab@procstep@extralist\@empty\else
+    \g@addto@macro{\Lab@procstep@fieldlist}{\Lab@procstep@extralist}%
+  \fi
+  \ifLab@procstep@photo
+    \g@addto@macro{\Lab@procstep@fieldlist}{\item Photo? $\square$}%
+  \fi
+  \ifx\Lab@procstep@fieldlist\@empty\else
+    \begin{Lab@procstep@fields}
+      \Lab@procstep@fieldlist
+    \end{Lab@procstep@fields}%
+  \fi
 }
 
 \newcommand{\procheader}[2]{\subsection*{#1 --- #2}}
