@@ -12,7 +12,7 @@
 %  Manual: texdoc nulabreport  (or docs/nulabreport-manual.pdf in this package)
 % ==============================================================================
 \NeedsTeXFormat{LaTeX2e}
-\ProvidesPackage{nulabreport}[2026/09/23 v1.16.1 NU chemistry lab-report house style]
+\ProvidesPackage{nulabreport}[2026/09/23 v1.17.0 NU chemistry lab-report house style]
 
 % ---------------------------------------------------------------------------
 %  Course options. Each one only picks the right-hand half of the footer
@@ -1421,13 +1421,32 @@
 %   Prose written straight after it wraps around the table by itself.
 %
 % First argument: r, l, R or L (capitals let the float move to a better spot).
-% Second: the width to reserve. Put the environment BEFORE the paragraph that
-% should flow beside it, and do not start it in the last few lines of a page.
+% Second: the width to reserve, or `auto` (wrapfig's own `0pt`) to size the
+% wrap to the content's natural width -- nothing to guess, and the caption is
+% set to that same width. `auto` boxes the content in one \hbox, so it suits
+% a single graphic, chemfig or tabular, not several lines of text. Put the
+% environment BEFORE the paragraph that should flow beside it, and do not
+% start it in the last few lines of a page.
+%
+% \wrapfigure/\endwrapfigure, NOT \begin{wrapfigure}/\end{wrapfigure}
+% (v1.17.0): wrapfig starts wrapping via \aftergroup, i.e. just after the
+% group of ITS OWN environment closes. Nested inside this environment that is
+% still inside our group, so the \everypar hook it installs was undone by
+% \end{sidefigure} and the box was never placed until \end{document} flushed
+% it: the figure silently landed after the References (LR4-5's TBAHS
+% structure on p. 28, QCA LR2's KHP on p. 12), with no warning. Calling the
+% command forms leaves only one group, which is what wrapfig's manual asks of
+% a wrapper environment.
 \RequirePackage{wrapfig}
-\newenvironment{sidetable}[2]{\begin{wraptable}{#1}{#2}\centering}%
-  {\end{wraptable}}
-\newenvironment{sidefigure}[2]{\begin{wrapfigure}{#1}{#2}\centering}%
-  {\end{wrapfigure}}
+\makeatletter
+\newcommand{\Lab@sidewrap}[3]{% #1 wrapfigure/wraptable, #2 place, #3 width
+  \ifstrequal{#3}{auto}{\csname#1\endcsname{#2}{0pt}}%
+    {\csname#1\endcsname{#2}{#3}}\centering}
+\newenvironment{sidetable}[2]{\Lab@sidewrap{wraptable}{#1}{#2}}%
+  {\endwraptable}
+\newenvironment{sidefigure}[2]{\Lab@sidewrap{wrapfigure}{#1}{#2}}%
+  {\endwrapfigure}
+\makeatother
 
 % A table and a figure side by side, each with its own caption — the layout
 % LR1 p4 uses for "Table 3. Results and calculations" next to "Figure 2. MP
@@ -1950,6 +1969,206 @@
 % the default 1.5ex cram width is too thick; 0.6ex is a good compromise
 \setchemfig{cram width=0.6ex, bond join}
 
+% Reaction-scheme arrows sized to their labels (v1.17.0). chemfig draws a
+% scheme arrow at `arrow coeff` x `compound sep` (default 1 x 5em), minus
+% `arrow offset` (1em) at each end, and never looks at the labels: under the
+% \footnotesize a scheme normally sits in, that is ~27pt of arrow under a
+% ~45pt "CH3OH, 0 degC" label, which spilled onto both molecules (LR4-5's
+% first compile). A per-call length factor, \arrow{...}[,2.6], cured it but
+% had to be guessed per arrow and came out too long (Reaction 2 then
+% overflowed the text width by 11.6pt and pushed its number onto its own
+% line). Raising the default `arrow coeff` has the same problem globally.
+% Instead: when an \arrow is horizontal and has NO explicit length, its
+% above/below labels are measured and the length becomes whatever makes the
+% visible shaft \LabArrowLabelPad longer than the wider label at each end,
+% never shorter than chemfig's own default. An explicit [,<coeff>] still wins.
+% The labels are measured in the same font as `compound sep`'s em, so the
+% ratio holds at any \footnotesize/\small the scheme is set in. Hooks
+% chemfig's internal \CF_arrowf (#1 angle, #2 length coeff, #3/#4 anchors;
+% identical in the vendored v1.71 and TeX Live 2026); if a future chemfig
+% renames it, the hook is skipped with a warning and arrows are just
+% chemfig's defaults again.
+\newcommand{\LabArrowLabelPad}{0.5em}
+\makeatletter
+\begingroup\catcode`\_=11
+\gdef\Lab@cf@grablabels#1[#2][#3]#4\Lab@nil{%
+  \def\Lab@cf@above{#2}\def\Lab@cf@below{#3}}
+\ifdefined\CF_arrowf
+  \global\let\Lab@CF@arrowf\CF_arrowf
+  \gdef\CF_arrowf#1#2#3#4{%
+    \def\Lab@cf@len{#2}%
+    \ifx\Lab@cf@len\@empty
+      \edef\Lab@cf@ang{\ifx\relax#1\relax\CF_arrowangle\else#1\fi}%
+      \pgfmathparse{abs(sin(\Lab@cf@ang))<0.01}%
+      \ifnum\pgfmathresult=\@ne
+        \expandafter\Lab@cf@grablabels\CF_currentarrowtype[][]\Lab@nil
+        % inside a tikzpicture the font is \nullfont; interrupt to measure
+        \pgfinterruptpicture
+          \global\setbox\@ne\hbox{\Lab@cf@above}%
+          \global\setbox\tw@\hbox{\Lab@cf@below}%
+          \global\dimen@\dimexpr\ifdim\wd\@ne>\wd\tw@\wd\@ne\else\wd\tw@\fi
+            +2\dimexpr\CF_arrowoffset\relax
+            +2\dimexpr\LabArrowLabelPad\relax\relax
+          \global\dimen@i\dimexpr\CF_compoundsep\relax
+        \endpgfinterruptpicture
+        \pgfmathparse{max(\CF_arrowlength,\the\dimen@/\the\dimen@i)}%
+        \let\Lab@cf@len\pgfmathresult
+      \fi
+    \fi
+    \edef\Lab@cf@next{\noexpand\Lab@CF@arrowf{\unexpanded{#1}}%
+      {\unexpanded\expandafter{\Lab@cf@len}}{\unexpanded{#3}}{\unexpanded{#4}}}%
+    \Lab@cf@next}
+\else
+  \PackageWarningNoLine{nulabreport}{chemfig has no \string\CF_arrowf;
+    scheme arrows keep chemfig's default length}
+\fi
+\endgroup
+\makeatother
+
+% Overlong unnumbered displays break themselves (v1.17.0). A `$$...$$`
+% (pandoc writes \[...\]) wider than the line used to run into the margin and
+% off the page -- QCA LR2's standard-deviation chains, for one -- and the
+% only cure was hand-writing `aligned` into the report, i.e. fixing the
+% report instead of the rule. Now \[...\] measures its content first:
+%   - fits: typeset exactly as before (the original amsmath \[ \]).
+%   - too wide: split at top-level `\qquad` into separate equations (stacked),
+%     each split at its top-level `=` and packed greedily, as many `= ...`
+%     segments per line as fit, continuation lines starting `= ...` under the
+%     first `=` -- the layout of the hand-written `aligned` in LR2's
+%     eq:cinaoh. "Top level" means outside braces, so nothing inside \frac,
+%     \sqrt, \si or \text is ever split.
+%   - a piece that alone is still too wide, or any display containing \left
+%     (splitting would unpair \left/\right): scaled down to \linewidth, with
+%     a warning naming the line.
+% Numbered equations (\begin{equation}) and hand-written environments
+% (aligned, multline, ...) are not touched. Hooked in \AtBeginDocument so it
+% wraps amsmath's own \[ \], whoever loaded amsmath.
+\makeatletter
+\ExplSyntaxOn
+\dim_new:N \l__lab_dsp_indent_dim
+\dim_new:N \l__lab_dsp_max_dim
+\box_new:N \l__lab_dsp_line_box
+\box_new:N \l__lab_dsp_stack_box
+\tl_new:N \l__lab_dsp_cur_tl
+\seq_new:N \l__lab_dsp_seg_seq
+\seq_new:N \l__lab_dsp_grp_seq
+\bool_new:N \l__lab_dsp_first_bool
+\bool_new:N \l__lab_dsp_empty_bool
+\dim_new:N \l__lab_dsp_depth_dim
+\cs_new_protected:Npn \__lab_dsp_measure:Nn #1#2
+  { \group_begin: \cs_set_eq:NN \label \use_none:n
+    \hbox_gset:Nn \g_tmpa_box { $ \displaystyle #2 $ }
+    \group_end: \dim_set:Nn #1 { \box_wd:N \g_tmpa_box } }
+% one line into the stack; scaled down if even it alone overflows
+\cs_new_protected:Npn \__lab_dsp_emit:n #1
+  {
+    \hbox_set:Nn \l__lab_dsp_line_box { #1 }
+    \dim_compare:nNnT { \box_wd:N \l__lab_dsp_line_box } > { \l__lab_dsp_max_dim }
+      {
+        \msg_warning:nn { nulabreport } { display-scaled }
+        \box_resize_to_wd:Nn \l__lab_dsp_line_box { \l__lab_dsp_max_dim }
+      }
+    \vbox_set:Nn \l__lab_dsp_stack_box
+      {
+        \__lab_dsp_spacing:
+        \vbox_unpack_drop:N \l__lab_dsp_stack_box
+        % unpacking does not restore \prevdepth, so without this no
+        % interline glue at all goes between the old lines and the new one
+        \bool_if:NF \l__lab_dsp_empty_bool
+          { \tex_prevdepth:D \l__lab_dsp_depth_dim }
+        \box_use:N \l__lab_dsp_line_box
+      }
+    \dim_set:Nn \l__lab_dsp_depth_dim { \box_dp:N \l__lab_dsp_line_box }
+    \bool_set_false:N \l__lab_dsp_empty_bool
+  }
+% interline spacing of a broken display: amsmath's aligned/multline use
+% \normalbaselineskip + \jot between rows; the lineskip pair keeps tall
+% fractions/roots from touching.
+\cs_new_protected:Npn \__lab_dsp_spacing:
+  {
+    \skip_set:Nn \baselineskip { \normalbaselineskip + \jot }
+    \dim_set:Nn \lineskiplimit { 2\jot }
+    \skip_set:Nn \lineskip { 2\jot }
+  }
+\msg_new:nnn { nulabreport } { display-scaled }
+  { An~overlong~display~had~no~place~to~break~and~was~scaled~down~to~fit~\msg_line_context:. }
+% one equation: split at top-level '=', pack greedily
+\cs_new_protected:Npn \__lab_dsp_equation:n #1
+  {
+    \seq_set_split:Nnn \l__lab_dsp_seg_seq { = } { #1 }
+    \seq_pop_left:NN \l__lab_dsp_seg_seq \l_tmpa_tl          % LHS
+    \seq_if_empty:NTF \l__lab_dsp_seg_seq
+      { \__lab_dsp_emit:n { $ \displaystyle #1 $ } }
+      {
+        \__lab_dsp_measure:No \l__lab_dsp_indent_dim { \l_tmpa_tl }
+        \seq_pop_left:NN \l__lab_dsp_seg_seq \l_tmpb_tl
+        \tl_set:Nx \l__lab_dsp_cur_tl { \exp_not:o \l_tmpa_tl = \exp_not:o \l_tmpb_tl }
+        \bool_set_true:N \l__lab_dsp_first_bool
+        \seq_map_inline:Nn \l__lab_dsp_seg_seq
+          {
+            \__lab_dsp_measure:Nx \l_tmpa_dim { \exp_not:o \l__lab_dsp_cur_tl = \exp_not:n {##1} }
+            \bool_if:NF \l__lab_dsp_first_bool
+              { \dim_add:Nn \l_tmpa_dim { \l__lab_dsp_indent_dim } }
+            \dim_compare:nNnTF { \l_tmpa_dim } > { \l__lab_dsp_max_dim }
+              {
+                \__lab_dsp_flush:
+                \tl_set:Nn \l__lab_dsp_cur_tl { {} = ##1 }
+                \bool_set_false:N \l__lab_dsp_first_bool
+              }
+              { \tl_put_right:Nn \l__lab_dsp_cur_tl { = ##1 } }
+          }
+        \__lab_dsp_flush:
+      }
+  }
+\cs_generate_variant:Nn \__lab_dsp_measure:Nn { No , Nx }
+\cs_new_protected:Npn \__lab_dsp_flush:
+  {
+    \bool_if:NTF \l__lab_dsp_first_bool
+      { \exp_args:No \__lab_dsp_emit:n { \exp_after:wN $ \exp_after:wN \displaystyle \l__lab_dsp_cur_tl $ } }
+      { \exp_args:No \__lab_dsp_emit:n
+          { \exp_after:wN \tex_hskip:D \exp_after:wN \l__lab_dsp_indent_dim
+            \exp_after:wN $ \exp_after:wN \displaystyle \l__lab_dsp_cur_tl $ } }
+  }
+\cs_new_protected:Npn \__lab_dsp_broken:n #1
+  {
+    \dim_set:Nn \l__lab_dsp_max_dim { \linewidth }
+    \vbox_set:Nn \l__lab_dsp_stack_box { }
+    \bool_set_true:N \l__lab_dsp_empty_bool
+    \seq_set_split:Nnn \l__lab_dsp_grp_seq { \qquad } { #1 }
+    \seq_map_inline:Nn \l__lab_dsp_grp_seq
+      {
+        \__lab_dsp_equation:n { ##1 }
+      }
+    \Lab@lbrack
+      \vcenter
+        {
+          \vbox_unpack_drop:N \l__lab_dsp_stack_box
+        }
+    \Lab@rbrack
+  }
+\cs_new_protected:Npn \Lab@display #1 \]
+  {
+    \__lab_dsp_measure:Nn \l_tmpa_dim { #1 }
+    \dim_compare:nNnTF { \l_tmpa_dim } > { \linewidth }
+      {
+        \tl_if_in:nnTF { #1 } { \left }
+          {
+            \msg_warning:nn { nulabreport } { display-scaled }
+            \hbox_set:Nn \l__lab_dsp_line_box { $ \displaystyle #1 $ }
+            \box_resize_to_wd:Nn \l__lab_dsp_line_box { \linewidth }
+            \Lab@lbrack \box_use_drop:N \l__lab_dsp_line_box \Lab@rbrack
+          }
+          { \__lab_dsp_broken:n { #1 } }
+      }
+      { \Lab@lbrack #1 \Lab@rbrack }
+  }
+\ExplSyntaxOff
+\AtBeginDocument{%
+  \NewCommandCopy\Lab@lbrack\[%
+  \NewCommandCopy\Lab@rbrack\]%
+  \DeclareRobustCommand\[{\Lab@display}}
+\makeatother
+
 % Equation and reaction numbers are set bold at the right margin: "(1)".
 % amsmath (pulled in by chemmacros) routes numbered displays through \tagform@,
 % so both hooks have to be redefined.
@@ -2452,19 +2671,69 @@
 % time, flagged for whoever next has reason to chase it. See LR3's own
 % `backups/review/findings.md` (2026-09-18) for the full experimental
 % record (every test tried, exact measurements, exact commands).
-% Internal: the tikzpicture/groupplot body \irspectrumcompare wraps, factored
-% out (2026-09-21, v1.16.0) so both its float and non-floating ([none]) render
-% paths below share one copy instead of two that could drift -- same reason
-% \Lab@irspectrumplot exists for \irspectrum (sec. above).
-\newcommand{\Lab@irspectrumcompareplot}[7]{%
+% \irspectrumstack[pgfplots options][placement]{panels}{caption}   (v1.17.0)
+%   N >= 2 stacked panels, the generalisation of \irspectrumcompare (which is
+%   now a thin wrapper around it, below). panels = one \irpanel per panel,
+%   top to bottom:
+%     \irpanel{csv}{panel options}{peaks}
+%   `panel options` and `peaks` mean exactly what \irspectrumcompare's
+%   per-panel arguments mean (ylabel/ymin per panel; x/label_y peak list).
+%   #1 applies to every panel, #2 is the same placement convention as
+%   \irspectrumcompare's: a float spec, default [t], or [none] for a
+%   non-floating render at the call site. Everything above about [t] versus
+%   [H]/[tbp] applies unchanged -- the float machinery is the same code path.
+%
+%   Default panel height: a stack is tall, and a [t] float that cannot go
+%   in the top area of a text page is never placed at all (no `p`, by
+%   design, see above): it and every [t] float after it are held to the end
+%   of the document. The top area is capped TWICE: by \topfraction, and by
+%   \textfraction, the share of the page that must still be left for text
+%   (default 0.2, so a float can never exceed 0.8 \textheight however high
+%   \topfraction is raised). The second cap is what LR3's preamble.tex
+%   records as an unexplained ceiling near 8.7cm/panel, and what sent all
+%   four of LR4-5's figures from its first 3-panel stack onwards to the end
+%   when this default used \topfraction alone (0.95 there): found
+%   2026-09-23 by measuring the unplaced float at 20.1cm against a
+%   0.8 x 22.43cm = 17.9cm cap. So unless #1 sets `height`, each panel gets
+%       (min(\topfraction, 1 - \textfraction) x \textheight
+%          - \Lab@irstack@overhead) / N.
+%   Give `height` in #1 to override, as for \irspectrumcompare.
+\newcount\Lab@irstack@n
+% Measured 2026-09-23 (LR4-5 p. 25, 300 dpi, xelatex): a 3-panel stack at
+% pgfplots height=6.44cm inked 20.14cm from the top y-tick label to the last
+% caption line, with a four-line caption, i.e. 3h + 0.82cm (pgfplots'
+% `height` already includes each panel's own tick/axis labels). Add
+% \textfloatsep (~0.7cm here) below the float, and ~0.5cm for a longer
+% caption: 2.0cm.
+\newcommand{\Lab@irstack@overhead}{2.0cm}
+\newdimen\Lab@irstack@budget
+\newcommand{\Lab@irspectrumstackplot}[2]{%
+  % count the panels first, in a box so nothing is typeset
+  \global\Lab@irstack@n\z@
+  \setbox\z@\hbox{\def\irpanel##1##2##3{\global\advance\Lab@irstack@n\@ne}#2}%
+  \ifnum\Lab@irstack@n<\@ne \global\Lab@irstack@n\@ne \fi
+  \Lab@irstack@budget=\topfraction\textheight
+  \dimen@=\dimexpr\textheight-\textfraction\textheight\relax
+  \ifdim\dimen@<\Lab@irstack@budget \Lab@irstack@budget=\dimen@ \fi
+  \edef\Lab@irstack@auto{%
+    group style={group size=1 by \the\Lab@irstack@n,
+      vertical sep=8pt, x descriptions at=edge bottom},
+    height=\the\dimexpr(\Lab@irstack@budget
+      -\Lab@irstack@overhead)/\Lab@irstack@n\relax}%
+  \def\irpanel##1##2##3{%
+    \nextgroupplot[##2]
+    \addplot[color=nuirred] table[x=wavenumber,y=intensity,col sep=comma] {##1};
+    \Lab@irpeaklist{##3}}%
   \begin{tikzpicture}
+    \expandafter\Lab@irstack@groupplot\expandafter{\Lab@irstack@auto}{#1}
+    #2
+    \end{groupplot}
+  \end{tikzpicture}%
+}
+\newcommand{\Lab@irstack@groupplot}[2]{%
     \begin{groupplot}[
-      group style={
-        group size=1 by 2,
-        vertical sep=8pt,
-        x descriptions at=edge bottom,
-      },
-      width=14.5cm, height=6.2cm,
+      width=14.5cm,
+      #1,
       x dir=reverse, xmin=650, xmax=4000,
       xlabel={Wavenumber / cm\textsuperscript{-1}},
       axis lines=box, tick align=outside,
@@ -2472,30 +2741,31 @@
       minor x tick num=4,
       every axis plot/.append style={line width=0.5pt},
       enlarge y limits={upper=0.08,lower=0.15},
-      #1,
-    ]
-    \nextgroupplot[#4]
-    \addplot[color=nuirred] table[x=wavenumber,y=intensity,col sep=comma] {#2};
-    \Lab@irpeaklist{#6}
-    \nextgroupplot[#5]
-    \addplot[color=nuirred] table[x=wavenumber,y=intensity,col sep=comma] {#3};
-    \Lab@irpeaklist{#7}
-    \end{groupplot}
-  \end{tikzpicture}%
-}
-\NewDocumentCommand{\irspectrumcompare}{O{} O{t} m m m m m m m}{%
+      #2,
+    ]}
+\NewDocumentCommand{\irspectrumstack}{O{} O{t} m m}{%
   \ifstrequal{#2}{none}{%
     \begin{center}
-    \Lab@irspectrumcompareplot{#1}{#3}{#4}{#5}{#6}{#7}{#8}
-    \captionof{figure}{#9}
+    \Lab@irspectrumstackplot{#1}{#3}
+    \captionof{figure}{#4}
     \end{center}
   }{%
     \begin{figure}[#2]
     \centering
-    \Lab@irspectrumcompareplot{#1}{#3}{#4}{#5}{#6}{#7}{#8}
-    \Lab@figcaption{#9}
+    \Lab@irspectrumstackplot{#1}{#3}
+    \Lab@figcaption{#4}
     \end{figure}%
   }%
+}
+
+% \irspectrumcompare: since v1.17.0 a wrapper, two \irpanel's with the
+% historical 6.2cm panel height (placed before #1, so a call's own
+% height=... still wins exactly as before). The separate
+% \Lab@irspectrumcompareplot body it used to have is gone; the pgfplots keys
+% are the same, so LR3 and prelab5 render as before (checked by pixel diff).
+\NewDocumentCommand{\irspectrumcompare}{O{} O{t} m m m m m m m}{%
+  \irspectrumstack[height=6.2cm,#1][#2]%
+    {\irpanel{#3}{#5}{#7}\irpanel{#4}{#6}{#8}}{#9}%
 }
 \makeatother
 
