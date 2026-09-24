@@ -61,3 +61,9 @@ pdfmd-options:
   stamp:
     packages: [nulabreport]
     mode: history
+  # Source snapshots (pdfmd v3.8.0+): after every successful compile, the
+  # report's .md is copied to backup/report.md.bak.YYYYMMDDHHMMSS beside it
+  # -- the same folder and naming the hand-made backups already use. Skipped
+  # when nothing changed since the newest snapshot. Add `keep: N` to cap it
+  # at the newest N per file; pass --no-backup to skip it for one compile.
+  backup: true
