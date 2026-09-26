@@ -12,7 +12,7 @@
 %  Manual: texdoc nulabreport  (or docs/nulabreport-manual.pdf in this package)
 % ==============================================================================
 \NeedsTeXFormat{LaTeX2e}
-\ProvidesPackage{nulabreport}[2026/09/26 v1.19.0 NU chemistry lab-report house style]
+\ProvidesPackage{nulabreport}[2026/09/26 v1.20.0 NU chemistry lab-report house style]
 
 % ---------------------------------------------------------------------------
 %  Course options. Each one only picks the right-hand half of the footer
@@ -24,7 +24,14 @@
 % What sits between the department name and the course name in the footer.
 % "\ |\ " lets the strapline wrap wherever it fits (the Word original's
 % behaviour); "\\" forces the course name onto its own line with no separator.
-\newcommand{\LabFootSep}{\ |\ }
+% Default "\\" since v1.20.0 for every course but genchem, which keeps the
+% Word form's own "|" (below). Where "\ |\ " wraps depends on the font's
+% widths: in STIX Two after "Organic Chemistry", but LR4-5, built in DejaVu
+% Serif after pdfmd's missing-glyph fallback (a literal "≈"), wrapped straight
+% after the "|" and left it dangling at the end of the line. The author asked
+% for the QCA form everywhere instead: department on one line, course on the
+% next, no separator.
+\newcommand{\LabFootSep}{\\}
 
 \DeclareOption{orgchem}{\renewcommand{\LabReportKicker}{Organic Chemistry Laboratory Report}}
 % genchem also switches the DEFAULT colour scheme to "word" (maroon badge,
@@ -40,6 +47,7 @@
 \newif\ifLab@genchemscheme \Lab@genchemschemefalse
 \DeclareOption{genchem}{%
   \renewcommand{\LabReportKicker}{General Chemistry Laboratory Report}%
+  \renewcommand{\LabFootSep}{\ |\ }%
   \Lab@genchemschemetrue}
 % "Quantitative Chemical Analysis Laboratory Report" cannot share the first
 % footer line with the department name at all, and letting it wrap naturally
@@ -47,8 +55,9 @@
 % Report"), leaving the "|" separating only the first line. So this course
 % breaks the line explicitly and drops the separator: once the two halves are
 % on separate lines the line break already does the separator's job, and a
-% trailing "|" just dangles. Organic and General Chemistry are short enough to
-% wrap the way the Word original does, so they keep the "|".
+% trailing "|" just dangles. (Up to v1.19.0 Organic Chemistry kept the "|",
+% being short enough to wrap the way the Word original does; since v1.20.0
+% only General Chemistry does.)
 \DeclareOption{qca}{%
   \renewcommand{\LabReportKicker}{Quantitative Chemical Analysis Laboratory Report}%
   \renewcommand{\LabFootSep}{\\}}
@@ -412,7 +421,8 @@
   \setlength{\LabFootTextW}{\dimexpr\textwidth-\LabBadgeW-\LabBadgeGap\relax}%
   % w:jc="right" on the strapline cell — flush right, ragged left, so the wrap
   % falls after "Organic Chemistry" and "Laboratory Report" drops to a second
-  % line pushed against the right edge.
+  % line pushed against the right edge. (With \LabFootSep = "\\", the default
+  % since v1.20.0, the break is explicit and both lines are flush right.)
   \sbox{\LabFootTextBox}{%
     \begin{minipage}{\LabFootTextW}%
       \raggedleft\strut Department of Chemistry, School of Sciences and
@@ -1400,6 +1410,15 @@
     \setlength{\LTleft}{\fill}\setlength{\LTright}{\fill}%
   \else
     \setlength{\LTleft}{0pt}\setlength{\LTright}{\fill}%
+    % v1.20.0: placement `l` is what nulabreport.lua's colspec() returns
+    % exactly when the columns have explicit widths summing to \LabTblW,
+    % i.e. the table already spans the full text width -- so the caption
+    % cannot widen it and may use the whole line. The 0.5 cap above exists
+    % only for NATURAL-width (`c`) tables, where a wide caption stretched
+    % the columns; applied to full-width tables too, it squeezed every long
+    % caption into a narrow centred block several lines tall (LR4-5's band
+    % tables: the author, "cluster around a tight centre above the table").
+    \setlength{\LTcapwidth}{\linewidth}%
   \fi
   \begin{longtable}{#2}
 }{%
@@ -2263,7 +2282,13 @@
 % Rf — the retention factor symbol, written by hand as *R*~f~ (italic R, roman
 % subscript f) dozens of times per TLC-heavy report. One macro, matching the
 % p-family above (\p, \pH, \pOH, \pKa, \pKb already come from chemmacros).
-\newcommand{\Rf}{\ensuremath{R_{\mathrm{f}}}}
+% \xspace since v1.20.0: TeX's own tokenizer swallows the space after a
+% control word, so "\Rf 0.092" (which is how pandoc hands prose through)
+% printed "Rf0.092" with no gap (LR4-5). \xspace puts the space back unless
+% punctuation follows ("\Rf, " and "\Rf)" stay tight); in maths the space it
+% adds is ignored, so "\Rf = ..." in an equation is unchanged.
+\RequirePackage{xspace}
+\newcommand{\Rf}{\ensuremath{R_{\mathrm{f}}}\xspace}
 
 % Footnotes were never styled here and were falling back to plain LaTeX
 % article defaults — a full-\textwidth rule and 10pt/12pt spacing that reads
@@ -2571,7 +2596,8 @@
 % ---------------------------------------------------------------------------
 \newcommand{\labdefineplotkind}[5]{%
   \pgfplotsset{nulab kind #1/.style={#5},
-               nulab kind #1 table/.style={x=#2,y=#3}}%
+               nulab kind #1 table/.style={x=#2,y=#3},
+               nulab kind #1 stack/.style={}}%
   \expandafter\let\csname Lab@kind@#1@peaks\expandafter\endcsname
     \csname Lab@peaks@#4\endcsname
 }
@@ -2586,6 +2612,24 @@
   xtick={4000,3500,3000,2500,2000,1500,1000},
   minor x tick num=4,
 }
+% Extra keys for a kind when it is drawn as a stack (\labstack and
+% everything built on it), empty unless a kind sets them (v1.20.0).
+% ir: every panel's y label at ONE fixed distance from the axis line. By
+% default pgfplots places it just outside that panel's own widest tick label,
+% so a panel whose top tick reads "100" had its "Transmittance %" further
+% left than one topping out at "80" -- a visibly ragged column of labels
+% down the stack (the author, LR4-5 review). The fixed offset is the
+% default position for a "100" panel (outside tick length + the tick
+% label's two inner seps + the width of "100"), so those labels stay put and
+% the others move out to meet them. Singles (\irspectrum) are unchanged.
+% The shift is `yshift`, not `xshift`: the label is already rotated 90
+% degrees by then, and its own y axis points away from the plot (an xshift
+% slid it along the axis instead, onto the tick labels).
+\pgfplotsset{nulab kind ir stack/.style={
+  every axis y label/.append style={
+    at={(rel axis cs:0,0.5)}, anchor=south,
+    yshift={\pgfkeysvalueof{/pgfplots/major tick length}+0.6667em+width("100")}},
+}}
 % gc: gc_tool.py's plain CSV (time,signal). The raw FID signal sits on a
 % ~600 000-count offset, so tick labels are fixed-point with thin-space
 % thousands (600 000, not pgfplots' default "6 . 10^5" rescaling, which
@@ -2934,6 +2978,7 @@
       width=14.5cm,
       #1,
       nulab kind #3,
+      nulab kind #3 stack,
       every axis plot/.append style={line width=0.5pt},
       #2,
     ]}
@@ -2962,6 +3007,343 @@
   \irspectrumstack[height=6.2cm,#1][#2]%
     {\irpanel{#3}{#5}{#7}\irpanel{#4}{#6}{#8}}{#9}%
 }
+
+% ---------------------------------------------------------------------------
+% \irspectrumpage[pgfplots options][where]{panels}{caption}      (v1.20.0)
+% \labstackpage[kind=..., options][where]{panels}{caption}
+% \chromatogrampage[options][where]{panels}{caption}
+%
+%   A stack (same panels as \irspectrumstack: one \irpanel{csv}{panel
+%   options}{peaks} each) given a whole page of its own, with its caption at
+%   the foot of that page. Asked for in the LR4-5 review so that a band
+%   table's spectra can sit between its discussion and the table itself:
+%   "the paragraph that runs before it just fills the previous page, the
+%   next page is those stacked spectra, and the next page is just the
+%   previous paragraph ... that flows as if there even was no ir spectrum
+%   page at all."
+%
+%   That is how it behaves: the call puts nothing into the text. The page
+%   the call falls on is filled and broken exactly as it would be without
+%   it, and the spectrum page is shipped out right AFTER that page (where =
+%   next, the default) or right BEFORE it (where = previous; `before` is
+%   accepted too). Everything carries on across it, a paragraph or a
+%   table mid-way through included. It is an ordinary page of the document:
+%   same header and footer, next page number.
+%
+%   Panel height is not a guess. The caption is typeset first and
+%   measured, the stack is rendered once at a trial height and measured,
+%   and the height is corrected (again if needed) until stack + caption fill
+%   \textheight to within a point. So a long caption gives shorter panels,
+%   and the caption is always on the page with the last panel.
+%
+%   Panel count: 3 is the design case; 2 and 4 are fine. One panel works
+%   but warns (a portrait page for one spectrum: \irspectrum, or a
+%   landscape page, is the better choice). More than 4 are split over
+%   ceil(N/3) pages of 2 or 3 panels, in the order given (5 -> 3+2, 7 ->
+%   3+2+2, 8 -> 3+3+2); each page fills itself, only the last carries the
+%   caption, and the earlier ones say "Figure N, continued on the next
+%   page." at their foot. One figure number for the whole series.
+%
+%   How it is done (and why not a float): the stack and its caption are
+%   typeset into saved page boxes at the call site, where \label and
+%   \refstepcounter work normally. The call then leaves a zero-size
+%   insertion (class \Lab@pg@ins, \count 0, so it has no effect on page
+%   breaking) as an anchor. When the output routine ships a page, the
+%   anchors that landed on it are counted from the insertion box, and the
+%   saved pages are shipped through \@outputpage itself, before or after
+%   that page (the kernel's build/page/before and build/page/after hooks),
+%   so they get the page counter and the eso-pic header/footer like any
+%   other page. A [p] float would do the `next` case, but it queues behind
+%   any figure still waiting to be placed and cannot do `previous` at all.
+%   Special outputs (a float being placed mid-page) put the anchor back with
+%   \@reinserts, exactly as the kernel does for footnotes, and the anchor
+%   shares a footnote's one imprecision: if placing that float pushes the
+%   anchor's line onto the next page, the anchor still counts for this one.
+%
+%   Limitations: call it between paragraphs in the main text (a raw
+%   {=latex} block in markdown does exactly that), not inside a box, float
+%   or minipage, where an insertion cannot reach the page. Two calls on the
+%   same page ship in source order. The figure number is taken where the
+%   call is, so a figure that floats past the call keeps its lower number.
+% ---------------------------------------------------------------------------
+\newinsert\Lab@pg@ins
+\count\Lab@pg@ins=\z@ \dimen\Lab@pg@ins=\maxdimen \skip\Lab@pg@ins=\z@skip
+\newcount\Lab@pg@npages    % saved page boxes made so far
+\newcount\Lab@pg@nanchors  % anchors (calls) made so far
+\newcount\Lab@pg@nshipped  % anchors whose pages have been shipped
+\newcount\Lab@pg@here      % anchors on the page being output
+\newcount\Lab@pg@np        % panels in the current call
+\newcount\Lab@pg@nchunks   % pages the current call is split into
+\newcount\Lab@pg@base      % panels per page, before the remainder
+\newcount\Lab@pg@extra     % pages that take one more panel
+\newcount\Lab@pg@chunk     % page being built (1..nchunks)
+\newcount\Lab@pg@i         % panel index
+\newcount\Lab@pg@size      % panels on the page being built
+\newcount\Lab@pg@first     % first saved page of the current call
+\newcount\Lab@pg@a         % anchor loop index (output routine)
+\newcount\Lab@pg@p         % page loop index (output routine)
+\newcount\Lab@pg@tries
+\newbox\Lab@pg@hold
+\newbox\Lab@pg@stackbox
+\newbox\Lab@pg@capbox
+\newdimen\Lab@pg@avail
+\newdimen\Lab@pg@h
+\newdimen\Lab@pg@diff
+\newif\ifLab@pg@busy
+% Left free at the foot of the page, so rounding can never push the caption
+% into the footer.
+\newcommand{\Lab@pg@safety}{2pt}
+
+\ExplSyntaxOn
+\msg_new:nnn { nulabreport } { stackpage-one }
+  { \token_to_str:N \irspectrumpage \c_space_tl with ~ a ~ single ~ panel ~
+    on ~ line ~ \msg_line_number: . ~ One ~ spectrum ~ stretched ~ over ~ a ~
+    whole ~ portrait ~ page ~ reads ~ badly: ~ \token_to_str:N \irspectrum \c_space_tl
+    (in ~ the ~ text), ~ or ~ a ~ landscape ~ page, ~ is ~ the ~ better ~ choice. }
+\msg_new:nnn { nulabreport } { stackpage-none }
+  { \token_to_str:N \irspectrumpage \c_space_tl without ~ any ~ \token_to_str:N \irpanel
+    \c_space_tl on ~ line ~ \msg_line_number: ; ~ nothing ~ was ~ made. }
+\msg_new:nnn { nulabreport } { stackpage-where }
+  { Unknown ~ page ~ position ~ `#1' ~ for ~ \token_to_str:N \irspectrumpage :
+    ~ use ~ next ~ (the ~ default) ~ or ~ previous. ~ Using ~ next. }
+\msg_new:nnn { nulabreport } { stackpage-overfull }
+  { A ~ stack ~ page ~ on ~ line ~ \msg_line_number: \c_space_tl is ~ #1 ~ taller ~
+    than ~ the ~ page ~ after ~ correction; ~ shorten ~ its ~ caption. }
+\cs_new_protected:Npn \Lab@pg@warnone { \msg_warning:nn { nulabreport } { stackpage-one } }
+\cs_new_protected:Npn \Lab@pg@errnone { \msg_error:nn { nulabreport } { stackpage-none } }
+\cs_new_protected:Npn \Lab@pg@warnwhere #1 { \msg_warning:nnn { nulabreport } { stackpage-where } {#1} }
+\cs_new_protected:Npn \Lab@pg@warnfull #1 { \msg_warning:nnn { nulabreport } { stackpage-overfull } {#1} }
+\ExplSyntaxOff
+
+\def\Lab@pg@w@next{next}
+\def\Lab@pg@w@previous{previous}
+\def\Lab@pg@w@before{previous}
+
+% The call. #1 where, #2 panels, #3 caption, #4 kind, #5 the other keys
+% (from \Lab@plotsplit).
+\newcommand{\Lab@labstackpage}[4]{%
+  \Lab@plotsplit{#1}{\Lab@labstackpage@i{#2}{#3}{#4}}}
+\newcommand{\Lab@labstackpage@i}[5]{%
+  \@ifundefined{Lab@pg@w@#1}%
+    {\Lab@pg@warnwhere{#1}\def\Lab@pg@where{next}}%
+    {\edef\Lab@pg@where{\csname Lab@pg@w@#1\endcsname}}%
+  % collect the panels, one macro each (in a box, so nothing is typeset)
+  \global\Lab@pg@np\z@
+  \setbox\z@\hbox{%
+    \def\labpanel##1##2##3{\global\advance\Lab@pg@np\@ne
+      \expandafter\gdef\csname Lab@pg@panel@\the\Lab@pg@np\endcsname
+        {\labpanel{##1}{##2}{##3}}}%
+    \let\irpanel\labpanel\let\chrompanel\labpanel#2}%
+  \ifnum\Lab@pg@np<\@ne
+    \Lab@pg@errnone
+  \else
+    \ifnum\Lab@pg@np=\@ne \Lab@pg@warnone \fi
+    % pages: one for up to 4 panels, else ceil(N/3), filled as evenly as
+    % possible (first pages take the remainder)
+    \ifnum\Lab@pg@np>4
+      \Lab@pg@nchunks=\Lab@pg@np \advance\Lab@pg@nchunks\tw@
+      \divide\Lab@pg@nchunks\thr@@ % ceil(N/3); \divide truncates
+    \else
+      \Lab@pg@nchunks=\@ne
+    \fi
+    \Lab@pg@base=\Lab@pg@np \divide\Lab@pg@base\Lab@pg@nchunks
+    \Lab@pg@extra=\numexpr\Lab@pg@np-\Lab@pg@base*\Lab@pg@nchunks\relax
+    \Lab@pg@first=\numexpr\Lab@pg@npages+1\relax
+    \Lab@pg@i=\@ne
+    \Lab@pg@chunk=\z@
+    \Lab@pg@buildall{#4}{#5}{#3}%
+    % the anchor
+    \global\advance\Lab@pg@nanchors\@ne
+    \expandafter\xdef\csname Lab@pg@anchor@\the\Lab@pg@nanchors\endcsname
+      {{\Lab@pg@where}{\the\Lab@pg@first}{\the\Lab@pg@npages}}%
+    \insert\Lab@pg@ins{\hbox{}}%
+  \fi}
+
+% One saved page per chunk. #1 kind, #2 keys, #3 caption.
+\newcommand{\Lab@pg@buildall}[3]{%
+  \advance\Lab@pg@chunk\@ne
+  \Lab@pg@size=\Lab@pg@base
+  \ifnum\Lab@pg@chunk>\Lab@pg@extra\else \advance\Lab@pg@size\@ne \fi
+  \def\Lab@pg@panels{}%
+  \Lab@pg@collect
+  \Lab@pg@build{#1}{#2}{#3}%
+  \ifnum\Lab@pg@chunk<\Lab@pg@nchunks
+    \expandafter\@firstofone
+  \else
+    \expandafter\@gobble
+  \fi
+  {\Lab@pg@buildall{#1}{#2}{#3}}}
+% Appends \Lab@pg@size panels, from \Lab@pg@i on, to \Lab@pg@panels.
+\newcommand{\Lab@pg@collect}{%
+  \ifnum\Lab@pg@size>\z@
+    \edef\Lab@pg@panels{\unexpanded\expandafter{\Lab@pg@panels}%
+      \unexpanded\expandafter\expandafter\expandafter
+        {\csname Lab@pg@panel@\the\Lab@pg@i\endcsname}}%
+    \advance\Lab@pg@i\@ne
+    \advance\Lab@pg@size\m@ne
+    \expandafter\Lab@pg@collect
+  \fi}
+
+% The foot of a saved page: the real caption on the last page of a series,
+% a "continued" line on the others. #1 = 1 for the last page, #2 caption.
+\newcommand{\Lab@pg@foot}[2]{%
+  \ifnum#1=\@ne
+    \ifLab@barecaptions
+      \gdef\Lab@barefootertext{#2}%
+    \else
+      \captionof{figure}{#2}%
+    \fi
+  \else
+    \par\vskip\LabCaptionSkip
+    {\centering\footnotesize\itshape
+      Figure~\number\numexpr\value{figure}+1\relax, continued on the next
+      page.\par}%
+  \fi}
+\newcommand{\Lab@pg@pageinit}{%
+  \hsize\textwidth \linewidth\textwidth \columnwidth\textwidth
+  \@parboxrestore \normalsize}
+
+% Renders the current chunk at height \Lab@pg@h into \Lab@pg@stackbox.
+% #1 kind, #2 keys.
+\newcommand{\Lab@pg@render}[2]{%
+  \edef\Lab@pg@keys{\unexpanded{#2},height=\the\Lab@pg@h}%
+  \setbox\Lab@pg@stackbox\hbox{%
+    \expandafter\Lab@pg@render@i\expandafter{\Lab@pg@keys}{#1}}}
+\newcommand{\Lab@pg@render@i}[2]{\Lab@stackbody{#2}{#1}{\Lab@pg@panels}}
+
+\newcommand{\Lab@pg@build}[3]{%
+  \ifnum\Lab@pg@chunk=\Lab@pg@nchunks \def\Lab@pg@islast{1}%
+  \else \def\Lab@pg@islast{0}\fi
+  % 1. the caption, measured without stepping the counter or setting labels,
+  %    under a 100pt stand-in for the plot (an \hbox of depth 0, as a
+  %    tikzpicture is), so the interline glue TeX puts between the two on
+  %    the real page is measured too -- measured alone, the "continued" note
+  %    came out 2.9pt short and the page overfull
+  \setbox\Lab@pg@capbox\vbox{%
+    \Lab@pg@pageinit
+    \let\label\@gobble
+    \edef\Lab@pg@fig{\the\c@figure}%
+    \hbox{\vrule\@width\z@\@height100\p@\@depth\z@}%
+    \Lab@pg@foot{\Lab@pg@islast}{#3}%
+    \global\c@figure\Lab@pg@fig\relax}%
+  \Lab@pg@avail=\dimexpr\textheight-\ht\Lab@pg@capbox-\dp\Lab@pg@capbox
+    +100\p@-\Lab@pg@safety\relax
+  % 2. the stack: a trial at an even share of the room, then corrected by
+  %    the measured shortfall (pgfplots' `height` counts its own tick and
+  %    axis labels only approximately, so the first render is never exact)
+  \Lab@pg@tries=\z@
+  \Lab@pg@h=\dimexpr\Lab@pg@avail/\Lab@pg@sizeof\relax
+  \Lab@pg@fit{#1}{#2}%
+  % 3. the page itself
+  \global\advance\Lab@pg@npages\@ne
+  \expandafter\newbox\csname Lab@pg@box@\the\Lab@pg@npages\endcsname
+  \global\setbox\csname Lab@pg@box@\the\Lab@pg@npages\endcsname
+    \vbox to\textheight{%
+      \Lab@pg@pageinit
+      \hbox to\textwidth{\hss\box\Lab@pg@stackbox\hss}%
+      \Lab@pg@foot{\Lab@pg@islast}{#3}%
+      \vfil}}
+% panels on this page (the loop in \Lab@pg@collect counted \Lab@pg@size
+% down to 0, so it is recomputed here)
+\newcommand{\Lab@pg@sizeof}{%
+  \numexpr\Lab@pg@base
+    +\ifnum\Lab@pg@chunk>\Lab@pg@extra 0\else 1\fi\relax}
+\newif\ifLab@pg@again
+\newcommand{\Lab@pg@fit}[2]{%
+  \Lab@pg@render{#1}{#2}%
+  \advance\Lab@pg@tries\@ne
+  \Lab@pg@diff=\dimexpr\Lab@pg@avail-\ht\Lab@pg@stackbox-\dp\Lab@pg@stackbox\relax
+  \Lab@pg@againfalse
+  \ifdim\ifdim\Lab@pg@diff<\z@ -\fi\Lab@pg@diff>0.5pt
+    \ifnum\Lab@pg@tries<4
+      \advance\Lab@pg@h by \dimexpr\Lab@pg@diff/\Lab@pg@sizeof\relax
+      \Lab@pg@againtrue
+    \else
+      \ifdim\Lab@pg@diff<-\Lab@pg@safety
+        \Lab@pg@warnfull{\the\dimexpr-\Lab@pg@diff\relax}\fi
+    \fi
+  \fi
+  \ifLab@pg@again
+    \expandafter\@firstofone
+  \else
+    \expandafter\@gobble
+  \fi
+  {\Lab@pg@fit{#1}{#2}}}
+
+% Output side. Count the anchors that came out on this page (one empty
+% \hbox each), then ship `previous' pages before it and `next' pages after
+% it. \Lab@pg@busy keeps the saved pages' own trip through \@outputpage
+% from re-entering this.
+\def\Lab@pg@count{%
+  \global\Lab@pg@here\z@
+  \setbox\z@\vbox{\unvbox\Lab@pg@ins\Lab@pg@countloop}%
+  \global\setbox\Lab@pg@ins\box\voidb@x}
+\def\Lab@pg@countloop{%
+  \unskip\unpenalty\unkern
+  \setbox\tw@\lastbox
+  \ifvoid\tw@\else
+    \global\advance\Lab@pg@here\@ne
+    \expandafter\Lab@pg@countloop
+  \fi}
+% #1 = next or previous: ship every page of every anchor on this page that
+% asked for that position.
+\def\Lab@pg@shipall#1{%
+  \def\Lab@pg@mode{#1}%
+  \global\Lab@pg@a=\Lab@pg@nshipped
+  \Lab@pg@shipall@i}
+\def\Lab@pg@shipall@i{%
+  \ifnum\Lab@pg@a<\numexpr\Lab@pg@nshipped+\Lab@pg@here\relax
+    \global\advance\Lab@pg@a\@ne
+    \expandafter\expandafter\expandafter\Lab@pg@shipanchor
+      \csname Lab@pg@anchor@\the\Lab@pg@a\endcsname
+    \expandafter\Lab@pg@shipall@i
+  \fi}
+\def\Lab@pg@shipanchor#1#2#3{%
+  \def\Lab@pg@tmp{#1}%
+  \ifx\Lab@pg@tmp\Lab@pg@mode
+    \global\Lab@pg@p=#2\relax
+    \def\Lab@pg@last{#3}%
+    \Lab@pg@shippages
+  \fi}
+\def\Lab@pg@shippages{%
+  \ifnum\Lab@pg@p>\Lab@pg@last\else
+    \Lab@pg@shipone{\the\Lab@pg@p}%
+    \global\advance\Lab@pg@p\@ne
+    \expandafter\Lab@pg@shippages
+  \fi}
+\def\Lab@pg@shipone#1{%
+  \global\setbox\Lab@pg@hold\box\@outputbox
+  \global\setbox\@outputbox\box\csname Lab@pg@box@#1\endcsname
+  \global\Lab@pg@busytrue
+  \@outputpage
+  \global\Lab@pg@busyfalse
+  \global\setbox\@outputbox\box\Lab@pg@hold}
+\AddToHook{build/page/before}[nulabreport/stackpage]{%
+  \ifLab@pg@busy\else
+    \ifvoid\Lab@pg@ins\else
+      \Lab@pg@count
+      \Lab@pg@shipall{previous}%
+    \fi
+  \fi}
+\AddToHook{build/page/after}[nulabreport/stackpage]{%
+  \ifLab@pg@busy\else
+    \ifnum\Lab@pg@here>\z@
+      \Lab@pg@shipall{next}%
+      \global\advance\Lab@pg@nshipped\Lab@pg@here
+      \global\Lab@pg@here\z@
+    \fi
+  \fi}
+% A special output (a float being placed) gives the page back to the page
+% builder; put the anchors back with it, as the kernel does for footnotes.
+\g@addto@macro\@reinserts{%
+  \ifvoid\Lab@pg@ins\else\insert\Lab@pg@ins{\unvbox\Lab@pg@ins}\fi}
+
+\NewDocumentCommand{\labstackpage}{O{} O{next} m m}{%
+  \Lab@labstackpage{#1}{#2}{#3}{#4}}
+\NewDocumentCommand{\irspectrumpage}{O{} O{next} m m}{%
+  \Lab@labstackpage{kind=ir,#1}{#2}{#3}{#4}}
+\NewDocumentCommand{\chromatogrampage}{O{} O{next} m m}{%
+  \Lab@labstackpage{technique=gc,#1}{#2}{#3}{#4}}
 \makeatother
 
 % ---------------------------------------------------------------------------

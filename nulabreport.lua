@@ -473,10 +473,49 @@ function FixDisplaySpacing(el)
   return nil
 end
 
+-- A number and its unit never split across a line (v1.20.0). The author
+-- (LR4-5 review): "`1653 cm−1`: is it okay for value + unit to linebreak?"
+-- It is not, and the fix belongs here rather than in every report as a
+-- hand-typed `\ `: the space (or source line break) between a Str that
+-- ends in a digit and a Str that is a unit becomes a no-break space, which
+-- pandoc's LaTeX writer emits as `~`. "cm" covers cm^−1^ (the superscript
+-- is a separate element after it). Trailing punctuation on the unit is
+-- ignored ("g)," "mL."), as is anything after a slash ("g/mL") or a
+-- trailing % ("mol%"). Deliberately NOT units here, being ordinary words
+-- or table abbreviations as well: m, s, h, in, d, t.
+local UNITS = {}
+for u in ([[cm mm nm µm mL µL L g mg µg kg mol mmol µmol M mM µM °C %T %
+           ppm Hz kHz MHz min rpm atm bar Pa kPa K]]):gmatch('%S+') do
+  UNITS[u] = true
+end
+local NBSP = '\u{00A0}'
+
+local function is_unit(text)
+  local u = text:gsub('^([^/]+)/.*$', '%1')      -- g/mL -> g
+  u = u:gsub('[%.,;:%)%]]+$', '')                  -- g), -> g
+  if UNITS[u] then return true end
+  local core = u:gsub('%%$', '')                   -- mol% -> mol
+  return core ~= u and UNITS[core] == true
+end
+
+function NumberUnitSpace(inlines)
+  for i = 1, #inlines - 2 do
+    local a, sp, b = inlines[i], inlines[i + 1], inlines[i + 2]
+    if a.t == 'Str' and a.text:match('%d$')
+       and (sp.t == 'Space' or sp.t == 'SoftBreak')
+       and b.t == 'Str' and is_unit(b.text) then
+      inlines[i + 1] = pandoc.Str(NBSP)
+    end
+  end
+  return inlines
+end
+
 -- Two sequential passes — see the long comment above `table_style` for why
 -- this can't be one filter defining both `Meta` and `Table` as globals.
+-- NumberUnitSpace runs before Table, so table cells get it too.
 return {
   { Meta = readMeta },
+  { Inlines = NumberUnitSpace },
   { Table = Table },
   { Para = FixDisplaySpacing },
 }
