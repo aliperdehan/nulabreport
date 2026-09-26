@@ -12,7 +12,7 @@
 %  Manual: texdoc nulabreport  (or docs/nulabreport-manual.pdf in this package)
 % ==============================================================================
 \NeedsTeXFormat{LaTeX2e}
-\ProvidesPackage{nulabreport}[2026/09/26 v1.18.1 NU chemistry lab-report house style]
+\ProvidesPackage{nulabreport}[2026/09/26 v1.19.0 NU chemistry lab-report house style]
 
 % ---------------------------------------------------------------------------
 %  Course options. Each one only picks the right-hand half of the footer
@@ -2517,28 +2517,182 @@
   \fi
 }
 
-% Internal: the tikzpicture/axis body \irspectrum wraps, factored out so
-% both its float and non-floating render paths (below) share one copy
-% instead of two that could drift.
-\newcommand{\Lab@irspectrumplot}[4]{%
+% Apex labels (v1.19.0) -- the other label style, for data whose features
+% point UP (chromatograms). One entry per peak:
+%     x/apex_y/label_y/name
+% A horizontal two-line label (name over x) whose bottom edge sits at
+% label_y, joined to the peak by a thin leader from just above apex_y. The
+% leader is what keeps a label that had to be raised clear of a neighbour
+% (a crowded cluster) attached to its own peak; for an uncrowded peak it is
+% only a short tick, the same visual as \Lab@irpeak's. Empty name: x alone.
+% label_y is chosen by the script that found the peak (gc_tool.py
+% integrate), never by this macro -- the same division of labour as the
+% trough labels above. Wrap a name containing a comma or slash in braces.
+\newcommand{\Lab@apexpeak}[4]{%
+  \draw[gray!65, thin] ([yshift=1.5pt]axis cs:#1,#2) -- (axis cs:#1,#3);
+  \node[anchor=south, font=\scriptsize, align=center, inner sep=1pt,
+        fill=white, fill opacity=0.85, text opacity=1]
+    at (axis cs:#1,#3) {\ifblank{#4}{#1}{#4\\#1}};
+}
+% Same hand-rolled ungrouped recursion as \Lab@irpeaklist, for the same
+% reasons (see the comment above it) -- four fields instead of two.
+\def\Lab@apexpeaklist#1{%
+  \def\Lab@apexpeaklist@chk{#1}%
+  \ifx\Lab@apexpeaklist@chk\@empty
+  \else
+    \Lab@apexpeaklist@i#1,\relax/\relax/\relax/\relax,%
+  \fi
+}
+\def\Lab@apexpeaklist@i#1/#2/#3/#4,{%
+  \ifx\relax#1%
+  \else
+    \Lab@apexpeak{#1}{#2}{#3}{#4}%
+    \expandafter\Lab@apexpeaklist@i
+  \fi
+}
+\let\Lab@peaks@trough\Lab@irpeaklist
+\let\Lab@peaks@apex\Lab@apexpeaklist
+
+% ---------------------------------------------------------------------------
+% Plot kinds (v1.19.0). Everything \irspectrum/\irspectrumstack used to
+% hardcode that is specific to IR -- the axis defaults, the CSV's column
+% names, and which way peak labels hang -- is now one named "kind", and the
+% float/stack/placement machinery below is shared by every kind. Asked for
+% when the GC tool was written: "can we make that kind of feature
+% universal? not only ir specific". A new kind of data (UV-Vis, HPLC, ...)
+% is one \labdefineplotkind line, in a report's preamble or here:
+%
+%   \labdefineplotkind{name}{x column}{y column}{trough|apex}{axis keys}
+%
+% `trough`: x/label_y lists, rotated labels hanging below (IR, %T).
+% `apex`:   x/apex_y/label_y/name lists, labels above (chromatograms).
+% Axis keys are ordinary pgfplots keys; a call's own options come after
+% them, so any default is overridable per figure.
+% ---------------------------------------------------------------------------
+\newcommand{\labdefineplotkind}[5]{%
+  \pgfplotsset{nulab kind #1/.style={#5},
+               nulab kind #1 table/.style={x=#2,y=#3}}%
+  \expandafter\let\csname Lab@kind@#1@peaks\expandafter\endcsname
+    \csname Lab@peaks@#4\endcsname
+}
+% ir: the exact keys \irspectrum/\irspectrumstack hardcoded up to v1.18.1
+% (moved here unchanged; the pixel diff in docs/CHANGELOG.md v1.19.0
+% confirms they still render identically).
+\labdefineplotkind{ir}{wavenumber}{intensity}{trough}{%
+  x dir=reverse, xmin=650, xmax=4000,
+  enlarge y limits={upper=0.08,lower=0.15},
+  xlabel={Wavenumber / cm\textsuperscript{-1}},
+  axis lines=box, tick align=outside,
+  xtick={4000,3500,3000,2500,2000,1500,1000},
+  minor x tick num=4,
+}
+% gc: gc_tool.py's plain CSV (time,signal). The raw FID signal sits on a
+% ~600 000-count offset, so tick labels are fixed-point with thin-space
+% thousands (600 000, not pgfplots' default "6 . 10^5" rescaling, which
+% reads badly when the whole plot spans 6-11 x 10^5). `unbounded coords=
+% jump` makes the nan rows `gc_tool.py crop --exclude` writes into a GAP
+% in the trace, not a line drawn across the removed region. No x padding:
+% the run's own start/end, or xmin/xmax for a crop, are the edges.
+% `clip mode=individual`: clip the TRACE to the axis box, not the labels --
+% with the default (global) clip, a peak label near xmin/xmax had its text
+% cut off at the frame (found on an axis-cropped group 1, "Methanol" at
+% xmin=2.6 printed as "lethanol").
+\labdefineplotkind{gc}{time}{signal}{apex}{%
+  clip mode=individual,
+  xlabel={Retention time / min},
+  ylabel={Signal / counts},
+  axis lines=box, tick align=outside,
+  enlarge x limits=false,
+  enlarge y limits={upper=0.02,lower=0.04},
+  minor x tick num=1,
+  unbounded coords=jump,
+  scaled y ticks=false,
+  yticklabel style={/pgf/number format/fixed, /pgf/number format/1000 sep={\,}},
+}
+
+% Split `kind=` (alias `technique=`, what \chromatogram documents) out of a
+% call's option list; everything else passes through to pgfplots verbatim.
+% l3keys, because it can hand back the keys it doesn't know, which pgfkeys'
+% own .unknown handlers cannot do cleanly inside an option list meant for a
+% later \begin{axis}. Then calls #2{kind}{remaining keys}.
+\ExplSyntaxOn
+\tl_new:N \l__nulab_plot_kind_tl
+\tl_new:N \l__nulab_plot_rest_tl
+\keys_define:nn { nulab/plot }
+  {
+    kind      .tl_set:N = \l__nulab_plot_kind_tl ,
+    technique .tl_set:N = \l__nulab_plot_kind_tl ,
+  }
+\cs_new_protected:Npn \Lab@plotsplit #1 #2
+  {
+    \tl_clear:N \l__nulab_plot_kind_tl
+    \keys_set_known:nnN { nulab/plot } {#1} \l__nulab_plot_rest_tl
+    \tl_if_blank:VT \l__nulab_plot_kind_tl
+      { \msg_error:nn { nulabreport } { plot-no-kind } }
+    \cs_if_exist:cF { Lab@kind@ \l__nulab_plot_kind_tl @peaks }
+      {
+        \msg_error:nnV { nulabreport } { plot-unknown-kind } \l__nulab_plot_kind_tl
+        \tl_set:Nn \l__nulab_plot_kind_tl { ir }
+      }
+    \use:e
+      {
+        \exp_not:n {#2}
+        { \exp_not:V \l__nulab_plot_kind_tl }
+        { \exp_not:V \l__nulab_plot_rest_tl }
+      }
+  }
+\msg_new:nnn { nulabreport } { plot-no-kind }
+  { \token_to_str:N \labplot / \token_to_str:N \labstack ~ need ~ kind=... ~
+    (ir, ~ gc, ~ or ~ one ~ made ~ with ~ \token_to_str:N \labdefineplotkind). }
+\msg_new:nnn { nulabreport } { plot-unknown-kind }
+  { Unknown ~ plot ~ kind ~ `#1'. ~ Define ~ it ~ first: ~
+    \token_to_str:N \labdefineplotkind {#1}{x ~ column}{y ~ column}{trough|apex}{axis ~ keys}. }
+\ExplSyntaxOff
+
+% Internal: the tikzpicture/axis body of a single plot, shared by every
+% kind and by both render paths (float and [none]). #1 kind, #2 the call's
+% own pgfplots keys, #3 csv, #4 peak list. Up to v1.18.1 this was
+% \Lab@irspectrumplot with the ir keys inline; the key order is unchanged
+% (size, kind defaults, line width, then the call's own keys, last wins).
+\newcommand{\Lab@plotbody}[4]{%
   \begin{tikzpicture}
     \begin{axis}[
       width=14.5cm, height=9.5cm,
-      x dir=reverse, xmin=650, xmax=4000,
-      enlarge y limits={upper=0.08,lower=0.15},
-      xlabel={Wavenumber / cm\textsuperscript{-1}},
-      ylabel={#2},
-      axis lines=box, tick align=outside,
-      xtick={4000,3500,3000,2500,2000,1500,1000},
-      minor x tick num=4,
+      nulab kind #1,
       every axis plot/.append style={line width=0.5pt},
-      #1,
+      #2,
     ]
-    \addplot[color=nuirred] table[x=wavenumber,y=intensity,col sep=comma] {#3};
-    \Lab@irpeaklist{#4}
+    \addplot[color=nuirred] table[nulab kind #1 table,col sep=comma] {#3};
+    \csname Lab@kind@#1@peaks\endcsname{#4}
     \end{axis}
   \end{tikzpicture}%
 }
+% Internal: [none] -> non-floating, anything else -> a float with that
+% placement. The line breaks (spaces) around #2 reproduce exactly what
+% \irspectrum's two inline copies of this had, so nothing moves.
+\newcommand{\Lab@placeplot}[3]{%
+  \ifstrequal{#1}{none}{%
+    \begin{center}
+    #2
+    \captionof{figure}{#3}
+    \end{center}
+  }{%
+    \begin{figure}[#1]
+    \centering
+    #2
+    \Lab@figcaption{#3}
+    \end{figure}%
+  }%
+}
+% \labplot[kind=..., pgfplots keys][placement]{csv}{peaks}{caption}
+%   The generic single plot. Placement as \irspectrum's (default H, or
+%   none). Give the y label as ylabel={...} in the options when the kind's
+%   default isn't right.
+\newcommand{\Lab@labplot}[5]{%
+  \Lab@plotsplit{#1}{\Lab@labplot@i{#2}{#3}{#4}{#5}}}
+\newcommand{\Lab@labplot@i}[6]{%
+  \Lab@placeplot{#1}{\Lab@plotbody{#5}{#6}{#2}{#3}}{#4}}
+\NewDocumentCommand{\labplot}{O{} O{H} m m m}{\Lab@labplot{#1}{#2}{#3}{#4}{#5}}
 
 % \irspectrum[pgfplots options][placement]{csv}{y-axis label}{peaks}{caption}
 %   peaks = comma list of x/label_y pairs: 3320.8/70.9,3160.8/61.6,...
@@ -2580,19 +2734,24 @@
 %   if pinned, float) has. This is what LR3's appendix uses. Trade-off:
 %   loses [H]'s one advantage over a non-float, safety inside `landscape`
 %   (untested here) -- keep using [H] there.
+%
+%   Since v1.19.0 a wrapper: \labplot with kind=ir and the y-axis label
+%   argument turned into ylabel={...} ahead of the call's own keys.
 \NewDocumentCommand{\irspectrum}{O{} O{H} m m m m}{%
-  \ifstrequal{#2}{none}{%
-    \begin{center}
-    \Lab@irspectrumplot{#1}{#4}{#3}{#5}
-    \captionof{figure}{#6}
-    \end{center}
-  }{%
-    \begin{figure}[#2]
-    \centering
-    \Lab@irspectrumplot{#1}{#4}{#3}{#5}
-    \Lab@figcaption{#6}
-    \end{figure}%
-  }%
+  \Lab@labplot{kind=ir,ylabel={#4},#1}{#2}{#3}{#5}{#6}%
+}
+
+% \chromatogram[pgfplots options][placement]{csv}{peaks}{caption}  (v1.19.0)
+%   A chromatogram from gc_tool.py's plain (or cropped) CSV. \labplot with
+%   technique=gc by default; `technique=` names the plot kind, so another
+%   chromatography (HPLC, ...) is \chromatogram[technique=hplc] once an
+%   hplc kind has been defined with \labdefineplotkind -- none is yet,
+%   deliberately: its defaults should come from a real instrument file,
+%   not a guess. peaks = x/apex_y/label_y/name entries (see \Lab@apexpeak),
+%   printed ready to paste by `gc_tool.py integrate`, together with the
+%   ymax that leaves room for the labels -- pass it, as \irspectrum's ymin.
+\NewDocumentCommand{\chromatogram}{O{} O{H} m m m}{%
+  \Lab@labplot{technique=gc,#1}{#2}{#3}{#4}{#5}%
 }
 
 % \irspectrumcompare[pgfplots options][placement]{csv-top}{csv-bottom}{panel-opts-top}{panel-opts-bottom}{peaks-top}{peaks-bottom}{caption}
@@ -2736,10 +2895,20 @@
 % caption: 2.0cm.
 \newcommand{\Lab@irstack@overhead}{2.0cm}
 \newdimen\Lab@irstack@budget
-\newcommand{\Lab@irspectrumstackplot}[2]{%
+%
+% Since v1.19.0 the stack body is kind-generic (\labstack; #1 kind, #2 the
+% call's own keys, #3 the panels): \irspectrumstack is \labstack[kind=ir]
+% and \chromatogramstack is \labstack[technique=gc]. A panel is
+% \labpanel{csv}{panel options}{peaks}; \irpanel and \chrompanel are the
+% same macro under the names each wrapper documents, so existing stacks
+% keep working and a stack reads naturally for its own kind. One kind per
+% stack: the panels share an x-axis, which only makes sense for one kind
+% of data.
+\newcommand{\Lab@stackbody}[3]{%
   % count the panels first, in a box so nothing is typeset
   \global\Lab@irstack@n\z@
-  \setbox\z@\hbox{\def\irpanel##1##2##3{\global\advance\Lab@irstack@n\@ne}#2}%
+  \setbox\z@\hbox{\def\labpanel##1##2##3{\global\advance\Lab@irstack@n\@ne}%
+    \let\irpanel\labpanel\let\chrompanel\labpanel#3}%
   \ifnum\Lab@irstack@n<\@ne \global\Lab@irstack@n\@ne \fi
   \Lab@irstack@budget=\topfraction\textheight
   \dimen@=\dimexpr\textheight-\textfraction\textheight\relax
@@ -2749,43 +2918,40 @@
       vertical sep=8pt, x descriptions at=edge bottom},
     height=\the\dimexpr(\Lab@irstack@budget
       -\Lab@irstack@overhead)/\Lab@irstack@n\relax}%
-  \def\irpanel##1##2##3{%
+  \def\labpanel##1##2##3{%
     \nextgroupplot[##2]
-    \addplot[color=nuirred] table[x=wavenumber,y=intensity,col sep=comma] {##1};
-    \Lab@irpeaklist{##3}}%
+    \addplot[color=nuirred] table[nulab kind #1 table,col sep=comma] {##1};
+    \csname Lab@kind@#1@peaks\endcsname{##3}}%
+  \let\irpanel\labpanel\let\chrompanel\labpanel
   \begin{tikzpicture}
-    \expandafter\Lab@irstack@groupplot\expandafter{\Lab@irstack@auto}{#1}
-    #2
+    \expandafter\Lab@stack@groupplot\expandafter{\Lab@irstack@auto}{#2}{#1}
+    #3
     \end{groupplot}
   \end{tikzpicture}%
 }
-\newcommand{\Lab@irstack@groupplot}[2]{%
+\newcommand{\Lab@stack@groupplot}[3]{%
     \begin{groupplot}[
       width=14.5cm,
       #1,
-      x dir=reverse, xmin=650, xmax=4000,
-      xlabel={Wavenumber / cm\textsuperscript{-1}},
-      axis lines=box, tick align=outside,
-      xtick={4000,3500,3000,2500,2000,1500,1000},
-      minor x tick num=4,
+      nulab kind #3,
       every axis plot/.append style={line width=0.5pt},
-      enlarge y limits={upper=0.08,lower=0.15},
       #2,
     ]}
+\newcommand{\Lab@labstack}[4]{%
+  \Lab@plotsplit{#1}{\Lab@labstack@i{#2}{#3}{#4}}}
+\newcommand{\Lab@labstack@i}[5]{%
+  \Lab@placeplot{#1}{\Lab@stackbody{#4}{#5}{#2}}{#3}}
+% \labstack[kind=..., keys][placement]{\labpanel...\labpanel...}{caption}
+\NewDocumentCommand{\labstack}{O{} O{t} m m}{\Lab@labstack{#1}{#2}{#3}{#4}}
 \NewDocumentCommand{\irspectrumstack}{O{} O{t} m m}{%
-  \ifstrequal{#2}{none}{%
-    \begin{center}
-    \Lab@irspectrumstackplot{#1}{#3}
-    \captionof{figure}{#4}
-    \end{center}
-  }{%
-    \begin{figure}[#2]
-    \centering
-    \Lab@irspectrumstackplot{#1}{#3}
-    \Lab@figcaption{#4}
-    \end{figure}%
-  }%
-}
+  \Lab@labstack{kind=ir,#1}{#2}{#3}{#4}}
+% \chromatogramstack[keys][placement]{\chrompanel{csv}{panel opts}{peaks}...}{caption}
+%   Several chromatograms (e.g. groups 1-5 of one experiment) stacked with
+%   a shared retention-time axis and independent y-scales -- the same
+%   reasoning as \irspectrumstack: a weak run next to a strong one is only
+%   readable on its own scale. Pass ymax per panel (gc_tool.py's value).
+\NewDocumentCommand{\chromatogramstack}{O{} O{t} m m}{%
+  \Lab@labstack{technique=gc,#1}{#2}{#3}{#4}}
 
 % \irspectrumcompare: since v1.17.0 a wrapper, two \irpanel's with the
 % historical 6.2cm panel height (placed before #1, so a call's own
