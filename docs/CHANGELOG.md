@@ -17,6 +17,84 @@ check an install is not stale.
 
 ---
 
+## v1.20.0 — 2026-09-26
+
+From the author's LR4-5 review. One new macro family, four fixes that change
+how existing reports render, and a tool.
+
+### Added
+
+- **`\irspectrumpage[keys][where]{panels}{caption}`**, with the generic
+  `\labstackpage[kind=...]` and `\chromatogrampage`. The same `\irpanel`
+  list as `\irspectrumstack`, given a page of its own with the caption at
+  its foot. The call puts nothing into the text: the page it falls on fills
+  and breaks exactly as it would without it, and the spectrum page is
+  shipped straight after that page (`next`, the default) or straight before
+  it (`previous`, alias `before`). A paragraph or a table running across the
+  point simply carries on on the page after. Panel height is measured, not
+  guessed: the caption is typeset and measured first (under a stand-in for
+  the plot, so the interline glue between them counts), the stack is
+  rendered at a trial height, and the height is corrected until the page is
+  full to within 0.5 pt (2 pt kept free). Measured on LR4-5: last ink at
+  10.41 in on the stack pages against 10.39 to 10.43 in on text pages.
+  1 panel warns; 2 to 4 share one page; more than 4 split over ceil(N/3)
+  pages of 2 or 3, one figure number, the caption on the last page and
+  "Figure N, continued on the next page." on the others.
+  Mechanism: pages are typeset into saved boxes at the call site (so
+  `\label`/`\refstepcounter` are ordinary); the call leaves a zero-size
+  insertion (class `\Lab@pg@ins`, `\count` 0) as its anchor; the kernel's
+  `build/page/before`/`after` hooks count the anchors on each page as it is
+  output and ship the saved pages through `\@outputpage` itself, so they
+  get the page counter and the eso-pic furniture. `\@reinserts` puts the
+  anchor back after a special output, as the kernel does for footnotes. Not
+  a `[p]` float: that queues behind any waiting figure and cannot go before.
+  Verified on a 13-page test (table spanning pages, `previous` split 3+2,
+  single panel, float stack) and on LR4-5 (five stack pages).
+- **`tools/ir_corr.py`**: Pearson r between plain IR CSVs on a common 1 cm-1
+  grid, 700 to 3900 cm-1, the method LR4-5 now states in its text.
+  Reproduces LR4-5's published values exactly. numpy only.
+- **`nulab kind <k> stack` style**, applied to every panel of a stack, empty
+  unless a kind sets it (`\labdefineplotkind` defines it empty).
+
+### Changed
+
+- **Footer separator: `\\` for every course but genchem** (the QCA form:
+  department on one line, course on the next, no `|`). The author asked for
+  it after LR4-5's footer wrapped straight after the `|`; that wrap turned
+  out to come from the report having been built in DejaVu Serif (below),
+  not from the package. genchem keeps the Word form's `|`.
+- **Full-width tables get a full-width caption.** `labtabularbt` with
+  placement `l` (explicit column widths summing to `\LabTblW`, i.e. the
+  table already spans the line) now sets `\LTcapwidth` to `\linewidth`;
+  the `tablecapwidth` fraction (0.5) still applies to natural-width `c`
+  tables, where it was introduced. Long band-table captions had been
+  squeezed into a narrow centred block of four or five lines.
+- **IR stacks: every y label at the same distance from the axis.** It used
+  to sit outside each panel's own widest tick label, so a "100" panel's
+  label stood further left than an "80" one. Fixed offset = outside tick
+  length + the tick label's inner seps + width("100"); applied through the
+  new `nulab kind ir stack` style, so singles and GC stacks are unchanged.
+  (The shift is `yshift`: the label is already rotated; an `xshift` slid it
+  along the axis onto the tick labels, caught on the first render.)
+- **`\Rf` ends in `\xspace`.** "`\Rf 0.092`" printed "Rf0.092": TeX's
+  tokenizer drops the space after a control word. Punctuation still follows
+  tight; in maths the added space is ignored.
+- **nulabreport.lua: a number and its unit never split across a line.** A
+  space or source line break between a Str ending in a digit and a unit Str
+  (cm, mL, g, mg, mmol, M, %T, ppm, Hz, °C, ...; list in the filter) becomes
+  a no-break space (`~`). Runs before the Table pass, so cells get it too.
+
+### Found, not changed
+
+- pdfmd silently rebuilt LR4-5 in DejaVu Serif because STIX Two Text has no
+  "≈" (U+2248), typed in four NMR table cells. Fixed in the report (`$\approx$`,
+  CLAUDE.md sec. 8's rule); a package-level `newunicodechar` fallback for
+  such glyphs would stop it recurring.
+- A `(crc97)` citation key inside a `chemicals.tex` field (petroleum ether's
+  flash point) prints literally; citations there are never processed.
+
+---
+
 ## v1.19.0 — 2026-09-26
 
 Adds gas chromatograms and makes the spectrum-plotting machinery generic.
