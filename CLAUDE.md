@@ -120,7 +120,7 @@ which is how you tell a stale install from a real bug.
 | `docs/` | `CHANGELOG.md`, `LOCAL-NOTES.md`, `nulabreport-manual.tex`/`.pdf` — everything that explains the package rather than building it. |
 | `assets/` | `nu-logo-black.pdf`, `nu-logo-gold.pdf`, `nu-logo.png` — found by `\LabLogoFile`'s bare-filename `\includegraphics` regardless of which subdirectory they sit in (kpathsea searches `TEXMFHOME` recursively; verified 2026-09-12). |
 | `dependencies/` | Sandbox setup, smoke test (and its `LR_sample.md` fixture), vendored third-party sources (`vendor/`), and past measurement/comparison renders (`reference/`). |
-| `tools/` | Standalone data-processing scripts that feed the package but aren't part of building a report: `parse_vqud.py` (`.dotx` VQUD measurement), `spa_peaks.py` (OMNIC `.SPA` → the CSV `\irspectrum` reads). |
+| `tools/` | Standalone data-processing scripts that feed the package but aren't part of building a report: `parse_vqud.py` (`.dotx` VQUD measurement), `spa_peaks.py` (OMNIC `.SPA` → the CSV `\irspectrum` reads), `gc_tool.py` (Thermo Xcalibur GC `.RAW` → the CSV `\chromatogram` reads, plus triangulation/integration tables). |
 
 ### Design decisions worth not re-litigating
 
@@ -157,6 +157,15 @@ which is how you tell a stale install from a real bug.
   commands inside an `axis` — both are broken for that in ways that were
   reproduced and are not hypothetical (see the comment above `\Lab@irpeaklist`
   in `nulabreport.sty`); a hand-rolled recursive macro replaces both.
+- **Plot kinds, not per-technique macros** (v1.19.0). `\labplot`/`\labstack`
+  do the plotting; a *kind* (`\labdefineplotkind`: CSV columns, axis
+  defaults, `trough` or `apex` labels) is all that differs between IR, GC,
+  and whatever comes next. `\irspectrum*` and `\chromatogram*` are
+  wrappers. A new data type is one `\labdefineplotkind` line, not a copy
+  of the float/stack/placement code, which is where every hard-won
+  placement fix (§15 of the .sty) lives. Any change to the `ir` kind or to
+  `\Lab@plotbody`/`\Lab@stackbody` must be pixel-diffed against the
+  previous version (method: `docs/CHANGELOG.md` v1.19.0).
 - **A multi-argument raw macro (`\irspectrum`, `\irspectrumcompare`) written
   bare in a report's markdown gets silently truncated by pandoc** — its
   markdown reader passes through an unknown `\command[opt]{arg}` only up to
@@ -242,6 +251,36 @@ explain how their own reports were produced. That shapes how to help:
   LR1-2 before someone checked the xelatex log instead of the .sty. If
   bold/italic ever looks flat in a sandbox render again, check
   `dependencies/vendor/fonts/` has all four Text weights before suspecting a macro.
+- **The smoke test and the manual are both behind the package — to be
+  discussed with the author before anyone rewrites them** (raised by the author
+  2026-09-26). `dependencies/smoke-test.sh` still checks only the essentials
+  it was written for (engines, landscape, pagination, compound library,
+  citations, footer badge); roughly everything added since v1.5 — IR
+  spectra and stacks, chromatograms and plot kinds, prelab tables,
+  `\procstep`, peer-share mode, `sidefigure`/`sidetable`, ... — has no
+  automated check, and `LR_sample.md` doesn't exercise any of it (v1.19.0
+  was verified with a hand-built pixel diff for exactly this reason). The
+  manual has the same gap: sections were appended per feature, so it is
+  both incomplete and uneven. Don't start either on your own initiative —
+  scope, structure and what counts as a regression check are the author's
+  call.
+- **`examples/` is to be rebuilt, REALLY thoroughly, and the manual
+  brought to publication quality — a planned project, discussed with the
+  author first, not started on anyone's initiative** (raised 2026-09-26).
+  `examples/` today is three files from v1.5.0 (`ir-spectrum-demo.tex` and
+  two CSVs): old and nearly empty. The goal is for it to exercise every
+  feature the package has, not just one: IR (`\irspectrum`, compare,
+  stacks), GC (`\chromatogram`, stacks, cropping) and plot kinds, the
+  chemicals/prelab tables, `\procstep`, schemes, peer-share mode,
+  side-by-side figures, and so on. It should also include **real report
+  examples** drawn from every course the package has served so far:
+  CHEM101L, 211L, 212L, 220L (the `qca` option), 341L, plus every script in
+  `tools/`, end to end from the instrument file to the PDF. The manual
+  (`docs/nulabreport-manual.tex`) is meant to grow alongside it into
+  something thorough and publication quality, good enough to put in front
+  of the department. Both wait until the author has the time and more use
+  cases; expect to plan the structure with them before writing any of it.
+  (See the item above for how the smoke test and manual currently lag.)
 - CHEM220L (quantitative analysis) has no instructor template — the `qca` option
   is our own design and may need revising once a report comes back graded.
 - CHEM341L (biochemistry) issues a different form per report, so nothing is

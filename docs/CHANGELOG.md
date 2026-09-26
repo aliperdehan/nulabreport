@@ -17,6 +17,80 @@ check an install is not stale.
 
 ---
 
+## v1.19.0 — 2026-09-26
+
+Adds gas chromatograms and makes the spectrum-plotting machinery generic.
+Nothing already written changes: every IR figure renders pixel-identically.
+
+### Added
+
+- **`tools/gc_tool.py`: Thermo Xcalibur `.RAW` (GC) files, read directly.**
+  numpy only; no Xcalibur, Thermo DLLs or .NET needed. The format is
+  undocumented and was reverse-engineered on CHEM211L LR4's five runs (TRACE
+  GC Ultra, FID, file version 63), then checked against the lab's own
+  Xcalibur CSV exports of the same files. All five match point for point,
+  and `convert` writes an archival CSV byte-identical to Xcalibur's export
+  apart from the source-path line. Layout, validation and the integration
+  method are in the script's docstring. Subcommands: `info` (acquisition
+  date, instrument, and the embedded instrument method: oven program,
+  inlet, carrier, FID), `convert`, `crop`, `integrate`, `verify`, `batch`.
+- **Integration: triangulation *and* trapezoidal, from the same peak
+  windows.** `integrate` prints both as markdown tables (LR4's Tables 4 and
+  5), with area % over the analytes only (`--solvent` is labelled but
+  excluded) and, with `--known`, known % and % error. The baseline is
+  `auto` (SNIP), `flat` (LR4's original method), piecewise anchors, or
+  `none`. Against LR4 group 1 with anchors, triangulation % is 2.69 /
+  5.54 / 16.57 / 25.65 / 49.55, where LR4 had 2.69 / 5.46 / 16.99 /
+  26.05 / 48.81; the full comparison is in the docstring, section 4.
+- **`\chromatogram[opts][placement]{csv}{peaks}{caption}`**, plus
+  `\chromatogramstack`/`\chrompanel`. Peak list `tR/apex_y/label_y/{name}`:
+  horizontal name-over-tR labels above the apex, with a leader line.
+  `technique=gc` is the default, and `technique=` picks another plot kind
+  once one is defined (no `hplc` is defined yet, deliberately).
+- **Cropping.** Either crop the axis (`xmin/xmax/ymax`) or crop the data
+  with `gc_tool.py crop`: trim, baseline-correct, and blank excluded ranges
+  as nan, drawn as gaps via `unbounded coords=jump`.
+- **Plot kinds: `\labplot`, `\labstack`/`\labpanel`, `\labdefineplotkind`.**
+  An IR-only mechanism is now kind-generic, as the author asked ("can we
+  make that kind of feature universal? not only ir specific"). A kind holds
+  the CSV columns, the axis defaults, and `trough` or `apex` labels. The
+  built-in kinds are `ir` (the exact keys `\irspectrum`/`\irspectrumstack`
+  hardcoded, moved unchanged) and `gc`. `kind=`/`technique=` are split off
+  the option list with l3keys `\keys_set_known:nnN`, and the rest passes to
+  pgfplots verbatim. An unknown kind raises an error that names
+  `\labdefineplotkind`.
+
+### Changed
+
+- `\irspectrum`, `\irspectrumstack` and `\irspectrumcompare` are thin
+  wrappers over `\labplot`/`\labstack`. `\irpanel` is `\labpanel`.
+  **Verified pixel-identical** at 150 dpi: an IR test document (float,
+  `[none]`, compare, a three-panel stack, a landscape page) was built with
+  pdfmd against v1.18.1 and against v1.19.0, and all five pages matched.
+  The v1.18.1 build was forced through `TEXINPUTS`, and that it really
+  loaded the old file was confirmed by recolouring its trace and seeing the
+  change in the render.
+
+### Found while building (all fixed; details are in the comments)
+
+- A chromatogram label's text was cut at the frame near `xmin`: the gc kind
+  now uses `clip mode=individual`.
+- A `ymax` below a saturated peak made TeX overflow ("! Dimension too
+  large") on *every* label, not just that peak's. The fix is two parts:
+  `gc_tool.py` clamps that peak's `apex_y` to `ymax` and adds
+  `restrict y to domain*=-ymax:ymax`. The curve alone didn't overflow; the
+  labels did.
+- `batch` writes bare `\chromatogram` calls inside `\begin{landscape}`, the
+  same as `spa_tool.py batch`. pandoc passes that whole block through as
+  raw LaTeX, so a `{=latex}` fence inside it printed literally. (A
+  multi-argument call in report prose still needs the fence, per CLAUDE.md
+  §4.)
+- Pipe tables longer than 72 characters get column widths from their
+  separator dashes, so `integrate` writes aligned tables whose dashes match
+  each column's width; equal dashes had wrapped "1-Propanol".
+
+---
+
 ## v1.18.1 — 2026-09-26
 
 No change to how anything renders or how a report is written. The folder is

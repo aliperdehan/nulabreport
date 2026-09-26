@@ -294,6 +294,50 @@ pg`) and actually look at it before calling the work done — check for
 label collisions, a curve that runs off the top/bottom of the plotted
 range, and that the page is genuinely landscape.
 
+## `gc_tool.py` — Thermo Xcalibur `.RAW` gas chromatograms
+
+Written 2026-09-26 for CHEM211L LR4 (TRACE GC Ultra, FID). **numpy only**,
+no scipy (see Dependencies below for why that matters on the author's Mac).
+
+```
+python3 gc_tool.py info RUN.RAW                      # date, instrument, full GC method text
+python3 gc_tool.py convert RUN.RAW --out csv/RUN     # csv/RUN.csv (Xcalibur shape) + RUN_plain.csv
+python3 gc_tool.py integrate plain/RUN_plain.csv \
+    --peaks "2.84=Methanol,3.02=Ethanol" --solvent "3.30=Acetone" \
+    --baseline 2.5,4.5,6.6,8.0,8.5,8.97,9.6 --known "Methanol=6.67,Ethanol=13.33"
+python3 gc_tool.py crop RUN.RAW --out plain/RUN_crop.csv --xmin 2.6 --xmax 9.6 \
+    --correct --baseline ... --exclude 3.24-3.46
+python3 gc_tool.py batch --manifest m.json --out-dir . --md gc.md   # peer-share doc
+python3 gc_tool.py verify NEW.RAW xcalibur_export.csv              # new instrument/version?
+```
+
+- **The reader is reverse-engineered, not documented by Thermo.** It finds
+  the data by a self-consistency check (a data pointer and an index
+  pointer 20 bytes apart, whose index record repeats the point count), not
+  by fixed offsets, because the header's name strings vary in length.
+  Validated on five files (version 63). Any other version gets a warning;
+  run `verify` against an Xcalibur CSV export before trusting it. GC-MS
+  `.RAW` (many scans with spectra) is out of scope; use ThermoRawFileParser.
+- **Two area methods, one set of peak windows**: triangulation (h × w½)
+  and trapezoidal integration, both printed as markdown tables with
+  area %, and known %/% error given `--known`. The **baseline** is the choice
+  that matters most. The docstring's section 4 has the four modes and when
+  each one is wrong. It also has the validation against LR4's own tables,
+  which agree closely once the anchors sit on genuine baseline and one
+  sits at the 8-min oven-ramp bend.
+- **Integrate the file you plot.** The peak list's `apex_y`/`label_y` are
+  on the plotted CSV's scale, so a cropped, baseline-corrected CSV needs
+  its own `integrate --baseline none` run.
+- **Saturated peaks** (LR4 groups 4 and 5: 2.6 × 10⁷ and 7.3 × 10⁷ counts, real
+  and also in the lab's own export): pass `--ymax`. The tool pins the label
+  and adds `restrict y to domain*`; without that, TeX overflows on every
+  label in the figure.
+- **`batch` writes bare `\chromatogram` calls inside `\begin{landscape}`**,
+  like `spa_tool.py batch`. The whole landscape block is raw to pandoc, so
+  a `{=latex}` fence there would print literally.
+- `--plot-size W,H` (cm) sizes label collision/headroom for a
+  `\chromatogramstack` panel; `--landscape` for a peer-share page.
+
 ## `parse_vqud.py` — UV-Vis `.vqud` → CSV
 
 Extracts Shimadzu UVProbe/LabSolutions quantitation tables out of `.vqud`
@@ -382,7 +426,7 @@ mis-crops a page.
 
 ## Dependencies
 
-`numpy`, `scipy` (peak-finding), `matplotlib` (legacy plot mode and
+`numpy`, `scipy` (peak-finding; not `gc_tool.py`, which is numpy-only), `matplotlib` (legacy plot mode and
 `scan_clean.py`'s own image handling doesn't need it, but is listed
 separately), `Pillow` (`scan_clean.py`, `tlc_contour.py`), `olefile`
 (`parse_vqud.py`). None of these are unusual; a plain `pip install numpy

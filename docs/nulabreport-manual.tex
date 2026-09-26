@@ -669,6 +669,91 @@ absolute length is easier to reason about here than a \texttt{\textbackslash
 linewidth} fraction) until it clears the page's \texttt{\textbackslash
 textheight} with the caption's own space left over.
 
+\subsection{Chromatograms}
+
+\cs{chromatogram} draws a gas chromatogram from the plain CSV that
+\texttt{tools/gc\_tool.py} writes out of the Thermo Xcalibur \texttt{.RAW}
+file (\texttt{time,signal}). No Xcalibur export is needed: the script reads the
+binary itself, and was checked point for point against the lab's own CSV exports
+of all five LR4 runs.
+
+\begin{code}
+\chromatogram
+  [ymax=1140000, ylabel={FID signal / counts}]
+  {plain/Lab4_group1_plain.csv}
+  {2.84/613360/640000/{Methanol},3.02/622478/660000/{Ethanol},
+   3.30/1061980/1072000/{Acetone}}
+  {Group 1, full run.}
+\end{code}
+
+The arguments are the same as \cs{irspectrum}'s, minus the y-axis label
+(it defaults to ``Signal / counts''; override it with \texttt{ylabel}).
+Each peak is \texttt{tR/apex\_y/label\_y/\{name\}}: a leader runs from the
+apex up to a label whose bottom edge sits at \texttt{label\_y}, reading the
+name over the retention time (\texttt{\{\}} for no name). You don't write
+these by hand: \texttt{gc\_tool.py integrate} prints the list, raising labels
+that would collide in a crowded cluster, and also prints the \texttt{ymax}
+that leaves room for them. As with \cs{irspectrum}'s \texttt{ymin}, pass it.
+
+\texttt{gc\_tool.py integrate} also prints the peak tables as markdown:
+triangulation ($A = h\,w_{1/2}$) and trapezoidal integration. Each has area
+\% over the analyte peaks only (\texttt{-{}-solvent} peaks are labelled but
+left out), plus known \% and \% error when you give \texttt{-{}-known}. The
+baseline under the peaks is your choice, and the script's docstring (section 4)
+gives the trade-offs: \texttt{auto}, \texttt{flat}, or anchor times on genuine
+baseline, such as \texttt{2.5,4.5,6.6,8.0,8.5,8.97,9.6}.
+
+\paragraph{Cropping.} Either crop the axis (\texttt{xmin}, \texttt{xmax},
+\texttt{ymax} in the options; the data stays the full run) or crop the data
+with \texttt{gc\_tool.py crop}. That trims to a window, can subtract the
+baseline, and blanks excluded ranges, which the plot draws as gaps rather
+than lines. For a solvent peak above \texttt{ymax}, the script pins that peak's
+label under the top edge and adds \texttt{restrict y to domain*}; without it a
+saturated peak (LR4 group 4 reached $7.3\times10^{7}$ counts) overflows TeX on
+every label in the plot.
+
+\paragraph{Other chromatographies.} \texttt{technique=gc} is the default;
+\cs{chromatogram}\texttt{[technique=hplc]} uses an \texttt{hplc} plot kind once one
+has been defined (next subsection). None is defined yet, on purpose: its axis
+defaults should come from a real HPLC file, not a guess.
+
+\cs{chromatogramstack} stacks runs with a shared time axis and independent
+y-scales, exactly like \cs{irspectrumstack}, with one \cs{chrompanel}
+\texttt{\{csv\}\{panel options\}\{peaks\}} per panel. Give each panel a short
+\texttt{ylabel} (\texttt{\{Group 1\}}): the default ``Signal / counts'' is
+too long for a short panel. Run \texttt{integrate -{}-plot-size 12.5,5} so the
+labels are sized for the panel rather than a full-size plot.
+
+\subsection{Plot kinds: \cs{labplot}, \cs{labstack}, \cs{labdefineplotkind}}
+
+\cs{irspectrum} and \cs{chromatogram} are two faces of one mechanism. A
+\emph{plot kind} bundles what is specific to one type of data: the CSV's
+column names, the axis defaults, and whether peak labels hang below troughs
+(\texttt{trough}, IR) or sit above apexes (\texttt{apex}, chromatograms).
+Everything else --- placement (\texttt{[H]}, \texttt{[t]},
+\texttt{[none]}), captions, stacking and automatic panel heights --- is
+shared. A new kind of data is one line in a report's preamble:
+
+\begin{code}
+\labdefineplotkind{uvvis}{wavelength}{absorbance}{apex}
+  {xlabel={Wavelength / nm}, ylabel={Absorbance},
+   axis lines=box, enlarge x limits=false}
+\end{code}
+
+It can then be used through the generic macros:
+
+\begin{code}
+\labplot[kind=uvvis, ymax=1]{uv.csv}{420/0.80/0.84/{}}{Caption.}
+\labstack[kind=uvvis]{\labpanel{a.csv}{ymax=1}{} \labpanel{b.csv}{ymax=1}{}}{Caption.}
+\end{code}
+
+The built-in kinds are \texttt{ir} and \texttt{gc}. \cs{irspectrum},
+\cs{irspectrumstack}, \cs{irspectrumcompare}, \cs{chromatogram} and
+\cs{chromatogramstack} are thin wrappers over \cs{labplot}/\cs{labstack}; the
+IR ones render pixel-identically to v1.18. \cs{irpanel}, \cs{chrompanel} and
+\cs{labpanel} are the same macro under three names. A stack has one kind,
+because its panels share one x-axis.
+
 \subsection{A bare, report-free handout: \texttt{furniture=false} and
 \texttt{captions=bare}}
 
@@ -1047,6 +1132,18 @@ run. pdfmd switches it on automatically; running pandoc by hand needs
 
 % ============================================================================
 \section{Changelog}
+
+\subsection*{v1.19.0 --- 26 September 2026}
+
+\begin{itemize}
+  \item \cs{chromatogram}, \cs{chromatogramstack}/\cs{chrompanel}: gas
+    chromatograms from \texttt{tools/gc\_tool.py}, which reads Thermo
+    Xcalibur \texttt{.RAW} files directly and prints triangulation and
+    integration tables.
+  \item \cs{labplot}, \cs{labstack}/\cs{labpanel},
+    \cs{labdefineplotkind}: the plotting machinery is no longer IR-only.
+    The IR macros are now wrappers and render pixel-identically.
+\end{itemize}
 
 \subsection*{v1.18.0 --- 24 September 2026}
 
