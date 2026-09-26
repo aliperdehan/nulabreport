@@ -1,0 +1,76 @@
+# Shared pandoc metadata for NU chemistry lab reports.
+#
+# Copy this one file into a course folder. Everything else — the house style,
+# the reference style, the compound library, the shared bibliography — is
+# installed once and found automatically.
+
+documentclass: article
+fontsize: 12pt
+papersize: a4
+lang: en-GB
+indent: true
+mainfont: "STIX Two Text"
+# No mathfont key is needed: the package pairs the maths with the body text by
+# itself (STIX Two Math is the companion face of the same family). Without that,
+# pandoc leaves equations in Latin Modern Math — Computer Modern letterforms in
+# the middle of Times-like prose. Override with \labsetup{mathfont=...} in
+# preamble.tex, or \labsetup{mathfont=none} to leave maths alone.
+mathfont: "STIX Two Math"
+monofont: "JetBrains Mono"
+# Text block: 1 in top and sides, matching the Word template's w:pgMar of
+# 1440 twip. The bottom is 1.17 in rather than 1 in because the footer block
+# grows upwards from 0.6833 in off the page edge and a two-line strapline
+# reaches 10.52 in down an A4 page — exactly where the reference reports' last
+# body line stops (LR4 p6: last text ink ends 10.500 in).
+geometry:
+  - top=1in
+  - bottom=1.17in
+  - left=1in
+  - right=1in
+
+# The house style itself is loaded by preamble.tex beside this file (pdfmd
+# finds it automatically). It is deliberately NOT set here: pandoc's
+# --include-in-header, which pdfmd uses for preambles, overrides a
+# header-includes given in metadata, so the two cannot both be used.
+
+# References: the APA-7 numeric/superscript/brackets style — \textsuperscript{[3]}
+# in the text over an APA 7 reference list, i.e. the corpus style. pdfmd turns
+# --citeproc on by itself as soon as it sees a [@citation].
+csl: nu-labreport.csl
+bibliography: nulab.bib
+link-citations: true
+
+# Ordinary markdown tables render booktabs, caption above, by default (the
+# v1.7.0 orgchem decision). A genchem course's own copy of this file sets
+# `tablestyle: grid` instead — a full Word-style ruled grid, caption below,
+# centred, matching genchem's real departmental style. Read by
+# nulabreport.lua's Table(), not by the LaTeX side, so it belongs in THIS
+# file, not preamble.tex — see the ADDENDUM at the top of nulabreport.lua.
+# tablestyle: grid
+
+pdfmd-options:
+  pdf-engine: tex
+  # Build-provenance stamp (pdfmd v2.5.0+): every report that finds this
+  # file gets a "Compiled with nulabreport vX.Y.Z, pdfmd vA.B.C -- TIMESTAMP"
+  # line auto-appended/updated in its own BUILD NOTES comment on every
+  # successful compile, with no per-report --stamp needed. mode: history
+  # keeps a running "Compile History:" log at the end of that comment
+  # instead of overwriting the one live line -- switch this file's own copy
+  # to mode: replace (or pass --stamp-mode replace on the command line) if
+  # that log gets too long to be useful.
+  stamp:
+    packages: [nulabreport]
+    mode: history
+  # Source snapshots (pdfmd v3.9.0+): after every successful compile, the
+  # report's .md is copied into backup/ beside it. Skipped when nothing
+  # changed since the newest snapshot (older hand-made ones count too, in
+  # any naming style). Pass --no-backup to skip it for one compile.
+  backup:
+    # compact  report.md.bak.20260924091500
+    # dashed   report.md.bak.20260924-091500
+    # stem     report_20260924-091500.md
+    # suffix   report.md.20260924-091500.bak
+    # short    report.md.09-24_09-15-00.bak
+    # or a template: "{stem}-v%Y%m%d-%H%M%S{ext}" ({name} {stem} {ext} + strftime)
+    format: dashed
+    # keep: 30   # newest N plain snapshots per file; tagged ones never pruned

@@ -1,0 +1,70 @@
+% ir-spectrum-demo.tex
+%
+% Standalone demo of \irspectrum / \irspectrumcompare (nulabreport v1.5.0+)
+% and the existing landscape environment used together, exactly as they'd
+% appear in a real report. Uses the real package (not an extracted snippet) —
+% compile this with your normal toolchain:
+%   pdflatex ir-spectrum-demo.tex   (run twice if references settle late)
+%
+% The two CSVs alongside this file are the plain, dot-decimal, >=650 cm^-1
+% -clipped exports for resgent.SPA / ch1.SPA, produced per
+% SPA_PROCESSING_INSTRUCTIONS.md sec. 4. Peak x/label_y pairs below are the
+% verified values from LR1-2_draft.md (sec. 8 of that instructions doc has
+% the full list and provenance).
+%
+% NOTE on the product (ch1) C-H stretch peaks: the draft text quotes both
+% "2887" and "2918" cm^-1 for what reads as the same aliphatic C-H stretch
+% feature in different places. The CSV/peak values below use 2917.8 (the
+% real trough nearest 2918, confirmed against the plotted data). This
+% demo does NOT resolve which figure is correct in the prose — that's
+% flagged separately for you to decide; see the chat message this file
+% was delivered with.
+\documentclass[12pt]{article}
+\usepackage[a4paper,margin=1.5cm]{geometry}
+\usepackage[orgchem]{nulabreport}
+
+\begin{document}
+
+\section*{IR spectrum macros --- demo}
+
+Dummy portrait text before the first figure, to show ordinary flow.
+
+\irspectrum
+  [ymin=40]
+  {resgent_plain.csv}
+  {Transmittance \%}
+  {3320.8/76.5,3160.8/69.3,3107.7/76.75,1650.8/63.35,1609.3/57.83,1562.1/48.76,1504.2/53.83,1224.6/52.51,836.0/57.38}
+  {Reagent (acetaminophen) IR spectrum.}
+
+\irspectrum
+  [ymin=32]
+  {ch1_plain.csv}
+  {Transmittance \%}
+  {3279.4/75.47,3253.3/62.29,2982.4/76.25,2917.8/72.4,2848.3/77.14,1656.6/51.9,1241.9/47.28,1116.6/55.96,1045.2/49.44,825.4/39.45}
+  {Crude product (phenacetin) IR spectrum.}
+
+\irspectrumcompare
+  {resgent_plain.csv}
+  {ch1_plain.csv}
+  {ylabel={Transmittance \%}, ymin=40}
+  {ylabel={Transmittance \%}, ymin=32}
+  {3320.8/76.5,1650.8/63.35,1224.6/52.51,836.0/57.38}
+  {3279.4/75.47,1656.6/51.9,1241.9/47.28,1045.2/49.44,825.4/39.45}
+  {Reagent (top, before) vs.\ crude product (bottom, after), independent y-scales.}
+
+\clearpage
+Dummy portrait text after the comparison figure, before the landscape page.
+
+\begin{landscape}
+\irspectrum
+  [width=\linewidth, height=0.6\linewidth, ymin=32]
+  {ch1_plain.csv}
+  {Transmittance \%}
+  {3279.4/75.47,3253.3/62.29,2982.4/76.25,2917.8/72.4,2848.3/77.14,1656.6/51.9,1241.9/47.28,1116.6/55.96,1045.2/49.44,825.4/39.45}
+  {Crude product IR spectrum, full magnification (landscape page).}
+\end{landscape}
+
+More dummy portrait text after the landscape page, confirming the page
+register reverts cleanly.
+
+\end{document}

@@ -1,0 +1,408 @@
+# Working on nulabreport/tools — a guide for future Claude sessions
+
+This folder holds standalone data-processing scripts that feed lab reports
+built with the `nulabreport` package one level up, but aren't themselves
+part of building a report. Read the package's own `CLAUDE.md` first (one
+level up) for the loop that actually builds a PDF; this file is only about
+the scripts in here.
+
+**These scripts are meant to be reproducible without this project's Claude
+Project/chat context.** Each one's own module docstring is the standing
+instructions — the validated parser, every house convention, every gotcha
+that's bitten a previous session — copied in full, not just referenced. If
+you learn something new about one of these formats (a new file layout, a
+convention the author states explicitly), the fix goes in the script's own
+docstring, not only in this file or in chat.
+
+## `spa_tool.py` — OMNIC `.SPA`/`.SPG` IR spectra
+
+The main one. Three subcommands:
+
+```
+python3 spa_tool.py convert sample.SPA [--mode auto|manual] [--peaks ...]
+python3 spa_tool.py plot sample.SPA --png out.png --svg out.svg
+python3 spa_tool.py batch --manifest batch.json --out-dir DIR --md OUT.md
+```
+
+- **`convert`** — one `.SPA` → the house two-CSV pair (archival, full range;
+  plain, clipped ≥650 cm⁻¹ at write time), plus a peak list (manual or
+  automatic) formatted as `\irspectrum`'s own `wavenumber/label_y` argument,
+  and a `ymin` suggestion. This grew out of `spa_peaks.py`'s original
+  `.SPA`-only job and is still the one to reach for on a genuine `.SPA`
+  file (same validated parser and CSV convention, plus the fixes below) —
+  but `spa_peaks.py` itself has since grown a different, still-current job
+  of its own (peak-picking `.jdx`/CSV inputs too); see its own section
+  below rather than treating it as superseded.
+- **`plot`** — the legacy matplotlib PNG/SVG path (house colour, inverted
+  x-axis, hidden spines, editable SVG text). Only for the rare case
+  pgfplots genuinely can't do something (arrows onto named bands), or work
+  happening outside the pandoc/nulabreport pipeline entirely. Not the
+  default — `\irspectrum` reading the plain CSV directly is.
+- **`batch`** — several `.SPA` files → all their CSVs plus one ready-to-build
+  peer-share Markdown document (`\labsetup{furniture=false, captions=bare}`,
+  one continuous `landscape` environment, `\clearpage` between spectra,
+  `height=6.8in`, correct front matter). This is what a session previously
+  had to hand-write (see `dependencies/`-adjacent `ir_unknowns.md`-style
+  files elsewhere in the author's folders) — `batch` generates it directly instead,
+  which also means the LaTeX-escaping of axis labels/titles (`%` → `\%`
+  etc.) can't be forgotten by hand a second time. **This script does not
+  invoke `pandoc`/`pdfmd.py` itself, on purpose** — building the PDF from
+  the `.md` it writes is a separate, explicit step with `pdfmd.py` (never
+  bare `pandoc` — see the package `CLAUDE.md`), so the build stays in one
+  place rather than being duplicated here.
+
+### Two things worth knowing before touching this script again
+
+- **Manual peak-picking finds the nearest *local* trough, not the deepest
+  point in a ±15 cm⁻¹ window.** Earlier logic (still in `spa_peaks.py`)
+  does a blind `argmin`/`argmax` over the whole window around a requested
+  wavenumber. That's wrong when two real features sit closer than
+  2×15 cm⁻¹ apart — confirmed on this lab's own Unknown 7 spectrum: asking
+  for the shallow shoulder at 1605.4 cm⁻¹ with the old approach returns a
+  point on the *slope* of the much deeper, unrelated band at 1624.7 cm⁻¹
+  (19 cm⁻¹ away, well inside the window), not the shoulder's own local
+  minimum. `spa_tool.py`'s `find_peaks_manual()` instead finds every
+  genuine local extremum in the window (`scipy.signal.argrelextrema`) and
+  picks whichever one is closest in wavenumber to what was asked for.
+  Verified against Unknown 7's already-published peak list (all 20 peaks,
+  every `label_y`) — now reproduces it exactly, including 1605.4/61.2,
+  where the old whole-window approach does not. If you ever see a manually
+  requested peak land somewhere that doesn't look like "near where I
+  asked", this is the first thing to check.
+- **Axis labels and titles are LaTeX-escaped before being written into a
+  generated `.md`.** `"Transmittance %"` written unescaped into an
+  `\irspectrum` call truncates the whole macro call at the `%` (LaTeX
+  comment character) — an easy thing to get right by hand once and then
+  forget the next time a document is generated instead of hand-written.
+  `latex_escape()` in `batch()` handles this now; if you add a new
+  templated field that pulls in file-derived text, run it through the same
+  function.
+
+Both of these were caught by testing `spa_tool.py` against Unknown 7's
+already-known-good output (the actual reference: `ir_unknowns.md`, its
+`plain/7_plain.csv`, and its `csv/7.csv`) before trusting it on anything
+new — the same "measure, don't guess" rule the package CLAUDE.md asks for,
+applied to a script instead of a `.sty` constant.
+
+## `spa_peaks.py` — the cross-format peak-picker
+
+Originally the `.SPA`-only predecessor to `spa_tool.py convert`. As of
+2026-09-22 it does a different, complementary job instead of being purely
+legacy: it is the one script that peak-picks **any** of the three formats
+this folder deals with — `.SPA`, `.jdx`, or either house CSV convention
+(archival semicolon/decimal-comma, or plain comma/decimal-point) — off one
+CLI, auto-detected from the extension (and, for `.csv`, from the first
+line):
+
+```
+python3 spa_peaks.py sample.SPA               # writes CSVs too (unchanged path)
+python3 spa_peaks.py sample.jdx                # peak-picks only -- see below
+python3 spa_peaks.py plain/SOMETHING.csv       # peak-picks only, no write
+python3 spa_peaks.py csv/SOMETHING.csv         # archival form also read directly
+```
+
+Reach for this instead of `spa_tool.py convert` when the input **isn't**
+`.SPA` — `spa_tool.py`'s own peak-finder is OMNIC/`.SPA`-only and always
+assumes Transmittance troughs; `spa_peaks.py` now also handles a `.jdx`'s
+own Absorbance axis correctly (searches for peaks pointing up, not
+troughs — see below) and can re-peak-pick an existing CSV without needing
+the original binary/`.jdx` at hand at all.
+
+**Three things that changed 2026-09-22, all documented in the script's own
+module docstring section 0 (read that before extending this further) — the
+short version:**
+
+- **A `.jdx` input is rescaled ×100 for peak-finding when it's fractional
+  Transmittance** (WebBook's native 0–1 scale) — otherwise every default
+  threshold/prominence value here (tuned for this lab's 0–100 %T scale)
+  finds nothing. This is *not* the Absorbance↔Transmittance conversion
+  `jdx_tool.py` correctly refuses to do; it's a within-Transmittance unit
+  change, done only inside `spa_peaks.py`'s in-memory read, matching the
+  same rescale `jdx_tool.py --plain-out`/`--plain-dir` now bakes into that
+  compound's actual plain CSV (see below) — so the peak list's y-values and
+  the plotted curve's y-values always agree.
+- **An Absorbance-axis input searches for peaks, not troughs**, and the
+  label offset goes *above* the band instead of below. Getting this backwards
+  (the pre-2026-09-22 behaviour, inherited unexamined from the %T-only OMNIC
+  case) finds the gaps between real bands on an Absorbance spectrum, not the
+  bands — confirmed reproducing it on WebBook's propiophenone (`93-55-0-IR.jdx`,
+  LR3), which is natively Absorbance.
+- **`--threshold`/`--prominence`/`--gap`/`--step` are all NATIVE Y UNITS,
+  and Absorbance's native scale (~0–1, sometimes higher) is nothing like
+  %T's (0–100).** The %T-tuned defaults (`prominence=3.0`, `gap=5.0`,
+  `step=5.0`) silently return 0 peaks (prominence far too strict) or
+  collapse every label to the same offset (gap/step swallowing real height
+  differences) on Absorbance data. The CLI now prints the window's own
+  dynamic range and a suggested scaled-down set of flags whenever it
+  detects an Absorbance input — use those as a starting point, then nudge.
+
+`spa_tool.py convert` is still the one to reach for on a genuine `.SPA`
+file needing its local-extremum-fixed manual mode (see below); the two
+scripts are complementary, not one superseding the other, as of this
+change.
+
+## `jdx_tool.py` — JCAMP-DX (`.jdx`) IR spectra → CSV
+
+For NIST WebBook (and similar) reference IR spectra, downloaded as
+JCAMP-DX text files — a different format from the department's own OMNIC
+`.SPA`/`.SPG` above, but feeding the same two-CSV house convention:
+
+```
+python3 jdx_tool.py convert sample.jdx --out sample.csv
+python3 jdx_tool.py convert sample.jdx --name "2-BUTANONE"
+python3 jdx_tool.py convert sample.jdx --out csv/X.csv --plain-out plain/X.csv
+python3 jdx_tool.py batch jdx/ --out-dir csv/ --name-map cas_names.json
+python3 jdx_tool.py batch jdx/ --out-dir csv/ --plain-dir plain/ --name-map cas_names.json
+```
+
+- **`convert`** — one `.jdx` → one archival CSV, same shape as a
+  Spectragryph export (semicolon-delimited, decimal commas, descending
+  wavenumber, full range, untouched). Add `--plain-out PATH` to also write
+  the plain half of the two-CSV convention (comma/decimal-point, ascending,
+  clipped ≥650 cm⁻¹) — added 2026-09-22, see below.
+- **`batch`** — every `.jdx` in a directory → CSVs, all at once. Add
+  `--plain-dir DIR` for the same plain-CSV output, one per compound, named
+  `{name}.csv` (no `_plain` suffix — see the directory-convention note
+  under "End-to-end workflow" below, this is the OTHER house convention
+  from `spa_tool.py`'s `{stem}_plain.csv`, and both are real/current).
+
+**The plain-CSV rescale (added 2026-09-22, folded in from what was
+previously a report-local one-off script — do not go looking for that
+script, it no longer exists):** WebBook `.jdx` Transmittance is fractional
+(0–1); the plain CSV multiplies it by 100 so it plots correctly against
+this lab's own OMNIC %T-scale (0–100) curves on the same axes. Absorbance
+sources are never rescaled — there's no analogous 0–100 house convention
+for Absorbance to rescale to. This only ever touches the **plain** output;
+`write_csv()`'s archival CSV is always the untouched, as-decoded value, so
+nothing about the original WebBook data is lost. Verified byte-for-byte
+against the original one-off script's output before folding this in (see
+`jdx_tool.py`'s own docstring sec. 5 for the exact check) — if you change
+this rescale logic, re-run an equivalent diff before trusting it.
+
+**Report-agnostic by design**: unlike `spa_tool.py`, this script carries
+no hardcoded compound names or paths for any one report. A `.jdx`'s own
+`##TITLE` is often IUPAC-ish (e.g. "1-Propanone, 1-phenyl-" for what a
+report calls "propiophenone"), and its filename is typically just a CAS
+number — so a report that wants its own names in the output passes
+`--name-map some_report_dir/cas_names.json` (a small `{"<CAS>": "<name>",
+...}` file living in that report's own folder, e.g. built from that
+report's `links.md`), rather than this script guessing or a report
+hardcoding a mapping into a copy of the script. **Pick a resolved name with
+no spaces** (e.g. `CINNAMYL_ALCOHOL`, not `CINNAMYL ALCOHOL`) — it becomes
+both a CSV filename and, unquoted, a `\pgfplotstableread` argument in the
+generated markdown; an underscore is the house convention for a multi-word
+name, matching every existing entry. First used by LR3's
+`literature/webbook/` (WebBook references for IR-unknowns identification)
+— that's also where the validating diff against a real Spectragryph
+export was done; see the script's own module docstring sec. 1 before
+changing the decode logic.
+
+Same rules as everywhere else in this file: it refuses to guess at JCAMP
+ASDF letter-compression (SQZ/DIF/DUP) rather than silently mis-decode it,
+and the *archival* CSV never converts between Absorbance and Transmittance,
+or between fractional and percent Transmittance scales — only the derived
+plain CSV rescales fraction→percent, as documented above.
+
+## End-to-end workflow: raw instrument file → finished PDF
+
+Two real, current, and *different* directory conventions exist for this,
+depending on whether the source is this lab's own OMNIC run or a WebBook
+reference — both produce the same kind of `\irspectrum`-ready `.md`/`.pdf`
+at the end, so don't be surprised the intermediate layout differs:
+
+**A. Own `.SPA` files from an instrument session** (e.g. `LR4-5/ir/own-15.09/`,
+`own-22.09/`) — one `spa_tool.py batch` call does everything except the
+final PDF build:
+
+```
+python3 spa_tool.py batch --spa SPA/a.SPA SPA/b.SPA ... \
+    --titles "Title A,Title B,..." --out-dir . --md session.md
+python3 ~/dev/python-projects/pdfmd.py session.md      # never bare pandoc
+```
+
+This writes `csv/{stem}.csv` + `plain/{stem}_plain.csv` (note the
+`_plain` suffix — this convention's own) for every file, auto-peak-picks
+each one, and writes `session.md` with one continuous `\begin{landscape}`
+block, `\clearpage` between spectra, and the correct bare-furniture front
+matter — all in the order the `--spa`/`--titles` lists were given. Use
+`--manifest batch.json` instead of `--spa`/`--titles` for per-file overrides
+(`mode`, `peaks`, `threshold`, `prominence`, `distance`, `ymin`, `axis` —
+see `spa_tool.py`'s own docstring). Titles are free text; parenthetical
+qualifiers like `"Alcohol (stock)"` or `"Reagent (Wrong)"` are a real,
+established convention for flagging a sample's role, not something to
+avoid.
+
+**B. WebBook `.jdx` reference spectra** (e.g. `LR4-5/ir/webbook/`) —
+`jdx_tool.py` does the CSV half, but writing the `.md` is currently a
+manual step (no `jdx_tool.py batch --md` equivalent exists yet — unlike
+`spa_tool.py`, this is an open gap, not a design choice; folding a
+`batch`-style markdown writer into `jdx_tool.py` the way `spa_tool.py` has
+one would close it):
+
+```
+python3 jdx_tool.py batch jdx/ --out-dir csv/ --plain-dir plain/ --name-map cas_names.json
+python3 spa_peaks.py plain/COMPOUND.csv           # peak-pick each one
+# hand-assemble compound.md from the printed peaklist/ymin, same landscape
+# template as (A) -- copy an existing one (e.g. LR4-5/ir/webbook/webbook.md)
+# rather than retyping the frontmatter from scratch
+python3 ~/dev/python-projects/pdfmd.py compound.md
+```
+
+`cas_names.json` is that report's own `{"<CAS>": "<name>", ...}` map (built
+from that report's `links.md`); this directory's `plain/{name}.csv` has NO
+`_plain` suffix (unlike convention A) — both suffix styles are real and
+current, don't try to unify them into one report.
+
+**Either way, the markdown template is the same shape** (copy it, don't
+retype it by hand — every existing example, `ir_unknowns.md`,
+`ir_15-09.md`, `ir_22-09.md`, `webbook.md`, agrees byte-for-byte on the
+frontmatter):
+
+```
+---
+documentclass: article
+fontsize: 12pt
+papersize: a4
+lang: en-GB
+mainfont: "STIX Two Text"
+geometry:
+  - margin=0.6in
+header-includes: |
+  \usepackage{nulabreport}
+  \labsetup{furniture=false, captions=bare}
+---
+
+\begin{landscape}
+\irspectrum
+  [width=\linewidth,height=6.8in,ymin=<suggested ymin>]
+  {plain/<name>.csv}
+  {Transmittance \%}
+  {<peaklist from spa_tool.py/spa_peaks.py's own printed output>}
+  {<title>}
+\clearpage
+... (repeat per spectrum, \clearpage between, none after the last) ...
+\end{landscape}
+```
+
+`ymin` can and does go negative (a genuinely strong band can trough well
+below 0 %T once digitized/noisy) — use the tool's own printed suggestion,
+don't clamp it to be "nicer". Always build with `pdfmd.py`, never bare
+`pandoc` (see the package `CLAUDE.md` §5 for exactly why — frontmatter
+injection, auto-discovery, citeproc, font fallback are all real gaps a bare
+`pandoc` call has). Render the result to PNG (`pdftoppm -r 150 -png out.pdf
+pg`) and actually look at it before calling the work done — check for
+label collisions, a curve that runs off the top/bottom of the plotted
+range, and that the page is genuinely landscape.
+
+## `parse_vqud.py` — UV-Vis `.vqud` → CSV
+
+Extracts Shimadzu UVProbe/LabSolutions quantitation tables out of `.vqud`
+files (an OLE2/Compound-File-Binary container, the same format family as
+old `.doc`/`.xls`). Usage: `python3 parse_vqud.py input.vqud output_prefix`.
+Full format documentation — the two stream kinds it reads, the row-ID
+convention (`N`/`N-2`/`N-3`/`N-Avg` per triplicate), and which columns are
+safe to zip together positionally — is in the script's own module
+docstring; read that before extending it rather than re-deriving the
+format. This script's own explanation used to live only as a project-
+knowledge document (`VQUD_PROCESSING_GUIDE.md`); that document has moved to
+the project's `instructions/` folder as background/history — this script
+and its docstring are the reproducible source of truth now.
+
+## `tlc_contour.py` — TLC plate photo/scan → small black-line "contour" PNG
+
+Turns a photographed or scanned hand-annotated TLC plate (pencil baseline,
+solvent front, spot outlines) into a small (~20-30KB), pure black-on-white
+PNG for a report figure:
+
+```
+python3 tlc_contour.py plates_scan.pdf --out-dir contour/
+python3 tlc_contour.py plates_scan.pdf --out-dir contour/ --pages 1,3 --dpi 300
+python3 tlc_contour.py one_photo.jpg --out contour/one_photo_contour.png
+```
+
+**Reverse-engineered, not recovered** (written 2026-09-22): the author previously
+had a script that did this but no longer has it — only one input/output
+pair survived (`LR1-2/photos/tlc_plate_scan.jpg` →
+`tlc_plate_scan_contour.png`). This script's own module docstring section 2
+is explicit about exactly what was *measured* from that one pair (the crop
+margin, the PNG's own bit depth, the 0/255-only pixel values) versus what
+was *chosen* because it's the most defensible approach to a step with no
+surviving evidence either way (the illumination-flatten-then-threshold
+binarization, section 1 step 3) — read that before assuming any part of it
+is a byte-for-byte original. It reproduces the one surviving example's
+overall shape and rough file size closely (not exactly) — see the smoke
+test in the docstring's own section 2 before trusting a change to the
+binarization step on a new plate.
+
+For a PDF input, every page renders at the SAME `--dpi` (default 300),
+never a fixed pixel width — this matters concretely for
+`LR4-5/tlc/plates_scan.pdf`, whose third page (a narrower, taller plate)
+has a genuinely different point-size than the first two (Adobe Scan
+auto-crops each page to its own detected plate); forcing a common pixel
+width would stretch one relative to the others instead of preserving their
+real physical size difference.
+
+**`--crop` defaults to `none` (no vertical crop at all), not the
+tight-crop-between-two-lines behaviour it started with.** Found wrong the
+same day by running it against the real target: an Adobe Scan PDF page is
+already cropped to the document, so cropping *again* between the detected
+baseline/front lines doesn't remove background (there isn't any) — it cuts
+off real content instead. Confirmed on `plates_scan.pdf`: page 2's lane
+labels sit just past the baseline and were being silently discarded, and
+page 3's real solvent front sits at ~46% of the page's height (not near
+the top), so cropping between it and the baseline turned a tall portrait
+plate into a squashed, nearly-square crop that also lost the label region
+past its baseline — the person who scanned it wanted the whole page kept.
+`--crop lines` still exists and still reproduces the one surviving
+raw-photo reference well (module docstring section 2) — use it ONLY for a
+genuinely raw, uncropped photo with real background/margin around the
+plate, never for an already-cropped scan. See the docstring's own section
+4 for the full account of both failures.
+
+Also has `--despeckle-min-px` (default 6, needs `scipy`): clears any
+connected dark blob under that pixel count after binarizing, which removes
+lone scan/sensor noise specks (confirmed present in both the Adobe Scan
+renders and the one historical reference) without touching real strokes
+(a real pencil line, even short, is a long connected run of many pixels).
+Set to 0 to disable.
+
+Needs `pdftoppm` (poppler-utils) on PATH for PDF input. Otherwise stdlib +
+`numpy`/`Pillow`, plus `scipy` only if despeckling (skipped with a warning,
+not a hard failure, if scipy isn't installed).
+
+## `scan_clean.py` — phone/camera scan cleanup
+
+Straightens, crops, and contrast-cleans a phone photo of a paper page so it
+reads like a flatbed scan, then writes a full-resolution PNG and a
+size-budgeted JPEG. Usage:
+`python3 scan_clean.py IN.png OUT.png OUT.jpg [--target-kb 195]`. Tuning
+constants (`THRESH`, `MIN_RUN`, `MARGIN_FRAC`) are documented at the top of
+the script; adjust those before rewriting the detection logic if it
+mis-crops a page.
+
+## Dependencies
+
+`numpy`, `scipy` (peak-finding), `matplotlib` (legacy plot mode and
+`scan_clean.py`'s own image handling doesn't need it, but is listed
+separately), `Pillow` (`scan_clean.py`, `tlc_contour.py`), `olefile`
+(`parse_vqud.py`). None of these are unusual; a plain `pip install numpy
+scipy matplotlib olefile Pillow` covers the folder. `jdx_tool.py` is
+stdlib-only (`json`, `re`, `argparse`) — nothing extra to install for it.
+`tlc_contour.py` needs `pdftoppm` (poppler-utils) on PATH for PDF input
+specifically — a system binary, not a pip package (`brew install poppler`
+on the author's Mac if it's ever missing; it was already present and used
+throughout this session for other PDF→PNG rendering, so this is unlikely
+to actually come up).
+
+**On the author's Mac, the system `python3` is Homebrew's and is "externally
+managed"** (PEP 668) — a bare `pip install scipy` (or numpy/matplotlib/etc.)
+refuses with `error: externally-managed-environment`, confirmed
+2026-09-22 running `spa_peaks.py`/`spa_tool.py` fresh. Don't reach for
+`--break-system-packages` (risks the Homebrew install itself, per pip's
+own warning). Make a throwaway venv instead and run scripts through it:
+
+```
+python3 -m venv /tmp/venv   # or anywhere outside the report/package folders
+/tmp/venv/bin/pip install -q numpy scipy
+/tmp/venv/bin/python3 spa_tool.py ...
+```

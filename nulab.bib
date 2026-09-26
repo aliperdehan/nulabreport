@@ -1,0 +1,966 @@
+% ==============================================================================
+%  nulab.bib — the author's shared lab-report bibliography
+%
+%  One entry per source, written once and reused across every report and every
+%  course. Add to it as you go; never duplicate an entry into a report's own
+%  YAML. If you keep sources in Zotero, export this file with Better BibTeX
+%  ("Keep updated" ticked) and let Zotero own it instead of editing by hand.
+%
+%  Citation keys used by chemicals.tex are the pubchem-* ones below, so a
+%  compound and its source stay together.
+%
+%  Cite in markdown as [@palleros2000] or [@palleros2000; @pubchem-acetanilide].
+% ==============================================================================
+
+@misc{pubchem,
+  % Generic, shared "sourced from PubChem" citation -- pre-lab checklists
+  % cite this bare key (see prelab-metadata.yaml's own comment on why), not
+  % the labreport-only pubchem-<compound>/pubchem-<report> keys below, which
+  % carry per-report CID lists in their own title per CLAUDE.md §7. Moved
+  % here 2026-09-21 from what used to be every pre-lab's own inline
+  % `references:` YAML block (prelab4.md, prelab5.md) -- same entry, now
+  % shared instead of retyped per document.
+  author  = {{National Center for Biotechnology Information}},
+  title   = {PubChem Compound Database},
+  year    = {2026},
+  url     = {https://pubchem.ncbi.nlm.nih.gov},
+}
+
+@book{palleros2000,
+  author    = {Palleros, Daniel R.},
+  title     = {Experimental organic chemistry},
+  year      = {2000},
+  publisher = {Wiley},
+  address   = {New York},
+}
+
+@book{harris2010,
+  author    = {Harris, Daniel C.},
+  title     = {Quantitative chemical analysis},
+  edition   = {8},
+  year      = {2010},
+  publisher = {W. H. Freeman},
+  address    = {New York},
+}
+
+@book{fessenden1984,
+  author    = {Fessenden, Ralph J. and Fessenden, Joan S.},
+  title     = {Organic laboratory techniques},
+  year      = {1984},
+  publisher = {Willard Grant Press},
+}
+
+% --- PubChem records ---------------------------------------------------------
+% One per compound in chemicals.tex. The `note` carries the CID so the record
+% can be re-checked; `urldate` is when the values were last verified.
+
+@misc{pubchem-acetanilide,
+  author  = {{National Center for Biotechnology Information}},
+  title   = {PubChem compound summary for CID 904, acetanilide},
+  year    = {2026},
+  url     = {https://pubchem.ncbi.nlm.nih.gov/compound/Acetanilide},
+  urldate = {2026-06-04},
+}
+
+@misc{pubchem-water,
+  author  = {{National Center for Biotechnology Information}},
+  title   = {PubChem compound summary for CID 962, water},
+  year    = {2026},
+  url     = {https://pubchem.ncbi.nlm.nih.gov/compound/Water},
+  urldate = {2026-06-04},
+}
+
+@misc{pubchem-methylcyclohexanol,
+  % CID corrected 2026-09-18: was cited as 7975, but the downloaded PUG-View
+  % JSON (Fall26/CHEM212L/pubchem/COMPOUND_CID_11550.json, CAS 590-67-0) is
+  % CID 11550. 7975 was never verified against an actual downloaded record.
+  author  = {{National Center for Biotechnology Information}},
+  title   = {PubChem compound summary for CID 11550, 1-methylcyclohexanol},
+  year    = {2026},
+  url     = {https://pubchem.ncbi.nlm.nih.gov/compound/11550},
+  urldate = {2026-09-01},
+}
+
+@misc{pubchem-methylcyclohexene,
+  author  = {{National Center for Biotechnology Information}},
+  title   = {PubChem compound summary for CID 11574, 1-methylcyclohexene},
+  year    = {2026},
+  url     = {https://pubchem.ncbi.nlm.nih.gov/compound/1-Methylcyclohexene},
+  urldate = {2026-09-01},
+}
+
+@misc{pubchem-phosphoric-acid,
+  author  = {{National Center for Biotechnology Information}},
+  title   = {PubChem compound summary for CID 1004, phosphoric acid},
+  year    = {2026},
+  url     = {https://pubchem.ncbi.nlm.nih.gov/compound/Phosphoric-Acid},
+  urldate = {2026-09-01},
+}
+
+@misc{pubchem-calcium-carbonate,
+  author  = {{National Center for Biotechnology Information}},
+  title   = {PubChem compound summary for CID 10112, calcium carbonate},
+  year    = {2026},
+  url     = {https://pubchem.ncbi.nlm.nih.gov/compound/Calcium-Carbonate},
+  urldate = {2026-09-01},
+}
+
+% --- Added for CHEM212L LR1-2 (phenacetin) -----------------------------------
+
+@incollection{coates2000,
+  author    = {Coates, John},
+  title     = {Interpretation of infrared spectra, a practical approach},
+  booktitle = {Encyclopedia of analytical chemistry},
+  editor    = {Meyers, R. A.},
+  pages     = {10815--10837},
+  year      = {2000},
+  publisher = {John Wiley \& Sons},
+  address   = {Chichester},
+}
+
+@misc{thermo-is5,
+  author  = {{Thermo Fisher Scientific}},
+  title   = {Nicolet {iS5} {FTIR} spectrometer product specifications},
+  year    = {2017},
+  url     = {https://www.thermofisher.com/order/catalog/product/IQLAADGAAGFAHDMAKA},
+  urldate = {2026-09-02},
+  note    = {Document PS51984\_E\_0217M},
+}
+
+@misc{bayer-hoffmann,
+  author  = {{Bayer AG}},
+  title   = {Felix {Hoffmann}},
+  year    = {2026},
+  url     = {https://www.bayer.com/en/history/felix-hoffmann},
+  urldate = {2026-09-05},
+}
+
+% CIDs deliberately omitted: PubChem's REST interface refuses automated
+% requests, so the numbers were not verified. Paste each CID into its title
+% when the record is next opened.
+
+@misc{pubchem-acetaminophen,
+  % CID added 2026-09-18 from the downloaded record (COMPOUND_CID_1983.json);
+  % PubChem's REST interface refused automated requests at the time this
+  % entry was first written, so the CID went in later than the record itself.
+  author  = {{National Center for Biotechnology Information}},
+  title   = {PubChem compound summary for CID 1983, acetaminophen},
+  year    = {2026},
+  url     = {https://pubchem.ncbi.nlm.nih.gov/compound/1983},
+  urldate = {2026-09-05},
+}
+
+@misc{pubchem-phenacetin,
+  % CID added 2026-09-18 from the downloaded record (COMPOUND_CID_4754.json).
+  author  = {{National Center for Biotechnology Information}},
+  title   = {PubChem compound summary for CID 4754, phenacetin},
+  year    = {2026},
+  url     = {https://pubchem.ncbi.nlm.nih.gov/compound/4754},
+  urldate = {2026-09-05},
+}
+
+@misc{pubchem-iodoethane,
+  % CID added 2026-09-18 from the downloaded record (COMPOUND_CID_6340.json).
+  author  = {{National Center for Biotechnology Information}},
+  title   = {PubChem compound summary for CID 6340, iodoethane},
+  year    = {2026},
+  url     = {https://pubchem.ncbi.nlm.nih.gov/compound/6340},
+  urldate = {2026-09-05},
+}
+
+@misc{pubchem-potassium-carbonate,
+  % CID added 2026-09-18 from the downloaded record (COMPOUND_CID_11430.json).
+  author  = {{National Center for Biotechnology Information}},
+  title   = {PubChem compound summary for CID 11430, potassium carbonate},
+  year    = {2026},
+  url     = {https://pubchem.ncbi.nlm.nih.gov/compound/11430},
+  urldate = {2026-09-05},
+}
+
+@misc{pubchem-butanone,
+  % CID added 2026-09-18 from the downloaded record (COMPOUND_CID_6569.json).
+  author  = {{National Center for Biotechnology Information}},
+  title   = {PubChem compound summary for CID 6569, 2-butanone},
+  year    = {2026},
+  url     = {https://pubchem.ncbi.nlm.nih.gov/compound/6569},
+  urldate = {2026-09-05},
+}
+
+@misc{pubchem-mtbe,
+  % CID added 2026-09-18 from the downloaded record (COMPOUND_CID_15413.json).
+  author  = {{National Center for Biotechnology Information}},
+  title   = {PubChem compound summary for CID 15413, tert-butyl methyl ether},
+  year    = {2026},
+  url     = {https://pubchem.ncbi.nlm.nih.gov/compound/15413},
+  urldate = {2026-09-05},
+}
+
+@misc{pubchem-sodium-hydroxide,
+  % CID added 2026-09-18 from the downloaded record (COMPOUND_CID_14798.json).
+  author  = {{National Center for Biotechnology Information}},
+  title   = {PubChem compound summary for CID 14798, sodium hydroxide},
+  year    = {2026},
+  url     = {https://pubchem.ncbi.nlm.nih.gov/compound/14798},
+  urldate = {2026-09-05},
+}
+
+@misc{pubchem-sodium-chloride,
+  % CID added 2026-09-18 from the downloaded record (COMPOUND_CID_5234.json).
+  author  = {{National Center for Biotechnology Information}},
+  title   = {PubChem compound summary for CID 5234, sodium chloride},
+  year    = {2026},
+  url     = {https://pubchem.ncbi.nlm.nih.gov/compound/5234},
+  urldate = {2026-09-05},
+}
+
+@misc{pubchem-magnesium-sulphate,
+  % CID added 2026-09-18 from the downloaded record (COMPOUND_CID_24083.json).
+  author  = {{National Center for Biotechnology Information}},
+  title   = {PubChem compound summary for CID 24083, magnesium sulfate},
+  year    = {2026},
+  url     = {https://pubchem.ncbi.nlm.nih.gov/compound/24083},
+  urldate = {2026-09-05},
+}
+
+@misc{pubchem-ferric-chloride,
+  % CID added 2026-09-18 from the downloaded record (COMPOUND_CID_24380.json).
+  author  = {{National Center for Biotechnology Information}},
+  title   = {PubChem compound summary for CID 24380, iron(III) chloride},
+  year    = {2026},
+  url     = {https://pubchem.ncbi.nlm.nih.gov/compound/24380},
+  urldate = {2026-09-05},
+}
+
+@misc{pubchem-salicylic-acid,
+  % CID added 2026-09-18 from the downloaded record (COMPOUND_CID_338.json).
+  author  = {{National Center for Biotechnology Information}},
+  title   = {PubChem compound summary for CID 338, salicylic acid},
+  year    = {2026},
+  url     = {https://pubchem.ncbi.nlm.nih.gov/compound/338},
+  urldate = {2026-09-05},
+}
+
+@misc{pubchem-acetone,
+  % CID added 2026-09-18 from the downloaded record (COMPOUND_CID_180.json).
+  author  = {{National Center for Biotechnology Information}},
+  title   = {PubChem compound summary for CID 180, acetone},
+  year    = {2026},
+  url     = {https://pubchem.ncbi.nlm.nih.gov/compound/180},
+  urldate = {2026-09-05},
+}
+
+@misc{pubchem-ethyl-acetate,
+  % CID added 2026-09-18 from the downloaded record (COMPOUND_CID_8857.json).
+  author  = {{National Center for Biotechnology Information}},
+  title   = {PubChem compound summary for CID 8857, ethyl acetate},
+  year    = {2026},
+  url     = {https://pubchem.ncbi.nlm.nih.gov/compound/8857},
+  urldate = {2026-09-05},
+}
+
+% --- Added for CHEM212L LR3 (aldehydes and ketones) --------------------------
+% Every CID below was read out of the RecordTitle field of the PUG-View JSON
+% downloaded by hand into Fall26/CHEM212L/pubchem, and each compound's numeric
+% values in chemicals.tex were taken from that same file. Provenance records
+% only: the report cites the combined pubchem-lr3 entry in the sentence that
+% introduces the chemicals tables, on the pattern established in LR1-2.
+
+@misc{pubchem-lr3,
+  author  = {{National Center for Biotechnology Information}},
+  title   = {PubChem compound summaries for heptanal (CID 8130), acetophenone (CID 7410), benzaldehyde (CID 240), 3-pentanone (diethyl ketone) (CID 7288), 2-propanol (isopropanol) (CID 3776), 2-pentanone (CID 7895), propiophenone (1-phenyl-1-propanone) (CID 7148), cinnamaldehyde (CID 637511), silver nitrate (CID 24470), ammonium hydroxide (CID 14923), sodium bisulfite (CID 23665763), 2,4-dinitrophenylhydrazine (CID 3772977), copper sulfate pentahydrate (CID 24463), potassium sodium tartrate (CID 9357), iodine (CID 807), potassium iodide (CID 4875), sulfuric acid (CID 1118), ethanol (CID 702)},
+  year    = {2026},
+  url     = {https://pubchem.ncbi.nlm.nih.gov},
+  urldate = {2026-09-12},
+}
+
+@misc{pubchem-heptanal,
+  author  = {{National Center for Biotechnology Information}},
+  title   = {PubChem compound summary for CID 8130, heptanal},
+  year    = {2026},
+  url     = {https://pubchem.ncbi.nlm.nih.gov/compound/8130},
+  urldate = {2026-09-12},
+}
+
+@misc{pubchem-acetophenone,
+  author  = {{National Center for Biotechnology Information}},
+  title   = {PubChem compound summary for CID 7410, acetophenone},
+  year    = {2026},
+  url     = {https://pubchem.ncbi.nlm.nih.gov/compound/7410},
+  urldate = {2026-09-12},
+}
+
+@misc{pubchem-benzaldehyde,
+  author  = {{National Center for Biotechnology Information}},
+  title   = {PubChem compound summary for CID 240, benzaldehyde},
+  year    = {2026},
+  url     = {https://pubchem.ncbi.nlm.nih.gov/compound/240},
+  urldate = {2026-09-12},
+}
+
+@misc{pubchem-pentanone-3,
+  author  = {{National Center for Biotechnology Information}},
+  title   = {PubChem compound summary for CID 7288, 3-pentanone (diethyl ketone)},
+  year    = {2026},
+  url     = {https://pubchem.ncbi.nlm.nih.gov/compound/7288},
+  urldate = {2026-09-12},
+}
+
+@misc{pubchem-propanol-2,
+  author  = {{National Center for Biotechnology Information}},
+  title   = {PubChem compound summary for CID 3776, 2-propanol (isopropanol)},
+  year    = {2026},
+  url     = {https://pubchem.ncbi.nlm.nih.gov/compound/3776},
+  urldate = {2026-09-12},
+}
+
+@misc{pubchem-pentanone-2,
+  author  = {{National Center for Biotechnology Information}},
+  title   = {PubChem compound summary for CID 7895, 2-pentanone},
+  year    = {2026},
+  url     = {https://pubchem.ncbi.nlm.nih.gov/compound/7895},
+  urldate = {2026-09-12},
+}
+
+@misc{pubchem-propiophenone,
+  author  = {{National Center for Biotechnology Information}},
+  title   = {PubChem compound summary for CID 7148, propiophenone (1-phenyl-1-propanone)},
+  year    = {2026},
+  url     = {https://pubchem.ncbi.nlm.nih.gov/compound/7148},
+  urldate = {2026-09-12},
+}
+
+@misc{pubchem-cinnamaldehyde,
+  author  = {{National Center for Biotechnology Information}},
+  title   = {PubChem compound summary for CID 637511, cinnamaldehyde},
+  year    = {2026},
+  url     = {https://pubchem.ncbi.nlm.nih.gov/compound/637511},
+  urldate = {2026-09-12},
+}
+
+@misc{pubchem-silver-nitrate,
+  author  = {{National Center for Biotechnology Information}},
+  title   = {PubChem compound summary for CID 24470, silver nitrate},
+  year    = {2026},
+  url     = {https://pubchem.ncbi.nlm.nih.gov/compound/24470},
+  urldate = {2026-09-12},
+}
+
+@misc{pubchem-ammonium-hydroxide,
+  author  = {{National Center for Biotechnology Information}},
+  title   = {PubChem compound summary for CID 14923, ammonium hydroxide},
+  year    = {2026},
+  url     = {https://pubchem.ncbi.nlm.nih.gov/compound/14923},
+  urldate = {2026-09-12},
+}
+
+@misc{pubchem-sodium-bisulfite,
+  author  = {{National Center for Biotechnology Information}},
+  title   = {PubChem compound summary for CID 23665763, sodium bisulfite},
+  year    = {2026},
+  url     = {https://pubchem.ncbi.nlm.nih.gov/compound/23665763},
+  urldate = {2026-09-12},
+}
+
+@misc{pubchem-dnph,
+  author  = {{National Center for Biotechnology Information}},
+  title   = {PubChem compound summary for CID 3772977, 2,4-dinitrophenylhydrazine},
+  year    = {2026},
+  url     = {https://pubchem.ncbi.nlm.nih.gov/compound/3772977},
+  urldate = {2026-09-12},
+}
+
+@misc{chemicalbook-dnph,
+  author  = {{ChemicalBook}},
+  title   = {2,4-Dinitrophenylhydrazine, CAS 119-26-6: melting point and water solubility},
+  year    = {2026},
+  url     = {https://www.chemicalbook.com/ProductChemicalPropertiesCB4852908_EN.htm},
+  urldate = {2026-09-18},
+}
+
+@misc{nist-webbook-lr3,
+  author  = {{National Institute of Standards and Technology}},
+  title   = {NIST Chemistry WebBook infrared spectra for cinnamaldehyde (CAS 104-55-2), propiophenone (CAS 93-55-0), acetophenone (CAS 98-86-2), 2-pentanone (CAS 107-87-9) and 2-butanone (CAS 78-93-3)},
+  year    = {2026},
+  url     = {https://webbook.nist.gov},
+  urldate = {2026-09-17},
+}
+
+@misc{nist-webbook-cinnamaldehyde,
+  author  = {{National Institute of Standards and Technology}},
+  title   = {NIST Chemistry WebBook infrared spectrum for CAS 104-55-2, cinnamaldehyde},
+  year    = {2026},
+  url     = {https://webbook.nist.gov/cgi/cbook.cgi?ID=C104552&Type=IR-SPEC&Index=1},
+  urldate = {2026-09-17},
+}
+
+@misc{nist-webbook-propiophenone,
+  author  = {{National Institute of Standards and Technology}},
+  title   = {NIST Chemistry WebBook infrared spectrum for CAS 93-55-0, propiophenone},
+  year    = {2026},
+  url     = {https://webbook.nist.gov/cgi/cbook.cgi?ID=C93550&Mask=80},
+  urldate = {2026-09-17},
+}
+
+@misc{nist-webbook-acetophenone,
+  author  = {{National Institute of Standards and Technology}},
+  title   = {NIST Chemistry WebBook infrared spectrum for CAS 98-86-2, acetophenone},
+  year    = {2026},
+  url     = {https://webbook.nist.gov/cgi/cbook.cgi?ID=C98862&Type=IR-SPEC&Index=1},
+  urldate = {2026-09-17},
+}
+
+@misc{nist-webbook-pentanone-2,
+  author  = {{National Institute of Standards and Technology}},
+  title   = {NIST Chemistry WebBook infrared spectrum for CAS 107-87-9, 2-pentanone},
+  year    = {2026},
+  url     = {https://webbook.nist.gov/cgi/cbook.cgi?ID=C107879&Type=IR-SPEC&Index=2},
+  urldate = {2026-09-17},
+}
+
+@misc{nist-webbook-butanone-2,
+  author  = {{National Institute of Standards and Technology}},
+  title   = {NIST Chemistry WebBook infrared spectrum for CAS 78-93-3, 2-butanone},
+  year    = {2026},
+  url     = {https://webbook.nist.gov/cgi/cbook.cgi?ID=C78933&Type=IR-SPEC&Index=1},
+  urldate = {2026-09-17},
+}
+
+@misc{pubchem-copper-sulfate-pentahydrate,
+  author  = {{National Center for Biotechnology Information}},
+  title   = {PubChem compound summary for CID 24463, copper sulfate pentahydrate},
+  year    = {2026},
+  url     = {https://pubchem.ncbi.nlm.nih.gov/compound/24463},
+  urldate = {2026-09-12},
+}
+
+@misc{pubchem-rochelle-salt,
+  author  = {{National Center for Biotechnology Information}},
+  title   = {PubChem compound summary for CID 9357, potassium sodium tartrate},
+  year    = {2026},
+  url     = {https://pubchem.ncbi.nlm.nih.gov/compound/9357},
+  urldate = {2026-09-12},
+}
+
+@misc{pubchem-iodine,
+  author  = {{National Center for Biotechnology Information}},
+  title   = {PubChem compound summary for CID 807, iodine},
+  year    = {2026},
+  url     = {https://pubchem.ncbi.nlm.nih.gov/compound/807},
+  urldate = {2026-09-12},
+}
+
+@misc{pubchem-potassium-iodide,
+  author  = {{National Center for Biotechnology Information}},
+  title   = {PubChem compound summary for CID 4875, potassium iodide},
+  year    = {2026},
+  url     = {https://pubchem.ncbi.nlm.nih.gov/compound/4875},
+  urldate = {2026-09-12},
+}
+
+@misc{pubchem-sulfuric-acid,
+  author  = {{National Center for Biotechnology Information}},
+  title   = {PubChem compound summary for CID 1118, sulfuric acid},
+  year    = {2026},
+  url     = {https://pubchem.ncbi.nlm.nih.gov/compound/1118},
+  urldate = {2026-09-12},
+}
+
+@misc{pubchem-ethanol,
+  author  = {{National Center for Biotechnology Information}},
+  title   = {PubChem compound summary for CID 702, ethanol},
+  year    = {2026},
+  url     = {https://pubchem.ncbi.nlm.nih.gov/compound/702},
+  urldate = {2026-09-12},
+}
+
+% --- CHEM101L (General Chemistry) sources ------------------------------------
+% First genchem entries in the shared bibliography, 2026-09-13.
+
+@misc{chemguide-concentration,
+  author  = {Clark, Jim},
+  title   = {The effect of concentration on rates of reaction},
+  year    = {2013},
+  url     = {https://www.chemguide.co.uk/physical/basicrates/concentration.html},
+  urldate = {2026-09-13},
+}
+
+@misc{chemguide-temperature,
+  author  = {Clark, Jim},
+  title   = {The effect of temperature on rates of reaction},
+  year    = {2018},
+  url     = {https://www.chemguide.co.uk/physical/basicrates/temperature.html},
+  urldate = {2026-09-13},
+}
+
+@misc{libretexts-freezing-point-depression,
+  % Cited for the freezing-point-depression mechanism/equation specifically,
+  % alongside zumdahl2010 for the general colligative-properties theory.
+  author  = {LibreTexts},
+  title   = {Freezing point depression},
+  year    = {n.d.},
+  url     = {https://chem.libretexts.org/Bookshelves/Physical_and_Theoretical_Chemistry_Textbook_Maps/Supplemental_Modules_(Physical_and_Theoretical_Chemistry)/Physical_Properties_of_Matter/Solutions_and_Mixtures/Colligative_Properties/Freezing_Point_Depression},
+  urldate = {2026-09-22},
+}
+
+@book{zumdahl2010,
+  author    = {Zumdahl, Steven S. and Zumdahl, Susan A.},
+  title     = {Chemistry},
+  edition   = {8},
+  year      = {2010},
+  publisher = {Brooks/Cole, Cengage Learning},
+}
+
+@incollection{siegel2016,
+  author    = {Siegel, Andrew F.},
+  title     = {Variability: Dealing with diversity},
+  booktitle = {Practical business statistics},
+  edition   = {7},
+  year      = {2016},
+  pages     = {101--128},
+  publisher = {Elsevier},
+  doi       = {10.1016/B978-0-12-804250-2.00005-5},
+}
+
+@misc{pubchem-potassium-chloride,
+  author  = {{National Center for Biotechnology Information}},
+  title   = {PubChem compound summary for CID 4873, potassium chloride},
+  year    = {2026},
+  url     = {https://pubchem.ncbi.nlm.nih.gov/compound/4873},
+  urldate = {2026-09-15},
+}
+
+@misc{pubchem-nitric-acid,
+  author  = {{National Center for Biotechnology Information}},
+  title   = {PubChem compound summary for CID 944, nitric acid},
+  year    = {2026},
+  url     = {https://pubchem.ncbi.nlm.nih.gov/compound/944},
+  urldate = {2026-09-15},
+}
+
+@misc{pubchem-qca-lr1,
+  author  = {{National Center for Biotechnology Information}},
+  title   = {PubChem compound summaries for sodium chloride (CID 5234), potassium chloride (CID 4873), silver nitrate (CID 24470), nitric acid (CID 944), and ammonium hydroxide (CID 14923)},
+  year    = {2026},
+  url     = {https://pubchem.ncbi.nlm.nih.gov},
+  urldate = {2026-09-15},
+}
+
+% --- Backlog batch, 2026-09-18 ------------------------------------------------
+% One entry per compound already sitting in Fall26/CHEM212L/pubchem as a
+% downloaded PUG-View JSON but never turned into a chemicals.tex entry. See
+% the matching \DeclareChemical blocks (same "Backlog batch" comment) for the
+% report each one traces to. chemicals_index.tsv in that folder is the fast
+% CID/CAS/alias lookup for the whole downloaded set.
+
+@misc{pubchem-ammonia,
+  author  = {{National Center for Biotechnology Information}},
+  title   = {PubChem compound summary for CID 222, ammonia},
+  year    = {2026},
+  url     = {https://pubchem.ncbi.nlm.nih.gov/compound/222},
+  urldate = {2026-09-18},
+}
+
+@misc{pubchem-1-butanol,
+  author  = {{National Center for Biotechnology Information}},
+  title   = {PubChem compound summary for CID 263, 1-butanol},
+  year    = {2026},
+  url     = {https://pubchem.ncbi.nlm.nih.gov/compound/263},
+  urldate = {2026-09-18},
+}
+
+@misc{pubchem-hydrochloric-acid,
+  author  = {{National Center for Biotechnology Information}},
+  title   = {PubChem compound summary for CID 313, hydrogen chloride (hydrochloric acid)},
+  year    = {2026},
+  url     = {https://pubchem.ncbi.nlm.nih.gov/compound/313},
+  urldate = {2026-09-18},
+}
+
+@misc{pubchem-methanol,
+  author  = {{National Center for Biotechnology Information}},
+  title   = {PubChem compound summary for CID 887, methanol},
+  year    = {2026},
+  url     = {https://pubchem.ncbi.nlm.nih.gov/compound/887},
+  urldate = {2026-09-18},
+}
+
+@misc{pubchem-1-propanol,
+  author  = {{National Center for Biotechnology Information}},
+  title   = {PubChem compound summary for CID 1031, 1-propanol},
+  year    = {2026},
+  url     = {https://pubchem.ncbi.nlm.nih.gov/compound/1031},
+  urldate = {2026-09-18},
+}
+
+@misc{pubchem-toluene,
+  author  = {{National Center for Biotechnology Information}},
+  title   = {PubChem compound summary for CID 1140, toluene},
+  year    = {2026},
+  url     = {https://pubchem.ncbi.nlm.nih.gov/compound/1140},
+  urldate = {2026-09-18},
+}
+
+@misc{pubchem-caffeine,
+  author  = {{National Center for Biotechnology Information}},
+  title   = {PubChem compound summary for CID 2519, caffeine},
+  year    = {2026},
+  url     = {https://pubchem.ncbi.nlm.nih.gov/compound/2519},
+  urldate = {2026-09-18},
+}
+
+@misc{pubchem-sodium-iodide,
+  author  = {{National Center for Biotechnology Information}},
+  title   = {PubChem compound summary for CID 5238, sodium iodide},
+  year    = {2026},
+  url     = {https://pubchem.ncbi.nlm.nih.gov/compound/5238},
+  urldate = {2026-09-18},
+}
+
+@misc{pubchem-1-pentanol,
+  author  = {{National Center for Biotechnology Information}},
+  title   = {PubChem compound summary for CID 6276, 1-pentanol},
+  year    = {2026},
+  url     = {https://pubchem.ncbi.nlm.nih.gov/compound/6276},
+  urldate = {2026-09-18},
+}
+
+@misc{pubchem-dichloromethane,
+  author  = {{National Center for Biotechnology Information}},
+  title   = {PubChem compound summary for CID 6344, dichloromethane},
+  year    = {2026},
+  url     = {https://pubchem.ncbi.nlm.nih.gov/compound/6344},
+  urldate = {2026-09-18},
+}
+
+@misc{pubchem-methylbutanol-2,
+  author  = {{National Center for Biotechnology Information}},
+  title   = {PubChem compound summary for CID 6405, 2-methyl-2-butanol},
+  year    = {2026},
+  url     = {https://pubchem.ncbi.nlm.nih.gov/compound/6405},
+  urldate = {2026-09-18},
+}
+
+@misc{pubchem-hexane,
+  author  = {{National Center for Biotechnology Information}},
+  title   = {PubChem compound summary for CID 8058, hexane},
+  year    = {2026},
+  url     = {https://pubchem.ncbi.nlm.nih.gov/compound/8058},
+  urldate = {2026-09-18},
+}
+
+@misc{pubchem-methylcyclohexanol-2,
+  author  = {{National Center for Biotechnology Information}},
+  title   = {PubChem compound summary for CID 11418, 2-methylcyclohexanol},
+  year    = {2026},
+  url     = {https://pubchem.ncbi.nlm.nih.gov/compound/11418},
+  urldate = {2026-09-18},
+}
+
+@misc{pubchem-methylcyclohexene-3,
+  % PubChem carries no melting point, boiling point, density or solubility
+  % for this CID at all -- only a Kovats retention index and a dead
+  % SpringerMaterials search link (same gap pattern as pubchem-dnph). Do not
+  % add numbers to the chemicals.tex entry without a real citation.
+  author  = {{National Center for Biotechnology Information}},
+  title   = {PubChem compound summary for CID 11573, 3-methylcyclohexene},
+  year    = {2026},
+  url     = {https://pubchem.ncbi.nlm.nih.gov/compound/11573},
+  urldate = {2026-09-18},
+}
+
+@misc{pubchem-methylenecyclohexane,
+  % Same gap as pubchem-methylcyclohexene-3: no experimental physical
+  % property data on the PubChem record, only Kovats index and a dead
+  % SpringerMaterials link.
+  author  = {{National Center for Biotechnology Information}},
+  title   = {PubChem compound summary for CID 14502, methylenecyclohexane},
+  year    = {2026},
+  url     = {https://pubchem.ncbi.nlm.nih.gov/compound/14502},
+  urldate = {2026-09-18},
+}
+
+@misc{pubchem-manganese-dioxide,
+  author  = {{National Center for Biotechnology Information}},
+  title   = {PubChem compound summary for CID 14801, manganese dioxide},
+  year    = {2026},
+  url     = {https://pubchem.ncbi.nlm.nih.gov/compound/14801},
+  urldate = {2026-09-18},
+}
+
+@misc{pubchem-sodium-sulfate,
+  author  = {{National Center for Biotechnology Information}},
+  title   = {PubChem compound summary for CID 24436, sodium sulfate},
+  year    = {2026},
+  url     = {https://pubchem.ncbi.nlm.nih.gov/compound/24436},
+  urldate = {2026-09-18},
+}
+
+@misc{pubchem-chloromethylbutane-2,
+  % No melting point, boiling point, density or solubility on the PubChem
+  % record -- only LogP and a Kovats retention index (same gap pattern as
+  % pubchem-dnph and pubchem-methylcyclohexene-3).
+  author  = {{National Center for Biotechnology Information}},
+  title   = {PubChem compound summary for CID 61143, 2-chloro-2-methylbutane},
+  year    = {2026},
+  url     = {https://pubchem.ncbi.nlm.nih.gov/compound/61143},
+  urldate = {2026-09-18},
+}
+
+@misc{pubchem-limonene,
+  author  = {{National Center for Biotechnology Information}},
+  title   = {PubChem compound summary for CID 439250, (S)-(-)-limonene},
+  year    = {2026},
+  url     = {https://pubchem.ncbi.nlm.nih.gov/compound/439250},
+  urldate = {2026-09-18},
+}
+
+@misc{pubchem-carvone,
+  author  = {{National Center for Biotechnology Information}},
+  title   = {PubChem compound summary for CID 439570, (R)-(-)-carvone},
+  year    = {2026},
+  url     = {https://pubchem.ncbi.nlm.nih.gov/compound/439570},
+  urldate = {2026-09-18},
+}
+
+@misc{pubchem-sodium-borohydride,
+  author  = {{National Center for Biotechnology Information}},
+  title   = {PubChem compound summary for CID 4311764, sodium borohydride},
+  year    = {2026},
+  url     = {https://pubchem.ncbi.nlm.nih.gov/compound/4311764},
+  urldate = {2026-09-18},
+}
+
+@misc{pubchem-cinnamyl-alcohol,
+  author  = {{National Center for Biotechnology Information}},
+  title   = {PubChem compound summary for CID 5315892, cinnamyl alcohol},
+  year    = {2026},
+  url     = {https://pubchem.ncbi.nlm.nih.gov/compound/5315892},
+  urldate = {2026-09-18},
+}
+
+% --- Known gaps, 2026-09-18 ---------------------------------------------------
+% Not sources -- a record of what's still missing from the pubchem folder, so
+% the next person (or Claude) doesn't waste time re-discovering these.
+%
+% Sodium bicarbonate (NaHCO3, CAS 144-55-8, LR8) -- no PubChem JSON has been
+% downloaded for it at all. Needs a fresh pull before it can get a
+% \DeclareChemical entry.
+%
+% "Petroleum ether" -- chemicals_extracted.md (superseded, see
+% Fall26/CHEM212L/pubchem/CLAUDE.md) once cited CID 23005 for this, but the
+% actual downloaded record at that CID
+% (Fall26/CHEM212L/pubchem/COMPOUND_CID_23005.json) is an unrelated compound,
+% 2-[bis(2-hydroxyethyl)amino]-1-(4-chlorophenyl)-2-phenylethanone -- petroleum
+% ether is a mixture/fraction, not a single PubChem compound, so no CID will
+% ever cleanly cover it. Cite a vendor SDS (e.g. Fisher/Sigma "petroleum
+% ether") instead if it needs numbers in a report.
+% RESOLVED 2026-09-23: PubChem turns out to carry petroleum ether under a
+% different record type -- RefChemID 905417, a "reference chemical" (its
+% mixture/fraction type, distinct from a compound CID); see pubchem-
+% petroleum-ether below and the chemicals.tex entry's comment. No confirmed
+% citing report as of this date, though -- chemicals_extracted.md's old LR2
+% attribution was superseded by a later finding that petroleum ether isn't
+% actually used in LR1-2 (see docs/CHANGELOG.md v1.8.0 notes) -- so this
+% still isn't the "someone actually needs this in a report" target state,
+% just a data gap closed.
+
+% --- 2026-09-19 additions -----------------------------------------------------
+% Sodium bicarbonate fills the gap flagged above; both pulled by hand via
+% PubChem's PUG View JSON endpoint (curl, after the domain was allowlisted --
+% see pubchem_pug_view_fetching_notes in Fall26/CHEM212L/pubchem/CLAUDE.md).
+
+@misc{pubchem-sodium-bicarbonate,
+  author  = {{National Center for Biotechnology Information}},
+  title   = {PubChem compound summary for CID 516892, sodium bicarbonate},
+  year    = {2026},
+  url     = {https://pubchem.ncbi.nlm.nih.gov/compound/516892},
+  urldate = {2026-09-19},
+}
+
+@misc{pubchem-qca-lr2,
+  author  = {{National Center for Biotechnology Information}},
+  title   = {PubChem compound summaries for sodium hydroxide (CID 14798), potassium hydrogen phthalate (CID 23676735), and phenolphthalein (CID 4764)},
+  year    = {2026},
+  url     = {https://pubchem.ncbi.nlm.nih.gov},
+  urldate = {2026-09-18},
+}
+
+@misc{pubchem-phenolphthalein,
+  author  = {{National Center for Biotechnology Information}},
+  title   = {PubChem compound summary for CID 4764, phenolphthalein},
+  year    = {2026},
+  url     = {https://pubchem.ncbi.nlm.nih.gov/compound/4764},
+  urldate = {2026-09-18},
+}
+
+@misc{pubchem-khp,
+  author  = {{National Center for Biotechnology Information}},
+  title   = {PubChem compound summary for CID 23676735, potassium hydrogen phthalate},
+  year    = {2026},
+  url     = {https://pubchem.ncbi.nlm.nih.gov/compound/23676735},
+  urldate = {2026-09-19},
+}
+
+@book{crc97,
+  author    = {Haynes, William M.},
+  title     = {{CRC} Handbook of Chemistry and Physics},
+  edition   = {97},
+  year      = {2016},
+  publisher = {CRC Press},
+  address   = {Boca Raton, FL},
+  note      = {A Ready-Reference Book of Chemical and Physical Data},
+}
+
+@misc{sds-khp,
+  author  = {{Fisher Scientific}},
+  title   = {Safety Data Sheet: Potassium Hydrogen Phthalate, part no. {AC177121000}},
+  year    = {2025},
+  note    = {Revision date 19-Dec-2025, revision number 7},
+  url     = {https://www.fishersci.com/store/msds?partNumber=AC177121000&productDescription=POTassium+HYDROGEN+PHTHALATE&vendorId=VN00032119&countryCode=US&language=en},
+  urldate = {2026-09-20},
+}
+
+@misc{pubchem-lr4-5,
+  % Combined citation for the LR4-5 report (CHEM212L, E21.3 + E21.2); first
+  % created for LR4-5/prelab/prelab5.md (E21.2 addendum) and extended on
+  % 2026-09-23 with the E21.3 compounds when report.md was drafted,
+  % per the one-combined-entry-per-report convention (CLAUDE.md §7) -- cited
+  % once, in the sentence introducing the properties/hazards tables, not per
+  % row. The individual pubchem-<compound> entries below remain internal
+  % chemicals.tex provenance only, never [@...]-cited themselves.
+  author  = {{National Center for Biotechnology Information}},
+  title   = {PubChem compound summaries for trans-cinnamaldehyde (CID 637511), trans-cinnamyl alcohol (CID 5315892), sodium borohydride (CID 4311764), methanol (CID 887), tert-butyl methyl ether (CID 15413), sodium chloride (CID 5234), magnesium sulfate (CID 24083), benzhydrol (CID 7037), benzophenone (CID 3102), sodium hypochlorite (CID 23665760), ethyl acetate (CID 8857), tetrabutylammonium hydrogen sulfate (CID 94433), and petroleum ether (RefChemID 905417)},
+  year    = {2026},
+  url     = {https://pubchem.ncbi.nlm.nih.gov},
+  urldate = {2026-09-21},
+}
+
+@misc{pubchem-benzhydrol,
+  % CID added 2026-09-21 from the downloaded record (COMPOUND_CID_7037.json).
+  author  = {{National Center for Biotechnology Information}},
+  title   = {PubChem compound summary for CID 7037, benzhydrol},
+  year    = {2026},
+  url     = {https://pubchem.ncbi.nlm.nih.gov/compound/7037},
+  urldate = {2026-09-21},
+}
+
+@misc{pubchem-benzophenone,
+  % CID added 2026-09-21 from the downloaded record (COMPOUND_CID_3102.json).
+  author  = {{National Center for Biotechnology Information}},
+  title   = {PubChem compound summary for CID 3102, benzophenone},
+  year    = {2026},
+  url     = {https://pubchem.ncbi.nlm.nih.gov/compound/3102},
+  urldate = {2026-09-21},
+}
+
+@misc{pubchem-sodium-hypochlorite,
+  % CID added 2026-09-21 from the downloaded record
+  % (COMPOUND_CID_23665760.json).
+  author  = {{National Center for Biotechnology Information}},
+  title   = {PubChem compound summary for CID 23665760, sodium hypochlorite},
+  year    = {2026},
+  url     = {https://pubchem.ncbi.nlm.nih.gov/compound/23665760},
+  urldate = {2026-09-21},
+}
+
+@misc{pubchem-tbahs,
+  % CID added 2026-09-21 from the downloaded record (COMPOUND_CID_94433.json).
+  author  = {{National Center for Biotechnology Information}},
+  title   = {PubChem compound summary for CID 94433, tetrabutylammonium hydrogen sulfate},
+  year    = {2026},
+  url     = {https://pubchem.ncbi.nlm.nih.gov/compound/94433},
+  urldate = {2026-09-21},
+}
+
+@article{grubbs1969,
+  author  = {Grubbs, Frank E.},
+  title   = {Procedures for Detecting Outlying Observations in Samples},
+  journal = {Technometrics},
+  volume  = {11},
+  number  = {1},
+  pages   = {1--21},
+  year    = {1969},
+  url     = {http://www.jstor.org/stable/1266761},
+  urldate = {2026-09-20},
+}
+
+@misc{nist-webbook-lr4-5,
+  % Combined WebBook citation for the LR4-5 report (one combined entry per
+  % report, cited once where the reference spectra are introduced); the
+  % individual entries below are kept for reuse.
+  author  = {{National Institute of Standards and Technology}},
+  title   = {NIST Chemistry WebBook infrared spectra for cinnamaldehyde (CAS 104-55-2), cinnamyl alcohol (CAS 104-54-1), benzhydrol (CAS 91-01-0), benzophenone (CAS 119-61-9), ethyl acetate (CAS 141-78-6) and carbon dioxide (CAS 124-38-9)},
+  year    = {2026},
+  url     = {https://webbook.nist.gov},
+  urldate = {2026-09-22},
+}
+@misc{nist-webbook-cinnamyl-alcohol,
+  author  = {{National Institute of Standards and Technology}},
+  title   = {NIST Chemistry WebBook infrared spectrum for CAS 104-54-1, cinnamyl alcohol},
+  year    = {2026},
+  url     = {https://webbook.nist.gov/cgi/cbook.cgi?ID=C104541&Mask=80#IR-Spec},
+  urldate = {2026-09-22},
+}
+@misc{nist-webbook-benzhydrol,
+  author  = {{National Institute of Standards and Technology}},
+  title   = {NIST Chemistry WebBook infrared spectrum for CAS 91-01-0, benzhydrol},
+  year    = {2026},
+  url     = {https://webbook.nist.gov/cgi/inchi?ID=C91010&Type=IR-SPEC&Index=1},
+  urldate = {2026-09-22},
+}
+@misc{nist-webbook-benzophenone,
+  author  = {{National Institute of Standards and Technology}},
+  title   = {NIST Chemistry WebBook infrared spectrum for CAS 119-61-9, benzophenone},
+  year    = {2026},
+  url     = {https://webbook.nist.gov/cgi/cbook.cgi?ID=C119619&Type=IR-SPEC&Index=1},
+  urldate = {2026-09-22},
+}
+@misc{nist-webbook-ethyl-acetate,
+  author  = {{National Institute of Standards and Technology}},
+  title   = {NIST Chemistry WebBook infrared spectrum for CAS 141-78-6, ethyl acetate},
+  year    = {2026},
+  url     = {https://webbook.nist.gov/cgi/cbook.cgi?ID=C141786&Type=IR-SPEC&Index=2},
+  urldate = {2026-09-22},
+}
+@misc{nist-webbook-carbon-dioxide,
+  author  = {{National Institute of Standards and Technology}},
+  title   = {NIST Chemistry WebBook infrared spectra for CAS 124-38-9, carbon dioxide},
+  year    = {2026},
+  url     = {https://webbook.nist.gov/cgi/cbook.cgi?ID=C124389&Type=IR-SPEC&Index=0},
+  urldate = {2026-09-22},
+}
+
+@misc{pubchem-petroleum-ether,
+  % RefChemID record, not a compound CID -- see the "RESOLVED 2026-09-23"
+  % note above and the chemicals.tex entry's comment. PubChem doesn't expose
+  % a browsable /compound/<id>-style page for this record type, so the
+  % PUG-View REST JSON endpoint itself (confirmed reachable, HTTP 200,
+  % 2026-09-23) is cited as the url.
+  author  = {{National Center for Biotechnology Information}},
+  title   = {PubChem reference-chemical summary for RefChemID 905417, petroleum ether},
+  year    = {2026},
+  url     = {https://pubchem.ncbi.nlm.nih.gov/rest/pug_view/data/refchem/905417/JSON},
+  urldate = {2026-09-23},
+}
+
+@misc{sds-tbahs,
+  % Downloaded locally as TETRABUTYLAMMONIUM-HYD-50G.pdf; url below
+  % re-fetched and byte-for-byte diffed against that local copy to confirm
+  % it's the same document (same Creation/Revision Date, Revision Number 6)
+  % before citing it, 2026-09-23.
+  author  = {{Fisher Scientific / Acros Organics}},
+  title   = {Safety Data Sheet: Tetrabutylammonium hydrogen sulfate, Cat.
+             Nos. {AC420100000}, {AC420100100}, {AC420100500}, {AC420105000}},
+  year    = {2025},
+  note    = {Revision date 19-Dec-2025, revision number 6},
+  url     = {https://www.fishersci.com/store/msds?partNumber=AC420100500&productDescription=TETRABUTYLAMMONIUM+HYDROGEN+SULFATE&vendorId=VN00032119&countryCode=US&language=en},
+  urldate = {2026-09-23},
+}
+
+@misc{chemicalbook-tbahs,
+  author  = {{ChemicalBook}},
+  title   = {Tetrabutylammonium hydrogen sulfate (CAS 32503-27-8), CBNumber CB0414623},
+  year    = {2026},
+  url     = {https://www.chemicalbook.com/ChemicalProductProperty_EN_CB0414623.htm},
+  urldate = {2026-09-23},
+}
