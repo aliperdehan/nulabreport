@@ -1,0 +1,25 @@
+# GenChem lab report house style. Essentially identical to `metadata.yaml`
+# but the `tablestyle: grid` is uncommented
+
+documentclass: article
+fontsize: 12pt
+papersize: a4
+lang: en-GB
+indent: true
+mainfont: "STIX Two Text"
+mathfont: "STIX Two Math"
+monofont: "JetBrains Mono"
+geometry:
+  - top=1in
+  - bottom=1.17in
+  - left=1in
+  - right=1in
+csl: nu-labreport.csl
+bibliography: nulab.bib
+link-citations: true
+tablestyle: grid
+pdfmd-options:
+  pdf-engine: tex
+  stamp:
+    packages: [nulabreport]
+    mode: history

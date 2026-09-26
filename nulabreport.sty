@@ -1,0 +1,2971 @@
+% ==============================================================================
+%  nulabreport — NU chemistry lab-report house style
+%
+%  Ali Perdekhan's lab-report format for the Nazarbayev University Department
+%  of Chemistry, reverse-engineered from the departmental Word template
+%  (word/styles.xml, footer1.xml, header1.xml, document.xml) and from 300 dpi
+%  pixel measurements of reference reports LR1/LR4/LR7. Every constant carries the
+%  measurement it came from, so a future edit can be checked against the source
+%  instead of re-guessed.
+%
+%  Usage:  \usepackage[orgchem]{nulabreport}
+%  Manual: texdoc nulabreport  (or docs/nulabreport-manual.pdf in this package)
+% ==============================================================================
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{nulabreport}[2026/09/26 v1.18.1 NU chemistry lab-report house style]
+
+% ---------------------------------------------------------------------------
+%  Course options. Each one only picks the right-hand half of the footer
+%  strapline and the default reference style; everything else is shared.
+%  Override either afterwards with \labsetup{kicker=...}.
+% ---------------------------------------------------------------------------
+\RequirePackage{keyval}
+\newcommand{\LabReportKicker}{Laboratory Report}
+% What sits between the department name and the course name in the footer.
+% "\ |\ " lets the strapline wrap wherever it fits (the Word original's
+% behaviour); "\\" forces the course name onto its own line with no separator.
+\newcommand{\LabFootSep}{\ |\ }
+
+\DeclareOption{orgchem}{\renewcommand{\LabReportKicker}{Organic Chemistry Laboratory Report}}
+% genchem also switches the DEFAULT colour scheme to "word" (maroon badge,
+% raster png logo) rather than leaving it on "black" (the vector logo/black
+% badge orgchem reports use). Not a measurement — the author's explicit instruction,
+% 2026-09-13, while stress-testing the package on a first CHEM101L report:
+% every genchem report is submitted on the departmental Word form itself, so
+% it should carry the Word original's own colours by default. \LabScheme is
+% defined further down (\S1), after this option block runs, so the choice is
+% only recorded here (\Lab@genchemschemetrue) and applied once \LabScheme
+% exists (see "Apply the genchem default scheme" below); a report can still
+% override it afterwards with \labsetup{scheme=...}.
+\newif\ifLab@genchemscheme \Lab@genchemschemefalse
+\DeclareOption{genchem}{%
+  \renewcommand{\LabReportKicker}{General Chemistry Laboratory Report}%
+  \Lab@genchemschemetrue}
+% "Quantitative Chemical Analysis Laboratory Report" cannot share the first
+% footer line with the department name at all, and letting it wrap naturally
+% splits it mid-phrase ("... | Quantitative Chemical / Analysis Laboratory
+% Report"), leaving the "|" separating only the first line. So this course
+% breaks the line explicitly and drops the separator: once the two halves are
+% on separate lines the line break already does the separator's job, and a
+% trailing "|" just dangles. Organic and General Chemistry are short enough to
+% wrap the way the Word original does, so they keep the "|".
+\DeclareOption{qca}{%
+  \renewcommand{\LabReportKicker}{Quantitative Chemical Analysis Laboratory Report}%
+  \renewcommand{\LabFootSep}{\\}}
+\DeclareOption{biochem}{\renewcommand{\LabReportKicker}{Biochemistry Laboratory Report}}
+% Two front-matter conventions are in use at NU and both are accepted. They
+% differ only in how a report opens; everything after page one is identical.
+%
+%   form        the departmental Word form — an inline title block at the top of
+%               page one, logo in the header. This is what the .dotx produces
+%               and what most Word users submit. Default.
+%   titlepage   a separate title page carrying the university, school, logo,
+%               course, report number, title and the students — the convention
+%               among people who write in LaTeX. Header and footer are
+%               suppressed on that page; the body starts on page two.
+%
+% Pick one per course and stay with it; mixing them between reports of the same
+% course is the one thing that reads as careless.
+\newif\ifLab@titlepage \Lab@titlepagefalse
+\DeclareOption{form}{\Lab@titlepagefalse}
+\DeclareOption{titlepage}{\Lab@titlepagetrue}
+% Whether the title page counts toward pagination, i.e. whether the body's
+% first physical page prints "2" (title page counted, the default — the
+% title page itself carries no visible number either way, since it's always
+% \thispagestyle{empty}) or "1" (title page excluded, \setcounter{page}{1}
+% run right after it). Runtime, not a class option, since the "right" answer
+% is a matter of house taste rather than something fixed per course:
+%   \labsetup{titlepagenumbering=false}   body starts at page "1"
+\newif\ifLab@titlepagecounted \Lab@titlepagecountedtrue
+% A pre-lab checklist rather than a graded report: no Name/Date Performed/
+% Experiment No./Group cover block (\LabTitleBlock, below) makes sense for
+% prep notes, so `prelab` swaps \maketitle to \LabPrelabTitleBlock instead --
+% just the title, tight against the body, tunable with
+% \labsetup{prelabtitleskip=...}. Independent of form/titlepage above (a
+% prelab never wants either); combining `prelab` with `titlepage` is not
+% meaningful and titlepage wins if both are given, since \maketitle checks
+% \ifLab@titlepage first. First draft, 2026-09-14 -- the checklist/procedure
+% body itself is NOT this package's concern (plain pandoc task lists,
+% `- [ ]`, already do that job; see LR4/prelab/prelab4.md). What this option
+% actually changes: the title block, and see \S "Chemicals (pre-lab)" below
+% for the two hazard-heavy table variants it makes sense to pair it with.
+\newif\ifLab@prelab \Lab@prelabfalse
+\DeclareOption{prelab}{\Lab@prelabtrue}
+\DeclareOption*{\PackageWarning{nulabreport}{Unknown option `\CurrentOption'}}
+\ExecuteOptions{orgchem}
+\ProcessOptions\relax
+
+% ---------------------------------------------------------------------------
+%  1. Colour
+%     numaroon 943734 = the footer cell fill from word/footer1.xml
+%     (w:shd w:fill="943734"), confirmed against the PDF pixels.
+% ---------------------------------------------------------------------------
+\RequirePackage[table]{xcolor}
+% Every colour the house style uses. NU's own artwork exists in three variants
+% that the department accepts interchangeably, and each pairs with its own
+% footer badge — the measured maroon belongs with the brown Word logo and
+% clashes with the gold one. So logo and badge are chosen together, as a
+% scheme, rather than one at a time:
+%
+%   \labsetup{scheme=black}   black vector logo, black badge      (default)
+%   \labsetup{scheme=gold}    official gold/olive logo, olive badge
+%   \labsetup{scheme=word}    the .dotx's brown raster, maroon badge
+%
+% Any part can still be overridden afterwards:
+%   \labsetup{scheme=gold, footerbg=E0B154, footertext=black}
+%   \labsetup{logo=my-logo.pdf}
+\definecolor{numaroon}{HTML}{943734}   % measured from word/footer1.xml w:shd
+\definecolor{nugold}{HTML}{E0B154}     % official shield
+\definecolor{nuolive}{HTML}{58574B}    % official wordmark
+\definecolor{LabFooterBg}{HTML}{000000}
+\newcommand{\LabPageNumColour}{white}
+\newcommand{\LabLogoFile}{nu-logo-black}
+% Hyperlink/citation colour — see \S12's \hypersetup, which reads this rather
+% than a literal colour name so it can follow the scheme. Default (black/gold
+% schemes) is nuirred, defined in \S12; word/genchem overrides it below to the
+% exact same maroon as the footer badge, per the author's request, 2026-09-13 —
+% deliberately the SAME colour value as \colorlet{LabFooterBg}{numaroon}
+% above, not a separately-chosen red, so citation numbers and cross-reference
+% links read as the same house accent colour as the page badge on a genchem
+% report.
+\newcommand{\LabLinkColour}{nuirred}
+
+\newcommand{\LabScheme}[1]{%
+  \expandafter\ifx\csname Lab@scheme@#1\endcsname\relax
+    \PackageWarning{nulabreport}{Unknown scheme `#1'; keeping the current one}%
+  \else \csname Lab@scheme@#1\endcsname \fi}
+\newcommand{\Lab@scheme@black}{%
+  \renewcommand{\LabLogoFile}{nu-logo-black}%
+  \colorlet{LabFooterBg}{black}\renewcommand{\LabPageNumColour}{white}%
+  \renewcommand{\LabLinkColour}{nuirred}}
+\newcommand{\Lab@scheme@gold}{%
+  \renewcommand{\LabLogoFile}{nu-logo-gold}%
+  \colorlet{LabFooterBg}{nuolive}\renewcommand{\LabPageNumColour}{white}%
+  \renewcommand{\LabLinkColour}{nuirred}}
+\newcommand{\Lab@scheme@word}{%
+  \renewcommand{\LabLogoFile}{nu-logo.png}%
+  % Page number is BLACK on the maroon badge under the real departmental
+  % style, not white — corrected 2026-09-13 (the author's own reading of the actual
+  % Word template; the earlier white was carried over unchecked from the
+  % black/gold schemes, where white is in fact correct against a dark badge).
+  \colorlet{LabFooterBg}{numaroon}\renewcommand{\LabPageNumColour}{black}%
+  % Links/citations match the footer badge's own maroon exactly — same
+  % colour value, not a separate red — per the author's request, 2026-09-13.
+  \renewcommand{\LabLinkColour}{numaroon}}
+
+% Apply the genchem default scheme recorded above, now that \LabScheme exists.
+% A \labsetup{scheme=...} later in a report's own preamble still wins, since
+% this only changes the default, the same way orgchem's un-set default (black)
+% has always worked.
+\ifLab@genchemscheme\LabScheme{word}\fi
+
+\RequirePackage{graphicx}
+\RequirePackage{array}
+\RequirePackage{iftex}
+\RequirePackage{calc}
+\RequirePackage{etoolbox}
+
+% ---------------------------------------------------------------------------
+%  Maths face, paired with the body text.
+%  pandoc's template loads unicode-math for lualatex and xelatex, and leaves
+%  maths in Latin Modern Math unless a `mathfont:` is given — which puts
+%  Computer Modern equations in the middle of STIX Two Text prose. STIX Two
+%  Math is the companion face of the same family, designed to sit with it, so
+%  it is used automatically when installed.
+%  Guarded twice: \setmathfont does not exist under pdflatex (no unicode-math),
+%  and \IfFontExistsTF keeps a missing font from being a fatal error — in
+%  either case the maths simply keeps whatever face was already in effect.
+%  Override with \labsetup{mathfont=...}; set it to "none" to leave maths alone.
+% ---------------------------------------------------------------------------
+\newcommand{\LabMathFont}{STIX Two Math}
+\AtEndPreamble{%
+  \@ifundefined{setmathfont}{}{%
+    \def\Lab@none{none}%
+    \ifx\LabMathFont\Lab@none\else
+      \IfFontExistsTF{\LabMathFont}
+        {\setmathfont{\LabMathFont}}
+        {\PackageWarningNoLine{nulabreport}{Maths font `\LabMathFont' not
+           found; maths keeps the default face. Set another with
+           \string\labsetup{mathfont=...}}}%
+    \fi}}
+
+% ---------------------------------------------------------------------------
+%  2. MEASURED GEOMETRY CONSTANTS
+%     A4 with 1 in side margins => text width 6.2667 in. Values are absolute
+%     inches off the reference PDFs; anything that has to adapt to a different
+%     \textwidth is derived from it at use time.
+% ---------------------------------------------------------------------------
+\newlength{\LabLogoH}      \setlength{\LabLogoH}{0.377in}    % wp:extent cy=344802 EMU; PDF ink 0.4900-0.8633 in
+\newlength{\LabHeaderTop}  \setlength{\LabHeaderTop}{0.49in} % w:header=709 twip=0.4924 in; PDF ink top 0.4900 in
+% Badge width: footer1.xml gridCol 621 twip = 0.4313 in; the PDFs measure
+% 0.4300 in on every portrait AND landscape page of LR1/LR4/LR7. Height is NOT
+% fixed — see \LabFooterBlock.
+\newlength{\LabBadgeW}     \setlength{\LabBadgeW}{0.43in}
+% Gap between strapline and badge: two 108-twip cell margins meeting = 0.075 in.
+% PDF: text ends 6.7500, badge starts 6.8367.
+\newlength{\LabBadgeGap}   \setlength{\LabBadgeGap}{0.075in}
+% Vertical padding inside the badge row. Word rows measure 0.3000 in at one text
+% line and 0.4933 in at two => 13.92 pt per line (Times 12 pt single) plus
+% 7.7 pt of padding. LaTeX's strutted 12 pt line is 14.5 pt, so 2x3.4 pt of
+% padding reproduces both heights to within 0.005 in.
+\newlength{\LabFootPad}    \setlength{\LabFootPad}{3.4pt}
+% Distance from the page's bottom edge to the BOTTOM of the footer block.
+% Originally 0.6833 in, taken literally from the Word template (w:footer=709
+% twip = 0.4924 in, plus the empty trailing paragraph in footer1.xml), constant
+% on portrait and landscape pages alike. Reset to 0.49 in (== \LabHeaderTop) at
+% The author's explicit request while finalising LR1-2: the footer sat visibly higher
+% than the header sits low, and on a page with a long footnote the two could
+% collide (LR1-2 p13). Matching this to \LabHeaderTop is a deliberate
+% visual-balance choice, not a re-measurement of the .dotx — it trades a
+% slightly wider x-margin-vs-y-margin asymmetry (accepted) for a page that
+% reads as vertically centred and leaves the footnote area real clearance.
+% The block still grows UPWARDS from here.
+\newlength{\LabFootBottom} \setlength{\LabFootBottom}{\LabHeaderTop}
+\newcommand{\LabRuleW}{0.5pt}   % w:sz="4" = 4/8 pt
+
+% article's default is \raggedbottom: a page ships as soon as it has enough
+% lines, and whatever falls short of \textheight is just left blank at the
+% bottom. A footnote is a TeX \insert, typeset immediately after the last
+% body line that fit — not anchored to the page's bottom edge — so on a page
+% that ends a little short (a paragraph followed by a section break, say) the
+% footnote sits hard against the body text with a slab of dead air below it
+% before the footer overlay, instead of at the foot of the page where the
+% name suggests it belongs. \flushbottom fixes this the standard way: it
+% makes every page stretch its interline glue out to exactly \textheight, so
+% the last body line — and the footnote insertion riding just behind it —
+% lands at the bottom of the text block, snug above \LabFootBottom, with the
+% slack absorbed as extra breathing room between paragraphs instead. The author's
+% own reading of LR1-2 p3 (2026-09-08): the footnote reads right when its own
+% gap opens up before it, not after.
+\flushbottom
+
+% ---------------------------------------------------------------------------
+%  \labsetup{...} — the supported way to tweak the house style from a report
+%  or a course preamble. Anything not listed here is meant to be edited in the
+%  package (and documented in the manual) rather than overridden per report.
+% ---------------------------------------------------------------------------
+\define@key{labsetup}{kicker}{\renewcommand{\LabReportKicker}{#1}}
+\define@key{labsetup}{separator}{\renewcommand{\LabFootSep}{#1}}
+\define@key{labsetup}{mathfont}{\renewcommand{\LabMathFont}{#1}}
+\define@key{labsetup}{chembleed}{\setlength{\LabChemBleed}{#1}}
+\define@key{labsetup}{scheme}{\LabScheme{#1}}
+\define@key{labsetup}{secnumbers}{\LabSecNumbers{#1}}
+\define@key{labsetup}{pagenumcolour}{\renewcommand{\LabPageNumColour}{#1}}
+\define@key{labsetup}{pagenumcolor}{\renewcommand{\LabPageNumColour}{#1}}
+\define@key{labsetup}{footertext}{\renewcommand{\LabPageNumColour}{#1}}
+% footerbg takes a hex triplet (E0B154) or a defined colour name (nugold).
+% NB: no \makeatletter/\makeatother around this — a .sty is already read with
+% @ as a letter, and a stray \makeatother would switch it off for every
+% \define@key that follows.
+\newcommand{\Lab@setfooterbg}[1]{%
+  \@ifundefined{\string\color@#1}{\definecolor{LabFooterBg}{HTML}{#1}}%
+                                 {\colorlet{LabFooterBg}{#1}}}
+\define@key{labsetup}{footerbg}{\Lab@setfooterbg{#1}}
+\define@key{labsetup}{logoheight}{\setlength{\LabLogoH}{#1}}
+\define@key{labsetup}{logo}{\renewcommand{\LabLogoFile}{#1}}
+\define@key{labsetup}{badgewidth}{\setlength{\LabBadgeW}{#1}}
+\define@key{labsetup}{footerbottom}{\setlength{\LabFootBottom}{#1}}
+\define@key{labsetup}{titlepagenumbering}{%
+  \csname Lab@titlepagecounted#1\endcsname}
+\newcommand{\labsetup}[1]{\setkeys{labsetup}{#1}}
+
+% ---------------------------------------------------------------------------
+%  3. Body text — style "LR Normal" (styles.xml): first-line indent 720 twip
+%     = 0.5 in, justified, no space between paragraphs.
+% ---------------------------------------------------------------------------
+\setlength{\parindent}{0.5in}
+\setlength{\parskip}{0pt}
+
+% ---------------------------------------------------------------------------
+%  4. Headings — styles LRH1 / LRH2 / LRH3.
+%     All three are basedOn Heading1/2/3 but override w:sz to 24 half-points,
+%     i.e. 12 pt: THE SAME SIZE AS BODY TEXT. They inherit <w:b/> from their
+%     parents; LRH2 adds <w:i/>, LRH3 does not. All set spacing before=0
+%     after=0 and jc=both.
+%
+%     In markdown use #, ## and ###. Nothing is run-in: in the reference reports
+%     "Theory:" sits on its own line with the paragraph starting underneath at
+%     the usual 0.5 in indent (LR1 p1, ink rows 2.150 and 2.280 in from the
+%     page top).
+% ---------------------------------------------------------------------------
+\RequirePackage{titlesec}
+% Word sets section headings as a numbered list with a 0.25 in hanging indent
+% and a tab after the number; when the numeral is wider than the stop it
+% advances to the next default stop at 0.5 in. Reproduced here, so "I." puts
+% INTRODUCTION at 0.25 in (LR1 measures 0.2733 in including side bearing) while
+% "VII." does not collide with REFERENCES.
+% Roman numerals (I, II, III...) are one convention; plenty of students use
+% Arabic. \labsetup{secnumbers=roman|arabic|none}
+\newcommand{\LabSecNumeral}{\Roman{section}}
+\newlength{\LabSecNumW}
+\newcommand{\LabSecLabel}{%
+  \settowidth{\LabSecNumW}{\LabSecNumeral.}%
+  \ifdim\LabSecNumW<0.22in
+    \makebox[0.25in][l]{\LabSecNumeral.}%
+  \else
+    \makebox[0.5in][l]{\LabSecNumeral.}%
+  \fi}
+\newcommand{\LabSecNumbers}[1]{%
+  \def\Lab@sn{#1}\def\Lab@sn@r{roman}\def\Lab@sn@a{arabic}\def\Lab@sn@n{none}%
+  \ifx\Lab@sn\Lab@sn@r
+    \renewcommand{\LabSecNumeral}{\Roman{section}}\setcounter{secnumdepth}{1}%
+  \else\ifx\Lab@sn\Lab@sn@a
+    \renewcommand{\LabSecNumeral}{\arabic{section}}\setcounter{secnumdepth}{1}%
+  \else\ifx\Lab@sn\Lab@sn@n
+    \setcounter{secnumdepth}{0}%
+  \else
+    \PackageWarning{nulabreport}{secnumbers must be roman, arabic or none}%
+  \fi\fi\fi}
+\titleformat{\section}[block]
+  {\normalfont\normalsize\bfseries}{\LabSecLabel}{0pt}{\MakeUppercase}
+\titlespacing{\section}{0pt}{0.2\baselineskip}{0pt}
+% LRH2: bold italic. Every one of these in the corpus carries a trailing colon
+% ("Theory:", "Purpose:", "Techniques:", "Procedure:"), so the colon is added
+% automatically — write "## Theory", not "## Theory:".
+\newcommand{\LabHeadTwo}[1]{#1:}
+\titleformat{\subsection}[block]
+  {\normalfont\normalsize\bfseries\itshape}{}{0pt}{\LabHeadTwo}
+\titlespacing{\subsection}{0pt}{0pt}{0pt}
+% LRH3: bold only, no colon.
+\titleformat{\subsubsection}[block]
+  {\normalfont\normalsize\bfseries}{}{0pt}{}
+\titlespacing{\subsubsection}{0pt}{0pt}{0pt}
+% LRH4 (####): bold run-in label, e.g. "Glassware:    15 mL round-bottom
+% flask, ...". Explicitly given a FIXED beforeskip here rather than left at
+% article's class default (found and fixed, LR1-2, 2026-09-09): that default
+% is "3.25ex plus 1ex minus .2ex", and \flushbottom (sec. above) stretches
+% whatever glue is available to fill each page out to \textheight exactly —
+% on a page with few other stretch points, the ~1ex of plus-stretch on
+% successive \paragraph instances got grabbed unevenly, so LR1-2 p6 showed
+% "Glassware:" sitting tight under its section heading while "Equipment:"
+% and "Consumables:" opened up to visibly larger, uneven gaps above them,
+% despite being parallel items that should read identically.
+%
+% CORRECTION (found on re-review, LR1-2, 2026-09-09): giving \paragraph a
+% FIXED but NON-ZERO beforeskip (0.75\baselineskip, the first attempt at this
+% fix) removed the unevenness from \flushbottom stretch but introduced a
+% different unevenness of its own: \@startsection's \addvspace collapses two
+% adjacent vertical skips to their max rather than adding them, so a
+% \paragraph immediately after a \section (Glassware, right after "II.
+% MATERIALS") still showed near-zero gap, while a \paragraph after an
+% ordinary body paragraph (Equipment, Consumables) showed the full 0.75
+% baselineskip -- the same "why is there a gap before some of these but not
+% others" complaint in a new shape. The actual requirement is simpler than
+% either attempt: no extra gap at all, ever, so the three items read as one
+% uniform list regardless of what precedes them. Both a stretchy skip and a
+% fixed-but-nonzero one were wrong; the beforeskip is 0pt.
+\titleformat{\paragraph}[runin]
+  {\normalfont\normalsize\bfseries}{}{0pt}{}
+\titlespacing{\paragraph}{0pt}{0pt}{0.5em}
+\setcounter{secnumdepth}{1}   % only \section carries a Roman numeral
+
+% ---------------------------------------------------------------------------
+%  5. Page furniture — the logo and footer are drawn as absolute page overlays
+%     with eso-pic, NOT with fancyhdr.
+%
+%     Why: the footer's vertical position is defined from the page's BOTTOM
+%     EDGE (\LabFootBottom) and its height varies with how many lines the
+%     strapline wraps to. fancyhdr instead hangs the footer a fixed \footskip
+%     below the text block and pins its width to a \headwidth register that
+%     latches on the first page and never re-reads a changed \textwidth; on a
+%     landscape page it silently dropped the entire centre slot, and the page
+%     after one was left with a stranded footer. eso-pic draws at \shipout time
+%     from the geometry actually in force for that page, so one definition
+%     covers portrait, landscape and everything after.
+% ---------------------------------------------------------------------------
+\RequirePackage{eso-pic}
+% A prelab document gets no department letterhead at all (see \ifLab@nofurniture
+% below, defaulted true for it) and so needs its page numbers from somewhere --
+% plain LaTeX page numbering, not the furniture badge's \thepage draw, which
+% is switched off along with everything else it draws. A full graded report
+% still wants \pagestyle{empty}, since \thepage is drawn by the footer badge
+% instead (see \S5) and a second, ordinary page number would duplicate it.
+\ifLab@prelab \pagestyle{plain} \else \pagestyle{empty} \fi
+
+% The logo. `nu-logo.pdf` is VECTOR — the official artwork, lifted from the
+% NU lab-report template at github.com/.../lab-report-template and trimmed to
+% its ink bounding box so that height=\LabLogoH reproduces the raster's printed
+% size exactly. It replaces the old nu-logo.png, which was a rescaled scrape:
+% the .dotx's own alt-text pointed at an image-host URL, and its colours had
+% drifted from the official #E0B154 gold and #58574B olive to #795642 and
+% #4B483F — both darkened by recompression, the shield severely.
+%
+% Shipped: nu-logo-black.pdf, nu-logo-gold.pdf (both vector, trimmed to their
+% ink so height=\LabLogoH reproduces the raster's printed footprint) and
+% nu-logo.png (the .dotx's original brown raster, kept because that is what
+% eight submitted reports used). Pick one with \labsetup{scheme=...}
+% or point \labsetup{logo=...} at any other file.
+\newcommand{\LabLogo}{\includegraphics[height=\LabLogoH]{\LabLogoFile}}
+
+\newsavebox{\LabFootTextBox}
+\newsavebox{\LabFootWhole}
+\newlength{\LabFootTextW}
+\newlength{\LabBadgeH}
+
+% The strapline plus the maroon page badge, as one box. \textwidth is read at
+% call time, so landscape pages get the wider version for free.
+\newcommand{\LabFooterBlock}{%
+  \begingroup
+  \setlength{\fboxsep}{0pt}%
+  \setlength{\parindent}{0pt}\setlength{\parskip}{0pt}%
+  \normalfont\normalsize\color{black}%
+  \setlength{\LabFootTextW}{\dimexpr\textwidth-\LabBadgeW-\LabBadgeGap\relax}%
+  % w:jc="right" on the strapline cell — flush right, ragged left, so the wrap
+  % falls after "Organic Chemistry" and "Laboratory Report" drops to a second
+  % line pushed against the right edge.
+  \sbox{\LabFootTextBox}{%
+    \begin{minipage}{\LabFootTextW}%
+      \raggedleft\strut Department of Chemistry, School of Sciences and
+      Humanities\LabFootSep\LabReportKicker\strut
+    \end{minipage}}%
+  \setlength{\LabBadgeH}{\dimexpr\ht\LabFootTextBox+\dp\LabFootTextBox
+                                 +2\LabFootPad\relax}%
+  \parbox[t]{\textwidth}{%
+    % Top border: single sz4, over the strapline cell only — the badge's own top
+    % border is C0504D and invisible against the fill. PDF: the rule runs
+    % 1.0000-6.8367 in, i.e. stops exactly one badge-width short.
+    %
+    % Lowered by its own full weight, \LabRuleW, via \raisebox — NOT by
+    % changing \rule's own height/depth (a rule is drawn with its full
+    % height ABOVE its reference baseline and zero depth, so lengthening it
+    % only grows it further upward, away from the badge, never down into
+    % it), and NOT by \rule's own optional lower argument either (tried,
+    % 2026-09-13: TeX's box model converts a \rule's own raise/lower
+    % directly into a matching height/depth change, so \nointerlineskip's
+    % gap to whatever follows stays exactly the same regardless of the
+    % lower amount — confirmed by measuring the actual PDF operators, not
+    % assumed, after the two things above were each tried and measurably
+    % did nothing or did the wrong thing). \raisebox{-\LabRuleW}[0pt][0pt]
+    % instead draws the shifted rule but REPORTS zero height and zero depth
+    % to the paragraph it sits in, so the badge/strapline row that follows
+    % via \nointerlineskip is completely unaffected by the shift — this is
+    % what an earlier attempt at this (v1.11.1, inflating the badge's own
+    % \colorbox content instead) got wrong, and why it silently did nothing
+    % until the base term was mis-set and it did far too much, striking
+    % through the page's last body line.
+    %
+    % Effect: the rule keeps its own \LabRuleW thickness but both its edges
+    % move \LabRuleW further down the page, so its OWN TOP edge lands where
+    % its bottom edge used to sit — level with the badge's top (measured:
+    % 0.001 pt apart, i.e. exactly, given the badge's top is itself a
+    % filled edge with no sub-point ambiguity of its own) — rather than the
+    % rule's centreline sitting \LabRuleW/2 above that level, which is what
+    % \rule alone gave, and which is what a viewer that anti-aliases a
+    % stroke and a fill differently could still read as a hairline gap.
+    \noindent\raisebox{-\LabRuleW}[0pt][0pt]{%
+      \rule{\dimexpr\textwidth-\LabBadgeW\relax}{\LabRuleW}}\par
+    \nointerlineskip
+    \noindent
+    \parbox[c][\LabBadgeH][c]{\LabFootTextW}{\usebox{\LabFootTextBox}}%
+    \hspace{\LabBadgeGap}%
+    \colorbox{LabFooterBg}{%
+      \parbox[c][\LabBadgeH][c]{\LabBadgeW}{\centering
+        \color{\LabPageNumColour}\thepage}}%
+  }%
+  \endgroup
+}
+
+% A title page carries its own logo in the body and no running furniture, so
+% the overlay is switched off for exactly that one shipout. Also the switch
+% behind \labsetup{furniture=false} (see the key below), for a whole document
+% that wants none of this at all -- a peer-share IR-spectrum handout is "pure
+% LaTeX ir spectra", per the author's own words, 2026-09-09: no logo, no footer
+% badge, and since the badge is the only place \thepage is ever drawn
+% (\pagestyle{empty} above), turning furniture off also makes every page
+% unnumbered for free, with no separate page-numbering switch needed.
+%
+% `prelab` defaults this true (2026-09-21): a pre-lab checklist is never the
+% department letterhead document a full report is, and every pre-lab so far
+% has wanted the same "just the content, plain page numbers" look the
+% peer-share IR handout above already established by hand -- baked into the
+% class option itself, per \S1's "fix the rule, never the report", rather
+% than making every pre-lab document call \labsetup{furniture=false} itself.
+% Still a runtime key, not a hardwired \ifLab@prelab check, so a prelab
+% document that DOES want the full letterhead can ask for it back with
+% \labsetup{furniture=true} after loading the package.
+\newif\ifLab@nofurniture \Lab@nofurniturefalse
+\ifLab@prelab \Lab@nofurnituretrue \fi
+\define@key{labsetup}{furniture}{%
+  \ifstrequal{#1}{false}{\Lab@nofurnituretrue}{\Lab@nofurniturefalse}}
+\AddToShipoutPictureFG{%
+  \ifLab@nofurniture\else
+  % --- logo: top edge \LabHeaderTop below the page top, left edge on the left
+  %     text margin (PDF ink x = 1.0000 in, the margin exactly).
+  \AtPageUpperLeft{%
+    \hspace*{\dimexpr1in+\hoffset+\oddsidemargin\relax}%
+    \raisebox{-\LabHeaderTop}[0pt][0pt]{\raisebox{-\height}{\LabLogo}}}%
+  % --- footer: bottom edge \LabFootBottom above the page bottom, growing up.
+  \AtPageLowerLeft{%
+    \hspace*{\dimexpr1in+\hoffset+\oddsidemargin\relax}%
+    \sbox{\LabFootWhole}{\LabFooterBlock}%
+    \raisebox{\dimexpr\LabFootBottom+\dp\LabFootWhole\relax}[0pt][0pt]{%
+      \usebox{\LabFootWhole}}}%
+  \fi
+}
+
+% ---------------------------------------------------------------------------
+%  6. True landscape pages
+%     LR4's own wide GC page has MediaBox [0 0 842 595.25] and NO /Rotate
+%     entry: Word used a genuinely wider sheet and drew the header and footer on
+%     it upright. pdflscape does the opposite (portrait sheet + /Rotate 90),
+%     which lays the logo and footer on their side. So swap the physical page
+%     registers instead. Two traps:
+%       - geometry's \newgeometry flatly refuses paperwidth/paperheight keys, so
+%         it cannot do this at all (and calls \clearpage internally on the way
+%         in and out, which made the old fancyhdr footer vanish);
+%       - the register is spelled differently per engine. pdfTeX and XeTeX want
+%         \pdfpagewidth; LuaTeX renamed it to \pagewidth and merely warns at the
+%         old spelling, while corrupting the page count.
+%     Margins are absolute offsets from the page edge and survive the swap
+%     untouched; \textwidth/\textheight — and \hsize, \vsize and \columnwidth,
+%     which are what paragraphs, the page builder and float environments
+%     actually measure against and which do NOT follow \textwidth — must be
+%     reset by hand.
+% ---------------------------------------------------------------------------
+\RequirePackage{float}   % for [H]; see the warning at the end of the environment
+\newlength{\LabPortraitW}\newlength{\LabPortraitH}
+\newlength{\LabHMargins}\newlength{\LabVMargins}
+\newlength{\LabSaveTW}\newlength{\LabSaveTH}
+\AtBeginDocument{%
+  \setlength{\LabPortraitW}{\paperwidth}%
+  \setlength{\LabPortraitH}{\paperheight}%
+}
+\newenvironment{landscape}{%
+  \clearpage
+  \setlength{\LabHMargins}{\dimexpr\paperwidth-\textwidth\relax}%
+  \setlength{\LabVMargins}{\dimexpr\paperheight-\textheight\relax}%
+  \setlength{\LabSaveTW}{\textwidth}%
+  \setlength{\LabSaveTH}{\textheight}%
+  \ifluatex
+    \pagewidth=\LabPortraitH \pageheight=\LabPortraitW
+  \else
+    \pdfpagewidth=\LabPortraitH \pdfpageheight=\LabPortraitW
+  \fi
+  \setlength{\paperwidth}{\LabPortraitH}%
+  \setlength{\paperheight}{\LabPortraitW}%
+  \setlength{\textwidth}{\dimexpr\LabPortraitH-\LabHMargins\relax}%
+  \setlength{\linewidth}{\textwidth}%
+  \setlength{\columnwidth}{\textwidth}%
+  \setlength{\hsize}{\textwidth}%
+  \setlength{\textheight}{\dimexpr\LabPortraitW-\LabVMargins\relax}%
+  \setlength{\vsize}{\textheight}%
+}{%
+  \clearpage
+  \ifluatex
+    \pagewidth=\LabPortraitW \pageheight=\LabPortraitH
+  \else
+    \pdfpagewidth=\LabPortraitW \pdfpageheight=\LabPortraitH
+  \fi
+  \setlength{\paperwidth}{\LabPortraitW}%
+  \setlength{\paperheight}{\LabPortraitH}%
+  \setlength{\textwidth}{\LabSaveTW}%
+  \setlength{\linewidth}{\textwidth}%
+  \setlength{\columnwidth}{\textwidth}%
+  \setlength{\hsize}{\textwidth}%
+  \setlength{\textheight}{\LabSaveTH}%
+  \setlength{\vsize}{\textheight}%
+  % IMPORTANT: floats inside this environment must use [H] (float package),
+  % never [p]/[t]/[!ht]. A deferred float is laid out whenever the page builder
+  % next flushes it, which can be AFTER the portrait \linewidth has been
+  % restored — the figure then lands on the wide page at the narrow width.
+}
+
+% ---------------------------------------------------------------------------
+%  7. Captions — style "LR Caption" (styles.xml): basedOn Caption so it keeps
+%     <w:i/>, overrides the colour to black and w:sz to 20 half-points = 10 pt,
+%     spacing after 0, w:jc="center". The caption sits BELOW the float and the
+%     label is NOT bold — in LR1 "Table 2. Data about the chemicals used" is
+%     italic throughout. \footnotesize is exactly 10 pt at a 12 pt base.
+% ---------------------------------------------------------------------------
+\RequirePackage{caption}
+
+% ---------------------------------------------------------------------------
+%  7a. Configurable, SYMMETRIC vertical spacing around displays — equations,
+%      reactions and standalone formulae; tables; captions. Reported by the author,
+%      2026-09-13: the space before one of these elements was consistently
+%      more than the space after it, and there was no way to tune either
+%      side without editing the package. Root cause turned out to be
+%      structural, not a single wrong number: LaTeX's own display-math
+%      spacing is asymmetric BY DEFAULT (\abovedisplayshortskip and
+%      \belowdisplayshortskip — the "short" variants that kick in whenever
+%      the line immediately before/after a display doesn't reach the full
+%      measure — are genuinely different lengths in every standard class,
+%      12pt size: 0pt vs 7pt), and the caption/table spacing elsewhere in
+%      this file was several independent hardcoded amounts (some captions
+%      had a trailing \vspace and no matching leading one) rather than one
+%      shared value.
+%
+%      Fix: one named length per category, used on BOTH sides, so the two
+%      cannot drift apart by construction; each is a \labsetup{} key.
+%      Defaults are each copied from whichever of the two sides this
+%      package already used for its "after" spacing — NOT reduced to zero.
+%      An earlier session tried eliminating this spacing outright and it
+%      made pages read as worse, not better; symmetric-but-present is the
+%      goal, not none.
+%
+%        \labsetup{displayskip=10pt}   equations, reactions, $$...$$
+%        \labsetup{tableskip=4pt}      space above/below a table (+ its
+%                                      caption, for the grid style)
+%        \labsetup{captionskip=4pt}    space around a caption placed via
+%                                      \caption/\captionof OR by hand via
+%                                      \LabCaptionBegin/\LabCaptionEnd
+% ---------------------------------------------------------------------------
+\newlength{\LabDisplaySkip}
+\newlength{\LabTableSkip}
+\newlength{\LabCaptionSkip}
+% Space AFTER \LabPrelabTitleBlock (\S "prelab" option, below), before the
+% first body content. Not a measurement like the report title block's own
+% lengths are -- a prelab has no Word template to reverse-engineer against --
+% just a modest, deliberately tunable default. This is the manual knob
+% LR4/prelab/prelab4.md's own \vspace{-3em}/\droptitle{-4em} hack (needed
+% because that document instead used the plain article class's default title,
+% which \LabPrelabTitleBlock replaces outright) stood in for; an auto-shrink-
+% until-it-fits scheme was considered and rejected as not worth the
+% complexity for what one \labsetup{prelabtitleskip=...} line already covers.
+\newlength{\LabPrelabTitleSkip}\setlength{\LabPrelabTitleSkip}{0.5\baselineskip}
+% \belowdisplayskip is already the class's own "after" value at this point
+% in the preamble (size12.clo runs during \documentclass, well before this
+% package loads) — copied rather than guessed, per "same as the bottom one".
+\setlength{\LabDisplaySkip}{\belowdisplayskip}
+\setlength{\LabTableSkip}{0.3\baselineskip}   % matches the "after" every
+\setlength{\LabCaptionSkip}{0.3\baselineskip} % table/caption already used
+
+\newcommand{\Lab@applydisplayskip}{%
+  \setlength{\abovedisplayskip}{\LabDisplaySkip}%
+  \setlength{\belowdisplayskip}{\LabDisplaySkip}%
+  \setlength{\abovedisplayshortskip}{\LabDisplaySkip}%
+  \setlength{\belowdisplayshortskip}{\LabDisplaySkip}}
+\newcommand{\Lab@applycaptionskip}{%
+  \captionsetup{skip=\LabCaptionSkip, belowskip=\LabCaptionSkip}}
+% Deferred to \AtBeginDocument, NOT called inline here: amsmath (pulled in
+% by chemmacros, \S11, loaded much later in this file) resets
+% \abovedisplayskip/\belowdisplayskip/their short variants as part of its
+% OWN setup, so an inline call here at \S7a's load position was silently
+% overwritten by the time chemmacros loaded — measured directly (equation
+% before/after gaps stayed unequal after this looked, on inspection, like
+% it should have fixed them) rather than assumed. \AtBeginDocument runs
+% after every package in the preamble has finished loading, which is the
+% only point this package can be sure amsmath is done setting these.
+\AtBeginDocument{\Lab@applydisplayskip}
+
+\define@key{labsetup}{displayskip}{\setlength{\LabDisplaySkip}{#1}\Lab@applydisplayskip}
+\define@key{labsetup}{tableskip}{\setlength{\LabTableSkip}{#1}}
+\define@key{labsetup}{prelabtitleskip}{\setlength{\LabPrelabTitleSkip}{#1}}
+\define@key{labsetup}{captionskip}{\setlength{\LabCaptionSkip}{#1}\Lab@applycaptionskip}
+
+% ---------------------------------------------------------------------------
+%  7b. Residual asymmetry above vs. below a NUMBERED equation/reaction display,
+%      AND the same asymmetry around a bare `$$...$$` (pandoc turns that into
+%      `\[...\]` before this package ever sees it). RESOLVED 2026-09-16 --
+%      at the pandoc/Lua-filter level, NOT inside this .sty -- see
+%      `nulabreport.lua`'s `FixDisplaySpacing`/`FixDisplayMathPara` for the
+%      actual fix. This comment records WHY it lives there and not here, and
+%      the failed attempts that led to that decision -- read it before
+%      touching either file for this again; it cost a full investigation
+%      session across two rounds and the findings don't live anywhere else.
+%
+%      Root cause (confirmed, not guessed): the four \LabDisplaySkip
+%      registers (\S7a) ARE correctly equal at \begin{document} -- reverified
+%      directly with \the\abovedisplayskip etc. The visible asymmetry is a
+%      SEPARATE effect on top of that: TeX's automatic interline glue
+%      (baselineskip vs. \prevdepth), inserted when a display's own box is
+%      appended to the vertical list, stacks unevenly between the two sides.
+%      Confirmed independent of \flushbottom/\raggedbottom. A literal
+%      `\nointerlineskip`, typed immediately before `\begin{equation}`/`\[`
+%      (after a real \par) and immediately after `\end{equation}`/`\]`, is
+%      the EXACT, content-independent cancellation for this -- exact because
+%      it suppresses whatever automatic glue TeX would have computed, rather
+%      than subtracting a guessed amount.
+%
+%      ROUND 1 (compile-breaking): a `\vspace*{-2\baselineskip}` /
+%      `\vspace*{-1\baselineskip}` correction (a GUESSED multiple, not exact
+%      cancellation -- tried first because \vspace is mode-agnostic and
+%      \nointerlineskip is not) applied via `\pretocmd{\equation}{...}` /
+%      `\apptocmd{\endequation}{...}` measured perfectly in an isolated test
+%      document but, on a REAL report, faulted
+%
+%          ! Use of \equation doesn't match its definition.
+%
+%      This document's kernel (2020+ LaTeX) implements `\equation` via
+%      xparse/`\mathdisplay` internals (`\meaning\equation` shows
+%      `\mathdisplay@push \st@rredfalse \global\@eqnswtrue
+%      \mathdisplay{equation}\incr@eqnum \mathopen{}`) that `\pretocmd`/
+%      `\apptocmd` corrupt. `\AtBeginEnvironment`/`\BeforeBeginEnvironment`
+%      {equation}{...} and even the KERNEL'S OWN
+%      `\AddToHook{env/equation/before}{...}` all instead fault "You can't
+%      use \prevdepth' in horizontal/display math mode" for
+%      `\nointerlineskip` specifically -- none of the "official", supposedly
+%      safer hook points actually deliver strict vertical mode here. Lesson
+%      that mattered most: an isolated synthetic test compiling and measuring
+%      correctly is NOT sufficient evidence a patch is safe -- both failures
+%      above were caught only by rebuilding a REAL report.
+%
+%      ROUND 2 (content-collision, same session): switching the -2/-1
+%      `\baselineskip` correction to fire via the kernel's `\AddToHook`
+%      (avoids the compile-crash, since it doesn't touch `\equation`'s own
+%      definition) revealed TWO further failure modes only visible in real
+%      report content, neither exercised by the isolated test:
+%        (a) applied to a run of BACK-TO-BACK equations with no prose between
+%            them (eq:mean/eq:sd/eq:rsd in a real report) the "after" fix of
+%            one and the "before" fix of the next STACK, subtracting a
+%            combined -3\baselineskip where the true extra glue for an
+%            equation-to-equation transition is near zero -- visibly
+%            OVERLAPPING text. A conditional guard (skip the "before"
+%            correction when the previous vertical-mode event was another
+%            equation's "after" hook, tracked with a boolean flag, reset via
+%            the kernel's `\AddToHook{para/begin}` since plain `\everypar`
+%            is silently clobbered by titlesec/indentfirst's own heading
+%            handling by the time a report reaches its second heading) fixed
+%            this specific case.
+%        (b) even with that guard, the SAME fixed "-2\baselineskip" overshot
+%            for a real equation with a tall element (eq:mean's own
+%            \sum_{i=1}^{n}, taller than the isolated test's plain "x = y"),
+%            producing a near-collision between the superscript and the
+%            preceding text line. A guessed CONSTANT multiple of
+%            \baselineskip cannot adapt to arbitrary content height/depth --
+%            confirming this is genuinely the "per-display
+%            box-height-normalization hack" earlier CHANGELOG entries flagged
+%            as out of scope, not a simpler problem than that.
+%
+%      RESOLUTION: stop trying to make TeX cancel its own automatic glue via
+%      a guessed constant, and stop trying to patch `\equation`/`\[`
+%      internals at all. `\nointerlineskip` IS exact and DOES adapt
+%      correctly to any content height (it does not add or subtract a fixed
+%      amount; it suppresses a computation, whatever that computation would
+%      have been) -- the blocker was only ever that no TeX-level hook point
+%      into `\equation`/`\[` reliably delivers the strict vertical mode it
+%      needs. Pandoc's Lua filter runs BEFORE any of this: it rewrites the
+%      source TEXT of an `equation`/`equation*` RawBlock, and of a Para
+%      containing nothing but one display-math node, to include literal
+%      `\par\nointerlineskip` lines adjacent to the display -- exactly the
+%      hand-typed pattern already confirmed safe, applied automatically,
+%      with no TeX macro touched and therefore no TeX mode to get wrong.
+%      (The `\par` before every `\nointerlineskip`, including sides that
+%      should already be in vertical mode, was itself found necessary the
+%      hard way: `\]`, unlike `\end{equation}`, resumes the SAME paragraph in
+%      HORIZONTAL mode afterwards -- traditional mid-sentence display-math
+%      behaviour -- so a bare `\nointerlineskip` right after `\]` faulted on
+%      a real report even though `\end{equation}\nointerlineskip` alone had
+%      tested safe. `\par` in vertical mode is a documented no-op, so it costs
+%      nothing on the sides that didn't need it.) See `nulabreport.lua` for
+%      the implementation and CHANGELOG v1.13.2 for the measured before/after
+%      numbers on a real report (both `equation` and former `$$` blocks).
+%
+%      NOT covered by this fix, untested: chemmacros' `reaction`/`reaction*`
+%      (expl3/xparse-generated, `\__cmd_start_env:nnnnn{!O{}}{reaction}{...}`
+%      per \meaning -- almost certainly needs its OWN RawBlock pattern added
+%      to `FixDisplaySpacing` in nulabreport.lua, not assumed to already
+%      match `equation`'s regex); `align`/`gather`/other amsmath display
+%      environments, for the same reason.
+% ---------------------------------------------------------------------------
+
+
+\captionsetup{%
+  font={footnotesize,it},
+  labelfont={},
+  labelsep=period,
+  justification=centering,
+  singlelinecheck=true}
+\Lab@applycaptionskip
+
+% ---------------------------------------------------------------------------
+%  7c. `\begin{center}...\end{center}` around a non-floating figure (a plot
+%      \input, not a `figure` float) reads with a visibly huge gap before its
+%      \LabCaptionBegin{figure} caption. Reported by the author with a screenshot,
+%      2026-09-16, same session as \S7b above but a DIFFERENT and much
+%      simpler root cause — do not confuse the two or assume \S7b's fix
+%      touches this; it doesn't (`center` isn't a display/equation).
+%
+%      `center` expands (confirmed with \meaning\center on this document's
+%      kernel) to plain `\trivlist\centering\item\relax` — i.e. `\list{}{}`
+%      with none of ITS OWN parameters overridden, so it uses whatever
+%      \topsep/\partopsep/\parsep happen to be in effect: the CLASS
+%      defaults (10pt/3pt/5pt at 12pt, confirmed by \the\topsep etc. in this
+%      document), never touched by this package before now. \S12's
+%      `\setlist{topsep=0pt,...}` (enumitem) does NOT reach `center` — it
+%      scopes its override to itemize/enumerate/description only, which is
+%      why that existing zero-topsep fix never applied here.
+%      `tex/fig-cl-distribution.tex`'s own `\begin{center}\input{...}
+%      \end{center}` convention (also used by earlier reports, e.g. LR1-2's
+%      fig-prelab2-flowchart.tex) is the ONLY place this package sees
+%      `center` used for report content — nothing internal to this package
+%      relies on `center`'s own default spacing (confirmed: no
+%      `\begin{center}` anywhere else in this file) — so zeroing these three
+%      lengths specifically for `center` is safe: it cannot be robbing space
+%      any other user of `center` was counting on, because there isn't one.
+%      The figure's actual spacing is already fully and deliberately
+%      controlled by the report author's own `\vspace{...}` before the
+%      `\input` and by `\LabCaptionSkip` (\S7a) after it, via
+%      `\LabCaptionBegin` — `center`'s default topsep was simply stacking an
+%      unwanted extra ~10pt on top of both of those, uncontrolled by either.
+\let\Lab@OrigCenter\center
+\let\Lab@OrigEndCenter\endcenter
+\renewenvironment{center}{%
+  \setlength{\topsep}{0pt}\setlength{\partopsep}{0pt}\setlength{\parsep}{0pt}%
+  \Lab@OrigCenter}{\Lab@OrigEndCenter}
+
+% \labsetup{captions=bare} — for a peer-share handout with no report
+% apparatus at all (see \labsetup{furniture=false} in sec. 5): a figure
+% caption that keeps the same footnotesize-italic-centred look as an
+% ordinary numbered caption, but is neither numbered nor labelled "Figure
+% N." — just the text given, verbatim ("Unknown 1", for instance). Used by
+% \irspectrum/\irspectrumcompare (sec. 15) via \Lab@figcaption below; every
+% other caption in the package (tables, the grid Chemicals table) is
+% untouched and keeps using \caption/\LabCaptionBegin as before regardless
+% of this switch — bare mode is opt-in per figure call, not global surgery
+% on \caption itself.
+\newif\ifLab@barecaptions \Lab@barecaptionsfalse
+\define@key{labsetup}{captions}{%
+  \ifstrequal{#1}{bare}{\Lab@barecaptionstrue}{\Lab@barecaptionsfalse}}
+
+% RESTORED 2026-09-16 (v1.14.1): this used to be a shipout-time footer
+% overlay (see docs/CHANGELOG.md v1.9.0/v1.9.1 -- \LabBareFooterGap,
+% \Lab@barefootertext, \gdef not \global\renewcommand, same eso-pic
+% mechanism as the furniture footer in sec. 5) and was found silently
+% replaced by a plain inline \par/\vspace{2pt} paragraph -- a real
+% regression, not a rewrite anyone documented deciding on: it typeset the
+% caption directly under the plot instead of pinned to the page's bottom
+% edge, leaving a slab of empty space at the true bottom of the page,
+% exactly the "unbalanced" look v1.9.0's own CHANGELOG entry describes
+% rejecting the first time. Confirmed by pixel-measuring a build against
+% A reference report (an earlier IR-unknowns report, LR3):
+% the reference caption's baseline sits ~0.35-0.45in above the true page
+% bottom edge; the regressed inline version left ~0.65in of dead space
+% below it instead. Whatever session simplified \Lab@figcaption to the
+% inline form did not update this comment or the CHANGELOG, so there is no
+% record of why -- if a future session finds an actual reason bare mode
+% needs to be inline, that decision belongs here and in the CHANGELOG, not
+% a silent drop.
+\newcommand{\Lab@barefootertext}{}
+\newlength{\LabBareFooterGap}
+% Measured, not guessed, against a reference build
+% (LR3/ir_unknowns/IR_unknowns_lab2.pdf): a 300dpi render of its page 1
+% ("Unknown 1", no caption descenders) has the caption's bottom edge
+% 0.350in above the true page bottom edge (pixel row measured directly,
+% not eyeballed -- see CLAUDE.md sec. 4's own PIL/numpy recipe). Trying
+% \LabHeaderTop (0.49in, the value the ordinary furniture footer's own
+% bottom edge uses) first landed measurably higher than the reference
+% (0.490in vs 0.350in dist-to-bottom, ~0.14in off) -- close enough to look
+% plausible, wrong enough that the author caught it immediately, which is exactly
+% why this package's own rule is measure the actual page, not reuse a
+% same-ballpark constant from a different element. 0.350in below.
+\setlength{\LabBareFooterGap}{0.350in}
+\newsavebox{\Lab@barefooterbox}
+\AddToShipoutPictureFG{%
+  \LabIfSet{\Lab@barefootertext}{%
+    \sbox{\Lab@barefooterbox}{\footnotesize\itshape\Lab@barefootertext}%
+    \AtPageLowerLeft{%
+      \makebox[\paperwidth][c]{%
+        \raisebox{\dimexpr\LabBareFooterGap+\dp\Lab@barefooterbox\relax}[0pt][0pt]{%
+          \usebox{\Lab@barefooterbox}}}}%
+    \gdef\Lab@barefootertext{}%
+  }%
+}
+
+\newcommand{\Lab@figcaption}[1]{%
+  \ifLab@barecaptions
+    \gdef\Lab@barefootertext{#1}%
+  \else
+    \caption{#1}%
+  \fi}
+
+% A numbered, centred caption whose body is ordinary markdown, so [@citations]
+% inside it are processed by citeproc. The Lua filter emits these around every
+% markdown table caption; you can also write them by hand -- but the opening
+% call and the caption text MUST share one markdown line:
+%
+%     \LabCaptionBegin{table} Data about the chemicals used [@palleros2000]
+%     \LabCaptionEnd
+%
+% NEVER split that into "\LabCaptionBegin{table}" alone on its own line with
+% the caption text starting on the next: pandoc's raw_tex extension parses a
+% complete, balanced-brace macro call alone on a markdown line as its own
+% RawBlock, and its LaTeX writer always inserts a blank line between distinct
+% blocks -- which compiles to a real \par, splitting "Table N."/"Figure N."
+% from the caption text onto two visibly separate lines. This exact comment
+% used to show the broken two-line form (LR1-2, corrected here 2026-09-16
+% after it recurred in a later orgchem report) -- CLAUDE.md \S7 has the full
+% writeup and the `pandoc -t latex` test that confirms it either way.
+\newcommand{\LabCaptionBegin}[1]{%
+  \par\vspace{\LabCaptionSkip}\begingroup\refstepcounter{#1}%
+  \footnotesize\itshape\centering
+  \csname #1name\endcsname~\csname the#1\endcsname.\ \ignorespaces}
+\newcommand{\LabCaptionEnd}{\par\endgroup\vspace{\LabCaptionSkip}}
+
+% \captionof{...}{...} used OUTSIDE any real \begin{...}...\end{...}
+% environment — which is exactly how `labtable`, `chemicalstable` and the
+% Lua filter's grid-table output all use it, right after \end{longtable} —
+% triggers "Package caption Warning: \setcaptiontype outside box or
+% environment" and, far worse than the warning itself (found 2026-09-13,
+% reported by the author from a real render, reproduced down to a 6-line minimal
+% case with nothing of this package loaded): silently strips the
+% indentation from the FIRST REAL PARAGRAPH AFTER IT, and keeps stripping
+% it from every paragraph after that until the next sectioning heading,
+% not just the one immediately following. `indentfirst` (already loaded via
+% this package's own body-text setup) does not cover this path — it only
+% patches `\@afterheading`, and whatever the caption package does here to
+% require "a box or environment" is something else, not that hook.
+% `\@currenvir` (what the warning is actually testing) is only ever set by
+% a genuine \begin/\end pair, never by a bare \begingroup/\endgroup, which
+% is why `labtable`/`chemicalstable` calling \captionof inside their own
+% \begingroup did not avoid this. Fix: give \captionof a real, otherwise
+% inert environment to sit inside, confirmed to remove BOTH the warning and
+% the indentation loss in isolation before being applied here.
+\newenvironment{Lab@captionbox}{}{}
+\newcommand{\LabCaptionOf}[2]{\begin{Lab@captionbox}\captionof{#1}{#2}\end{Lab@captionbox}}
+
+% Booktabs data tables (the Lua filter's output, every ordinary markdown
+% table since v1.7.0 — see labtabularbt below) caption ABOVE the table, not
+% below, and that turns out to need a different mechanism entirely, not just
+% a mirrored \LabCaptionBegin/\LabCaptionEnd. Two things went wrong with a
+% hand-rolled caption placed as its own paragraph before \begin{labtabularbt}
+% (tried and abandoned here, LR1-2, 2026-09-08): first, \LabCaptionBegin's
+% own trailing \vspace{0.3\baselineskip} (written for a caption BELOW its
+% float, where the gap belongs after) put the gap on the wrong side, reading
+% as "captioning air" between Table 2's label and its data. Second — and this
+% survived even a same-side vspace fix — nothing tied that separate caption
+% paragraph to the \begin{labtabularbt} that followed it, so on a page that
+% ran out of room right there, TeX broke the page BETWEEN them: Table 2's
+% caption stranded alone at the foot of one page, the whole table starting
+% fresh on the next. Patching that with \needspace{...} in turn broke Table 3
+% (a table long enough to span two pages): it has no way to know a table
+% might need to break internally a few rows in rather than staying together
+% as one atomic unit, so it forced perfectly fitting tables to jump a page
+% early, once even splitting the caption from its own header across pages
+% the other way.
+%
+% The actual fix is to stop fighting longtable and use the mechanism it
+% already has for exactly this: \caption{...} placed INSIDE the longtable,
+% before the header rows, as its own row ending in \\. longtable's own
+% LT@testpage page-break test already treats everything up through
+% \endfirsthead as one inseparable unit when deciding whether a table fits
+% on the current page — a caption inside that unit is protected by the same
+% logic that already keeps a table's header from being separated from its
+% first row, with no custom spacing math to get wrong. It also reuses
+% \caption itself (this is the same \caption the figure macros already call,
+% governed by the \captionsetup above), rather than a second, hand-rolled
+% path that has to be kept in sync with it by hand. See nulabreport.lua's
+% Table() for where this is emitted; \LabCaptionBegin/\LabCaptionEnd remain
+% exactly as they were, for every caption-BELOW use (all figures, and the
+% grid Chemicals table), untouched by any of this.
+
+% ---------------------------------------------------------------------------
+%  8. Title block — reproduces the six-column Word table at the head of
+%     word/document.xml. Its grid is 1828 | 435 | 1257 | 2287 | 1913 | 1296 twip
+%     (9016 twip = 6.261 in = the whole text width), with the Name value
+%     spanning columns 2-3 and the Experiment No. value in column 2 alone —
+%     which is why the "A" of the name lands directly above the experiment
+%     digit. Word's table is auto-layout so the reference PDFs drift; these widths
+%     are fixed so the columns stay put:
+%
+%       [ Name:          ][ value ......... ]  [ Date Performed: ][ value ]
+%       [ Experiment No. ][ n ]                [ Group:          ][ value ]
+%       [ Title of Experiment: ][ value .................................]
+%
+%     Values come from ordinary pandoc metadata — title, author, date — plus
+%     `experiment:` and `group:` keys that pdfmd translates for you. Leave the
+%     group out and the field disappears entirely (the Word template has no
+%     Group field, and neither does LR1).
+% ---------------------------------------------------------------------------
+\newcommand{\LabExperiment}{N/A}
+\newcommand{\LabGroup}{}
+\newlength{\LabTBLabelA}\setlength{\LabTBLabelA}{1.27in} % "Experiment No." + gap; Word col1 = 1828 twip = 1.269 in
+\newlength{\LabTBLabelB}\setlength{\LabTBLabelB}{1.33in} % "Date Performed:";    Word col5 = 1913 twip = 1.329 in
+\newlength{\LabTBValueB}\setlength{\LabTBValueB}{1.00in} % Word col6 = 1296 twip = 0.900 in; LR1 renders 1.100 in
+\newlength{\LabTBGap}   \setlength{\LabTBGap}{0.62in}    % spacer between the two label/value pairs
+\newlength{\LabTBExpW}  \setlength{\LabTBExpW}{0.48in}   % LR1's experiment-number rule measures 0.4733 in
+\newlength{\LabTBTitleL}\setlength{\LabTBTitleL}{1.72in} % "Title of Experiment:" + gap
+\newlength{\LabTBValueA}
+
+% An underlined fill-in field: the rule is emitted first with zero width and the
+% content box after it, so the rule is exactly #1 wide whatever the content
+% does. Word uses a w:sz=4 bottom cell border; LR1 puts it 1.4 pt below the
+% baseline.
+\newcommand{\LabField}[2]{%
+  \makebox[0pt][l]{\rule[-2pt]{#1}{\LabRuleW}}%
+  \makebox[#1][l]{\hspace{0.3em}#2}%
+}
+
+\makeatletter
+\newcommand{\LabTitleBlock}{%
+  \begingroup
+  \setlength{\parindent}{0pt}\setlength{\parskip}{0pt}%
+  \setlength{\LabTBValueA}{\dimexpr\textwidth-\LabTBLabelA-\LabTBGap
+                           -\LabTBLabelB-\LabTBValueB\relax}%
+  \noindent
+  \makebox[\LabTBLabelA][l]{Name:}%
+  \LabField{\LabTBValueA}{\@author}%
+  \hspace{\LabTBGap}%
+  \makebox[\LabTBLabelB][l]{Date Performed:}%
+  \LabField{\LabTBValueB}{\@date}\par
+  \vspace{2pt}%
+  \noindent
+  \makebox[\LabTBLabelA][l]{Experiment No.}%
+  \LabField{\LabTBExpW}{\hfil\LabExperiment\hfil}%
+  \edef\Lab@tmp{\LabGroup}\ifx\Lab@tmp\@empty\else
+    % pad back out to the same x as "Date Performed:" on the row above
+    \hspace{\dimexpr\LabTBValueA-\LabTBExpW+\LabTBGap\relax}%
+    \makebox[\LabTBLabelB][l]{Group:}%
+    \LabField{\LabTBValueB}{\LabGroup}%
+  \fi\par
+  \vspace{2pt}%
+  \noindent
+  \makebox[\LabTBTitleL][l]{Title of Experiment:}%
+  % Roman, not italic — checked against LR1/LR4/LR7. A long title runs on to the
+  % end of the line rather than wrapping, matching the Word cell; the rule
+  % always stops on the right text margin.
+  \LabField{\dimexpr\textwidth-\LabTBTitleL\relax}{\@title}%
+  \par
+  \endgroup
+  \vspace{0.6\baselineskip}%
+}
+% ---------------------------------------------------------------------------
+%  The `prelab` front matter: just the title, tight against the body -- no
+%  Name/Date Performed/Experiment No./Group cover block, since prep notes
+%  are not a graded submission and have none of those fields to fill in.
+%  \@author/\@date print as a small byline underneath ONLY if the document's
+%  own front matter actually sets them (most prelabs set neither, just
+%  `title:`); LabExperiment/LabGroup are report-only fields and are not
+%  consulted here at all.
+% ---------------------------------------------------------------------------
+\newcommand{\LabPrelabTitleBlock}{%
+  \begingroup
+  \setlength{\parindent}{0pt}%
+  \noindent{\LARGE\bfseries\@title\par}%
+  % \@date defaults to \today (a LaTeX kernel default, not an empty macro) the
+  % same way \LabTitleBlock's own \@date field above does when no `date:` is
+  % set -- deliberately unguarded here to match that existing convention, not
+  % an oversight. Only \@author is actually empty by default, so it alone
+  % gates whether a byline prints at all: most prelabs set neither (see
+  % LR4/prelab/prelab4.md), and a bare "-- 14 September 2026" with no name
+  % would read as broken, not as "today."
+  \edef\Lab@tmp{\@author}\ifx\Lab@tmp\@empty\else
+    \vspace{2pt}\noindent{\@author\ --\ \@date\par}%
+  \fi
+  \endgroup
+  \vspace{\LabPrelabTitleSkip}%
+}
+% ---------------------------------------------------------------------------
+%  The alternative front matter: a separate title page. Proportions taken from
+%  a submitted CHEM212L report — university and school at the top, the logo
+%  centred, the course, a rule, the report number, the report's title(s), a
+%  second rule, then the people and the dates. Every field below the course is
+%  optional and simply disappears when it is not set.
+%
+%    ---
+%    title: "Conversion of Acetaminophen into Phenacetin"
+%    author:
+%      - "Ansar Seitkali \role{reporting, conducting}"
+%      - "Zhangir Balgabay \role{conducting}"
+%    date: "7 February 2024"          # submission date
+%    experiment: 1
+%    course: "Organic Chemistry II"   # optional
+%    section: "1 ChemLab"             # optional
+%    instructor: "Ozgur Oztopcu, Roza Oztopcu"   # optional, comma separated
+%    performed: "24 and 31 January 2024"          # optional
+%    unknown: 3                                    # optional, QCA/orgchem;
+%                                                   # "1, 2" for several --
+%                                                   # prints "Unknowns:" then
+%    ---
+%
+%  \role{...} is optional too — it just sets a parenthetical after a name.
+% ---------------------------------------------------------------------------
+\newcommand{\LabUniversity}{Nazarbayev University}
+\newcommand{\LabSchool}{School of Sciences and Humanities}
+\newcommand{\LabCourse}{}
+\newcommand{\LabSection}{}
+\newcommand{\LabInstructor}{}
+\newcommand{\LabPerformed}{}
+% An assigned unknown-sample number (QCA titrations, orgchem unknown-ID
+% experiments) — recurs across both course families but has no fixed spot on
+% the departmental form, so it only exists on the \labsetup{titlepage} layout.
+% Optional: empty by default, and \LabIfSet below drops the line entirely.
+% More than one: comma-separate them ("1, 2") the same convention as
+% \LabInstructor — \LabUnknownLabel below counts the commas to switch the
+% printed label between "Unknown"/"Unknowns" automatically.
+\newcommand{\LabUnknown}{}
+\ExplSyntaxOn
+% clist_count:n does not split \LabUnknown itself (an n-type argument is not
+% expanded), so generate the :o variant (one expansion, same reasoning as
+% \LabIfSet's \tl_if_blank:oF above) rather than leaving it undefined.
+\cs_generate_variant:Nn \clist_count:n { o }
+\NewDocumentCommand{\LabUnknownLabel}{}{
+  \int_compare:nTF { \clist_count:o {\LabUnknown} > 1 } { Unknowns } { Unknown }
+}
+\ExplSyntaxOff
+\newcommand{\role}[1]{\,\textbf{\footnotesize(#1)}}
+\newlength{\LabTitleLogoH}\setlength{\LabTitleLogoH}{0.88in}
+
+% one comma-separated field, one name per line
+\ExplSyntaxOn
+\NewDocumentCommand{\LabLines}{m}{
+  \clist_map_inline:nn {#1} { ##1 \par }
+}
+\ExplSyntaxOff
+
+% Is a field set? Deliberately NOT \edef-based: \@title may contain \\ and
+% \@author may contain \and, both of which expand recursively and blow the
+% input stack. expl3's blank test expands the argument once and no further.
+\ExplSyntaxOn
+% +m, not m: xparse arguments are short by default and these branches contain
+% \par.
+\NewDocumentCommand{\LabIfSet}{+m+m}{ \tl_if_blank:oF {#1} {#2} }
+\ExplSyntaxOff
+
+% section set but no course — print it on its own
+\ExplSyntaxOn
+\NewDocumentCommand{\LabIfSetOnlySection}{}{
+  \tl_if_blank:oT {\LabCourse} { \tl_if_blank:oF {\LabSection}
+    { { \large \bfseries \LabSection \par } } }
+}
+\ExplSyntaxOff
+
+\newcommand{\LabTitlePage}{%
+  \begingroup
+  \Lab@nofurnituretrue
+  \thispagestyle{empty}%
+  \setlength{\parindent}{0pt}\centering
+  \vspace*{0.30in}
+  {\LARGE\bfseries\LabUniversity\par}
+  \vspace{0.28in}
+  {\large\bfseries\LabSchool\par}
+  \vspace{0.62in}
+  \includegraphics[height=\LabTitleLogoH]{\LabLogoFile}\par
+  \vspace{0.58in}
+  \LabIfSet{\LabCourse}{%
+    {\large\bfseries\LabCourse\LabIfSet{\LabSection}{;\ \LabSection}\par}}
+  \LabIfSet{\LabCourse}{}%
+  \LabIfSetOnlySection
+  \vspace{0.24in}
+  \rule{0.88\textwidth}{0.4pt}\par
+  \vspace{0.10in}
+  {\Large\bfseries LABORATORY REPORT \#\LabExperiment\par}
+  \vspace{0.14in}
+  {\small\bfseries\@title\par}
+  \vspace{0.14in}
+  \rule{0.88\textwidth}{0.4pt}\par
+  \vspace{0.30in}
+  \LabIfSet{\@author}{%
+    {\bfseries Student:\par}\vspace{0.10in}
+    \begingroup\renewcommand{\and}{\par}\@author\par\endgroup
+    \vspace{0.28in}}
+  \LabIfSet{\LabInstructor}{%
+    {\bfseries Instructor in charge:\par}\vspace{0.08in}
+    \LabLines{\LabInstructor}\vspace{0.24in}}
+  % The two date lines sit near the BOTTOM of the page (measured against a
+  % reference, LR1-2, 2026-09-09: OCh LR#1's title page keeps a large
+  % gap above them and lands them just above the page's lower margin), not
+  % pinned right under the instructor block — hence \vfill BEFORE them, not
+  % after. \LabUnknown, when set, joins that same bottom-anchored block,
+  % directly above Performance Date — it pushes the block up by one line
+  % without disturbing the measured Submission Date baseline below, since
+  % \vfill (which absorbs the change) sits above all of it, not between.
+  \vfill
+  \LabIfSet{\LabUnknown}{\LabUnknownLabel: \LabUnknown\par}
+  \LabIfSet{\LabPerformed}{Performance Date: \LabPerformed\par}
+  \LabIfSet{\@date}{Submission Date: \@date\par}
+  % Measured against the same reference PDF (pdfplumber, both on an A4/841.89pt
+  % page): the reference's Submission Date baseline sits 67.1pt from the
+  % bottom edge; ours, with the previous 0.4in reserve, sat 110.2pt from the
+  % bottom -- 43.1pt too high. Widening this reserve (tried first) only moved
+  % the dates further UP, not down: \vfill sits ABOVE the dates, so it steals
+  % space FROM whatever this reserve does not use, and widening the reserve
+  % shrinks the \vfill, pushing the whole date block earlier (higher) to keep
+  % the page height constant -- confirmed empirically by testing 1.0in, which
+  % moved the measurement to 153.4pt, exactly 43.2pt worse in the same
+  % direction. The reserve needs to SHRINK by 43.1pt to move the dates down
+  % by that amount, and shrinking it 43.1pt past the original 0.4in goes
+  % negative -- 0.4in - 43.1pt = -14.3pt = -0.2in.
+  \vspace{-0.2in}
+  \clearpage
+  \ifLab@titlepagecounted\else\setcounter{page}{1}\fi
+  \endgroup
+  \Lab@nofurniturefalse
+}
+
+% pandoc calls \maketitle whenever a title is present; make that emit whichever
+% front matter the layout option selected.
+\renewcommand{\maketitle}{%
+  \ifLab@titlepage\LabTitlePage\else
+    \ifLab@prelab\LabPrelabTitleBlock\else\LabTitleBlock\fi
+  \fi}
+\makeatother
+
+% ---------------------------------------------------------------------------
+%  9. Tables — two house styles, picked by what the table is for, not one
+%     rule for everything.
+%
+%     The Materials/Chemicals table (\chemicals{}/chemicalstable, further
+%     below) is a FULLY RULED Word grid — verified across the corpus: LR1's
+%     own Table 2 (chemicals) is a complete grid with a bold header row and a
+%     centred italic caption below, and that is what a short reference-lookup
+%     table needs to match.
+%
+%     Every ORDINARY markdown table — a run of data, not a lookup — instead
+%     gets booktabs (labtabularbt, below): \toprule/\midrule/\bottomrule, no
+%     vertical rules, bold header, centred italic caption ABOVE. The Lua
+%     filter (nulabreport.lua) makes that conversion automatic, so a plain
+%     markdown table comes out in house style with no LaTeX in the source.
+%     Decided by a side-by-side render comparison against the old
+%     everything-is-a-grid rule, LR1-2, 2026-09-08 — the author's call, not a
+%     default nobody chose: a dense table (LR1-2's RF/retention-factor table,
+%     its IR-assignment table) was close to illegible fully gridded, and
+%     read cleanly in booktabs; the Chemicals table, tried the same way for
+%     comparison, did not benefit and stayed on the grid. See CHANGELOG.
+% ---------------------------------------------------------------------------
+\RequirePackage{tabularx}
+\RequirePackage{longtable}
+\RequirePackage{booktabs}
+\RequirePackage{multirow}
+\RequirePackage{multicol}
+\RequirePackage{siunitx}
+\sisetup{output-decimal-marker={.}, group-separator={,}}
+% Units siunitx has no built-in for. Borrowed from the NU CHEM101L class
+% (github lab-report-template). \molar is the one that matters for titrations:
+%   \SI{0.152}{\molar}   \SI{1.0}{\atm}   \SI{760}{\torr}
+\DeclareSIUnit[quantity-product = \,]{\atm}{atm}
+\DeclareSIUnit[quantity-product = \,]{\torr}{torr}
+\DeclareSIUnit[quantity-product = \,]{\molar}{M}
+
+% Shortcuts for the unit combinations that come up constantly. Each expands to
+% exactly the siunitx spelling it replaces, so the output is identical — they
+% only save typing. Borrowed wholesale from the NU CHEM101L class.
+\newcommand{\lmols}{\liter\per\mole\per\second}
+\newcommand{\gcm}{\gram\per\centi\meter\cubed}
+\newcommand{\gml}{\gram\per\milli\liter}
+\newcommand{\kgm}{\kilo\gram\per\meter\cubed}
+\newcommand{\jmol}{\joule\per\mole}
+\newcommand{\jg}{\joule\per\gram}
+\newcommand{\jmolk}{\joule\per\mole\per\kelvin}
+\newcommand{\jmolc}{\joule\per\mole\per\celsius}
+\newcommand{\jgc}{\joule\per\gram\per\celsius}
+\newcommand{\jgk}{\joule\per\gram\per\kelvin}
+\newcommand{\kj}{\kilo\joule}
+\newcommand{\kjmol}{\kilo\joule\per\mole}
+\newcommand{\kjg}{\kilo\joule\per\gram}
+\newcommand{\kjmolk}{\kilo\joule\per\mole\per\kelvin}
+\newcommand{\kjmolc}{\kilo\joule\per\mole\per\celsius}
+\newcommand{\kjgc}{\kilo\joule\per\gram\per\celsius}
+\newcommand{\kjgk}{\kilo\joule\per\gram\per\kelvin}
+\newcommand{\mets}{\meter\per\second}
+\newcommand{\kmh}{\kilo\meter\per\hour}
+\newcommand{\kpa}{\kilo\pascal}
+\newcommand{\mpa}{\mega\pascal}
+\newcommand{\moll}{\mole\per\liter}
+\newcommand{\moldm}{\mole\per\deci\meter\cubed}
+\newcommand{\molls}{\mole\per\liter\per\second}
+\newcommand{\js}{\joule\second}
+\newcommand{\cmol}{\coulomb\per\mole}
+\newcommand{\gmol}{\gram\per\mole}
+\newcommand{\kgmol}{\kilo\gram\per\mole}
+\newcommand{\ev}{\electronvolt}
+\newcolumntype{M}[1]{>{\centering\arraybackslash}m{#1}}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newcolumntype{C}[1]{>{\centering\arraybackslash}p{#1}}
+\newcolumntype{R}[1]{>{\raggedleft\arraybackslash}p{#1}}
+
+% Width available to a full-width ruled table once the rules and cell padding
+% are taken out. #1 = number of columns.
+\newlength{\LabTblW}
+% How far the chemicals table may spill into the left and right margins. LR1's
+% table is exactly the text width, so this is 0 by default; set it when a
+% report's hazard column really will not fit —
+%   \labsetup{chembleed=0.3in}
+\newlength{\LabChemBleed}\setlength{\LabChemBleed}{0pt}
+% \LabTblSetWFrom{width}{ncols} does the actual column-width arithmetic
+% against an EXPLICIT width; \LabTblSetW{ncols} is just that against the
+% real \textwidth, which is what every ordinary (non-bled) table wants.
+% chemicalstable needs a WIDENED figure for this arithmetic (see its own
+% comment below on why it now takes that route instead of touching the real
+% \textwidth register), so it calls \LabTblSetWFrom directly with
+% \textwidth+2\LabChemBleed rather than going through \LabTblSetW.
+\newcommand{\LabTblSetWFrom}[2]{%
+  \setlength{\LabTblW}{\dimexpr#1-#2\tabcolsep-#2\tabcolsep
+                               -\numexpr#2+1\relax\arrayrulewidth\relax}}
+\newcommand{\LabTblSetW}[1]{\LabTblSetWFrom{\textwidth}{#1}}
+
+% \begin{labtable}{|L{2in}|c|c|}{Caption text}
+%   \textbf{A} & \textbf{B} & \textbf{C} \\ \hline
+%   1 & 2 & 3 \\ \hline
+% \end{labtable}
+% Rows end "\\ \hline" — that is what draws the grid, and it leaves \cline and
+% \multicolumn free for merged cells.
+\newenvironment{labtable}[2]{%
+  \def\Lab@tblcaption{#2}%
+  \par\vspace{\LabTableSkip}%
+  \begingroup
+  \footnotesize\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.15}%
+  \setlength{\LTleft}{0pt}\setlength{\LTright}{\fill}%
+  \begin{longtable}{#1}\hline
+}{%
+  \end{longtable}%
+  \vspace{-0.4\baselineskip}%
+  % longtable steps the `table` counter itself so a \caption inside it works;
+  % \captionof steps it again, hence the correction. The -0.4\baselineskip
+  % above cancels longtable's OWN extra pre-caption spacing and is unrelated
+  % to the before/after symmetry \LabTableSkip provides below — leave it.
+  \addtocounter{table}{-1}%
+  \LabCaptionOf{table}{\Lab@tblcaption}%
+  \endgroup
+  \par\vspace{\LabTableSkip}%
+}
+
+% Bare ruled tabular with no caption — used by the Lua filter, which emits the
+% caption separately so that citations inside it still reach citeproc.
+% The optional argument is the horizontal placement: "l" (default) pins the
+% table to the left text margin, "c" centres it. The filter asks for "c"
+% whenever the source table gave no column widths, because then the columns are
+% sized to their contents and a narrow table pinned left looks stranded.
+\makeatletter
+\def\Lab@centred{c}
+\newenvironment{labtabular}[2][l]{%
+  \par\vspace{\LabTableSkip}%
+  \begingroup
+  \footnotesize\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.15}%
+  \def\Lab@place{#1}%
+  \ifx\Lab@place\Lab@centred
+    \setlength{\LTleft}{\fill}\setlength{\LTright}{\fill}%
+  \else
+    \setlength{\LTleft}{0pt}\setlength{\LTright}{\fill}%
+  \fi
+  \begin{longtable}{#2}\hline
+}{%
+  \end{longtable}%
+  \addtocounter{table}{-1}%
+  \endgroup
+}
+
+% Booktabs counterpart of labtabular, used by the Lua filter for every
+% ordinary markdown table (RF-style data tables, IR-assignment tables, and
+% so on) — everything except Materials/Chemicals, which stays the full ruled
+% grid via \chemicals{}/chemicalstable below. Decided after a side-by-side
+% render comparison, LR1-2, 2026-09-08: a dense numeric table reads better
+% with booktabs' minimal rules, while the short reference-lookup Chemicals
+% table keeps the grid the reference Word corpus itself uses.
+%
+% No \toprule immediately after \begin{longtable} here (contrast labtabular
+% above): the filter puts a real \caption{...} — the same \caption the
+% figure macros use, governed by \captionsetup above — as the table's own
+% first row, ended with \\, and \toprule comes after that. Doing the caption
+% this way rather than as a separate paragraph before this environment
+% means longtable's own page-break test treats caption+header+first row as
+% one inseparable unit, exactly the way it already protects a continuing
+% table's header from being separated from its next row — no hand-rolled
+% spacing or \needspace guess needed to keep a table's caption from
+% stranding itself on the wrong page (see the caption-ABOVE discussion
+% above \LabCaptionBegin/\LabCaptionEnd, v1.7.2, 2026-09-08).
+% Interior rows carry no rule at all; \toprule/\midrule bracket the header
+% (repeated on every page a table breaks across) and a single \bottomrule
+% closes the whole table regardless of how many pages it ran over.
+% A short table (few narrow numeric columns, no explicit widths given —
+% \S15's `colspec` in nulabreport.lua sizes those to natural l/c/r content
+% instead of stretching to \LabTblW, exactly to avoid a two-column table of
+% short numbers sprawling across the full page) still sprawled anyway, 2026
+% -09-16 (the author, "Table 2" of a QCA report — 4 columns, short numeric
+% content, but stretched to the SAME width as every full-width table).
+% Root cause, confirmed by direct measurement (swapping the real caption
+% for a one-word placeholder in an otherwise-identical rebuild collapsed the
+% table to its correct natural width; restoring the full caption text but
+% capping \LTcapwidth reproduced that SAME narrow width exactly, to the
+% point): `\caption{...}` placed as the table's OWN FIRST ROW (the
+% caption-above mechanism the long comment two paragraphs up explains and
+% defends) is measured by longtable, by default, against `\LTcapwidth`
+% (longtable's own dedicated length for exactly this, not `\linewidth` or
+% `\textwidth`), which longtable itself defaults to a WIDE, effectively
+% unconstrained value — so a caption long enough to need real line-breaking
+% (this report's ran two full sentences) forced the surrounding NATURAL
+% -width data columns to stretch to match however wide longtable measured
+% that caption's own unwrapped box, defeating \S15's whole point. A minimal
+% reproduction with a short one-line caption did NOT show this (short text
+% never needs enough width to exceed the columns' own natural sum in the
+% first place) — confirmed only by testing against this real report's own
+% actual (long) caption text, not a synthetic stand-in; a future check of
+% this should do the same, not a short placeholder caption.
+% Fixed the documented way: `\LTcapwidth` is longtable's own length for
+% this. Capped it to a FRACTION of the ambient \linewidth (not a fixed
+% absolute length — this environment is used at different effective widths,
+% e.g. \LabChemBleed bleeds) so the caption still comfortably wraps to two
+% or three lines without being able to dictate the data columns' width.
+% \labsetup{tablecapwidth=0.5} (the default) is the fraction, not the
+% dimension — tune the NUMBER, e.g. to 0.6 for a report whose captions run
+% especially long, rather than fighting \LTcapwidth directly.
+\newcommand{\LabTblCapFrac}{0.5}
+\define@key{labsetup}{tablecapwidth}{\renewcommand{\LabTblCapFrac}{#1}}
+\newenvironment{labtabularbt}[2][l]{%
+  \begingroup
+  \footnotesize\setlength{\tabcolsep}{5pt}\renewcommand{\arraystretch}{1.2}%
+  \setlength{\LTcapwidth}{\LabTblCapFrac\linewidth}%
+  \def\Lab@place{#1}%
+  \ifx\Lab@place\Lab@centred
+    \setlength{\LTleft}{\fill}\setlength{\LTright}{\fill}%
+  \else
+    \setlength{\LTleft}{0pt}\setlength{\LTright}{\fill}%
+  \fi
+  \begin{longtable}{#2}
+}{%
+  \bottomrule
+  \end{longtable}%
+  \endgroup
+}
+\makeatother
+
+% A narrow table or figure set into the margin with the prose flowing beside it
+% — the layout that in Word needed the paragraph and the table to be nudged
+% until their heights matched. Here \LaTeX{} does the flowing:
+%
+%   \begin{sidetable}{r}{2.6in}
+%     \begin{labtable}{|l|r|}{Masses recorded}
+%       ... \\ \hline
+%     \end{labtable}
+%   \end{sidetable}
+%   Prose written straight after it wraps around the table by itself.
+%
+% First argument: r, l, R or L (capitals let the float move to a better spot).
+% Second: the width to reserve, or `auto` (wrapfig's own `0pt`) to size the
+% wrap to the content's natural width -- nothing to guess, and the caption is
+% set to that same width. `auto` boxes the content in one \hbox, so it suits
+% a single graphic, chemfig or tabular, not several lines of text. Put the
+% environment BEFORE the paragraph that should flow beside it, and do not
+% start it in the last few lines of a page.
+%
+% \wrapfigure/\endwrapfigure, NOT \begin{wrapfigure}/\end{wrapfigure}
+% (v1.17.0): wrapfig starts wrapping via \aftergroup, i.e. just after the
+% group of ITS OWN environment closes. Nested inside this environment that is
+% still inside our group, so the \everypar hook it installs was undone by
+% \end{sidefigure} and the box was never placed until \end{document} flushed
+% it: the figure silently landed after the References (LR4-5's TBAHS
+% structure on p. 28, QCA LR2's KHP on p. 12), with no warning. Calling the
+% command forms leaves only one group, which is what wrapfig's manual asks of
+% a wrapper environment.
+\RequirePackage{wrapfig}
+\makeatletter
+\newcommand{\Lab@sidewrap}[3]{% #1 wrapfigure/wraptable, #2 place, #3 width
+  \ifstrequal{#3}{auto}{\csname#1\endcsname{#2}{0pt}}%
+    {\csname#1\endcsname{#2}{#3}}\centering}
+\newenvironment{sidetable}[2]{\Lab@sidewrap{wraptable}{#1}{#2}}%
+  {\endwraptable}
+\newenvironment{sidefigure}[2]{\Lab@sidewrap{wrapfigure}{#1}{#2}}%
+  {\endwrapfigure}
+\makeatother
+
+% A table and a figure side by side, each with its own caption — the layout
+% LR1 p4 uses for "Table 3. Results and calculations" next to "Figure 2. MP
+% apparatus reading".
+%   \begin{sidebyside}{0.48}{0.48}
+%     <left content>
+%   \sbsnext
+%     <right content>
+%   \end{sidebyside}
+\newenvironment{sidebyside}[2]{%
+  \par\vspace{\LabTableSkip}\noindent\begin{minipage}[t]{#1\textwidth}\centering
+  \def\sbsnext{\end{minipage}\hfill\begin{minipage}[t]{#2\textwidth}\centering}%
+}{%
+  \end{minipage}\par\vspace{\LabTableSkip}%
+}
+
+% A genchem Appendix is a run of photographed/scanned lab-manual worksheet
+% pages (the pre-printed "Data and Calculations"/"Advance Study Assignment"
+% sheets, filled in by hand) rather than the drawn figures an orgchem
+% Appendix uses. Added 2026-09-13 stress-testing the package on its first
+% CHEM101L report: before this, a report had to hand-roll
+% \begin{figure}[H]...\includegraphics...\LabCaptionBegin{figure}...\LabCaptionEnd
+% \end{figure} for every scanned page, which is exactly the "every piece of
+% raw LaTeX a report needs is a failure of the package" case (\S5 of
+% CLAUDE.md) -- a plain markdown call belongs here instead.
+%
+%   ```{=latex}
+%   \LabScanFigure{img/data-sheet-1.png}
+%   ```
+%
+% (Wrapped in a fenced ```{=latex}``` block for the same reason
+% \irspectrum/\irspectrumcompare need it -- see \S15/manual: pandoc's markdown
+% reader truncates a bare multi-argument macro at the first mandatory brace
+% group.) A worksheet photo is a tall portrait scan, not a diagram sized to
+% look right at some hand-picked width, so this scales to the full text width
+% and additionally caps the height at 0.85\textheight (keeping the aspect
+% ratio, via \texttt{keepaspectratio}) so a single scan can never itself grow
+% taller than one page and collide with the footer overlay.
+%
+% The caption is an OPTIONAL second argument, omitted by default: the reference
+% corpus's own Appendix scans carry no "Figure N." caption at all -- they are
+% the raw worksheet pages, not numbered figures the prose refers back to --
+% so a bare \LabScanFigure{path} prints the photo alone. Pass one only for the
+% rare case a report genuinely wants to caption a photographed page:
+% \LabScanFigure{path}[Some caption text]. Corrected 2026-09-13; every
+% earlier call took a caption as a second mandatory argument, wrongly
+% matching the orgchem convention (its own scanned/drawn figures, e.g. the
+% Palleros ones, ARE captioned and cross-referenced) onto genchem's Appendix,
+% which is not.
+\NewDocumentCommand{\LabScanFigure}{mo}{%
+  \begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth,height=0.85\textheight,keepaspectratio]{#1}%
+  \IfValueT{#2}{\LabCaptionBegin{figure} #2\LabCaptionEnd}%
+  \end{figure}%
+}
+
+% ---------------------------------------------------------------------------
+% 10. Compound library
+%     Declare each compound once, ever — in chemicals.tex beside your reports,
+%     or in your own copy installed with this package — then a report just
+%     names the ones it used:
+%
+%       \chemicals{acetanilide, water}{Data about the chemicals used}
+%
+%     Column widths measured off LR1 p3 (vertical rules at 1.0017 1.9483 2.5583
+%     3.0817 3.5417 4.2717 5.1083 5.9083 7.2617 in), summing to the full
+%     6.26 in text width. As fractions: Compound .1512, MM .0974, m.p. .0836,
+%     b.p. .0735, Density .1166, Solubility .1337, Flammability .1278,
+%     Toxicity .2162.
+%
+%     Fields: name mm mp bp mpbp density solubility flammability hazards source
+%       - mpbp overrides mp and bp with one merged cell, for anything that
+%         decomposes rather than boiling ("~825 (dec.)").
+%       - source is stored but never printed; it is there so the library
+%         records where each number came from. Cite the source in the sentence
+%         that introduces the table.
+%       - a value containing a comma must be {braced}.
+%       - form is per-call only (never declared in the library): a
+%         concentration or physical form for THIS report's use of a compound,
+%         printed as a second line of the Compound cell. The same entry is a
+%         solid in one report and a ~0.1 M solution in another, so it belongs
+%         to the call, not to chemicals.tex:
+%           \chemicals{sodium-hydroxide[\qty{0.11487}{\molar}], khp[solid]}{...}
+%         The value inside [...] ends at the first ] and the list is split at
+%         commas, so a value containing a comma or a ] must be {braced},
+%         same rule as source=. A key with no [...] renders exactly as before
+%         v1.18.0. Works the same in \prelabphysical/\prelabhazards.
+% ---------------------------------------------------------------------------
+\makeatletter
+% Field values live in \Lab@ch@<field> while a compound is being declared or
+% rendered; \DeclareChemical parses the key=value list once and stores each
+% field as \Lab@chem@<key>@<field>.
+% Every assignment below is GLOBAL on purpose. \chemical is expanded at the
+% start of an alignment cell, and TeX groups each cell: a local \def or \let
+% made there is undone the moment the first "&" ends that cell, so every later
+% cell in the row would see stale values. Rows are fully reloaded on each call,
+% so nothing leaks between them.
+\newcommand{\Lab@ch@reset}{%
+  \gdef\Lab@ch@name{}\gdef\Lab@ch@mm{}\gdef\Lab@ch@mp{}\gdef\Lab@ch@bp{}%
+  \gdef\Lab@ch@mpbp{}\gdef\Lab@ch@density{}\gdef\Lab@ch@solubility{}%
+  \gdef\Lab@ch@flammability{}\gdef\Lab@ch@hazards{}\gdef\Lab@ch@source{}%
+  \gdef\Lab@ch@form{}}
+\Lab@ch@reset
+\define@key{labchem}{name}{\gdef\Lab@ch@name{#1}}
+\define@key{labchem}{mm}{\gdef\Lab@ch@mm{#1}}
+\define@key{labchem}{mp}{\gdef\Lab@ch@mp{#1}}
+\define@key{labchem}{bp}{\gdef\Lab@ch@bp{#1}}
+\define@key{labchem}{mpbp}{\gdef\Lab@ch@mpbp{#1}}
+\define@key{labchem}{density}{\gdef\Lab@ch@density{#1}}
+\define@key{labchem}{solubility}{\gdef\Lab@ch@solubility{#1}}
+\define@key{labchem}{flammability}{\gdef\Lab@ch@flammability{#1}}
+\define@key{labchem}{hazards}{\gdef\Lab@ch@hazards{#1}}
+\define@key{labchem}{source}{\gdef\Lab@ch@source{#1}}
+% form: NOT in \Lab@ch@eachfield (never stored per compound). The \newline is
+% baked into the value here, so the name cell needs no \if to decide whether
+% a second line exists -- see the long comment on \chemical for why a row
+% macro must not branch.
+\define@key{labchem}{form}{\gdef\Lab@ch@form{\newline #1}}
+
+% store: \Lab@chem@<key>@<field> := \Lab@ch@<field>
+\newcommand{\Lab@ch@store}[2]{%
+  \expandafter\let\expandafter\Lab@ch@tmp\csname Lab@ch@#2\endcsname
+  \global\expandafter\let\csname Lab@chem@#1@#2\endcsname\Lab@ch@tmp}
+% load: \Lab@ch@<field> := \Lab@chem@<key>@<field>
+\newcommand{\Lab@ch@load}[2]{%
+  \expandafter\let\expandafter\Lab@ch@tmp\csname Lab@chem@#1@#2\endcsname
+  \global\expandafter\let\csname Lab@ch@#2\endcsname\Lab@ch@tmp}
+\newcommand{\Lab@ch@eachfield}[2]{%
+  #1{#2}{name}#1{#2}{mm}#1{#2}{mp}#1{#2}{bp}#1{#2}{mpbp}%
+  #1{#2}{density}#1{#2}{solubility}#1{#2}{flammability}%
+  #1{#2}{hazards}#1{#2}{source}}
+
+\newcommand{\DeclareChemical}[2]{%
+  \begingroup
+    \Lab@ch@reset
+    \setkeys{labchem}{#2}%
+    \Lab@ch@eachfield\Lab@ch@store{#1}%
+  \endgroup}
+
+% One row of the chemicals table. The optional argument overrides any field for
+% this report only:  \chemical[bp={158 (dec.)}]{phosphoric-acid}
+%
+% UNCONDITIONAL on purpose -- no existence check here at all, even though one
+% used to live here (\@ifundefined, then \ifcsname while chasing this same
+% bug). Isolated at length, 2026-09-14, with a long series of MWEs outside
+% pandoc entirely: a macro defined via \newcommand[n][default] (this one, or
+% \prelabphysicalrow/\prelabhazardrow below), called such that the FIRST/
+% OUTERMOST \if-family conditional in its body evaluates FALSE, inside a
+% longtable row, raises "Incomplete \ifcsname"/"Extra \fi" -- regardless of
+% \ifcsname vs \@ifundefined, regardless of \multicolumn (confirmed absent),
+% regardless of \PackageWarning (confirmed absent), regardless of \def-based
+% indirection layers added in between (confirmed present and still broken).
+% The one thing that reliably avoided it: never let that outermost
+% conditional in a \newcommand[n][default] macro's body be the one that
+% skips. A NESTED conditional (the \ifx mpbp merge just below) that skips
+% while the OUTER context is a plain, unconditional macro body -- which is
+% the shape every real report has always used, since no real report has ever
+% passed \chemical an id that turned out not to exist -- has never shown
+% this failure and isn't expected to; only ever demonstrated broken for the
+% "id does not exist" case specifically, which this row macro no longer
+% tries to detect. The existence check now lives in \chemicals below,
+% OUTSIDE any table, where an \ifcsname's false branch is provably safe (see
+% that comment) -- \chemicals dispatches to \Lab@chem@unknown for an id it
+% already knows does not exist, so \chemical itself never needs to ask.
+% Direct "long form" callers bypassing \chemicals (an id typed straight into
+% chemicalstable) get \Lab@ch@load's own csname auto-vivification instead --
+% \relax in every field, rendering as empty-looking cells, not a crash, but
+% also not this nice "?? unknown chemical" message; flagged, not fixed
+% further, for whoever next touches this. See CHANGELOG v1.13.0.
+\newcommand{\chemical}[2][]{%
+  % NB: no \begingroup here — the row contains alignment tabs, which must not
+  % be wrapped in a group. Every field is reloaded from the store on each
+  % call, so an override from the optional argument cannot leak to the next
+  % row anyway.
+  \Lab@ch@reset
+  \Lab@ch@eachfield\Lab@ch@load{#2}%
+  \setkeys{labchem}{#1}%
+  \Lab@ch@name\Lab@ch@form & \Lab@ch@mm &
+  \ifx\Lab@ch@mpbp\@empty
+    \Lab@ch@mp & \Lab@ch@bp
+  \else
+    % Merged m.p./b.p. cell for compounds that decompose rather than boil
+    % cleanly. This used to be \multicolumn{2}{c|}{...} — plain "c" has no
+    % fixed width, so it never wraps: a long "(dec.)" annotation forced the
+    % whole two-column span (and the table around it) wider to fit one
+    % line. Giving it the same combined width the mp+bp columns already
+    % measure at (Q, above: 0.066 + 0.078 = 0.144\LabTblW, plus the
+    % \tabcolsep/rule the merge removes) lets an mpbp value break the
+    % annotation onto its own line instead — with \newline, not \\: inside
+    % a \multicolumn{n}{p{...}}{...} cell, \\ is never rebound to mean
+    % "line break" the way it is for an ordinary p-column in the table's
+    % own preamble (confirmed by isolated test: even
+    % \multicolumn{2}{>{\centering\arraybackslash}p{3cm}|}{a\\b} raises
+    % "Missing \endgroup inserted" and drops the whole document). \newline
+    % is the primitive-level break and is unaffected by that. Reported by
+    % The author, LR1-2, 2026-09-08.
+    \multicolumn{2}{>{\centering\arraybackslash}p{\dimexpr
+      0.144\LabTblW+2\tabcolsep+\arrayrulewidth\relax}|}{\Lab@ch@mpbp}%
+  \fi
+  & \Lab@ch@density & \Lab@ch@solubility & \Lab@ch@flammability
+  & \Lab@ch@hazards \\ \hline}
+% Unconditional fallback row, dispatched to by \chemicals (never by
+% \chemical itself) for an id already confirmed not to exist. Deliberately
+% NOT a \newcommand[n][default] and NOT containing any \if -- see the long
+% comment on \chemical above for why that combination is what to avoid.
+\newcommand{\Lab@chem@unknown}[1]{%
+  \textbf{?? unknown chemical `\texttt{#1}'} & & & & & & & \\ \hline}
+\makeatother
+
+\newcommand{\LabChemHeader}{%
+  \textbf{Compound} & \textbf{MM,}\newline\textbf{g/mol}
+    & \textbf{m.p.,}\newline\textbf{\si{\celsius}}
+    & \textbf{b.p.,}\newline\textbf{\si{\celsius}}
+    & \textbf{Density,}\newline\textbf{g/mL}
+    & \textbf{Solubility}\newline\textbf{in water}
+    & \textbf{Flamma-}\newline\textbf{bility}
+    & \textbf{Toxicity,}\newline\textbf{Hazards} \\ \hline}
+
+% LR1's own proportions were .1512 .0974 .0836 .0735 .1166 .1337 .1278 .2162.
+% Those give the four numeric columns far more room than six characters need
+% while Toxicity/Hazards runs to four lines, so the row is tall and mostly
+% white — the crowding that had to be fixed by hand in Word. The numeric
+% columns are cut back to just over their own header widths and the space is
+% moved to Hazards, which goes from 1.35 in to about 1.95 in and typically
+% wraps to two lines instead of four. Total is still exactly 1.
+%
+% Solubility widened again, 2026-09-16 (a QCA report, the author): the header
+% hyphenating ("Solubil-/ity/in water", three lines) is INTENTIONAL and
+% fine, same idea as "Flamma-"/"bility" a few columns over — NOT the
+% problem, and not touched here. The actual problem is the BODY: solubility
+% values like "245 g/100 g"/"35.5 g/100 g" run flush against the following
+% column's rule, the "g" (and "mL", for NaCl's "36 g/100 mL") crowding right
+% up against it with no breathing room. Measured directly, not guessed:
+% \settowidth in \footnotesize against this document's own preamble gives
+% "245 g/100 g" = 48.3pt and "35.5 g/100 g" = 51.1pt; a column's usable
+% content width is its L{} width minus 2\tabcolsep (3pt here, so 6pt total).
+% The old width (.108 of a 390pt \LabTblW with no \LabChemBleed set) gave
+% only 35.52pt of content width — narrower than the values themselves, so
+% the crowding (short of an actual overfull-hbox overflow only because `L`
+% still allows a break, here between the number and its unit) was never
+% avoidable at that size. Widened to .155 (content width 54.45pt,
+% comfortably over the widest measured value with margin left over) by
+% taking the same 0.047 back out of Hazards (.328 -> .281) this comment's
+% own earlier revision took FROM the numeric columns TO Hazards — Hazards
+% runs long enough in every row that a few more wrapped lines there is the
+% trade this package already made once before and is making again, rather
+% than let a solubility value crowd the rule. Density (.082) is UNCHANGED —
+% its own header hyphenates for the same intentional reason as Solubility's,
+% and its body is a bare 4-character number with no unit to crowd anything.
+% Total is still exactly 1 (.150+.068+.066+.078+.082+.155+.120+.281).
+% Re-verify with \settowidth against whatever chemicals a future report's
+% \chemicals{...} call actually lists — this number is sized to the
+% QCA/LR1 chemical set's specific longest solubility value (245 g/100 g),
+% not a universal constant; a future report with a longer value or a
+% Hazards phrase that badly needs the space back may need to retune this
+% the same way, not assume this fraction is permanent.
+\newcolumntype{Q}{%
+  |L{0.150\LabTblW}|L{0.068\LabTblW}|L{0.066\LabTblW}|L{0.078\LabTblW}%
+  |L{0.082\LabTblW}|L{0.155\LabTblW}|L{0.120\LabTblW}|L{0.281\LabTblW}|}
+
+% \chemicals{acetanilide, water}{Caption} — the one-liner for a report.
+% \chemicals{acetanilide, water}{Caption} — the one-liner for a report.
+% expl3's clist mapper is used because it trims the spaces around each item, so
+% both "a,b,c" and "a, b, c" work.
+% The rows are collected into a token list FIRST and only then handed to the
+% table. Running the mapper inside the alignment leaves expl3's loop machinery
+% between rows, which longtable reads as the start of an extra empty row.
+\ExplSyntaxOn
+\tl_new:N \l__nulab_chemrows_tl
+\tl_new:N \l__nulab_chemid_tl
+% The existence check + \PackageWarning run HERE, one \clist_map_inline
+% pass before the table even opens — not inside \chemical's own row (see the
+% comment on \chemical's unknown-chemical branch above for why a warning
+% fired from inside a longtable row corrupts its multi-pass remeasurement
+% the moment two rows share that shape).
+%
+% Shared by \chemicals, \prelabphysical and \prelabhazards (v1.18.0):
+%   #1 row macro, #2 unknown-id row macro, #3 the key list.
+% Each item is "key" or "key[form]". \__nulab_chem_item:NNw splits it with a
+% delimited parameter: the item is followed by a sentinel "[\q_nil]", so a
+% bare key leaves \q_nil as the form and a key[form] leaves the real value
+% (up to its first top-level ]). A key with a form becomes
+% \row[form={...}]{key}, reusing the existing per-call override syntax; a
+% key without one becomes \row{key}, byte-for-byte what v1.17.0 emitted.
+\makeatletter
+\cs_new_protected:Npn \__nulab_chem_collect:NNn #1#2#3
+  {
+    \tl_clear:N \l__nulab_chemrows_tl
+    \clist_map_inline:nn {#3}
+      { \__nulab_chem_item:NNw #1 #2 ##1 [ \q_nil ] \q_stop }
+  }
+\cs_new_protected:Npn \__nulab_chem_item:NNw #1#2#3 [ #4 ] #5 \q_stop
+  {
+    \tl_set:Nx \l__nulab_chemid_tl { \tl_trim_spaces:n {#3} }
+    \cs_if_exist:cTF { Lab@chem@ \l__nulab_chemid_tl @name }
+      {
+        \quark_if_nil:nTF {#4}
+          {
+            \tl_put_right:Nx \l__nulab_chemrows_tl
+              { \exp_not:N #1 { \l__nulab_chemid_tl } }
+          }
+          {
+            \tl_put_right:Nx \l__nulab_chemrows_tl
+              { \exp_not:N #1 [ form = { \exp_not:n {#4} } ] { \l__nulab_chemid_tl } }
+          }
+      }
+      {
+        \PackageWarning{nulabreport}{Unknown~chemical~`\l__nulab_chemid_tl';~
+          declare~it~with~\string\DeclareChemical\space in~chemicals.tex}
+        \tl_put_right:Nx \l__nulab_chemrows_tl
+          { \exp_not:N #2 { \l__nulab_chemid_tl } }
+      }
+  }
+\NewDocumentCommand{\chemicals}{mm}{
+  \__nulab_chem_collect:NNn \chemical \Lab@chem@unknown {#1}
+  \begin{chemicalstable}{#2}
+    \tl_use:N \l__nulab_chemrows_tl
+  \end{chemicalstable}
+}
+\makeatother
+\ExplSyntaxOff
+
+% The long form, for when you need rows the library does not have:
+%   \begin{chemicalstable}{Caption}
+%     \chemical{acetanilide}
+%     Something odd & 1 & 2 & 3 & 4 & 5 & 6 & 7 \\ \hline
+%   \end{chemicalstable}
+\newenvironment{chemicalstable}[2][Q]{%
+  \def\Lab@tblcaption{#2}%
+  \par\vspace{\LabTableSkip}%
+  \begingroup
+  \footnotesize\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.15}%
+  % Column widths are computed against \textwidth+2\LabChemBleed (the bled
+  % figure) directly, via \LabTblSetWFrom, rather than by temporarily
+  % \addtolength-ing the real \textwidth register and calling \LabTblSetW —
+  % found and fixed here, LR1-2, 2026-09-09: the old \addtolength approach
+  % sat inside this \begingroup/\endgroup, which properly undoes it for the
+  % INPUT PROCESSOR's later typesetting, but \AddToShipoutPictureFG's footer
+  % (\LabFooterBlock, which itself reads \textwidth) runs from the \output
+  % routine at \shipout time — decoupled from that grouping, and driven by
+  % how far the input processor has read by the time THIS page's contents
+  % are actually shipped (TeX buffers ahead). On the physical page carrying
+  % the chemicals table that meant the footer's strapline sometimes wrapped
+  % using the WIDENED \textwidth instead of the real one (LR1-2 p6: "Organic
+  % Chemistry Laboratory" / "Report" instead of the correct "Organic
+  % Chemistry" / "Laboratory Report" every other page uses) — a one-page,
+  % seemingly random-looking wrap inconsistency with no correspondingly
+  % obvious cause in the input. Never mutate \textwidth itself for a
+  % same-page effect meant to be purely local; pass the adjusted figure
+  % explicitly instead, exactly as here.
+  \LabTblSetWFrom{\dimexpr\textwidth+2\LabChemBleed\relax}{8}%
+  \setlength{\LTleft}{-\LabChemBleed}\setlength{\LTright}{\fill}%
+  \begin{longtable}{#1}\hline \LabChemHeader
+    \endfirsthead
+    \hline \LabChemHeader
+    \endhead
+}{%
+  \end{longtable}%
+  \vspace{-0.4\baselineskip}%
+  \addtocounter{table}{-1}%
+  \LabCaptionOf{table}{\Lab@tblcaption}%
+  \endgroup
+  \par\vspace{\LabTableSkip}%
+}
+
+% ---------------------------------------------------------------------------
+%  Chemicals, pre-lab variant. A report's \chemicals/chemicalstable above
+%  packs all eight fields (name, MM, m.p., b.p., density, solubility,
+%  flammability, hazards) into one row because a report only needs to
+%  SUMMARISE them; a pre-lab elaborates on hazards/toxicity at much greater
+%  length (see LR4/prelab/prelab4.md's own hand-written safety table) than
+%  fits in the report row's 0.328\LabTblW hazards cell. Rather than inventing
+%  a parallel, divergent set of \DeclareChemical fields, these reuse the
+%  SAME chemicals.tex library and the SAME \Lab@ch@*/\chemical override
+%  syntax (\prelabphysical[hazards={longer text}]{id} works exactly like
+%  \chemical[hazards={...}]{id} does) — split across two narrower tables
+%  instead of one wide one, so a compound declared once is never retyped
+%  (and never drifts, the exact trap CLAUDE.md §7/§8 already document twice).
+%
+%    \prelabphysical{cinnamaldehyde, bme}{Physical properties}
+%    \prelabhazards{cinnamaldehyde, bme}{Flammability and hazards}
+%
+%  Column fractions below are the current Q columntype's own eight (0.150
+%  compound / 0.068 mm / 0.066 mp / 0.078 bp / 0.082 density / 0.108
+%  solubility / 0.120 flammability / 0.328 hazards), regrouped into the two
+%  tables' column sets and rescaled to sum to 1 within each — DERIVED from
+%  Q, not an independent pixel measurement the way Q's own were, so treat as
+%  a starting point to eyeball against a real render, not a fixed constant.
+%  First draft, 2026-09-14; no \LabChemBleed support yet (Y/Z use the plain,
+%  unbled \LabTblSetW that \S9's own comment recommends for anything that
+%  does not specifically need the bled \LabTblSetWFrom route and its
+%  documented \textwidth-mutation footer bug — add it the same way
+%  chemicalstable does, only if a real hazards column turns out to need it).
+\makeatletter
+% No vertical/row rules (|, \hline) -- see prelabphysicaltable/prelabhazardtable
+% below: these are booktabs tables (\S4's "ruled grids for Materials/Chemicals,
+% booktabs for everything else", v1.7.0), same as any ordinary markdown table
+% in this package. Only chemicalstable (the labreport's actual Chemicals
+% table) gets the full Word grid -- \prelabphysical/\prelabhazards are not
+% that table, just built by copying its shape rather than labtabularbt's when
+% first written (v1.13.0), which is the bug this comment is fixing
+% (2026-09-21, the author).
+\newcolumntype{Y}{L{0.272\LabTblW}L{0.123\LabTblW}L{0.120\LabTblW}L{0.141\LabTblW}L{0.149\LabTblW}L{0.195\LabTblW}}
+\newcolumntype{Z}{L{0.251\LabTblW}L{0.201\LabTblW}L{0.548\LabTblW}}
+
+\newcommand{\LabPrelabPhysicalHeader}{%
+  \textbf{Compound} & \textbf{MM,}\newline\textbf{g/mol}
+    & \textbf{m.p.,}\newline\textbf{\si{\celsius}}
+    & \textbf{b.p.,}\newline\textbf{\si{\celsius}}
+    & \textbf{Density,}\newline\textbf{g/mL}
+    & \textbf{Solubility}\newline\textbf{in water} \\ \midrule}
+\newcommand{\LabPrelabHazardHeader}{%
+  \textbf{Compound} & \textbf{Flammability} & \textbf{Toxicity \& Hazards} \\ \midrule}
+
+% One row each — same \Lab@ch@reset/load/setkeys sequence \chemical uses
+% above, just emitting a different column subset. mpbp's merged-cell width
+% is mp+bp's OWN two fractions here (0.120+0.141), not Q's (this table has
+% no bleed to fold into the arithmetic the way \chemical's version does).
+%
+% UNCONDITIONAL, same as \chemical above and for the same reason -- see its
+% long comment for the full story. Short version: a \newcommand[n][default]
+% macro whose OUTERMOST \if evaluates false, inside a longtable row, breaks
+% ("Incomplete \ifcsname"/"Extra \fi") regardless of \ifcsname vs
+% \@ifundefined, \multicolumn, \PackageWarning, or added indirection layers
+% -- all tried and all still broken, isolated with a long series of MWEs
+% outside pandoc entirely. The nested \ifx mpbp-merge below is fine (a
+% nested conditional skipping while the outer context is unconditional,
+% exactly \chemical's own long-proven-safe shape). \prelabphysical/
+% \prelabhazards below do the existence check and dispatch to
+% \Lab@chem@unknown instead, once per id, OUTSIDE the table entirely, where
+% it's provably safe.
+\newcommand{\prelabphysicalrow}[2][]{%
+  \Lab@ch@reset
+  \Lab@ch@eachfield\Lab@ch@load{#2}%
+  \setkeys{labchem}{#1}%
+  \Lab@ch@name\Lab@ch@form & \Lab@ch@mm &
+  \ifx\Lab@ch@mpbp\@empty
+    \Lab@ch@mp & \Lab@ch@bp
+  \else
+    \multicolumn{2}{>{\centering\arraybackslash}p{\dimexpr
+      0.261\LabTblW+2\tabcolsep\relax}}{\Lab@ch@mpbp}%
+  \fi
+  & \Lab@ch@density & \Lab@ch@solubility \\}
+\newcommand{\prelabhazardrow}[2][]{%
+  \Lab@ch@reset
+  \Lab@ch@eachfield\Lab@ch@load{#2}%
+  \setkeys{labchem}{#1}%
+  \Lab@ch@name\Lab@ch@form & \Lab@ch@flammability & \Lab@ch@hazards \\}
+% Unconditional fallback rows, dispatched to by \prelabphysical/
+% \prelabhazards (never by these row macros themselves) for an id already
+% confirmed not to exist -- same shape as \Lab@chem@unknown above and for
+% the same reason: no \newcommand[n][default], no \if inside.
+\newcommand{\Lab@prelabphys@unknown}[1]{%
+  \textbf{?? unknown chemical `\texttt{#1}'} & & & & & \\}
+\newcommand{\Lab@prelabhaz@unknown}[1]{%
+  \textbf{?? unknown chemical `\texttt{#1}'} & & \\}
+\makeatother
+
+% The long forms, mirroring chemicalstable's own escape hatch for a row the
+% library does not have:
+%   \begin{prelabphysicaltable}{Caption}
+%     \prelabphysicalrow{cinnamaldehyde}
+%     Something odd & 1 & 2 & 3 & 4 & 5 \\
+%   \end{prelabphysicaltable}
+\newenvironment{prelabphysicaltable}[2][Y]{%
+  \def\Lab@tblcaption{#2}%
+  \par\vspace{\LabTableSkip}%
+  \begingroup
+  \footnotesize\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.15}%
+  \LabTblSetW{6}%
+  \begin{longtable}{#1}\toprule \LabPrelabPhysicalHeader
+    \endfirsthead
+    \toprule \LabPrelabPhysicalHeader
+    \endhead
+}{%
+  \bottomrule
+  \end{longtable}%
+  \vspace{-0.4\baselineskip}%
+  \addtocounter{table}{-1}%
+  \LabCaptionOf{table}{\Lab@tblcaption}%
+  \endgroup
+  \par\vspace{\LabTableSkip}%
+}
+\newenvironment{prelabhazardtable}[2][Z]{%
+  \def\Lab@tblcaption{#2}%
+  \par\vspace{\LabTableSkip}%
+  \begingroup
+  \footnotesize\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.15}%
+  \LabTblSetW{3}%
+  \begin{longtable}{#1}\toprule \LabPrelabHazardHeader
+    \endfirsthead
+    \toprule \LabPrelabHazardHeader
+    \endhead
+}{%
+  \bottomrule
+  \end{longtable}%
+  \vspace{-0.4\baselineskip}%
+  \addtocounter{table}{-1}%
+  \LabCaptionOf{table}{\Lab@tblcaption}%
+  \endgroup
+  \par\vspace{\LabTableSkip}%
+}
+
+% \prelabphysical{cinnamaldehyde, bme}{Caption} / \prelabhazards{...}{Caption}
+% — the one-liners, same clist-into-a-token-list technique \chemicals uses
+% above and for the same reason (expl3's mapper inside the alignment reads
+% to longtable as an extra empty row).
+% The key list (with any key[form] values) is parsed by the same
+% \__nulab_chem_collect:NNn as \chemicals, which also runs the existence
+% check + \PackageWarning before either table opens -- not inside the row
+% macros (see the long comment on \prelabphysicalrow above for why a warning
+% fired from inside a longtable row corrupts its multi-pass remeasurement).
+\ExplSyntaxOn
+\makeatletter
+\NewDocumentCommand{\prelabphysical}{mm}{
+  \__nulab_chem_collect:NNn \prelabphysicalrow \Lab@prelabphys@unknown {#1}
+  \begin{prelabphysicaltable}{#2}
+    \tl_use:N \l__nulab_chemrows_tl
+  \end{prelabphysicaltable}
+}
+\NewDocumentCommand{\prelabhazards}{mm}{
+  \__nulab_chem_collect:NNn \prelabhazardrow \Lab@prelabhaz@unknown {#1}
+  \begin{prelabhazardtable}{#2}
+    \tl_use:N \l__nulab_chemrows_tl
+  \end{prelabhazardtable}
+}
+\makeatother
+\ExplSyntaxOff
+
+% ---------------------------------------------------------------------------
+% 11. Chemistry
+% ---------------------------------------------------------------------------
+\RequirePackage[version=4]{mhchem}
+\RequirePackage{chemmacros}
+\chemsetup{formula=mhchem}
+\chemsetup[reactions]{own-counter=false}
+  % Formula / Equation / Reaction / Equilibrium all share the amsmath
+  % `equation` counter: \begin{equation} for maths, \begin{reaction} for
+  % transformations, and refer to either as "Formula N" / "Reaction N".
+  % Use \[ ... \] for a display that nothing refers to — the corpus leaves
+  % those unnumbered (LR1 p4).
+\RequirePackage{chemfig}
+% 30 degrees, so [1]..[12] are the clock positions a chemist actually wants and
+% [3] is straight up (equivalently [:90]). chemfig's own default of 45 makes
+% every substituent angle a guess.
+\setchemfig{atom sep=2.2em, angle increment=30}
+% bonds are not joined automatically by default; this setting fixes it
+% the default 1.5ex cram width is too thick; 0.6ex is a good compromise
+\setchemfig{cram width=0.6ex, bond join}
+
+% Reaction-scheme arrows sized to their labels (v1.17.0). chemfig draws a
+% scheme arrow at `arrow coeff` x `compound sep` (default 1 x 5em), minus
+% `arrow offset` (1em) at each end, and never looks at the labels: under the
+% \footnotesize a scheme normally sits in, that is ~27pt of arrow under a
+% ~45pt "CH3OH, 0 degC" label, which spilled onto both molecules (LR4-5's
+% first compile). A per-call length factor, \arrow{...}[,2.6], cured it but
+% had to be guessed per arrow and came out too long (Reaction 2 then
+% overflowed the text width by 11.6pt and pushed its number onto its own
+% line). Raising the default `arrow coeff` has the same problem globally.
+% Instead: when an \arrow is horizontal and has NO explicit length, its
+% above/below labels are measured and the length becomes whatever makes the
+% visible shaft \LabArrowLabelPad longer than the wider label at each end,
+% never shorter than chemfig's own default. An explicit [,<coeff>] still wins.
+% The labels are measured in the same font as `compound sep`'s em, so the
+% ratio holds at any \footnotesize/\small the scheme is set in. Hooks
+% chemfig's internal \CF_arrowf (#1 angle, #2 length coeff, #3/#4 anchors;
+% identical in the vendored v1.71 and TeX Live 2026); if a future chemfig
+% renames it, the hook is skipped with a warning and arrows are just
+% chemfig's defaults again.
+\newcommand{\LabArrowLabelPad}{0.5em}
+\makeatletter
+\begingroup\catcode`\_=11
+\gdef\Lab@cf@grablabels#1[#2][#3]#4\Lab@nil{%
+  \def\Lab@cf@above{#2}\def\Lab@cf@below{#3}}
+\ifdefined\CF_arrowf
+  \global\let\Lab@CF@arrowf\CF_arrowf
+  \gdef\CF_arrowf#1#2#3#4{%
+    \def\Lab@cf@len{#2}%
+    \ifx\Lab@cf@len\@empty
+      \edef\Lab@cf@ang{\ifx\relax#1\relax\CF_arrowangle\else#1\fi}%
+      \pgfmathparse{abs(sin(\Lab@cf@ang))<0.01}%
+      \ifnum\pgfmathresult=\@ne
+        \expandafter\Lab@cf@grablabels\CF_currentarrowtype[][]\Lab@nil
+        % inside a tikzpicture the font is \nullfont; interrupt to measure
+        \pgfinterruptpicture
+          \global\setbox\@ne\hbox{\Lab@cf@above}%
+          \global\setbox\tw@\hbox{\Lab@cf@below}%
+          \global\dimen@\dimexpr\ifdim\wd\@ne>\wd\tw@\wd\@ne\else\wd\tw@\fi
+            +2\dimexpr\CF_arrowoffset\relax
+            +2\dimexpr\LabArrowLabelPad\relax\relax
+          \global\dimen@i\dimexpr\CF_compoundsep\relax
+        \endpgfinterruptpicture
+        \pgfmathparse{max(\CF_arrowlength,\the\dimen@/\the\dimen@i)}%
+        \let\Lab@cf@len\pgfmathresult
+      \fi
+    \fi
+    \edef\Lab@cf@next{\noexpand\Lab@CF@arrowf{\unexpanded{#1}}%
+      {\unexpanded\expandafter{\Lab@cf@len}}{\unexpanded{#3}}{\unexpanded{#4}}}%
+    \Lab@cf@next}
+\else
+  \PackageWarningNoLine{nulabreport}{chemfig has no \string\CF_arrowf;
+    scheme arrows keep chemfig's default length}
+\fi
+\endgroup
+\makeatother
+
+% Overlong unnumbered displays break themselves (v1.17.0). A `$$...$$`
+% (pandoc writes \[...\]) wider than the line used to run into the margin and
+% off the page -- QCA LR2's standard-deviation chains, for one -- and the
+% only cure was hand-writing `aligned` into the report, i.e. fixing the
+% report instead of the rule. Now \[...\] measures its content first:
+%   - fits: typeset exactly as before (the original amsmath \[ \]).
+%   - too wide: split at top-level `\qquad` into separate equations (stacked),
+%     each split at its top-level `=` and packed greedily, as many `= ...`
+%     segments per line as fit, continuation lines starting `= ...` under the
+%     first `=` -- the layout of the hand-written `aligned` in LR2's
+%     eq:cinaoh. "Top level" means outside braces, so nothing inside \frac,
+%     \sqrt, \si or \text is ever split.
+%   - a piece that alone is still too wide, or any display containing \left
+%     (splitting would unpair \left/\right): scaled down to \linewidth, with
+%     a warning naming the line.
+% Numbered equations (\begin{equation}) and hand-written environments
+% (aligned, multline, ...) are not touched. Hooked in \AtBeginDocument so it
+% wraps amsmath's own \[ \], whoever loaded amsmath.
+\makeatletter
+\ExplSyntaxOn
+\dim_new:N \l__lab_dsp_indent_dim
+\dim_new:N \l__lab_dsp_max_dim
+\box_new:N \l__lab_dsp_line_box
+\box_new:N \l__lab_dsp_stack_box
+\tl_new:N \l__lab_dsp_cur_tl
+\seq_new:N \l__lab_dsp_seg_seq
+\seq_new:N \l__lab_dsp_grp_seq
+\bool_new:N \l__lab_dsp_first_bool
+\bool_new:N \l__lab_dsp_empty_bool
+\dim_new:N \l__lab_dsp_depth_dim
+\cs_new_protected:Npn \__lab_dsp_measure:Nn #1#2
+  { \group_begin: \cs_set_eq:NN \label \use_none:n
+    \hbox_gset:Nn \g_tmpa_box { $ \displaystyle #2 $ }
+    \group_end: \dim_set:Nn #1 { \box_wd:N \g_tmpa_box } }
+% one line into the stack; scaled down if even it alone overflows
+\cs_new_protected:Npn \__lab_dsp_emit:n #1
+  {
+    \hbox_set:Nn \l__lab_dsp_line_box { #1 }
+    \dim_compare:nNnT { \box_wd:N \l__lab_dsp_line_box } > { \l__lab_dsp_max_dim }
+      {
+        \msg_warning:nn { nulabreport } { display-scaled }
+        \box_resize_to_wd:Nn \l__lab_dsp_line_box { \l__lab_dsp_max_dim }
+      }
+    \vbox_set:Nn \l__lab_dsp_stack_box
+      {
+        \__lab_dsp_spacing:
+        \vbox_unpack_drop:N \l__lab_dsp_stack_box
+        % unpacking does not restore \prevdepth, so without this no
+        % interline glue at all goes between the old lines and the new one
+        \bool_if:NF \l__lab_dsp_empty_bool
+          { \tex_prevdepth:D \l__lab_dsp_depth_dim }
+        \box_use:N \l__lab_dsp_line_box
+      }
+    \dim_set:Nn \l__lab_dsp_depth_dim { \box_dp:N \l__lab_dsp_line_box }
+    \bool_set_false:N \l__lab_dsp_empty_bool
+  }
+% interline spacing of a broken display: amsmath's aligned/multline use
+% \normalbaselineskip + \jot between rows; the lineskip pair keeps tall
+% fractions/roots from touching.
+\cs_new_protected:Npn \__lab_dsp_spacing:
+  {
+    \skip_set:Nn \baselineskip { \normalbaselineskip + \jot }
+    \dim_set:Nn \lineskiplimit { 2\jot }
+    \skip_set:Nn \lineskip { 2\jot }
+  }
+\msg_new:nnn { nulabreport } { display-scaled }
+  { An~overlong~display~had~no~place~to~break~and~was~scaled~down~to~fit~\msg_line_context:. }
+% one equation: split at top-level '=', pack greedily
+\cs_new_protected:Npn \__lab_dsp_equation:n #1
+  {
+    \seq_set_split:Nnn \l__lab_dsp_seg_seq { = } { #1 }
+    \seq_pop_left:NN \l__lab_dsp_seg_seq \l_tmpa_tl          % LHS
+    \seq_if_empty:NTF \l__lab_dsp_seg_seq
+      { \__lab_dsp_emit:n { $ \displaystyle #1 $ } }
+      {
+        \__lab_dsp_measure:No \l__lab_dsp_indent_dim { \l_tmpa_tl }
+        \seq_pop_left:NN \l__lab_dsp_seg_seq \l_tmpb_tl
+        \tl_set:Nx \l__lab_dsp_cur_tl { \exp_not:o \l_tmpa_tl = \exp_not:o \l_tmpb_tl }
+        \bool_set_true:N \l__lab_dsp_first_bool
+        \seq_map_inline:Nn \l__lab_dsp_seg_seq
+          {
+            \__lab_dsp_measure:Nx \l_tmpa_dim { \exp_not:o \l__lab_dsp_cur_tl = \exp_not:n {##1} }
+            \bool_if:NF \l__lab_dsp_first_bool
+              { \dim_add:Nn \l_tmpa_dim { \l__lab_dsp_indent_dim } }
+            \dim_compare:nNnTF { \l_tmpa_dim } > { \l__lab_dsp_max_dim }
+              {
+                \__lab_dsp_flush:
+                \tl_set:Nn \l__lab_dsp_cur_tl { {} = ##1 }
+                \bool_set_false:N \l__lab_dsp_first_bool
+              }
+              { \tl_put_right:Nn \l__lab_dsp_cur_tl { = ##1 } }
+          }
+        \__lab_dsp_flush:
+      }
+  }
+\cs_generate_variant:Nn \__lab_dsp_measure:Nn { No , Nx }
+\cs_new_protected:Npn \__lab_dsp_flush:
+  {
+    \bool_if:NTF \l__lab_dsp_first_bool
+      { \exp_args:No \__lab_dsp_emit:n { \exp_after:wN $ \exp_after:wN \displaystyle \l__lab_dsp_cur_tl $ } }
+      { \exp_args:No \__lab_dsp_emit:n
+          { \exp_after:wN \tex_hskip:D \exp_after:wN \l__lab_dsp_indent_dim
+            \exp_after:wN $ \exp_after:wN \displaystyle \l__lab_dsp_cur_tl $ } }
+  }
+\cs_new_protected:Npn \__lab_dsp_broken:n #1
+  {
+    \dim_set:Nn \l__lab_dsp_max_dim { \linewidth }
+    \vbox_set:Nn \l__lab_dsp_stack_box { }
+    \bool_set_true:N \l__lab_dsp_empty_bool
+    \seq_set_split:Nnn \l__lab_dsp_grp_seq { \qquad } { #1 }
+    \seq_map_inline:Nn \l__lab_dsp_grp_seq
+      {
+        \__lab_dsp_equation:n { ##1 }
+      }
+    \Lab@lbrack
+      \vcenter
+        {
+          \vbox_unpack_drop:N \l__lab_dsp_stack_box
+        }
+    \Lab@rbrack
+  }
+\cs_new_protected:Npn \Lab@display #1 \]
+  {
+    \__lab_dsp_measure:Nn \l_tmpa_dim { #1 }
+    \dim_compare:nNnTF { \l_tmpa_dim } > { \linewidth }
+      {
+        \tl_if_in:nnTF { #1 } { \left }
+          {
+            \msg_warning:nn { nulabreport } { display-scaled }
+            \hbox_set:Nn \l__lab_dsp_line_box { $ \displaystyle #1 $ }
+            \box_resize_to_wd:Nn \l__lab_dsp_line_box { \linewidth }
+            \Lab@lbrack \box_use_drop:N \l__lab_dsp_line_box \Lab@rbrack
+          }
+          { \__lab_dsp_broken:n { #1 } }
+      }
+      { \Lab@lbrack #1 \Lab@rbrack }
+  }
+\ExplSyntaxOff
+\AtBeginDocument{%
+  \NewCommandCopy\Lab@lbrack\[%
+  \NewCommandCopy\Lab@rbrack\]%
+  \DeclareRobustCommand\[{\Lab@display}}
+\makeatother
+
+% Equation and reaction numbers are set bold at the right margin: "(1)".
+% amsmath (pulled in by chemmacros) routes numbered displays through \tagform@,
+% so both hooks have to be redefined.
+\makeatletter
+\renewcommand{\@eqnnum}{\textbf{(\theequation)}}
+\renewcommand{\tagform@}[1]{%
+  \maketag@@@{\textbf{(\ignorespaces#1\unskip\@@italiccorr)}}}
+\makeatother
+
+% ---------------------------------------------------------------------------
+% 12. Lists, quotes, cross-references, inline tags
+% ---------------------------------------------------------------------------
+\RequirePackage{enumitem}
+\setlist{noitemsep, topsep=0pt, partopsep=0pt, parsep=0pt}
+\RequirePackage{csquotes}
+\RequirePackage{hyperref}
+% linkcolor/citecolor/urlcolor all use \LabLinkColour (nuirred by default --
+% the same accent red as the IR-spectrum plot line, defined below --
+% overridden to the footer badge's exact maroon under scheme=word/genchem,
+% \S1) rather than LabFooterBg directly -- LabFooterBg resolves to black
+% under the default scheme=black, which makes every in-document jump link
+% (Figure/Table cross-references, [n] citation markers) visually
+% indistinguishable from plain text despite being genuinely clickable. This
+% is now the package's default, not a per-report override (LR1-2,
+% 2026-09-09). urlcolor was left at hyperref's own default blue until
+% 2026-09-16 (the author noticed an external URL, e.g. a PubChem citation link,
+% still rendering LaTeX-blue while every in-document link already used the
+% house colour) -- urlcolor governs \url/\href to an outside address, a
+% separate hyperref key from linkcolor/citecolor, so it needed the same
+% override explicitly; it was simply missed the first time.
+\AtBeginDocument{\hypersetup{colorlinks=true,
+  linkcolor=\LabLinkColour, citecolor=\LabLinkColour, urlcolor=\LabLinkColour,
+  pdfborder={0 0 0}}}
+\RequirePackage[capitalize,noabbrev]{cleveref}
+% \xoverline{x} — an overline scaled to the symbol rather than to the widest
+% possible box, so a sample mean reads as x-bar instead of x-with-a-long-lid.
+% From the NU CHEM101L class. Optional argument is the bar's width as a
+% fraction of the symbol: \xoverline[0.9]{V}
+\makeatletter
+\newsavebox\Lab@olA \newsavebox\Lab@olB \newlength\Lab@olLen
+\newcommand*\xoverline[2][0.75]{%
+  \sbox{\Lab@olA}{$\m@th#2$}%
+  \setbox\Lab@olB\null \ht\Lab@olB=\ht\Lab@olA \dp\Lab@olB=\dp\Lab@olA
+  \wd\Lab@olB=#1\wd\Lab@olA
+  \sbox{\Lab@olB}{$\m@th\overline{\copy\Lab@olB}$}%
+  \setlength\Lab@olLen{\the\wd\Lab@olA}\addtolength\Lab@olLen{-\the\wd\Lab@olB}%
+  \ifdim\wd\Lab@olB<\wd\Lab@olA
+    \rlap{\hskip 0.5\Lab@olLen\usebox\Lab@olB}{\usebox\Lab@olA}%
+  \else
+    \hskip -0.5\Lab@olLen\rlap{\usebox\Lab@olA}{\hskip 0.5\Lab@olLen\usebox\Lab@olB}%
+  \fi}
+\makeatother
+
+% [pre-lab 2] / [in-lab 8] — the bracket convention used throughout the corpus.
+% \mbox-wrapped: "pre-lab" has a breakable hyphen and the following space is an
+% ordinary breakpoint, so an unlucky line end split "[pre-\nlab 4]" across two
+% lines. \mbox forbids any break inside the tag, matching how the corpus's own
+% short bracketed tags always read as one unbroken unit. Reported by the author,
+% LR1-2, 2026-09-08.
+\newcommand{\prelab}[1]{\mbox{\textbf{[pre-lab #1]}}}
+\newcommand{\inlab}[1]{\mbox{\textbf{[in-lab #1]}}}
+
+% Rf — the retention factor symbol, written by hand as *R*~f~ (italic R, roman
+% subscript f) dozens of times per TLC-heavy report. One macro, matching the
+% p-family above (\p, \pH, \pOH, \pKa, \pKb already come from chemmacros).
+\newcommand{\Rf}{\ensuremath{R_{\mathrm{f}}}}
+
+% Footnotes were never styled here and were falling back to plain LaTeX
+% article defaults — a full-\textwidth rule and 10pt/12pt spacing that reads
+% as visibly different from the rest of the house style, and which on a page
+% with a long note could run right up against the footer overlay (LR1-2 p13,
+% together with the \LabFootBottom fix above). A short rule (matching the
+% house rule weight, not full width — the corpus's own reports use a
+% short footnote rule, not the article default) and footnotesize text with a
+% hanging indent under the mark, consistent with every other small-text
+% element in this package (captions, chemical tables).
+\makeatletter
+\renewcommand{\footnoterule}{%
+  \kern-3pt\hrule width 0.35\textwidth height \LabRuleW\kern 2.6pt}
+\renewcommand{\@makefntext}[1]{%
+  \parindent 1em%
+  \noindent\makebox[1.8em][r]{\@makefnmark}\,#1}
+\makeatother
+
+% ---------------------------------------------------------------------------
+% 13. References — pandoc's citeproc with nu-labreport.csl (the stock APA-7
+%     "numeric, superscript, brackets" variant): \textsuperscript{[3]} in the
+%     text over an APA 7 reference list, i.e. exactly the corpus style.
+%     pandoc's template defines \cslhangindent and \csllabelwidth before
+%     header-includes, so overriding them here wins. 0.5 in matches LR1 p5-p6.
+% ---------------------------------------------------------------------------
+\makeatletter
+\def\Lab@CSLRightInline#1{%
+  \parbox[t]{\dimexpr\linewidth-\csllabelwidth\relax}{#1}}
+\AtBeginDocument{%
+  \@ifundefined{cslhangindent}{}{\setlength{\cslhangindent}{0.5in}}%
+  \@ifundefined{csllabelwidth}{}{\setlength{\csllabelwidth}{1.6em}}%
+  % pandoc's \CSLRightInline ends with \break, which leaves a spurious blank
+  % line between reference entries; the corpus list is contiguous.
+  \@ifundefined{CSLRightInline}{}{\let\CSLRightInline\Lab@CSLRightInline}%
+}
+\makeatother
+
+% ---------------------------------------------------------------------------
+% 14. Sample blocks (any course)
+%     CHEM341L has no fixed form — the instructor issues a different one per
+%     report — so nothing here hardcodes a layout. \sample starts a numbered
+%     sample section, \physical writes one numbered physical-property line, and
+%     whatever tables that particular form asks for are written as ORDINARY
+%     markdown tables, which nulabreport.lua renders in house style.
+%
+%       \sample{3}
+%
+%       \physical{Physical form}{Crystalline solid}
+%       \physical{Colour}{White}
+%
+%       | Test    | Observation             | Result                |
+%       |:--------|:------------------------|:----------------------|
+%       | Molisch | Purple ring at interface | Carbohydrate present |
+%
+%       : Chemical investigation of sample 3
+% ---------------------------------------------------------------------------
+\newcounter{LabPhysical}
+\newcommand{\sample}[1]{%
+  \par\vspace{0.4\baselineskip}%
+  \noindent\textbf{Sample No.\ #1}\par
+  \setcounter{LabPhysical}{0}%
+  \nopagebreak}
+\newcommand{\physical}[2]{%
+  \stepcounter{LabPhysical}%
+  \par\noindent\hspace*{0.25in}\theLabPhysical. #1: #2\par}
+
+% ---------------------------------------------------------------------------
+% 15. IR spectra — native vector figures read straight from CSV
+%
+%     Replaces the old workflow (matplotlib PNG/SVG built outside LaTeX) for
+%     the ordinary case, single spectrum AND comparison alike: pgfplots reads
+%     the CSV pair produced by the .SPA parser documented in
+%     SPA_PROCESSING_INSTRUCTIONS.md directly, no external plotting step.
+%       - the ARCHIVAL csv (semicolon, decimal comma) is the author's own export,
+%         full range, untouched by anything here;
+%       - the PLAIN csv (comma, dot-decimal, header "wavenumber,intensity")
+%         is what these macros read, and is clipped to >=650 cm^-1 at write
+%         time (the iS5's detector noise below that is never plotted, per the
+%         house rule — see SPA_PROCESSING_INSTRUCTIONS.md sec. 4).
+%       - the y-axis label (Transmittance % / Absorbance) is an explicit
+%         argument here, not a heuristic this package runs: the .SPA parser
+%         guesses a sensible default when it writes the CSV, but the report
+%         author sees and can override the guess right here in the call,
+%         rather than only by re-running the parsing script.
+%
+%     Peak coordinates are supplied by whoever built the CSV, not looked up
+%     here: the same Python step that identifies a peak already has the
+%     array in memory, so it emits the numbers once, verified, rather than
+%     this package re-deriving y from x via a fragile nearest-neighbour
+%     search over a few thousand unevenly-visited TeX comparisons. This is
+%     the same "verify with code" rule the rest of the package already runs
+%     on every calculation (INSTRUCTIONS_for_future_claude_LR.md sec. 8).
+%     Concretely: whatever future session identifies a peak from the raw
+%     .SPA data for the Discussion is the SAME script step that emits that
+%     peak's x/label_y pair for the figure call below — one source of truth,
+%     so a peak discussed in prose is never left unlabelled on its own figure.
+%
+%     Peak labels sit BELOW the trough, between the curve and the x-axis —
+%     the OMNIC/Spectragryph/literature convention — with a short grey
+%     leader tick, rotated 90 degrees. Each peak is given as x/label_y —
+%     the wavenumber and the label's already-chosen y-position (i.e.
+%     trough_y minus whatever gap avoids the neighbours), not x/y/offset:
+%     see \Lab@irpeaklist below for why, and for the real, reproduced
+%     pgfplots bug that ruled out both \foreach and \pgfplotsforeachungrouped
+%     for firing that loop. Collisions in the fingerprint region are handled
+%     the same way the rest of the package handles a stubborn layout: render,
+%     look at the PNG, nudge the number, rerun — not automatic collision
+%     avoidance.
+%
+%     Choosing label_y itself is the part worth doing by measurement rather
+%     than by eye (found wrong on LR1-2 p12 fig. 4, 2026-09-09: several
+%     fingerprint-region labels sat 10-22 units below their own trough, with
+%     the short 3-unit tick left dangling in blank space well short of the
+%     curve, while the SAME figure's other labels — chosen closer to their
+%     troughs — read fine). The reliable recipe: read the actual CSV, take
+%     the minimum y within a small window of the target wavenumber (+/-15
+%     cm-1 is plenty), and set label_y to that trough minus about 5-8 units
+%     — enough for the tick to visibly reach the curve without the label
+%     text touching it. Only stagger a label further below that floor when
+%     two peaks sit close enough in x for their (vertically rotated) label
+%     text to collide otherwise, as the existing carbonyl/C-H cluster above
+%     already does.
+%
+%     Sizing that gap: keep it SMALL by default — label_y = trough_y minus
+%     roughly 5 (just past the 3-unit tick, plus a sliver of clearance) —
+%     the label should read as sitting just under its own trough, not
+%     floating halfway down the axis. Only push a label further down, in
+%     increments of about 5 more, when its wavenumber is close enough to a
+%     neighbour that their rotated text would otherwise overlap (the
+%     fingerprint region, mostly); an isolated peak never needs more than
+%     the default ~5. Confirmed by eye on real data — the author flagged a first
+%     pass that used gaps of 10-26 as "far below the line".
+%
+%     Because peak labels are placed BELOW the data minimum by an amount
+%     that has nothing to do with the data's own range, pgfplots' automatic
+%     y-scaling (enlarge y limits) generally will NOT leave enough headroom
+%     for the lowest label once a real spectrum's fingerprint region is
+%     labelled — this was confirmed while prototyping, not a guess. Pass an
+%     explicit ymin low enough for the lowest label_y in the call, e.g.
+%     \irspectrum[ymin=30]{...}: this is the same "explicit, overridable"
+%     approach as the y-axis label above, decided once by whoever built the
+%     peak list rather than guessed silently in here.
+%
+%     Scaling: width/height are ordinary pgfplots options, overridable via
+%     the optional argument, so the SAME macro serves a normal inline
+%     portrait figure and a full-magnification figure inside \landscape
+%     (\irspectrum[width=\linewidth,height=0.62\linewidth]{...} typically
+%     wants a wider aspect than the portrait default) — see manual sec. 4.5
+%     for the [H]-inside-landscape rule, which still applies here.
+%
+%     \irspectrumcompare stacks two spectra in independent panels with their
+%     OWN y-scales (a groupplots column), rather than overlaying them on one
+%     shared axis: real reports here have one trace bottoming out around
+%     44 %T against another sitting on a 95 % baseline, and overlaid on one
+%     axis the weaker trace reads as noise. The depth difference is itself
+%     part of the finding, so each panel is scaled to show its own trace
+%     properly, not squashed to share the other's range.
+% ---------------------------------------------------------------------------
+\RequirePackage{pgfplots}
+\RequirePackage{tikz}
+\usetikzlibrary{pgfplots.groupplots}
+\pgfplotsset{compat=1.18}
+\definecolor{nuirred}{HTML}{B03A2E}  % SPA_PROCESSING_INSTRUCTIONS.md sec. 5 house colour
+
+% \irspectrumcompare's [tbp] change (immediately below) fixed a real
+% mid-text blank-hole bug (see docs/CHANGELOG.md v1.14.3) but exposed a
+% SEPARATE, standard LaTeX default: a page made up ENTIRELY of float
+% material (nothing else fits beside a ~half-page-tall \irspectrumcompare,
+% so it lands alone) is, by plain LaTeX kernel default, VERTICALLY CENTRED
+% on that page -- \@fptop/\@fpsep/\@fpbot (the skip glue inserted
+% above/between/below floats on such a page) are all `0pt plus 1fil` out
+% of the box, i.e. equal infinite stretch on both sides. Found on LR3,
+% 2026-09-18, immediately after the [H]->[tbp] change: the figure read as
+% centred with ~161pt above it and ~170pt below, not pinned to the top
+% with slack only at the bottom as expected. Confirmed independent of
+% \flushbottom/\raggedbottom (identical pixel measurements under both --
+% this is the float-page mechanism, not the page-filling one \S1's
+% \flushbottom comment documents; do not conflate the two). Fix is the
+% standard one (LaTeX Companion / comp.text.tex FAQ): zero the TOP skip so
+% floats start right at the top of a float-only page, and leave the
+% BOTTOM skip stretchable so leftover space collects only below --
+% \@fptop/\@fpbot are skip REGISTERS (\newskip in the kernel), set with
+% \setlength, NOT macros -- a first attempt with \renewcommand faulted
+% "Missing number, treated as zero." Verified by direct pixel
+% measurement, not assumed: the ~161pt leading gap above the figure on its
+% own page dropped to ~10pt (ordinary top margin) after this, with the
+% full leftover collecting below the caption as expected.
+\makeatletter
+\setlength{\@fptop}{0pt}
+\setlength{\@fpbot}{0pt plus 1fil}
+\makeatother
+
+% @-names below need catcode 11 for @: automatic while nulabreport.sty itself
+% loads (package files get this for free), but this snippet is also \input
+% directly for prototyping, where it is NOT automatic — hence the explicit
+% \makeatletter/\makeatother, harmless either way.
+\makeatletter
+
+% Fixed leader-tick length, in y-axis data units (Transmittance %/Absorbance).
+% A short tick pointing up from the label toward the curve reads the same as
+% Spectragryph's own ticks without needing the label's exact vertical gap
+% from the trough (that gap is a free per-peak choice, made in Python).
+\newcommand{\Lab@irtickval}{3}
+
+% Internal: one peak label + leader tick, placed BELOW the trough.
+% #1 = x (wavenumber), #2 = label_y (the label's chosen y-position, already
+% below the trough by whatever gap avoids its neighbours)
+\newcommand{\Lab@irpeak}[2]{%
+  \draw[gray!65, thin] (axis cs:#1,#2) -- (axis cs:#1,#2+\Lab@irtickval);
+  \node[rotate=90, anchor=east, font=\scriptsize, inner sep=1pt,
+        fill=white, fill opacity=0.85, text opacity=1]
+    at (axis cs:#1,#2) {#1};
+}
+
+% Fires \Lab@irpeak per x/label_y pair. Deliberately NOT \foreach and NOT
+% \pgfplotsforeachungrouped: both were tried and both are broken for this
+% exact job, reproduced in isolation while prototyping, not hypothetical:
+%   - plain \foreach (pgffor) opens a TeX group per iteration, which
+%     collides with the axis/tikzpicture environment's own group bookkeeping
+%     and throws "Missing \endgroup inserted" / "ended by \end{document}"
+%     past the first iteration (also true of LaTeX's \@for — same cause,
+%     since it also groups its loop body).
+%   - \pgfplotsforeachungrouped avoids THAT error — every iteration's macro
+%     body genuinely runs (confirmed with \typeout) — but something in its
+%     own "ungrouped" replay mechanism (\pgfplotsapplistXX* feeding
+%     \pgfplotsforeachentryinCSVisterminated) discards every \fill/\node
+%     issued before the LAST iteration: only the final peak ever reaches the
+%     page, silently, with no error and no warning. Reproduced with plain
+%     \fill circles (no \node, no rotation, no anchor) on TeX Live 2023's
+%     pgfplots, so it is a property of that replay mechanism itself, not a
+%     node-anchoring or coordinate-system quirk.
+% The fix is a hand-rolled, ungrouped, purely-recursive delimited-argument
+% loop: no \begingroup/\endgroup anywhere, so nothing for the axis to choke
+% on, and no dependence on pgfplots' own (buggy, for this use) replay queue.
+% Terminates on a \relax/\relax sentinel appended to the list at call time.
+% Guards the empty-list case (a spectrum with nothing worth labelling):
+% without this, an empty #1 feeds the delimited scanner a bare comma before
+% it expects one and mis-splits the sentinel itself.
+\def\Lab@irpeaklist#1{%
+  \def\Lab@irpeaklist@chk{#1}%
+  \ifx\Lab@irpeaklist@chk\@empty
+  \else
+    \Lab@irpeaklist@i#1,\relax/\relax,%
+  \fi
+}
+\def\Lab@irpeaklist@i#1/#2,{%
+  \ifx\relax#1%
+  \else
+    \Lab@irpeak{#1}{#2}%
+    \expandafter\Lab@irpeaklist@i
+  \fi
+}
+
+% Internal: the tikzpicture/axis body \irspectrum wraps, factored out so
+% both its float and non-floating render paths (below) share one copy
+% instead of two that could drift.
+\newcommand{\Lab@irspectrumplot}[4]{%
+  \begin{tikzpicture}
+    \begin{axis}[
+      width=14.5cm, height=9.5cm,
+      x dir=reverse, xmin=650, xmax=4000,
+      enlarge y limits={upper=0.08,lower=0.15},
+      xlabel={Wavenumber / cm\textsuperscript{-1}},
+      ylabel={#2},
+      axis lines=box, tick align=outside,
+      xtick={4000,3500,3000,2500,2000,1500,1000},
+      minor x tick num=4,
+      every axis plot/.append style={line width=0.5pt},
+      #1,
+    ]
+    \addplot[color=nuirred] table[x=wavenumber,y=intensity,col sep=comma] {#3};
+    \Lab@irpeaklist{#4}
+    \end{axis}
+  \end{tikzpicture}%
+}
+
+% \irspectrum[pgfplots options][placement]{csv}{y-axis label}{peaks}{caption}
+%   peaks = comma list of x/label_y pairs: 3320.8/70.9,3160.8/61.6,...
+%   (pass ymin=<n> in the first optional argument once real peaks are
+%   labelled — see the headroom note above)
+%
+%   Second optional argument (added 2026-09-18, v1.14.6): the LaTeX float
+%   placement spec, default "H" -- every call before this version, in every
+%   report, passes only the first bracket, so xparse's own default (its
+%   `O{H}` below) reproduces the old hardcoded `[H]` exactly; nothing
+%   existing changes behaviour. [H] remains the default because it is
+%   still the right choice for the common case: a single \irspectrum
+%   (9.5cm) surrounded by its own subsection's discussion essentially
+%   always fits where it's called, and \irspectrum is sometimes used
+%   inside `landscape`, where only [H] can be trusted (a real float cannot
+%   move sensibly across that macro's page-dimension swap, sec. above).
+%
+%   A real LaTeX placement letter (t/b/p, in any combination) makes this a
+%   genuine float -- tried first for LR3's appendix, WRONG for that case
+%   and reverted: a float can reorder relative to the surrounding text, so
+%   several \irspectrum calls each sitting right after their own bullet
+%   point came out with the bullets and figures in different relative
+%   order than the source (four bullets in a row, their figures reshuffled
+%   onto a different page) -- exactly the "analysis -> spectrum, analysis
+%   -> spectrum" pairing a report using this is likely to want defeated.
+%   Real floats remain available for cases that DO want the float
+%   algorithm's reordering (nothing in this codebase uses one yet).
+%
+%   `[none]` (the value, not a placement letter) instead renders NON-
+%   floating -- \begin{center}...\captionof{figure}{...}...\end{center},
+%   the same pattern sec. 7c above already validates and fixes the topsep/
+%   partopsep/parsep spacing for. A non-floating block can never reorder
+%   relative to source position (so strict interleaving holds, like [H]),
+%   but unlike [H] it is never inserted through the float-placement
+%   system at all -- when it doesn't fit the remaining page, normal TeX
+%   page-breaking just starts a fresh page for it, the same as any other
+%   oversized paragraph-level box, WITHOUT the "doesn't fit here, wastes
+%   the remaining space instead of moving on" failure [H] (a genuine,
+%   if pinned, float) has. This is what LR3's appendix uses. Trade-off:
+%   loses [H]'s one advantage over a non-float, safety inside `landscape`
+%   (untested here) -- keep using [H] there.
+\NewDocumentCommand{\irspectrum}{O{} O{H} m m m m}{%
+  \ifstrequal{#2}{none}{%
+    \begin{center}
+    \Lab@irspectrumplot{#1}{#4}{#3}{#5}
+    \captionof{figure}{#6}
+    \end{center}
+  }{%
+    \begin{figure}[#2]
+    \centering
+    \Lab@irspectrumplot{#1}{#4}{#3}{#5}
+    \Lab@figcaption{#6}
+    \end{figure}%
+  }%
+}
+
+% \irspectrumcompare[pgfplots options][placement]{csv-top}{csv-bottom}{panel-opts-top}{panel-opts-bottom}{peaks-top}{peaks-bottom}{caption}
+%   Two stacked panels, independent y-scales, shared x-axis (wavenumber) on
+%   the bottom panel only. #1 applies to BOTH panels (shared x-range, house
+%   colour, etc). #4/#5 are each a full pgfplots key list for THAT panel
+%   alone — always include ylabel there, and ymin once that panel's peaks
+%   are labelled (see the headroom note above; independent y-scales is the
+%   whole point of this macro, so there is no shared default to fall back
+%   on): {ylabel={Transmittance \%}, ymin=30}. Top panel is typically
+%   "before" (reagent), bottom "after" (product), matching how the
+%   Discussion narrates the reaction.
+%
+%   Second optional argument (added 2026-09-21, v1.16.0, LR4-5 prelab5):
+%   same convention \irspectrum's own second optional argument already
+%   uses (sec. above) -- a real LaTeX placement spec (default "t", so
+%   every call before this version reproduces the old hardcoded [t]
+%   exactly), or the literal value `none` for a NON-floating render:
+%   `\begin{center}...\captionof{figure}{...}...\end{center}`, printed
+%   exactly at the call site, never reordered relative to surrounding
+%   text by the float algorithm. Added after real-document evidence, not
+%   speculatively: prelab5.md placed this call deliberately (right after
+%   a procedure's "Cleaning up" paragraph, immediately before a
+%   `\pagebreak` into the next section) specifically to fill that
+%   section's own trailing blank space on its page -- but plain [t]
+%   pulled the float to the TOP of that page instead, ahead of the
+%   `\procstep` text that precedes the call in the source, leaving the
+%   figure floating disconnected from its own context with dead space
+%   between its caption and the text below (confirmed by rendering both
+%   ways and comparing, not guessed). `[none]` fixes this the same way it
+%   already fixes the analogous case for \irspectrum: strict source-order
+%   placement, and on overflow, ordinary TeX page-breaking (not the float
+%   algorithm) starts a fresh page for it. Trade-off is the same one
+%   \irspectrum's own comment already documents: a non-floating call can
+%   never reorder to a page with more room, so IT is now the caller's job
+%   to size/place it so it actually fits (see the "stretch height, don't
+%   leave a gap" note below) -- and it loses whatever margin the [t]/[tbp]
+%   investigation below fought hard to win back, so prefer plain
+%   `\irspectrumcompare[...]{...}` (still the default) for the ordinary
+%   case of "put this figure somewhere in the flow, let it move if it
+%   doesn't fit"; reach for `[none]` only when the call is deliberately
+%   placed to fill a SPECIFIC, already-measured gap, the way prelab5.md's
+%   is. Sizing that gap is an ordinary pgfplots `height` override in #1
+%   (applies to both panels, same as any other pgfplots key there) --
+%   measure the actual available space (e.g. pixel-measure a render of
+%   the page as-is, the way CLAUDE.md sec. 3 already asks for any geometry
+%   claim) rather than guessing a height and hoping it's close; prelab5.md
+%   uses `height=8.5cm` (the same value LR3 already uses for its own
+%   `\irspectrumcompare` calls) against a measured 6.97in gap, landing at
+%   a computed ~6.7in total block height with a small intentional margin
+%   left over rather than cutting it exactly to the edge.
+%
+% PLACEMENT: [t], not [H] -- changed 2026-09-18 (v1.14.3/.5), LR3. Two panels
+% at height=6.2cm each + 8pt sep + caption is close to a full text page, and
+% [H] ("print exactly here, float.sty, never move") turned "doesn't fit the
+% remaining page" into a large FIXED blank region earlier in the page flow
+% (before the paragraphs/table preceding the call in the source), not a
+% clean move to the next page. Confirmed by direct experiment, not guessed:
+% forcing \raggedbottom left the blank region unchanged (ruling out
+% \flushbottom's page-filling stretch, sec. above, as the cause), while
+% removing the \irspectrumcompare call outright removed the blank region
+% completely. [H]'s one documented reason (the "[H]-inside-landscape" rule
+% on \irspectrum, sec. above) does not apply to \irspectrumcompare in any
+% report that's used it so far -- none has ever put it inside `landscape`.
+% \irspectrum itself is untouched: its own [H] has not shown this failure
+% (it's ~9.5cm tall, comfortably under a full page) and appears
+% deliberately inside `landscape` in some reports, where a real float
+% cannot be trusted to move sensibly across the page-dimension swap -- do
+% not "fix" both macros at once on the strength of only one being reported
+% broken.
+%
+% [t], NOT [tbp]: v1.14.3 first shipped [tbp] (allowing a dedicated "float
+% page" as a fallback). That fallback is a DIFFERENT LaTeX code path that
+% unconditionally forces a page break right after the float (confirmed via
+% \tracingpages: a p=-10000 penalty ships the page immediately once a float
+% lands via the floats-only-page route), which is why every comparison
+% figure landed alone on its own page even though each is only ~50% of
+% \textheight and should comfortably share a page with ordinary text.
+% Dropping `p` (and `b`, which never mattered here) forces the kernel to
+% keep retrying [t] on later pages instead of ever taking that route.
+% Confirmed by real measurement, not assumed: after this change two of the
+% three comparison figures in LR3 (the ones following propiophenone/
+% acetophenone and cinnamaldehyde) DO now share their page with the table/
+% prose that follows, and the document is a full page shorter. Verified
+% this is not a \flushbottom artifact either -- identical under
+% \raggedbottom.
+%
+% ONE known, unresolved exception: LR3's FIRST comparison figure (2-
+% butanone vs 2-pentanone, following Table 5) still lands alone even under
+% [t], and neither \topfraction/\textfraction/\floatpagefraction tuning,
+% \raggedbottom, a \FloatBarrier right after the preceding table, nor
+% shrinking this figure to as little as 4.8cm/panel (a real readability
+% cost, and still didn't work) changed that -- all tested directly, not
+% guessed. \tracingpages shows \pagegoal already anomalously reduced
+% (283.6pt instead of the normal ~688pt) at the exact point this specific
+% float is retried, which the other two comparison figures do NOT show --
+% something about what precedes THIS one (Table 5 itself spans a page
+% break, unlike Table 7 before the cinnamaldehyde figure) leaves the page
+% builder in a different state, but the exact mechanism was not isolated
+% before this was shipped. If you pick this back up: a minimal standalone
+% reproduction (a `labtabularbt` table forced to span a page break,
+% followed by a few paragraphs, followed by an `\irspectrumcompare`-sized
+% float) outside the full 28-page report would isolate this far faster
+% than testing against the real document -- not done here for lack of
+% time, flagged for whoever next has reason to chase it. See LR3's own
+% `backups/review/findings.md` (2026-09-18) for the full experimental
+% record (every test tried, exact measurements, exact commands).
+% \irspectrumstack[pgfplots options][placement]{panels}{caption}   (v1.17.0)
+%   N >= 2 stacked panels, the generalisation of \irspectrumcompare (which is
+%   now a thin wrapper around it, below). panels = one \irpanel per panel,
+%   top to bottom:
+%     \irpanel{csv}{panel options}{peaks}
+%   `panel options` and `peaks` mean exactly what \irspectrumcompare's
+%   per-panel arguments mean (ylabel/ymin per panel; x/label_y peak list).
+%   #1 applies to every panel, #2 is the same placement convention as
+%   \irspectrumcompare's: a float spec, default [t], or [none] for a
+%   non-floating render at the call site. Everything above about [t] versus
+%   [H]/[tbp] applies unchanged -- the float machinery is the same code path.
+%
+%   Default panel height: a stack is tall, and a [t] float that cannot go
+%   in the top area of a text page is never placed at all (no `p`, by
+%   design, see above): it and every [t] float after it are held to the end
+%   of the document. The top area is capped TWICE: by \topfraction, and by
+%   \textfraction, the share of the page that must still be left for text
+%   (default 0.2, so a float can never exceed 0.8 \textheight however high
+%   \topfraction is raised). The second cap is what LR3's preamble.tex
+%   records as an unexplained ceiling near 8.7cm/panel, and what sent all
+%   four of LR4-5's figures from its first 3-panel stack onwards to the end
+%   when this default used \topfraction alone (0.95 there): found
+%   2026-09-23 by measuring the unplaced float at 20.1cm against a
+%   0.8 x 22.43cm = 17.9cm cap. So unless #1 sets `height`, each panel gets
+%       (min(\topfraction, 1 - \textfraction) x \textheight
+%          - \Lab@irstack@overhead) / N.
+%   Give `height` in #1 to override, as for \irspectrumcompare.
+\newcount\Lab@irstack@n
+% Measured 2026-09-23 (LR4-5 p. 25, 300 dpi, xelatex): a 3-panel stack at
+% pgfplots height=6.44cm inked 20.14cm from the top y-tick label to the last
+% caption line, with a four-line caption, i.e. 3h + 0.82cm (pgfplots'
+% `height` already includes each panel's own tick/axis labels). Add
+% \textfloatsep (~0.7cm here) below the float, and ~0.5cm for a longer
+% caption: 2.0cm.
+\newcommand{\Lab@irstack@overhead}{2.0cm}
+\newdimen\Lab@irstack@budget
+\newcommand{\Lab@irspectrumstackplot}[2]{%
+  % count the panels first, in a box so nothing is typeset
+  \global\Lab@irstack@n\z@
+  \setbox\z@\hbox{\def\irpanel##1##2##3{\global\advance\Lab@irstack@n\@ne}#2}%
+  \ifnum\Lab@irstack@n<\@ne \global\Lab@irstack@n\@ne \fi
+  \Lab@irstack@budget=\topfraction\textheight
+  \dimen@=\dimexpr\textheight-\textfraction\textheight\relax
+  \ifdim\dimen@<\Lab@irstack@budget \Lab@irstack@budget=\dimen@ \fi
+  \edef\Lab@irstack@auto{%
+    group style={group size=1 by \the\Lab@irstack@n,
+      vertical sep=8pt, x descriptions at=edge bottom},
+    height=\the\dimexpr(\Lab@irstack@budget
+      -\Lab@irstack@overhead)/\Lab@irstack@n\relax}%
+  \def\irpanel##1##2##3{%
+    \nextgroupplot[##2]
+    \addplot[color=nuirred] table[x=wavenumber,y=intensity,col sep=comma] {##1};
+    \Lab@irpeaklist{##3}}%
+  \begin{tikzpicture}
+    \expandafter\Lab@irstack@groupplot\expandafter{\Lab@irstack@auto}{#1}
+    #2
+    \end{groupplot}
+  \end{tikzpicture}%
+}
+\newcommand{\Lab@irstack@groupplot}[2]{%
+    \begin{groupplot}[
+      width=14.5cm,
+      #1,
+      x dir=reverse, xmin=650, xmax=4000,
+      xlabel={Wavenumber / cm\textsuperscript{-1}},
+      axis lines=box, tick align=outside,
+      xtick={4000,3500,3000,2500,2000,1500,1000},
+      minor x tick num=4,
+      every axis plot/.append style={line width=0.5pt},
+      enlarge y limits={upper=0.08,lower=0.15},
+      #2,
+    ]}
+\NewDocumentCommand{\irspectrumstack}{O{} O{t} m m}{%
+  \ifstrequal{#2}{none}{%
+    \begin{center}
+    \Lab@irspectrumstackplot{#1}{#3}
+    \captionof{figure}{#4}
+    \end{center}
+  }{%
+    \begin{figure}[#2]
+    \centering
+    \Lab@irspectrumstackplot{#1}{#3}
+    \Lab@figcaption{#4}
+    \end{figure}%
+  }%
+}
+
+% \irspectrumcompare: since v1.17.0 a wrapper, two \irpanel's with the
+% historical 6.2cm panel height (placed before #1, so a call's own
+% height=... still wins exactly as before). The separate
+% \Lab@irspectrumcompareplot body it used to have is gone; the pgfplots keys
+% are the same, so LR3 and prelab5 render as before (checked by pixel diff).
+\NewDocumentCommand{\irspectrumcompare}{O{} O{t} m m m m m m m}{%
+  \irspectrumstack[height=6.2cm,#1][#2]%
+    {\irpanel{#3}{#5}{#7}\irpanel{#4}{#6}{#8}}{#9}%
+}
+\makeatother
+
+% ---------------------------------------------------------------------------
+% 16. Procedure steps — pre-lab bench-record checklists (v1.15.0, 2026-09-21)
+%
+%     Replaces hand-typed "- Obs: ______ / - Time: ______" sub-bullets under
+%     every `- [ ]` procedure step (LR4/prelab/prelab4.md's original style)
+%     with one macro call per step. Built from
+%     backups/prelab-checklist-macro-request.md's own rough shape.
+%
+%     \begin{proclist} ... \end{proclist} wraps a run of steps.
+%     \procstep[keys]{step text} — a checkbox, the step text, then whichever
+%     of the fields below were requested. No field is on by default except
+%     obs/time (see the "one step, one timestamp" rule this exists to
+%     enforce — CLAUDE.md's prelab-checklist-macro-request.md background).
+%
+%     Keys (family `labprocstep`):
+%       expected={text}   an italic "Expected: text" line before Obs
+%       noobs=true          suppress the Obs: line (shown by default)
+%       obslabel={text}    relabel it, e.g. "Obs (layers)"
+%       notime=true          suppress the Time: line (shown by default)
+%       timelabel={text}   relabel it, e.g. "Time (start)"
+%       photo=true          "Photo? ☐" line
+%       mass=true           "Mass:" blank
+%       yield=true           "%yield:" blank
+%       blank=true           "Blank/control:" blank
+%       extra={label}       one more "label:" blank, for one-offs
+%         ("Extra rounds", "Bands observed", "m.p.") that don't fit a fixed
+%         key — the colon is added automatically; repeat the key for more
+%         than one.
+%
+%     \procheader{id}{title} — thin wrapper for a procedure subsection
+%     heading ("E21.2 — Oxidation of benzhydrol..."); a plain markdown `###`
+%     heading does exactly the same thing in this package already, so this
+%     exists only so a raw-LaTeX `{=latex}` block of \procstep calls can
+%     carry its own heading without dropping back to markdown and back.
+%     \proccleanup{text} — the "Cleaning up: ..." paragraph after a
+%     procedure, matching the corpus's existing *Cleaning up:* convention.
+%
+%     HARD RULE, confirmed by direct testing (`pandoc file.md -o file.tex
+%     --standalone`), not guessed: write step text in literal LaTeX
+%     (\textit{...}, \%, \qty{...}{...}, \ce{...}), never markdown syntax
+%     (*italic*, bare %, _underscore_). A `\procstep[opt]{arg}` call — one
+%     optional bracket, one mandatory brace — survives pandoc's raw-LaTeX
+%     passthrough completely unfenced AS LONG AS its argument contains no
+%     markdown-active character; one bare `*` inside the argument (e.g.
+%     `*trans*-cinnamaldehyde`, the corpus's own convention everywhere
+%     ELSE) makes pandoc misparse the call as literal text and print
+%     `\textbackslash procstep{[}...` instead of running it — reproduced
+%     directly, not theoretical. This is NOT the same failure as
+%     \irspectrum's (open threads / \S8): that one is multi-mandatory-arg
+%     truncation regardless of content; this one is content-triggered and
+%     hits a single-mandatory-arg macro too. Wrapping every call in a
+%     ```{=latex}``` fence would also dodge it, but trades it for a WORSE
+%     landmine: a literal `%` inside a raw LaTeX block is read as an actual
+%     LaTeX comment character, silently truncating the rest of the line —
+%     confirmed the same way. Literal-LaTeX-only is simpler, already how
+%     \qty/\ce are written in every step today, and doesn't need a fence.
+%     A \procstep call must not contain a blank line (pandoc would split it
+%     into two blocks, breaking the raw-tex passthrough) — one call, one
+%     paragraph, same rule \irspectrum already follows.
+%
+%     NOT the e-TeX conditional-nesting trap from \S9 (CLAUDE.md /
+%     \Lab@ch@reset's own comment): that corruption is specific to a
+%     macro's outermost \if branching FALSE inside a longtable/tabular row's
+%     alignment scanning. \procstep is used inside a `proclist`/`itemize`
+%     list, never a table, so ordinary \newif conditionals are safe here —
+%     confirmed by the ordinary \chemical-style unconditional caution not
+%     being needed; ordinary \ifLab@procstep@... branches are used directly.
+% ---------------------------------------------------------------------------
+\makeatletter
+\RequirePackage{enumitem}
+% \square (the checkbox glyph, matching the corpus's existing "Photo? $\square$"
+% convention) is normally supplied for free by pandoc's own default template,
+% which auto-adds amssymb whenever a document uses math -- true for every real
+% prelab so far, but not a dependency this package should lean on by accident.
+\RequirePackage{amssymb}
+
+\newlist{proclist}{itemize}{1}
+\setlist[proclist]{label=$\square$, leftmargin=1.8em, topsep=4pt, itemsep=8pt}
+\newlist{Lab@procstep@fields}{itemize}{1}
+\setlist[Lab@procstep@fields]{label=\textendash, leftmargin=1.4em, topsep=2pt, itemsep=2pt}
+
+% Two horizontal blanks for handwriting into — widths are a first-pass
+% default for the author to render against and tune (backups/prelab-checklist-
+% macro-request.md frames the whole macro this way), not a measured
+% constant from the departmental template the way \S1's "measure, never
+% guess" constants are. Two lengths, not one (2026-09-21, the author): a full-line
+% \dotfill sized a short answer (a clock time, a mass, a m.p.) the same as
+% a prose one (Obs, Bands observed) — the long form stays for those; Time/
+% Mass/%yield get the short one instead.
+\newcommand{\Lab@procstep@blank}{\dotfill}
+\newcommand{\Lab@procstep@blankshort}{\makebox[3cm][l]{\dotfill}}
+
+\newif\ifLab@procstep@photo    \newif\ifLab@procstep@mass
+\newif\ifLab@procstep@yield    \newif\ifLab@procstep@blankfield
+\newif\ifLab@procstep@noobs    \newif\ifLab@procstep@notime
+\newcommand{\Lab@procstep@reset}{%
+  \gdef\Lab@procstep@expected{}%
+  \gdef\Lab@procstep@obslabel{Obs}%
+  \gdef\Lab@procstep@timelabel{Time}%
+  \gdef\Lab@procstep@extralist{}%
+  \gdef\Lab@procstep@fieldlist{}%
+  \Lab@procstep@photofalse \Lab@procstep@massfalse
+  \Lab@procstep@yieldfalse \Lab@procstep@blankfieldfalse
+  \Lab@procstep@noobsfalse \Lab@procstep@notimefalse}
+\Lab@procstep@reset
+
+\define@key{labprocstep}{expected}{\gdef\Lab@procstep@expected{#1}}
+\define@key{labprocstep}{obslabel}{\gdef\Lab@procstep@obslabel{#1}}
+\define@key{labprocstep}{timelabel}{\gdef\Lab@procstep@timelabel{#1}}
+% Repeatable: each `extra={...}` appends one more \item to a token list
+% rather than overwriting a single macro, so "extra={Mass:}, extra={m.p.:}"
+% on one step (E21.2's recrystallisation step needs both) both render.
+\newcommand{\Lab@procstep@addextra}[1]{%
+  \g@addto@macro{\Lab@procstep@extralist}{\item #1: \Lab@procstep@blank}}
+\define@key{labprocstep}{extra}{\Lab@procstep@addextra{#1}}
+\define@key{labprocstep}{noobs}[true]{\csname Lab@procstep@noobs#1\endcsname}
+\define@key{labprocstep}{notime}[true]{\csname Lab@procstep@notime#1\endcsname}
+\define@key{labprocstep}{photo}[true]{\csname Lab@procstep@photo#1\endcsname}
+\define@key{labprocstep}{mass}[true]{\csname Lab@procstep@mass#1\endcsname}
+\define@key{labprocstep}{yield}[true]{\csname Lab@procstep@yield#1\endcsname}
+\define@key{labprocstep}{blank}[true]{\csname Lab@procstep@blankfield#1\endcsname}
+
+\newcommand{\procstep}[2][]{%
+  \Lab@procstep@reset
+  \setkeys{labprocstep}{#1}%
+  \item #2\par
+  % Build the field list into a macro first, rather than writing \item
+  % directly between \begin{Lab@procstep@fields}...\end, so a step that
+  % suppresses every field (noobs, notime, and none of expected/extra/
+  % mass/yield/blank/photo set) can skip the environment entirely instead
+  % of opening it with nothing in it. An enumitem/itemize-family list with
+  % zero \item before \end is exactly what LaTeX's own \@noitemerr rejects
+  % ("Something's wrong--perhaps a missing \item.") -- reproduced directly
+  % via LR4-5/prelab/prelab5.5.md's second \procstep call
+  % (\procstep[noobs, notime]{...}, no other keys), not a hypothetical.
+  \ifx\Lab@procstep@expected\@empty\else
+    \g@addto@macro{\Lab@procstep@fieldlist}{\item \textit{Expected:} \Lab@procstep@expected}%
+  \fi
+  \ifLab@procstep@noobs\else
+    \g@addto@macro{\Lab@procstep@fieldlist}{\item \Lab@procstep@obslabel: \Lab@procstep@blank}%
+  \fi
+  \ifLab@procstep@notime\else
+    \g@addto@macro{\Lab@procstep@fieldlist}{\item \Lab@procstep@timelabel: \Lab@procstep@blankshort}%
+  \fi
+  \ifLab@procstep@blankfield
+    \g@addto@macro{\Lab@procstep@fieldlist}{\item Blank/control: \Lab@procstep@blank}%
+  \fi
+  \ifLab@procstep@mass
+    \g@addto@macro{\Lab@procstep@fieldlist}{\item Mass: \Lab@procstep@blankshort}%
+  \fi
+  \ifLab@procstep@yield
+    \g@addto@macro{\Lab@procstep@fieldlist}{\item \%yield: \Lab@procstep@blankshort}%
+  \fi
+  \ifx\Lab@procstep@extralist\@empty\else
+    \g@addto@macro{\Lab@procstep@fieldlist}{\Lab@procstep@extralist}%
+  \fi
+  \ifLab@procstep@photo
+    \g@addto@macro{\Lab@procstep@fieldlist}{\item Photo? $\square$}%
+  \fi
+  \ifx\Lab@procstep@fieldlist\@empty\else
+    \begin{Lab@procstep@fields}
+      \Lab@procstep@fieldlist
+    \end{Lab@procstep@fields}%
+  \fi
+}
+
+\newcommand{\procheader}[2]{\subsection*{#1 --- #2}}
+\newcommand{\proccleanup}[1]{\par\smallskip\noindent\textit{Cleaning up:} #1\par}
+\makeatother
+
+\endinput

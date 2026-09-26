@@ -1,0 +1,13 @@
+# Pre-git backups and pdfmd's per-build snapshots: history lives in git now
+_superseded/
+backups/
+backup/
+# Build and OS clutter
+__pycache__/
+*.pyc
+.DS_Store
+*.aux
+*.log
+*.out
+*.toc
+*.synctex.gz

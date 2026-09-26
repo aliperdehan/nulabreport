@@ -1,0 +1,98 @@
+# Shared pandoc metadata for NU chemistry pre-lab checklists built on the
+# nulabreport `prelab` class option (v1.13.0+) and `\procstep` (v1.15.0+) --
+# supersedes the standalone ad hoc header LR4/prelab/prelab4.md originally
+# used, as of 2026-09-21 (the author's call: migrate rather than keep maintaining a
+# second, divergent set of chemistry package loads per pre-lab document).
+#
+# Symlinked, not copied, into each pre-lab folder that uses it (unlike
+# metadata.yaml above, which IS copied per-course since its documentclass/
+# tablestyle genuinely varies) -- a pre-lab's own front matter has no
+# per-course variation to make copying worthwhile, and copying it would
+# recreate the exact "silently diverged stale copy" trap CLAUDE.md §7
+# already documents for chemicals.tex/nulabreport.lua.
+#
+# A document using this file needs ONLY a `title:` field of its own -- no
+# separate preamble.tex/symlink required (see `header-includes` at the
+# bottom of this file, which now does that file's old job):
+#
+#     ---
+#     title: My Pre-lab Title
+#     ---
+#
+# Everything else -- fonts, margins, the shared bibliography, the house
+# style and chemistry packages -- comes from here.
+fontsize: 12pt
+papersize: a4
+lang: en-GB
+indent: true
+mainfont: "STIX Two Text"
+mathfont: "STIX Two Math"
+monofont: "JetBrains Mono"
+# Plain, symmetric margin, unlike metadata.yaml's asymmetric one above: that
+# extra 0.17in bottom clearance exists only for the footer badge, and
+# `prelab` now defaults furniture=false (no badge, no logo -- see
+# nulabreport.sty \S5's \ifLab@prelab default on \ifLab@nofurniture), so
+# there is nothing at the bottom of a pre-lab page to clear.
+geometry:
+  - margin=1in
+# Deliberately NOT nu-labreport.csl (the house default for full reports):
+# this specific document already chose ieee.csl (2026-09-14 session) and
+# migrating packages is not a reason to silently also change citation style.
+csl: ieee.csl
+# Same shared nulab.bib as metadata.yaml above -- but a pre-lab cites the
+# plain generic `pubchem`/`crc97` keys in it (simple "sourced from PubChem" /
+# "sourced from the CRC Handbook", cited once in the sentence introducing a
+# table), never the labreport-only pubchem-<compound>/pubchem-<report> keys
+# (CLAUDE.md §7's one-combined-entry-per-report convention, title lists
+# every CID) -- those stay a labreport thing. Per-compound CID/database
+# traceability for a pre-lab's own numbers belongs in an HTML comment in the
+# document itself (prelab4.md's own convention: cite [@pubchem] once, then a
+# `<!-- -->` block right after with the real per-compound detail --
+# invisible on the page, present in source for anyone auditing a number
+# later), not spelled out in the bib entry's own title the way a labreport's
+# combined entry does it.
+# Relative to this file's real location: pdfmd >= 3.11.0 adds a symlinked
+# metadata file's real directory to pandoc's --resource-path, so this finds
+# nulab.bib beside prelab-metadata.yaml from every prelab folder it's
+# symlinked into. (Was an absolute /Users/... path before that.)
+bibliography: nulab.bib
+link-citations: true
+pdfmd-options:
+  # Same reasoning as metadata.yaml above: a chemfig-heavy document must
+  # never fall back to a non-LaTeX engine that can't render it.
+  pdf-engine: tex
+  # No stamp override needed as of pdfmd v3.7.0 (2026-09-21): PDF-metadata
+  # stamping used to collide with an external --metadata-file's own
+  # header-includes (this file's, specifically) and silently drop it
+  # entirely -- fixed at the source in pdfmd.py itself (see its own
+  # CHANGELOG-pdfmd.md v3.7.0), not worked around here. Left this comment
+  # so the history isn't lost: a `stamp: {pdf_metadata: false}` key sat
+  # here briefly as a same-day stopgap before the real fix landed.
+# Loads the house style directly from metadata, replacing the separate
+# preamble.tex/symlink this file used until 2026-09-21. Two hard rules for
+# anything written here, both confirmed by direct testing (not guessed --
+# see backups/findings.md in the LR4-5 prelab folder for the actual
+# `pandoc -o x.tex` probes), because a metadata `header-includes:` string
+# goes through a DIFFERENT, more limited part of pandoc's own markdown
+# handling than the document body does:
+#   1. No ```{=latex}``` fence (or any fence). Unlike in the document BODY,
+#      where that fence means "pass this through raw", inside a
+#      `header-includes:` value it is NOT recognised as raw-passthrough at
+#      all -- confirmed directly: it got typeset as a literal \texttt{...}
+#      block of escaped text, and \usepackage[prelab]{nulabreport} never
+#      actually ran (silently -- no error at this stage, just a package
+#      that was never loaded, surfacing later as "Undefined control
+#      sequence" the first time the document used one of its macros).
+#   2. No `%` LaTeX-comment characters. This is exactly what the fence
+#      above would normally be FOR (protecting a literal `%` from pandoc's
+#      own markdown parser, which is what `wrap_latex_header_includes()` in
+#      pdfmd.py does automatically for a DOCUMENT's own front-matter
+#      header-includes) -- but that auto-protection is pdfmd's own
+#      preprocessing of the .md file's OWN YAML block specifically, and
+#      does not reach an external --metadata-file like this one. Since the
+#      fence doesn't work here anyway, don't write a `%` that needs it:
+#      plain, comment-free raw LaTeX lines, confirmed to come through
+#      completely unmangled this way.
+header-includes: |
+  \usepackage[prelab]{nulabreport}
+  \input{chemicals}

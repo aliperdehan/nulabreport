@@ -1,0 +1,119 @@
+#!/usr/bin/env bash
+# =============================================================================
+#  nulabreport — installer
+#
+#  Makes this folder visible to LaTeX and to pandoc, without copying anything
+#  into your TeX Live installation. Two symlinks, that is all:
+#
+#     $TEXMFHOME/tex/latex/nulabreport   ->  this folder
+#     <pandoc data dir>/csl/nu-labreport.csl  ->  the CSL in this folder
+#
+#  Everything stays here, so this folder remains the single source of truth:
+#  put it under git, edit it, hand it to a classmate.
+#
+#  Run it again any time — it is safe to repeat.
+#
+#  Usage:   bash install.sh            install / repair
+#           bash install.sh --uninstall  remove the links only
+# =============================================================================
+set -uo pipefail
+
+HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+GREEN=$'\033[32m'; RED=$'\033[31m'; DIM=$'\033[2m'; OFF=$'\033[0m'
+ok()   { printf '  %sok%s   %s\n'   "$GREEN" "$OFF" "$1"; }
+bad()  { printf '  %sfail%s %s\n'   "$RED"   "$OFF" "$1"; }
+note() { printf '  %s%s%s\n'        "$DIM"   "$1"   "$OFF"; }
+
+# --- where LaTeX looks for personal packages ---------------------------------
+TEXMFHOME="$(kpsewhich -var-value=TEXMFHOME 2>/dev/null || true)"
+if [ -z "$TEXMFHOME" ]; then
+  # sensible fallbacks if kpsewhich is not on PATH
+  case "$(uname -s)" in
+    Darwin) TEXMFHOME="$HOME/Library/texmf" ;;
+    *)      TEXMFHOME="$HOME/texmf" ;;
+  esac
+fi
+TEXDIR="$TEXMFHOME/tex/latex"
+TEXLINK="$TEXDIR/nulabreport"
+
+# --- where pandoc looks for citation styles ----------------------------------
+PANDOC_DATA="$(pandoc --version 2>/dev/null | sed -n 's/^User data directory: //p' | head -1)"
+if [ -z "$PANDOC_DATA" ]; then
+  case "$(uname -s)" in
+    Darwin) PANDOC_DATA="$HOME/.local/share/pandoc" ;;
+    *)      PANDOC_DATA="$HOME/.local/share/pandoc" ;;
+  esac
+fi
+CSLDIR="$PANDOC_DATA/csl"
+CSLLINK="$CSLDIR/nu-labreport.csl"
+
+if [ "${1:-}" = "--uninstall" ]; then
+  echo "Removing links (the files in $HERE are left alone)"
+  [ -L "$TEXLINK" ] && rm "$TEXLINK" && ok "removed $TEXLINK"
+  [ -L "$CSLLINK" ] && rm "$CSLLINK" && ok "removed $CSLLINK"
+  exit 0
+fi
+
+echo
+echo "Installing nulabreport from:"
+echo "  $HERE"
+echo
+
+# --- 1. LaTeX ----------------------------------------------------------------
+echo "LaTeX package"
+mkdir -p "$TEXDIR"
+if [ -e "$TEXLINK" ] && [ ! -L "$TEXLINK" ]; then
+  bad "$TEXLINK exists and is not a symlink — move it aside first"
+else
+  ln -sfn "$HERE" "$TEXLINK"
+  ok "linked $TEXLINK"
+fi
+
+# --- 2. pandoc citation style ------------------------------------------------
+echo "Citation style"
+mkdir -p "$CSLDIR"
+if [ -e "$CSLLINK" ] && [ ! -L "$CSLLINK" ]; then
+  bad "$CSLLINK exists and is not a symlink — move it aside first"
+else
+  ln -sfn "$HERE/nu-labreport.csl" "$CSLLINK"
+  ok "linked $CSLLINK"
+fi
+
+# --- 3. verify ---------------------------------------------------------------
+echo
+echo "Checking"
+FOUND="$(kpsewhich nulabreport.sty 2>/dev/null || true)"
+if [ -n "$FOUND" ]; then ok "LaTeX finds nulabreport.sty  ($FOUND)"
+else
+  bad "LaTeX cannot find nulabreport.sty"
+  note "TEXMFHOME is reported as: $TEXMFHOME"
+  note "Check it with:  kpsewhich -var-value=TEXMFHOME"
+fi
+
+LOGO="$(kpsewhich nu-logo.png 2>/dev/null || true)"
+if [ -n "$LOGO" ]; then ok "LaTeX finds nu-logo.png"
+else note "nu-logo.png not found by kpsewhich; a course folder's assets/ copy will still work"; fi
+
+CHEM="$(kpsewhich chemicals.tex 2>/dev/null || true)"
+if [ -n "$CHEM" ]; then ok "LaTeX finds chemicals.tex (the compound library)"
+else note "chemicals.tex not found by kpsewhich"; fi
+
+if [ -e "$CSLLINK" ]; then ok "pandoc finds nu-labreport.csl"
+else bad "pandoc will not find nu-labreport.csl"; fi
+
+for tool in pandoc lualatex; do
+  if command -v "$tool" >/dev/null 2>&1; then ok "$tool is installed"
+  else bad "$tool is NOT installed"; fi
+done
+
+echo
+echo "To start a new course folder:"
+echo "  cp $HERE/metadata.yaml $HERE/preamble.tex  <course folder>/"
+echo "  # then set the course option in preamble.tex: orgchem | genchem | qca | biochem"
+echo
+echo "To use the shared bibliography from a course folder:"
+echo "  ln -s $HERE/nulab.bib  <course folder>/nulab.bib"
+echo "  # pandoc resolves bibliography: relative to the folder it runs in"
+echo
+echo "The manual is docs/nulabreport-manual.pdf in this folder."
+echo
