@@ -12,7 +12,7 @@
 %  Manual: texdoc nulabreport  (or docs/nulabreport-manual.pdf in this package)
 % ==============================================================================
 \NeedsTeXFormat{LaTeX2e}
-\ProvidesPackage{nulabreport}[2026/09/28 v1.21.0 NU chemistry lab-report house style]
+\ProvidesPackage{nulabreport}[2026/09/28 v1.21.1 NU chemistry lab-report house style]
 
 % ---------------------------------------------------------------------------
 %  Course options. Each one only picks the right-hand half of the footer
@@ -2702,6 +2702,12 @@
 % own pgfplots keys, #3 csv, #4 peak list. Up to v1.18.1 this was
 % \Lab@irspectrumplot with the ir keys inline; the key order is unchanged
 % (size, kind defaults, line width, then the call's own keys, last wins).
+% line join=round (v1.21.1), here and in \Lab@stack's \labpanel: TikZ's
+% default miter join draws a sharp trough tip as a spike past the data
+% point, up to the miter limit (10 x half the line width). Measured on a
+% 600 dpi render of a digitized SDBS spectrum (LR6): red ink up to 17 px
+% (~1 %T) below the true minimum at sharp tips with miter; max 3 px with
+% round, every CSV point on the line. Troughs read too deep otherwise.
 \newcommand{\Lab@plotbody}[4]{%
   \begin{tikzpicture}
     \begin{axis}[
@@ -2710,7 +2716,7 @@
       every axis plot/.append style={line width=0.5pt},
       #2,
     ]
-    \addplot[color=nuirred] table[nulab kind #1 table,col sep=comma] {#3};
+    \addplot[color=nuirred, line join=round] table[nulab kind #1 table,col sep=comma] {#3};
     \csname Lab@kind@#1@peaks\endcsname{#4}
     \end{axis}
   \end{tikzpicture}%
@@ -2968,7 +2974,7 @@
       -\Lab@irstack@overhead)/\Lab@irstack@n\relax}%
   \def\labpanel##1##2##3{%
     \nextgroupplot[##2]
-    \addplot[color=nuirred] table[nulab kind #1 table,col sep=comma] {##1};
+    \addplot[color=nuirred, line join=round] table[nulab kind #1 table,col sep=comma] {##1};
     \csname Lab@kind@#1@peaks\endcsname{##3}}%
   \let\irpanel\labpanel\let\chrompanel\labpanel
   \begin{tikzpicture}

@@ -26,6 +26,44 @@
   url     = {https://pubchem.ncbi.nlm.nih.gov},
 }
 
+@misc{nist-webbook,
+  % Generic, shared "reference IR spectrum from the NIST WebBook" citation
+  % for pre-lab checklists, as `pubchem` above: cite this bare key once,
+  % then a <!-- --> block beside it names each spectrum (CAS, WebBook
+  % index, sampling state). The per-compound nist-webbook-<compound> and
+  % per-report nist-webbook-<report> keys below stay a labreport thing.
+  % Added 2026-09-28 (LR6 prelab6).
+  author  = {{National Institute of Standards and Technology}},
+  title   = {{NIST Chemistry WebBook, NIST Standard Reference Database Number 69}},
+  year    = {2026},
+  url     = {https://webbook.nist.gov},
+}
+
+@misc{chemicalbook,
+  % Generic "reference spectrum retrieved from ChemicalBook" citation for
+  % pre-lab checklists, as `pubchem`/`nist-webbook`. ChemicalBook's IR
+  % images are SDBS plots (AIST); the <!-- --> block beside the citation
+  % names the SDBS number and sampling (Nujol, KBr) of each one used, and
+  % the per-spectrum chemicalbook-ir-<compound>-<sampling> keys below carry
+  % the exact page. Added 2026-09-28 (LR6 prelab6).
+  author  = {{ChemicalBook}},
+  title   = {{ChemicalBook} spectra database (IR spectra from {SDBS}, {National Institute of Advanced Industrial Science and Technology})},
+  year    = {2026},
+  url     = {https://www.chemicalbook.com},
+}
+
+@misc{fisher-sds,
+  % Generic "values from the supplier's Safety Data Sheet" citation for
+  % pre-lab checklists, as `pubchem`/`crc97`. The individual SDSs are the
+  % sds-<compound> entries (local copies in CHEM212L/pubchem/SDSs/, see its
+  % README.md); the <!-- --> block beside the citation says which. Added
+  % 2026-09-28 (LR6 prelab6).
+  author  = {{Fisher Scientific}},
+  title   = {Safety Data Sheets},
+  year    = {2026},
+  url     = {https://www.fishersci.com},
+}
+
 @book{palleros2000,
   author    = {Palleros, Daniel R.},
   title     = {Experimental organic chemistry},
@@ -1005,5 +1043,68 @@
   year    = {2021},
   note    = {Revision date 25-Dec-2021, revision number 4},
   url     = {https://www.fishersci.com/store/msds?partNumber=AC279765000&productDescription=METHYL+CINNAMATE&vendorId=VN00032119&countryCode=US&language=en},
+  urldate = {2026-09-28},
+}
+
+% --- LR6 (CHEM212L, Unit 22.1-3, methyl trans-cinnamate): reference IR
+% spectra, 2026-09-28. Every url below was re-fetched and is byte-identical
+% to the local copy the figures were made from (in LR6/ir/webbook/jdx/ and
+% LR6/ir/sdbs/img/), the rule sds-tbahs set for SDSs.
+
+@misc{nist-webbook-lr6,
+  % Combined WebBook citation for the LR6 report (one combined entry per
+  % report); the individual entries below are kept for reuse.
+  author  = {{National Institute of Standards and Technology}},
+  title   = {{NIST} Chemistry {WebBook} infrared spectra for methyl cinnamate (CAS 103-26-4) and methanol (CAS 67-56-1)},
+  year    = {2026},
+  url     = {https://webbook.nist.gov},
+  urldate = {2026-09-28},
+}
+
+@misc{nist-webbook-methyl-cinnamate,
+  % JCAMP Index=0, the only IR spectrum WebBook has for it: GAS phase,
+  % absorbance (MSDC-IR, Sadtler under US-EPA contract). Local copy
+  % LR6/ir/webbook/jdx/103-26-4-IR.jdx ==
+  % cbook.cgi?JCAMP=C103264&Index=0&Type=IR.
+  author  = {{National Institute of Standards and Technology}},
+  title   = {{NIST} Chemistry {WebBook} infrared spectrum for CAS 103-26-4, methyl cinnamate (gas phase)},
+  year    = {2026},
+  url     = {https://webbook.nist.gov/cgi/cbook.cgi?ID=C103264&Mask=80},
+  urldate = {2026-09-28},
+}
+
+@misc{nist-webbook-methanol,
+  % JCAMP Index=1: Coblentz No. 8791 (Dow Chemical, 1964), GAS (70 mmHg,
+  % N2 to 600 mmHg), 5 cm path, transmittance. Local copy
+  % LR6/ir/webbook/jdx/67-56-1-IR.jdx == cbook.cgi?JCAMP=C67561&Index=1&Type=IR.
+  % No WebBook methanol IR is a neat liquid: indices 0, 1, 3 are gas,
+  % 2 is a 2% CCl4/CS2 solution (checked 2026-09-28).
+  author  = {{National Institute of Standards and Technology}},
+  title   = {{NIST} Chemistry {WebBook} infrared spectrum for CAS 67-56-1, methanol (Coblentz No. 8791, gas phase)},
+  year    = {2026},
+  url     = {https://webbook.nist.gov/cgi/cbook.cgi?ID=C67561&Type=IR-SPEC&Index=1},
+  urldate = {2026-09-28},
+}
+
+@misc{chemicalbook-ir-trans-cinnamic-acid-kbr,
+  % SDBS No. 1997, IR-NIDA-04630, KBr disc. Image
+  % https://www.chemicalbook.com/Spectrum/140-10-3_IR1_2.jpg == local
+  % LR6/ir/sdbs/img/140-10-3_IR1_2.jpg; digitized with nulabreport
+  % tools/ir_digitize.py (check log in LR6/ir/sdbs/check/).
+  author  = {{ChemicalBook}},
+  title   = {trans-Cinnamic acid (CAS 140-10-3) {IR} spectrum, {KBr} disc ({SDBS} No. 1997)},
+  year    = {2026},
+  url     = {https://www.chemicalbook.com/SpectrumEN_140-10-3_IR1.htm},
+  urldate = {2026-09-28},
+}
+
+@misc{chemicalbook-ir-trans-cinnamic-acid-nujol,
+  % SDBS No. 1997, IR-NIDA-24179, Nujol mull. Image
+  % https://www.chemicalbook.com/Spectrum/140-10-3_IR2.gif == local
+  % LR6/ir/sdbs/img/140-10-3_IR2.gif; digitized with ir_digitize.py.
+  author  = {{ChemicalBook}},
+  title   = {trans-Cinnamic acid (CAS 140-10-3) {IR} spectrum, Nujol mull ({SDBS} No. 1997)},
+  year    = {2026},
+  url     = {https://www.chemicalbook.com/SpectrumEN_140-10-3_IR2.htm},
   urldate = {2026-09-28},
 }
