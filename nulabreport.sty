@@ -12,7 +12,7 @@
 %  Manual: texdoc nulabreport  (or docs/nulabreport-manual.pdf in this package)
 % ==============================================================================
 \NeedsTeXFormat{LaTeX2e}
-\ProvidesPackage{nulabreport}[2026/09/26 v1.20.0 NU chemistry lab-report house style]
+\ProvidesPackage{nulabreport}[2026/09/28 v1.20.1 NU chemistry lab-report house style]
 
 % ---------------------------------------------------------------------------
 %  Course options. Each one only picks the right-hand half of the footer
@@ -2450,6 +2450,10 @@
 \RequirePackage{pgfplots}
 \RequirePackage{tikz}
 \usetikzlibrary{pgfplots.groupplots}
+% positioning: `below=of <node>` placement, as in the prelab flowcharts
+% (LR6 prelab6). Without it TikZ parses `of n1` as maths and stops with
+% "PGF Math Error: Unknown function `of'".
+\usetikzlibrary{positioning}
 \pgfplotsset{compat=1.18}
 \definecolor{nuirred}{HTML}{B03A2E}  % SPA_PROCESSING_INSTRUCTIONS.md sec. 5 house colour
 
