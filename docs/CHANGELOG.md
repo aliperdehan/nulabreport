@@ -17,6 +17,22 @@ check an install is not stale.
 
 ---
 
+## v1.20.1 — 2026-09-28
+
+No change to how anything renders or how a report is written.
+
+### Fixed
+
+- **TikZ `positioning` library is now loaded.** Relative placement such
+  as `\node (n2) [below=of n1]`, used for the prelab flowcharts, stopped
+  the build with `Package PGF Math Error: Unknown function 'of'`: only
+  `pgfplots.groupplots` (and chemfig's `arrows.meta`) were loaded, so TikZ
+  read `of n1` as a maths expression. Found building LR6 `prelab6.md`,
+  which had worked around it with its own `\usetikzlibrary{positioning}`
+  (since removed from that document).
+
+---
+
 ## v1.20.0 — 2026-09-26
 
 From the author's LR4-5 review. One new macro family, four fixes that change
