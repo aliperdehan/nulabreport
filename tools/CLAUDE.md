@@ -203,6 +203,32 @@ and the *archival* CSV never converts between Absorbance and Transmittance,
 or between fractional and percent Transmittance scales — only the derived
 plain CSV rescales fraction→percent, as documented above.
 
+## `ir_digitize.py` — IR spectrum published only as an image → CSV
+
+For a reference spectrum that exists only as a picture (first case: SDBS
+plots served by ChemicalBook, LR6, 2026-09-28 — trans-cinnamic acid has no
+WebBook IR). Writes the same two CSVs as `jdx_tool.py`, through
+`jdx_tool.py`'s own writers:
+
+```
+python3 ir_digitize.py convert img/X.jpg --name X --out csv/X.csv \
+    --plain-out plain/X.csv --overlay check/X_overlay.png \
+    [--check "3067:52,3027:47,..."]      # typed from SDBS's peak table
+```
+
+- `--layout sdbs` (default) finds the box and axes from the image and
+  refuses, naming the failed check, if the plot isn't SDBS-shaped;
+  `--layout manual --box L,T,R,B --x PX=WN ... --y PX=%T ...` for any other
+  %T plot.
+- Every run prints calibration residuals and a redraw check (the curve drawn
+  back over the trace, recall/precision ≥ 0.98, exit 2 otherwise). Look at
+  `--overlay` too.
+- Read the plot header's sampling line first: SDBS Nujol-mull spectra carry
+  Nujol's own bands; prefer KBr disc to compare with ATR.
+- SDBS's printed peak-table %T runs ~4 % below its own plotted scale, so the
+  peak check's d%T sits around +2 by design. Validation numbers and why are
+  in the module docstring, sec. 4.
+
 ## End-to-end workflow: raw instrument file → finished PDF
 
 Two real, current, and *different* directory conventions exist for this,
@@ -426,7 +452,7 @@ mis-crops a page.
 
 ## Dependencies
 
-`numpy`, `scipy` (peak-finding; not `gc_tool.py`, which is numpy-only), `matplotlib` (legacy plot mode and
+`numpy`, `scipy` (peak-finding; not `gc_tool.py` or `ir_digitize.py`, which are numpy-only; `ir_digitize.py` also needs `Pillow`), `matplotlib` (legacy plot mode and
 `scan_clean.py`'s own image handling doesn't need it, but is listed
 separately), `Pillow` (`scan_clean.py`, `tlc_contour.py`), `olefile`
 (`parse_vqud.py`). None of these are unusual; a plain `pip install numpy
@@ -441,9 +467,13 @@ to actually come up).
 **On the author's Mac, the system `python3` is Homebrew's and is "externally
 managed"** (PEP 668) — a bare `pip install scipy` (or numpy/matplotlib/etc.)
 refuses with `error: externally-managed-environment`, confirmed
-2026-09-22 running `spa_peaks.py`/`spa_tool.py` fresh. Don't reach for
-`--break-system-packages` (risks the Homebrew install itself, per pip's
-own warning). Make a throwaway venv instead and run scripts through it:
+2026-09-22 running `spa_peaks.py`/`spa_tool.py` fresh. **Update
+2026-09-28:** at the author's explicit request, scipy is now installed for
+the system `python3` (`pip install --user --break-system-packages scipy`,
+1.18.1), so the scripts here run on plain `python3` again; numpy and Pillow
+were already there. On a machine without that, don't reach for
+`--break-system-packages` on your own (pip warns it can break the Homebrew
+install); ask, or make a throwaway venv and run scripts through it:
 
 ```
 python3 -m venv /tmp/venv   # or anywhere outside the report/package folders
