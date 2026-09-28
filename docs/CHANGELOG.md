@@ -17,6 +17,56 @@ check an install is not stale.
 
 ---
 
+## v1.21.0 — 2026-09-28
+
+For the LR6 prelab (methyl *trans*-cinnamate). Nothing in `nulabreport.sty`
+changes; two compounds and a tool are added.
+
+### Added
+
+- **`chemicals.tex`: `trans-cinnamic-acid` and `methyl-trans-cinnamate`**,
+  each from three sources (several-sources convention, as `khp`):
+  PubChem (CIDs 444539 and 637520), crc97 and a Fisher SDS, with new
+  `pubchem-*` and `sds-*` entries in `nulab.bib`. The SDS urls were
+  re-fetched and are byte-identical to the local copies.
+  - Density: neither PubChem record has one, so it comes from crc97,
+    read off the rendered pages (No. 2399, 1.2475 at 4 °C; No. 7133,
+    1.042 at 36 °C, the melt). The SDSs agree (1.248; 1.042 at 36 °C).
+  - Flash points: from the SDSs, since PubChem has none (100 °C;
+    > 110 °C).
+  - Methyl cinnamate's mp: its record has no Melting Point section, so
+    36 comes from the Physical Description (Merck; Sigma-Aldrich 36–38;
+    crc97 36.5; SDS 33.5–36).
+  - Hazards: both the PubChem GHS and the SDS OSHA classifications are
+    given, as for `khp`.
+
+  Each entry's comment says field by field where each value came from.
+- **`tools/ir_digitize.py`: an IR spectrum published only as an image →
+  the house CSV pair**, through `jdx_tool.py`'s own writers. It was needed
+  because *trans*-cinnamic acid has no WebBook IR; ChemicalBook serves
+  SDBS plot images. The `sdbs` layout finds the plot box and both axes
+  from the image, including SDBS's change of scale at 2000 cm⁻¹, and
+  checks them; `manual` takes pixel calibration points for any other %T
+  plot. It keeps both ends of each pixel column's trace, so tips are not
+  averaged away. Each run redraws the curve over the trace and fails
+  below 0.98 recall or precision. Optionally it checks typed-in reference
+  peaks. Validated on both SDBS No. 1997 images (KBr disc JPEG, Nujol mull
+  GIF): redraw 1.0000/1.0000; 32 of 35 listed peaks matched on each, with
+  median position errors of 1.3 and 1.2 cm⁻¹. The rest are close pairs or
+  shoulders below the image's resolution (7.6 cm⁻¹/px above 2000, 3.8
+  below). SDBS's printed %T turned out to sit about 4 % below its own
+  plotted scale (plot = 1.035–1.046 × table + 0.1–0.9); details are in
+  the script's docstring. The CSV plots with `\irspectrum` and reads in
+  `spa_peaks.py` and `ir_corr.py`.
+
+### Changed
+
+- `tools/CLAUDE.md`: scipy is now installed for the system `python3` (at
+  the author's request), so the venv workaround there is only needed on
+  other machines.
+
+---
+
 ## v1.20.1 — 2026-09-28
 
 No change to how anything renders or how a report is written.
