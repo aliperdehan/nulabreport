@@ -3,6 +3,7 @@
 \usepackage[utf8]{inputenc}
 \usepackage{lmodern}
 \usepackage{amsmath}
+\usepackage{amssymb}
 \usepackage[margin=1in]{geometry}
 \usepackage{xcolor}
 \definecolor{numaroon}{HTML}{943734}
@@ -34,7 +35,7 @@
 
 \title{\textbf{\color{numaroon}nulabreport}\\[2pt]
   \large NU chemistry lab-report house style for pandoc + \LaTeX}
-\author{Version 1.5.0 --- 5 September 2026}
+\author{Version 1.22.0 --- 28 September 2026}
 \date{}
 
 \begin{document}
@@ -58,6 +59,24 @@ encode the departmental lab-report format as a set of \emph{rules}: what a
 heading looks like, how wide the chemicals table's columns are, where the footer
 sits, how a citation is printed. Your markdown says \emph{what} something is --- a
 section, a table, a figure, a citation --- and the package decides how it looks.
+
+\begin{note}
+\textbf{Two ways to write a report, and what each one actually needs.} Most
+reports are written as markdown and built with \texttt{pdfmd}
+(\S4.14) --- and that build genuinely needs \texttt{pdfmd} specifically, not
+just any pandoc invocation: \texttt{experiment:}, \texttt{group:},
+\texttt{course:}, \texttt{section:}, \texttt{instructor:},
+\texttt{performed:} and \texttt{unknown:} in a document's front matter are
+not pandoc variables, and nothing turns them into the
+\cs{renewcommand}s the title block reads except \texttt{pdfmd} itself (a
+bare \texttt{pandoc} call silently drops them all to their defaults, which
+reads as a build defect --- a missing Performance Date line --- when it is
+really this gap). \texttt{templates/} (\S3) ships a ready-made pure \LaTeX{}
+report per course for anyone who would rather write directly against
+\texttt{nulabreport.sty} in an editor like VS Code, with no pandoc or
+\texttt{pdfmd} involved at all --- there, the same fields are set with an
+ordinary \cs{renewcommand} in the document itself, right where you'd expect.
+\end{note}
 
 That division matters. If a report ever comes out looking wrong, the fix belongs
 in the package, not in that report. Change the rule once and every past and
@@ -108,21 +127,26 @@ nulabreport/                   the real files, yours to edit and share
   nulab.bib                    the shared bibliography
   metadata.yaml                template to copy into a course folder
   preamble.tex                 template to copy into a course folder
+  genchem-metadata.yaml        metadata.yaml variant for genchem (CHEM101L)
+  prelab-metadata.yaml         metadata.yaml variant for prelab documents --
+                                symlink this one into a prelab folder, don't copy
   install.sh                   creates the links below
   assets/                      nu-logo-black.pdf, nu-logo-gold.pdf, nu-logo.png
   docs/                        nulabreport-manual.pdf (this document), CHANGELOG.md,
                                 LOCAL-NOTES.md
   dependencies/                how to build it inside a fresh container
-  tools/                       standalone data-processing scripts (SPA, VQUD)
+  tools/                       ten data-processing scripts -- SPA/JCAMP-DX/image
+                                IR, Thermo .RAW GC, VQUD, TLC scans -- see the
+                                Tools section
 
 $TEXMFHOME/tex/latex/nulabreport        -> symlink, so \usepackage finds it
 <pandoc data dir>/csl/nu-labreport.csl  -> symlink, so csl: finds it
 \end{code}
 
 The logo and documentation files are found regardless of which subdirectory
-they sit in: kpathsea searches \texttt{TEXMFHOME} recursively, so
-\texttt{\textbackslash includegraphics\{nu-logo-black\}} resolves
-\texttt{assets/nu-logo-black.pdf} exactly as it would a top-level file.
+they sit in: kpathsea searches \texttt{TEXMFHOME} recursively, so a bare-filename
+\cs{includegraphics\{nu-logo-black\}} resolves \texttt{assets/nu-logo-black.pdf}
+exactly as it would a top-level file.
 
 \subsection{Running the installer}
 
@@ -151,9 +175,73 @@ and adjust the path at the top of \texttt{install.sh}. No \texttt{mktexlsr} or
 
 Hand over the whole \texttt{nulabreport} folder --- a zip or a git repository,
 either works --- and have them run \texttt{install.sh}. Nothing in the package
-refers to any particular home directory. They will need \TeX{} Live and pandoc~3
-installed; \texttt{install.sh} says so if either is missing. Their own
+refers to any particular home directory. For the markdown workflow they will
+need \TeX{} Live, pandoc~3 \emph{and} \texttt{pdfmd} itself installed
+(\texttt{github.com/aliperdehan/pdfmd} --- \texttt{install.sh} checks for \TeX{}
+Live and pandoc, but not \texttt{pdfmd}, since it's a separate project); for the
+pure \LaTeX{} workflow (\texttt{templates/*/report.tex}) \TeX{} Live alone is
+enough, no pandoc or \texttt{pdfmd} at all. Their own
 \texttt{chemicals.tex} and \texttt{nulab.bib} are then theirs to grow.
+
+\begin{note}
+\texttt{CLAUDE.md}, \texttt{tools/CLAUDE.md} and \texttt{docs/LOCAL-NOTES.md}
+are development notes for an AI session working on the package, not part of
+what a classmate needs --- delete all three first (\texttt{docs/LOCAL-NOTES.md}'s
+own header says the same). A zip additionally carries whatever the
+\texttt{.gitignore}d \texttt{\_superseded/}/\texttt{backups/} folders hold on
+your own machine, which a git clone correctly leaves out --- prefer handing
+over a git repository, or a zip made from a fresh clone, over zipping your
+working copy directly.
+\end{note}
+
+\subsection{Component versions}\label{sec:versions}
+
+Everything in the package moves together under one version, printed by
+\cs{ProvidesPackage} at the top of \texttt{nulabreport.sty} and stamped in
+\texttt{docs/CHANGELOG.md}. This table is a snapshot as of the version on the
+title page; the real current version is always whatever
+\texttt{nulabreport.sty} itself says.
+
+\begin{center}
+\begin{longtable}{@{}p{0.30\textwidth}p{0.14\textwidth}p{0.50\textwidth}@{}}
+\toprule
+\textbf{Component} & \textbf{Version} & \textbf{Notes} \\
+\midrule \endhead
+\texttt{nulabreport.sty} & 1.22.0 & the version of record; bump it and add a
+  \texttt{docs/CHANGELOG.md} entry in the same change \\
+\texttt{nulabreport.lua} & 1.22.0 & kept in sync with \texttt{.sty} on every
+  bump since v1.21.2 (it had drifted at a stale ``v1.0.0'' header for a year
+  of real changes before that) \\
+\texttt{chemicals.tex}, \texttt{nulab.bib}, \texttt{nu-labreport.csl},
+  \texttt{metadata.yaml}, \texttt{genchem-metadata.yaml},
+  \texttt{prelab-metadata.yaml}, \texttt{preamble.tex} & --- & no independent
+  version number; tracked entirely through \texttt{docs/CHANGELOG.md} dated
+  entries (a compound addition, a bib fix, a metadata key) \\
+\texttt{tools/*.py} (ten scripts) & --- & no semver either; each script's own
+  module docstring is its standing documentation, and
+  \texttt{docs/CHANGELOG.md} entries record when a script's behaviour changed
+  --- see the Tools section \\
+vendored chemfig & 1.71 & \texttt{dependencies/vendor/chemfig/}, newer than
+  apt's 1.66; the author's own installed copy \\
+bundled fonts & STIX Two Text + Math, Regular / Bold / Italic / BoldItalic &
+  \texttt{dependencies/vendor/fonts/} \\
+\texttt{pdfmd.py} & tracked in its own repo & \texttt{github.com/aliperdehan/pdfmd};
+  named here because every real build goes through it (never bare
+  \texttt{pandoc}, see \S4.14), but its version and changelog live in that
+  repo, not this one \\
+\bottomrule
+\end{longtable}
+\end{center}
+
+\begin{note}
+\textbf{Bringing this table up to date after a knowledge cutoff.} Read
+\cs{ProvidesPackage} at the top of \texttt{nulabreport.sty} for the real
+current version, then read every entry in \texttt{docs/CHANGELOG.md} newer
+than the version this table names --- each entry says what changed and, for
+anything that changes what you type, updates the relevant section of this
+manual too. A session that only reads this manual and not the changelog will
+be behind the moment a new patch ships.
+\end{note}
 
 % ============================================================================
 \section{Starting a new course}
@@ -186,6 +274,41 @@ Then edit one line of \texttt{preamble.tex} --- the course option:
 
 That is the entire per-course configuration. \texttt{metadata.yaml} normally
 needs no editing at all.
+
+\begin{note}
+\textbf{What real reports in each course actually add on top of the
+option.} None of this is a default --- it's what's been observed in use,
+recorded so the next report in the same course starts from the right
+convention instead of rediscovering it.
+\begin{itemize}
+  \item \textbf{orgchem} (CHEM211L/212L): \cs{labsetup\{chembleed=0.35in\}} in
+    \texttt{preamble.tex} is the real convention every orgchem report on file
+    uses --- the Chemicals table's default \texttt{chembleed} is \texttt{0pt}
+    (no bleed into the margins), and a real 8-column Chemicals table needs
+    the room. Also the course where the \texttt{\{=latex\}}-fence and
+    \texttt{\textbackslash input\{tex/fragment.tex\}} authoring conventions
+    both show up (\S\ref{sec:rawlatex}).
+  \item \textbf{qca} (CHEM220L): \texttt{titlepage} rather than \texttt{form}
+    is the real convention when a report spans several non-contiguous
+    session dates, since the title page has room for \texttt{performed} to
+    say so in prose while the inline Word-form block does not. No
+    instructor template exists for this course --- the option is this
+    package's own design and may need revising once a report comes back
+    graded.
+  \item \textbf{genchem} (CHEM101L): \texttt{tableskip}/\texttt{captionskip}
+    default to 1pt for this option (v1.22.0) --- both real reports on file
+    set \cs{labsetup\{tableskip=1pt, captionskip=1pt\}} identically
+    themselves, a real observed convention promoted to the option's own
+    default once the author confirmed it; a report no longer needs the line
+    at all, though setting it explicitly is still harmless.
+    \cs{LabScanFigure} (\S4.5) is this course's own real convention for a
+    scanned lab-manual worksheet page, not used anywhere else.
+  \item \textbf{biochem} (CHEM341L): no real report is on file yet to draw a
+    convention from. The course issues a different form per report by
+    design, so \S4.13's \cs{sample}/\cs{physical} blocks plus ordinary
+    markdown tables are the whole of what this option assumes.
+\end{itemize}
+\end{note}
 
 \begin{note}
 \textbf{Why the \cs{usepackage} line is in \texttt{preamble.tex} and not in
@@ -239,8 +362,8 @@ title: |
   Lab \#1: Conversion of Acetaminophen into Phenacetin  
   Lab \#2: Ferric Chloride Test; Analysis of Analgesics by TLC
 author:
-  - "A. Student \role{reporting, conducting}"
-  - "B. Student \role{conducting}"
+  - 'A. Student \role{reporting, conducting}'
+  - 'B. Student \role{conducting}'
 date: "7 February 2026"                      # submission date
 experiment: 1
 course: "Organic Chemistry II"
@@ -535,6 +658,30 @@ For a table and a figure side by side, as in LR1:
 \end{sidebyside}
 \end{code}
 
+For a photographed or scanned page --- a lab-manual worksheet, a datasheet you
+filled in by hand --- rather than a figure you're captioning as evidence,
+\cs{LabScanFigure} avoids hand-rolling the usual
+\texttt{figure}/\texttt{includegraphics}/caption boilerplate:
+
+\begin{code}
+```{=latex}
+\LabScanFigure{img/pages/page-3.jpg}[Completed kinetics worksheet, page 3.]
+```
+\end{code}
+
+\begin{note}
+This is genchem/CHEM101L's real, working convention for an Appendix of
+scanned worksheet pages --- it hasn't shown up in any other course's reports.
+The caption is optional (\cs{LabScanFigure\{path\}}, no second argument):
+CHEM101L's own Appendix scans mostly carry none, since a raw worksheet page
+isn't a numbered figure the prose refers back to, just an attached page. The
+image is scaled to the full text width and capped at $0.85\,\cs{textheight}$
+with \texttt{keepaspectratio}, so one tall portrait scan can never grow past
+a page and collide with the footer. Like \cs{irspectrum}, it must be called
+from inside a \texttt{\{=latex\}} fence --- a bare call in markdown is
+truncated at the first mandatory brace group (\S\ref{sec:rawlatex}).
+\end{note}
+
 \subsection{IR spectra}
 
 \texttt{\textbackslash irspectrum} draws one spectrum straight from the plain
@@ -560,6 +707,18 @@ sit just below that peak's trough. \texttt{label\_y} is not looked up by this
 macro --- it comes from whichever script identified the peak in the first
 place, so a peak discussed in the Discussion is mechanically the same peak
 labelled on the figure.
+
+There is also a second optional argument, \emph{after} the pgfplots one ---
+\texttt{\textbackslash irspectrum[opts][placement]\{...\}}: the float
+placement, \texttt{[H]} (print exactly here, never move) by default. Pass
+\texttt{[t]} when several spectra sit close together outside
+\texttt{landscape} and \texttt{[H]}'s ``doesn't fit, wastes the space
+instead of moving on'' behaviour starts leaving gaps; pass \texttt{[none]}
+for a non-floating figure printed exactly at the call site, sized to
+whatever space it's meant to fill (\S4.9 uses this for a peer-share
+handout). \cs{irspectrumstack}/\cs{irspectrumcompare}/\cs{chromatogram} and
+every other \cs{labplot}-family macro take the same second argument, the
+same way.
 
 \begin{note}
 \textbf{Always pass an explicit \texttt{ymin}} once a spectrum has labelled
@@ -747,12 +906,83 @@ It can then be used through the generic macros:
 \labstack[kind=uvvis]{\labpanel{a.csv}{ymax=1}{} \labpanel{b.csv}{ymax=1}{}}{Caption.}
 \end{code}
 
-The built-in kinds are \texttt{ir} and \texttt{gc}. \cs{irspectrum},
-\cs{irspectrumstack}, \cs{irspectrumcompare}, \cs{chromatogram} and
-\cs{chromatogramstack} are thin wrappers over \cs{labplot}/\cs{labstack}; the
-IR ones render pixel-identically to v1.18. \cs{irpanel}, \cs{chrompanel} and
-\cs{labpanel} are the same macro under three names. A stack has one kind,
-because its panels share one x-axis.
+The built-in kinds are \texttt{ir}, \texttt{gc} and \texttt{titration}.
+\cs{irspectrum}, \cs{irspectrumstack}, \cs{irspectrumcompare},
+\cs{chromatogram} and \cs{chromatogramstack} are thin wrappers over
+\cs{labplot}/\cs{labstack}; the IR ones render pixel-identically to v1.18.
+\cs{irpanel}, \cs{chrompanel} and \cs{labpanel} are the same macro under
+three names. A stack has one kind, because its panels share one x-axis.
+
+\begin{code}
+\labplot[kind=titration]{titration.csv}
+  {15.0/14.8/15.2/{Equivalence point}}
+  {Titration curve.}
+\end{code}
+
+\texttt{titration} (\texttt{volume}/\texttt{ph} columns, \texttt{apex}
+labels, $y \in [0,14]$ by default) was added in v1.22.0 --- a real orgchem/qca
+report had been hand-rolling exactly this shape as a raw
+\texttt{tikzpicture}/\texttt{axis} pair instead of a plot kind, found
+scanning real reports for the v1.21.2 manual/examples pass and implemented
+once the author confirmed it separately. Unlike \texttt{ir}/\texttt{gc}, no
+convenience wrapper exists for it (no \texttt{\textbackslash titrationcurve})
+--- \cs{labplot} itself is the whole point of the plot-kind mechanism, so a
+third kind gets no wrapper macro of its own, only a fourth one on top of
+\cs{labplot} would.
+
+\begin{note}
+\textbf{No real report has defined its own custom kind yet.} Every real
+IR/GC/titration figure scanned across every course goes through
+\cs{irspectrum*}/\cs{chromatogram*}/bare \cs{labplot} with one of the three
+\emph{built-in} kinds --- \texttt{examples/plot-kind-demo.tex} is a complete,
+standalone worked example of defining and using a genuinely new one
+(\texttt{uvvis}, not shipped with the package) for when a real report needs
+a kind these three don't cover.
+\end{note}
+
+\subsection{\cs{irspectrumpage}, \cs{labstackpage}, \cs{chromatogrampage}}
+
+A stack (\S4.8) still competes for space with the surrounding text as an
+ordinary float. When a stack is large enough that it should simply \emph{be}
+the page --- three or four IR panels with nothing else on the sheet ---
+\cs{irspectrumpage} (with the generic \cs{labstackpage} and
+\cs{chromatogrampage} for other kinds) gives it one:
+
+\begin{code}
+```{=latex}
+\irspectrumpage
+  {\irpanel{unknown1_plain.csv}{ylabel={Transmittance \%}, ymin=30}{...}
+   \irpanel{unknown2_plain.csv}{ylabel={Transmittance \%}, ymin=25}{...}
+   \irpanel{unknown3_plain.csv}{ylabel={Transmittance \%}, ymin=35}{...}}
+  {Unknowns 1--3, full spectra.}
+```
+\end{code}
+
+The call puts nothing into the running text: whatever page it falls on in
+the source fills and breaks exactly as it would without the call, and the
+spectrum page ships straight after that page (the default) or straight
+before it (\texttt{[previous]}, alias \texttt{[before]}, as the second
+optional argument) --- a paragraph or table running across the call site
+simply continues on the following page as normal. Panel height is measured,
+not guessed: the caption is typeset and measured first, the stack is
+rendered at a trial height, and the height is corrected until the page is
+full to within 0.5\,pt. One panel warns (use an ordinary stack instead); 2
+to 4 share one page; more than 4 split across several pages of 2--3 panels
+each, one figure number overall, with ``Figure~$N$, continued on the next
+page.'' on every page but the last.
+
+\begin{note}
+This is a real, shipped mechanism (v1.20.0) with no example yet found in a
+real report --- the manual and \texttt{examples/stack-page-demo.tex} are
+where to see it work rather than a real report's own source. It is not a
+\texttt{[p]} float: a genuine deferred float queues behind anything already
+waiting and can't be placed \emph{before} its call site the way
+\texttt{[previous]} can. Under the hood, each page is typeset into a saved
+box at the call site (so \cs{label}/\cs{refstepcounter} work normally there),
+and the kernel's own page-building hooks ship the saved page through the
+output routine directly, picking up the page counter and the footer overlay
+like any other page.
+\end{note}
 
 \subsection{A bare, report-free handout: \texttt{furniture=false} and
 \texttt{captions=bare}}
@@ -829,6 +1059,105 @@ alone, matching every real spectrum already in this package's corpus.
 Either mode prints the exact \texttt{\textbackslash irspectrum}
 peak-list string, ready to paste in.
 
+\subsection{Pre-lab checklists: \texttt{prelab} mode and \cs{procstep}}
+
+A pre-lab is prep, not a graded submission --- it wants none of the title
+block's Name/Date-Performed/Experiment-No./Group cover, and none of the
+letterhead furniture either:
+
+\begin{code}
+\usepackage[orgchem,prelab]{nulabreport}
+\end{code}
+
+This switches \cs{maketitle} to just the title (plus a small author/date
+byline if the document sets \texttt{author:}), and defaults
+\texttt{furniture=false} with \texttt{\textbackslash pagestyle\{plain\}} so
+page numbers still print without the logo/footer overlay.
+\texttt{prelab-metadata.yaml} and a report-local \texttt{preamble.tex} using
+this option are the two files a fresh prelab folder needs (symlink the
+metadata file, per \S2.1).
+
+The checklist body itself is \cs{procstep} --- one call per procedure step,
+replacing the hand-typed \texttt{- Obs: \_\_\_\_\_\_} / \texttt{- Time:
+\_\_\_\_\_\_} sub-bullets this convention used before the macro existed:
+
+\begin{code}
+```{=latex}
+\procstep[expected={a colourless solution}, mass, yield]
+  {Recrystallise the crude product from hot ethanol.}
+\procstep[noobs, notime]
+  {Into a 125 or 250\,mL Erlenmeyer flask, weigh out the KHP sample.}
+\procstep[photo, extra={pH before}, extra={pH after}]
+  {Titrate to the phenolphthalein endpoint.}
+```
+\end{code}
+
+Each call renders a checkbox, the step text, and by default exactly one
+Obs:\ and one Time:\ line --- structurally enforcing ``one step, one action,
+one timestamp'' rather than relying on remembering to split a multi-action
+bullet by hand. Keys:
+
+\begin{center}
+\begin{tabular}{@{}p{0.22\textwidth}p{0.68\textwidth}@{}}
+\toprule
+\textbf{Key} & \textbf{Adds/changes} \\
+\midrule
+\texttt{expected=\{...\}} & an ``Expected:'' line before Obs \\
+\texttt{noobs} & drops the Obs line; \texttt{obslabel=\{...\}} renames it instead \\
+\texttt{notime} & drops the Time line; \texttt{timelabel=\{...\}} renames it instead \\
+\texttt{photo} & adds a ``Photo taken $\square$'' checkbox \\
+\texttt{mass} & adds a blank mass-recorded line \\
+\texttt{yield} & adds a blank yield-recorded line \\
+\texttt{blank} & adds a fixed ``Blank/control:'' blank line --- boolean, like
+  \texttt{noobs}, \texttt{photo}, \texttt{mass} and \texttt{yield} above, no
+  free-text label of its own \\
+\texttt{extra=\{...\}} & one more blank line; repeatable, each with its own text \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\begin{note}
+A step with \emph{every} optional field suppressed
+(\texttt{[noobs, notime]}, no other key) still renders correctly, as a bare
+checkbox item --- v1.16.1 fixed a real crash on exactly this case
+(\texttt{! Something's wrong--perhaps a missing \textbackslash item.}), found
+on a genuinely legitimate step (nothing worth timing or observing). Write
+step text as literal \LaTeX, never markdown \texttt{*asterisks*} --- the
+macro's own doc comment in \texttt{nulabreport.sty} has the pandoc-fencing
+reasoning.
+\end{note}
+
+\subsection{\cs{prelabphysical}, \cs{prelabhazards}}
+
+The ordinary \cs{chemicals} table's columns are sized for a full report; a
+pre-lab sometimes wants the hazard/toxicity text to run much longer than
+0.328\,\cs{LabTblW} allows. These two reuse the same \texttt{chemicals.tex}
+library and the same \texttt{key[form]}/override syntax as \cs{chemicals}
+(\S4.3), split into two narrower tables instead of one wide one:
+
+\begin{code}
+```{=latex}
+\prelabphysical{ethanol, khp, phenolphthalein}
+  {Physical properties of the chemicals used}
+\prelabhazards{ethanol, khp, phenolphthalein}
+  {Flammability and hazards of the chemicals used}
+```
+\end{code}
+
+\cs{prelabphysical} prints Compound/MM/m.p./b.p./density/solubility;
+\cs{prelabhazards} prints Compound/Flammability/Hazards, with 0.548 of the
+row given to Hazards. An id not in \texttt{chemicals.tex} renders a visible
+\texttt{?? unknown chemical} row rather than a raw \LaTeX{} error, exactly
+like \cs{chemicals} itself.
+
+\begin{note}
+Real and shipped (v1.13.0), but --- like \cs{irspectrumpage} above --- not
+yet exercised by a real prelab document found on disk; both scanned prelabs
+use plain markdown checklists with \cs{ce\{...\}} instead. See
+\texttt{examples/prelab-demo.tex} for a complete worked example alongside
+the \cs{procstep} demo above.
+\end{note}
+
 \subsection{Equations and reactions}
 
 Maths and chemical transformations share one number sequence, so you can refer
@@ -855,10 +1184,14 @@ top-level \verb|\qquad| between two equations. Nothing inside braces
 down with a warning. Write the whole chain on one line and let the package
 break it --- no \verb|aligned| needed.
 
-A chemfig scheme arrow with labels is lengthened automatically to clear
-them: \verb|\arrow{->[\ce{NaBH4}][\ce{CH3OH}]}| comes out
-\cs{LabArrowLabelPad} (0.5em) longer than its wider label at each end, and
-never shorter than chemfig's own default. Only horizontal arrows are
+A chemfig scheme arrow with labels is lengthened automatically to clear them:
+
+\begin{code}
+\arrow{->[\ce{NaBH4}][\ce{CH3OH}]}
+\end{code}
+
+comes out \cs{LabArrowLabelPad} (0.5em) longer than its wider label at each
+end, and never shorter than chemfig's own default. Only horizontal arrows are
 measured, and an explicit length, \verb|\arrow{...}[,2]|, still wins, so
 leave the length out unless you want a specific one.
 
@@ -918,6 +1251,50 @@ output is identical:
 \texttt{[3]} is straight up, \texttt{[1]} is 30\textdegree, \texttt{[6]} is
 horizontal, and so on around the clock. \texttt{[:90]} gives an absolute angle
 if you prefer.
+
+\subsection{Raw \LaTeX{} in markdown: two real conventions}\label{sec:rawlatex}
+
+Any multi-argument macro call (\cs{irspectrum}, \cs{chromatogram},
+\cs{LabScanFigure}, a chemfig \texttt{schemestart}\ldots\texttt{schemestop})
+or anything with its own blank-line-sensitive syntax breaks if pandoc's
+markdown reader gets to reparse it as prose --- it recognises an unknown
+\texttt{\textbackslash command[opt]\{arg\}} only up to the \emph{first}
+mandatory brace group, and a bare macro call alone on its own line becomes
+its own block, with a blank line (a real \cs{par}) silently inserted before
+whatever follows. Two different, both real, conventions avoid this, and
+which one a report uses is a matter of taste, not correctness:
+
+\begin{enumerate}
+  \item \textbf{Inline, fenced.} Wrap the whole call in a raw block, which
+    pandoc passes through byte for byte instead of reparsing:
+\begin{code}
+```{=latex}
+\irspectrum[ymin=40]{plain/1.csv}{Transmittance \%}{...}{Unknown 1.}
+```
+\end{code}
+    This is the convention used everywhere in this manual and in most real
+    reports scanned.
+  \item \textbf{A separate file, \cs{input}.} Keep the call in its own
+    \texttt{.tex} file under a \texttt{tex/} folder beside the report, and
+    pull it in with a single, trivially-safe \cs{input}:
+\begin{code}
+```{=latex}
+\input{tex/scheme-mechanism.tex}
+```
+\end{code}
+    A real orgchem report (CHEM212L) uses this for every scheme, figure and
+    table it hand-writes --- sixteen separate \texttt{tex/*.tex} files,
+    \cs{input} one per call site. Worth reaching for when a raw-LaTeX block
+    is long enough (a multi-step chemfig mechanism, say) that keeping it out
+    of the markdown file entirely makes the report's own prose easier to
+    read, or when the same fragment is reused across more than one report.
+\end{enumerate}
+
+Either way, the underlying trap and its full diagnosis are in \S7's
+troubleshooting entry on this --- if a build fails with a LaTeX error
+pointing at a line that looks unrelated (a prose paragraph, a table row),
+that mismatch between the reported line and the real cause is the signature
+of this exact failure mode.
 
 \subsection{Citations and the bibliography}
 
@@ -979,6 +1356,46 @@ package supplies only the pieces, not a layout:
 Repeat the block per sample. Whatever tables that particular form asks for are
 written as ordinary markdown tables.
 
+\subsection{A few real excerpts}
+
+Short, real call sites pulled from reports on disk while writing this
+manual --- credited by course, not by student name, grade or file path, and
+trimmed to the macro call itself plus a line of context. These are patterns
+to start from, not the only way to write any of them.
+
+\begin{code}
+% a CHEM212L orgchem report, introducing the Materials/Chemicals table
+Physical and hazard data for the chemicals used are summarised in
+Table 1 [@pubchem-lr].
+
+```{=latex}
+\chemicals{acetanilide, phosphoric-acid[85\%~aq.], khp}
+  {\label{tbl:chemicals}Properties of the chemicals used}
+```
+\end{code}
+
+\begin{code}
+% a CHEM211L orgchem GC appendix, a three-run comparison
+```{=latex}
+\chromatogramstack[height=5.2cm]
+  {\chrompanel{plain/group1_plain.csv}{ylabel={Group 1}}
+     {2.84/613360/640000/{Methanol},3.02/622478/660000/{Ethanol}}
+   \chrompanel{plain/group2_plain.csv}{ylabel={Group 2}}
+     {2.86/598200/620000/{Methanol},3.05/610500/635000/{Ethanol}}}
+  {Groups 1--2, methanol/ethanol region.}
+```
+\end{code}
+
+\begin{code}
+% a CHEM220L qca report, a chemfig structure beside its own discussion
+\begin{sidefigure}{r}{auto}
+\chemfig{**6(---(-(=[3]O)-[-1]O^{-}K^{+})-(-(=[5]O)-[1]OH)--)}
+\caption{KHP.\label{fig:khp}}
+\end{sidefigure}
+The structure shown in Figure~\ref{fig:khp} accounts for the compound's
+dibasic behaviour in the titration that follows.
+\end{code}
+
 \subsection{Building the PDF}
 
 \begin{code}
@@ -995,21 +1412,55 @@ All three produce identical output.
 
 \subsection{Commands}
 
+Every public command in \texttt{nulabreport.sty}, grouped by what it's for.
+\texttt{Lab@}-prefixed and \texttt{\_\_nulab}-prefixed names are internal and
+omitted --- call the wrapper, not the internals it dispatches to.
+
 \begin{center}
-\begin{longtable}{@{}p{0.36\textwidth}p{0.60\textwidth}@{}}
+\begin{longtable}{@{}p{0.40\textwidth}p{0.56\textwidth}@{}}
 \toprule
 \textbf{Command} & \textbf{Does} \\
 \midrule \endhead
-\cs{chemicals\{keys\}\{caption\}} & the whole chemicals table, from the library; \texttt{key[form]} adds a per-report concentration/form line \\
-\cs{chemical[overrides]\{key\}} & one row of it \\
+\multicolumn{2}{@{}l}{\textbf{Front matter \& title}} \\
+\cs{LabTitleBlock}, \cs{LabTitlePage}, \cs{LabPrelabTitleBlock} & the three
+  title layouts; pandoc's \cs{maketitle} calls the right one for you \\
+\cs{LabExperiment}, \cs{LabGroup}, \cs{LabCourse}, \cs{LabSection},
+  \cs{LabInstructor}, \cs{LabPerformed}, \cs{LabUnknown} & front-matter value
+  macros pdfmd's \texttt{DOCUMENT\_LATEX\_KEYS} writes into \\
+\cs{role\{...\}} & parenthetical after an author name \\
+\cs{LabUnknownLabel} & ``Unknown''/``Unknowns'', singular/plural by count \\
+\multicolumn{2}{@{}l}{\textbf{Chemicals \& prelab tables}} \\
 \cs{DeclareChemical\{key\}\{fields\}} & adds a compound to the library \\
-\cs{prelab\{n\}}, \cs{inlab\{n\}} & \textbf{[pre-lab n]}, \textbf{[in-lab n]} \\
+\cs{chemicals\{keys\}\{caption\}} & the whole chemicals table; \texttt{key[form]} adds a per-report concentration/form line \\
+\cs{chemical[overrides]\{key\}} & one row of it, long form \\
+\cs{prelabphysical\{keys\}\{caption\}}, \cs{prelabhazards\{keys\}\{caption\}} &
+  narrower physical-properties / flammability-hazards tables, same library \\
+\cs{prelabphysicalrow}, \cs{prelabhazardrow} & one row of each, long form \\
+\multicolumn{2}{@{}l}{\textbf{Plots: IR, GC, and any custom kind}} \\
+\cs{irspectrum} & one IR spectrum (full signature: \S4.6) \\
+\cs{irspectrumcompare} & two-panel comparison, independent y-scales (\S4.6) \\
+\cs{irspectrumstack}, \cs{irpanel} & $N$ stacked IR panels (\S4.6) \\
+\cs{irspectrumpage} & a stack as its own page(s) (\S4.9) \\
+\cs{chromatogram} & one chromatogram (\S4.7) \\
+\cs{chromatogramstack}, \cs{chrompanel} & stacked chromatograms (\S4.7) \\
+\cs{chromatogrampage} & a chromatogram stack as its own page(s) (\S4.9) \\
+\cs{labplot} & the kind-generic single-plot macro \cs{irspectrum}/\cs{chromatogram} wrap (\S4.8) \\
+\cs{labstack}, \cs{labpanel} & the kind-generic stack macro/panel (\S4.8) \\
+\cs{labstackpage} & the kind-generic stack-page macro (\S4.9) \\
+\cs{labdefineplotkind} & defines a new plot kind (\S4.8) \\
+\multicolumn{2}{@{}l}{\textbf{Pre-lab checklists}} \\
+\cs{procstep[keys]\{text\}} & one checklist step (\S4.11) \\
+\cs{proclist}, \cs{procheader}, \cs{proccleanup} & the surrounding list environment and header/cleanup helpers \\
+\multicolumn{2}{@{}l}{\textbf{Tables, figures, misc.}} \\
+\cs{LabScanFigure\{path\}[caption]} & a scanned worksheet page \\
 \cs{sample\{n\}} & ``Sample No.\ n'' heading; resets the property counter \\
 \cs{physical\{label\}\{value\}} & one numbered physical-property line \\
 \cs{sbsnext} & separator inside \texttt{sidebyside} \\
-\cs{irspectrumstack[opts][place]\{panels\}\{caption\}} & $N$ stacked IR panels, one \cs{irpanel\{csv\}\{opts\}\{peaks\}} each \\
+\cs{prelab\{n\}}, \cs{inlab\{n\}} & \textbf{[pre-lab n]}, \textbf{[in-lab n]} \\
+\cs{Rf} & the retention-factor symbol, italic $R$ roman subscript f \\
+\cs{xoverline\{x\}} & an overline scaled to the symbol, for sample means \\
+\multicolumn{2}{@{}l}{\textbf{Configuration}} \\
 \cs{labsetup\{key=value\}} & see below \\
-\cs{LabTitleBlock} & the title block; pandoc calls it for you \\
 \bottomrule
 \end{longtable}
 \end{center}
@@ -1022,10 +1473,13 @@ All three produce identical output.
 \textbf{Environment} & \textbf{Does} \\
 \midrule
 \texttt{chemicalstable\{caption\}} & ruled 8-column chemicals table \\
+\texttt{prelabphysicaltable}, \texttt{prelabhazardtable} &
+  the long forms behind \cs{prelabphysical}/\cs{prelabhazards} \\
 \texttt{labtable\{cols\}\{caption\}} & ruled table, your column specification \\
+\texttt{labtabular\{cols\}} & the same without a caption (used by the filter's grid-table path) \\
+\texttt{labtabularbt\{cols\}} & booktabs table, caption above (used by the filter's default path) \\
 \texttt{sidetable\{r\}\{width\}} & table set in the margin, prose flowing beside it; width may be \texttt{auto} \\
 \texttt{sidefigure\{r\}\{width\}} & the same for a figure \\
-\texttt{labtabular\{cols\}} & the same without a caption (used by the filter) \\
 \texttt{landscape} & a true landscape page \\
 \texttt{sidebyside\{w1\}\{w2\}} & two columns, each with its own caption \\
 \bottomrule
@@ -1035,31 +1489,285 @@ All three produce identical output.
 \subsection{\texttt{\textbackslash labsetup} keys}
 
 \begin{center}
-\begin{tabular}{@{}lll@{}}
+\small
+\begin{longtable}{@{}p{0.25\textwidth}p{0.15\textwidth}p{0.50\textwidth}@{}}
 \toprule
 \textbf{Key} & \textbf{Default} & \textbf{Effect} \\
-\midrule
+\midrule \endhead
+\multicolumn{3}{@{}l}{\textbf{Colour \& page furniture}} \\
+\texttt{scheme} & \texttt{black} & \texttt{black}, \texttt{gold} or \texttt{word} --- logo and badge together \\
 \texttt{kicker} & per course option & right half of the footer strapline \\
 \texttt{separator} & \texttt{\textbackslash\ |\textbackslash\ } & between the two halves; \texttt{\textbackslash\textbackslash} forces a line break instead \\
-\texttt{chembleed} & \texttt{0pt} & how far the chemicals table may spill into the margins \\
-\texttt{scheme} & \texttt{black} & \texttt{black}, \texttt{gold} or \texttt{word} --- logo and badge together \\
 \texttt{footerbg} & per scheme & badge colour: a hex triplet or a colour name \\
-\texttt{footertext} & \texttt{white} & the page number's colour \\
+\texttt{footertext} & \texttt{white} & the page number's colour (yes --- this key, despite its name, sets the same thing \texttt{pagenumcolour} does) \\
+\texttt{pagenumcolour}, \texttt{pagenumcolor} & \texttt{white} & page number inside the maroon badge; both spellings accepted \\
 \texttt{logo} & per scheme & any image file, overriding the scheme's \\
-\texttt{mathfont} & \texttt{STIX Two Math} & maths face; \texttt{none} leaves it untouched \\
-\texttt{secnumbers} & \texttt{roman} & \texttt{roman}, \texttt{arabic} or \texttt{none} \\
-\texttt{pagenumcolour} & \texttt{white} & page number inside the maroon badge \\
 \texttt{logoheight} & \texttt{0.377in} & header logo height \\
 \texttt{badgewidth} & \texttt{0.43in} & maroon badge width \\
 \texttt{footerbottom} & \texttt{0.6833in} & gap from page bottom to footer block \\
-\texttt{furniture} & \texttt{true} & \texttt{false} turns off the logo/footer overlay for the whole document (and, since the badge is the only place \texttt{\textbackslash thepage} is ever drawn, every page becomes unnumbered too) \\
-\texttt{captions} & \texttt{numbered} & \texttt{bare} makes \texttt{\textbackslash irspectrum}/\texttt{\textbackslash irspectrumcompare} caption without a figure number or the word ``Figure'' --- just the text given \\
+\texttt{furniture} & \texttt{true} & \texttt{false} turns off the logo/footer overlay for the whole document (every page becomes unnumbered too) \\
+\texttt{titlepagenumbering} & \texttt{true} & whether the \texttt{titlepage} layout's body counts the title page in its pagination \\
+\multicolumn{3}{@{}l}{\textbf{Tables \& chemicals}} \\
+\texttt{chembleed} & \texttt{0pt} & how far the chemicals table may spill into the margins \\
+\texttt{tablecapwidth} & \texttt{0.5} & fraction of \cs{linewidth} a natural-width table's caption wraps to \\
+\multicolumn{3}{@{}l}{\textbf{Spacing (v1.12.0)}} \\
+\texttt{displayskip} & existing value & space above \emph{and} below an equation/reaction/\texttt{\$\$}, symmetric by construction \\
+\texttt{tableskip} & existing value & the same, around a table \\
+\texttt{captionskip} & existing value & the same, around a caption \\
+\texttt{prelabtitleskip} & \texttt{0.5}\textbackslash \texttt{baselineskip} & space after the title in \texttt{prelab} mode \\
+\multicolumn{3}{@{}l}{\textbf{Captions \& sections}} \\
+\texttt{captions} & \texttt{numbered} & \texttt{bare} makes \cs{irspectrum}/\cs{irspectrumcompare}/stacks caption without a figure number or the word ``Figure'' --- just the text given \\
+\texttt{secnumbers} & \texttt{roman} & \texttt{roman}, \texttt{arabic} or \texttt{none} \\
+\multicolumn{3}{@{}l}{\textbf{Maths}} \\
+\texttt{mathfont} & \texttt{STIX Two Math} & maths face; \texttt{none} leaves it untouched \\
 \bottomrule
-\end{tabular}
+\end{longtable}
 \end{center}
 
 Anything not on this list is meant to be changed in the package, with the
 comment beside it updated, rather than overridden per report.
+
+% ============================================================================
+\section{Tools}\label{sec:tools}
+
+Ten standalone scripts in \texttt{tools/} turn a raw instrument export into
+the CSV that \cs{irspectrum}, \cs{chromatogram} and \cs{labplot} read. None of
+them are part of building a PDF --- run them once per instrument file, ahead
+of writing the report. Each script's own module docstring is its full
+standing documentation (every gotcha, every validated convention); this
+section is a map to which one to reach for and the real end-to-end
+workflows, not a replacement for reading a script's own docstring before
+extending it. \texttt{tools/CLAUDE.md} is the same material aimed at an AI
+session working on the scripts themselves.
+
+\begin{note}
+None of these need scipy except peak-finding (\texttt{spa\_tool.py},
+\texttt{spa\_peaks.py}) and despeckling (\texttt{tlc\_contour.py}
+optionally). \texttt{jdx\_tool.py} is stdlib-only. A plain
+\texttt{pip install numpy scipy matplotlib olefile Pillow} covers the whole
+folder --- see \texttt{tools/CLAUDE.md}'s Dependencies section for the
+externally-managed-Python caveat on the author's own Mac.
+\end{note}
+
+\subsection{\texttt{spa\_tool.py} --- OMNIC \texttt{.SPA}/\texttt{.SPG} IR spectra}
+
+The main OMNIC reader, three subcommands:
+
+\begin{code}
+python3 spa_tool.py convert sample.SPA [--mode auto|manual] [--peaks ...]
+python3 spa_tool.py plot sample.SPA --png out.png --svg out.svg
+python3 spa_tool.py batch --manifest batch.json --out-dir DIR --md OUT.md
+\end{code}
+
+\texttt{convert} writes the house two-CSV pair (archival, full range; plain,
+clipped $\geq$650\,cm\textsuperscript{-1}) plus a peak list already
+formatted as \cs{irspectrum}'s own \texttt{wavenumber/label\_y} argument, and
+a suggested \texttt{ymin}. \texttt{plot} is the legacy matplotlib PNG/SVG
+path, kept only for the rare case pgfplots genuinely can't do something
+(arrows onto named bands) --- \cs{irspectrum} reading the plain CSV directly
+is the default, not this. \texttt{batch} converts several \texttt{.SPA}
+files at once and writes a ready-to-build peer-share markdown document
+(\S4.9) in one step --- see the end-to-end workflow below.
+
+\begin{note}
+\textbf{Manual peak-picking finds the nearest \emph{local} trough, not the
+deepest point in a window.} A naive \texttt{argmin} over a $\pm15$\,cm\textsuperscript{-1}
+window returns the wrong feature whenever two real peaks sit closer together
+than that; \texttt{find\_peaks\_manual()} instead finds every genuine local
+extremum in the window and picks whichever is closest in wavenumber to what
+was asked for. \textbf{Axis labels/titles are LaTeX-escaped before being
+written into a generated \texttt{.md}} --- an unescaped \texttt{\%} in
+``Transmittance \%'' truncates the whole \cs{irspectrum} call at that point
+(\texttt{\%} is LaTeX's comment character).
+\end{note}
+
+\subsection{\texttt{spa\_peaks.py} --- the cross-format peak-picker}
+
+Peak-picks \emph{any} of \texttt{.SPA}, \texttt{.jdx}, or either house CSV
+convention off one CLI, auto-detected from the extension:
+
+\begin{code}
+python3 spa_peaks.py sample.SPA           # writes CSVs too
+python3 spa_peaks.py sample.jdx           # peak-picks only
+python3 spa_peaks.py plain/SOMETHING.csv  # peak-picks only, no write
+\end{code}
+
+Reach for this instead of \texttt{spa\_tool.py convert} when the input isn't
+\texttt{.SPA}. Two things it gets right that a naive port of the OMNIC logic
+would not: a \texttt{.jdx}'s fractional (0--1) Transmittance is rescaled
+$\times100$ for peak-finding to match the lab's own 0--100 scale; an
+Absorbance-axis input searches for peaks \emph{pointing up}, not troughs,
+with the label offset above the band instead of below. Its own
+\texttt{--threshold}/\texttt{--prominence}/\texttt{--gap}/\texttt{--step}
+defaults are tuned for \%T's 0--100 scale and will silently return zero
+peaks, or collapse every label to the same offset, on Absorbance's $\sim$0--1
+native range --- the CLI prints a suggested scaled-down set of flags
+whenever it detects Absorbance input.
+
+\subsection{\texttt{jdx\_tool.py} --- JCAMP-DX (\texttt{.jdx}) IR spectra}
+
+For reference spectra downloaded from NIST WebBook (or similar) as JCAMP-DX
+text files:
+
+\begin{code}
+python3 jdx_tool.py convert sample.jdx --out sample.csv
+python3 jdx_tool.py convert sample.jdx --out csv/X.csv --plain-out plain/X.csv
+python3 jdx_tool.py batch jdx/ --out-dir csv/ --plain-dir plain/ --name-map cas_names.json
+\end{code}
+
+The plain CSV rescales WebBook's fractional (0--1) Transmittance to percent
+(0--100) so it plots correctly alongside this lab's own OMNIC curves;
+Absorbance sources are never rescaled (no analogous house convention exists
+for Absorbance). The archival CSV is always the untouched, as-decoded value.
+Report-agnostic by design: a \texttt{.jdx}'s own \texttt{\#\#TITLE} is often
+IUPAC-ish and its filename is typically a bare CAS number, so a report
+passes its own \texttt{--name-map some\_report/cas\_names.json}
+(\texttt{\{"<CAS>": "<name>", ...\}}) rather than the script guessing or
+hardcoding a mapping. Pick a resolved name with no spaces --- it becomes both
+a CSV filename and an unquoted \cs{pgfplotstableread} argument.
+
+\subsection{\texttt{ir\_digitize.py} --- an IR spectrum published only as an image}
+
+For a reference spectrum that exists only as a picture (e.g.\ an SDBS plot
+served by ChemicalBook, when a compound has no WebBook IR):
+
+\begin{code}
+python3 ir_digitize.py convert img/X.jpg --name X --out csv/X.csv \
+    --plain-out plain/X.csv --overlay check/X_overlay.png \
+    [--check "3067:52,3027:47,..."]
+\end{code}
+
+Writes the same two CSVs as \texttt{jdx\_tool.py}, through its own writers.
+\texttt{--layout sdbs} (default) finds the plot box and both axes from the
+image, including SDBS's change of scale at 2000\,cm\textsuperscript{-1}, and
+refuses --- naming the failed check --- if the plot isn't SDBS-shaped;
+\texttt{--layout manual} takes pixel calibration points for any other \%T
+plot. Every run prints calibration residuals and a redraw check (recall/precision
+$\geq$0.98, exit 2 otherwise) --- always look at \texttt{--overlay} too, not
+just the exit code.
+
+\subsection{\texttt{ir\_corr.py} --- Pearson r between two IR CSVs}
+
+\begin{code}
+python3 ir_corr.py sample_plain.csv reference_plain.csv
+\end{code}
+
+Interpolates both onto a common 1\,cm\textsuperscript{-1} grid, 700--3900,
+and prints Pearson r --- the identification-confidence method a real report
+(CHEM211L LR4-5) states in its own Discussion text. numpy only.
+
+\subsection{\texttt{gc\_tool.py} --- Thermo Xcalibur \texttt{.RAW} gas chromatograms}
+
+\begin{code}
+python3 gc_tool.py info RUN.RAW
+python3 gc_tool.py convert RUN.RAW --out csv/RUN
+python3 gc_tool.py integrate plain/RUN_plain.csv \
+    --peaks "2.84=Methanol,3.02=Ethanol" --solvent "3.30=Acetone" \
+    --baseline 2.5,4.5,6.6,8.0,8.5,8.97,9.6 --known "Methanol=6.67,Ethanol=13.33"
+python3 gc_tool.py crop RUN.RAW --out plain/RUN_crop.csv --xmin 2.6 --xmax 9.6
+python3 gc_tool.py batch --manifest m.json --out-dir . --md gc.md
+python3 gc_tool.py verify NEW.RAW xcalibur_export.csv
+\end{code}
+
+The reader is reverse-engineered (the format is undocumented), validated on
+five real files (version 63) and checked point for point against the lab's
+own Xcalibur CSV exports --- \texttt{verify} against a real export before
+trusting a file from a different instrument/software version.
+\texttt{integrate} prints both triangulation ($A = h\,w_{1/2}$) and
+trapezoidal area, as markdown tables (this is what feeds \S4.7's peak-table
+example), with area~\% over the analytes only and, given
+\texttt{--known}, known~\% and \%~error. \textbf{Integrate the file you
+plot} --- a cropped/baseline-corrected CSV needs its own
+\texttt{integrate --baseline none} run, since the peak list's y-values are
+on the plotted CSV's own scale. A saturated peak needs \texttt{--ymax}
+passed explicitly, or TeX overflows on every label in the figure, not just
+that one.
+
+\subsection{\texttt{parse\_vqud.py} --- UV-Vis \texttt{.vqud} quantitation tables}
+
+\begin{code}
+python3 parse_vqud.py input.vqud output_prefix
+\end{code}
+
+Extracts Shimadzu UVProbe/LabSolutions quantitation tables from a
+\texttt{.vqud} file (an OLE2/Compound-File-Binary container, the same family
+as old \texttt{.doc}/\texttt{.xls}). Full format documentation --- the two
+stream kinds, the row-ID convention (\texttt{N}/\texttt{N-2}/\texttt{N-3}/\texttt{N-Avg}
+per triplicate) --- is in the script's own docstring.
+
+\subsection{\texttt{tlc\_contour.py} --- TLC plate scan $\to$ contour PNG}
+
+\begin{code}
+python3 tlc_contour.py plates_scan.pdf --out-dir contour/
+python3 tlc_contour.py one_photo.jpg --out contour/one_photo_contour.png
+\end{code}
+
+Turns a photographed or scanned hand-annotated TLC plate into a small
+($\sim$20--30\,KB), pure black-on-white contour PNG (a 1-bit bilevel image,
+which is why it's so small --- PNG's DEFLATE compresses a mostly-white 1-bit
+channel extremely well). \texttt{--crop} defaults to \texttt{none}: an Adobe
+Scan PDF page is already cropped to the document, so cropping again between
+detected baseline/front lines cuts off real content (lane labels, a solvent
+front sitting well below the top) rather than removing background. Needs
+\texttt{pdftoppm} (poppler-utils) on PATH for PDF input.
+
+\subsection{\texttt{scan\_clean.py} --- phone/camera scan cleanup}
+
+\begin{code}
+python3 scan_clean.py IN.png OUT.png OUT.jpg [--target-kb 195]
+\end{code}
+
+Straightens, crops and contrast-cleans a phone photo of a paper page so it
+reads like a flatbed scan, writing a full-resolution PNG and a
+size-budgeted JPEG.
+
+\subsection{\texttt{absorbance\_to\_transmittance.py}}
+
+Converts between Absorbance and Transmittance scales, once, in one place ---
+never done silently inside a plotting step, so a report's axis label always
+says which scale it's actually showing.
+
+\subsection{End to end: raw instrument file $\to$ finished PDF}
+
+Two real, different directory conventions exist, depending on whether the
+source is this lab's own OMNIC run or a WebBook reference:
+
+\textbf{A. Own \texttt{.SPA} files from an instrument session} --- one
+\texttt{spa\_tool.py batch} call does everything except the final build:
+
+\begin{code}
+python3 spa_tool.py batch --spa SPA/a.SPA SPA/b.SPA ... \
+    --titles "Title A,Title B,..." --out-dir . --md session.md
+pdfmd session.md      # never bare pandoc -- see \S4.14
+\end{code}
+
+This writes \texttt{csv/\{stem\}.csv} + \texttt{plain/\{stem\}\_plain.csv}
+for every file, auto-peak-picks each one, and writes \texttt{session.md}
+with one continuous \texttt{landscape} block, \cs{clearpage} between
+spectra, and the correct bare-furniture front matter --- in the order the
+\texttt{--spa}/\texttt{--titles} lists were given.
+
+\textbf{B. WebBook \texttt{.jdx} reference spectra} --- \texttt{jdx\_tool.py}
+does the CSV half; writing the \texttt{.md} is currently a manual step
+(copy an existing one's frontmatter, don't retype it):
+
+\begin{code}
+python3 jdx_tool.py batch jdx/ --out-dir csv/ --plain-dir plain/ --name-map cas_names.json
+python3 spa_peaks.py plain/COMPOUND.csv   # peak-pick each one
+# hand-assemble compound.md, same landscape template as (A)
+pdfmd compound.md
+\end{code}
+
+\textbf{C. Thermo \texttt{.RAW} gas chromatograms} follow the same shape as
+(A) with \texttt{gc\_tool.py batch} in place of \texttt{spa\_tool.py batch},
+writing bare \cs{chromatogram} calls inside \texttt{landscape} the same way.
+
+Either way: always build with \texttt{pdfmd}, never bare \texttt{pandoc}
+(\S4.14) --- the frontmatter injection, auto-discovery and font
+fallback it does are real gaps a bare \texttt{pandoc} call has. Render the
+result to PNG and actually look at it before calling the work done: label
+collisions, a curve running off the plotted range, and a genuinely
+landscape page are all things the exit code alone won't catch.
 
 % ============================================================================
 \section{How the format was determined}\label{sec:provenance}
@@ -1130,130 +1838,101 @@ than \texttt{[H]}. See the note in section~4.5.
 run. pdfmd switches it on automatically; running pandoc by hand needs
 \texttt{-{}-citeproc}.
 
+\textbf{A \LaTeX{} macro in a double-quoted YAML front-matter value loses a
+letter, silently, with no error.} \texttt{date: "\textbackslash today"}
+prints as ``oday''; \texttt{author: "A. Student \textbackslash role\{...\}"}
+prints as ``A. Student ole\{...\}''. Found twice building this manual's own
+\texttt{examples/markdown-authoring-demo.md} and this manual's own front-
+matter example (\S3) --- a double-quoted YAML scalar processes C-style
+backslash escapes, so \texttt{\textbackslash t} becomes a literal tab
+(swallowing the ``t'') and \texttt{\textbackslash r} becomes a literal
+carriage return (swallowing the ``r''). This is a real risk for any \LaTeX{}
+macro whose name starts with \texttt{t}, \texttt{r}, \texttt{n}, \texttt{b},
+\texttt{f}, \texttt{v} or \texttt{a} (\cs{today}, \cs{role}, \cs{rho},
+\cs{nu}, \cs{beta}, \cs{frac}, \cs{vec}, \cs{alpha}, \ldots) written inside
+double quotes. \textbf{Always single-quote a YAML value that contains a
+backslash \LaTeX{} command}: \texttt{date: '\textbackslash today'},
+\texttt{author: 'A. Student \textbackslash role\{...\}'} --- YAML
+single-quoted scalars have no escape processing at all (the only special
+sequence is \texttt{''} for a literal single quote), so the backslash
+survives untouched. A YAML block literal (\texttt{title: |}, \S3's own
+title-splitting example) is also safe, for the same reason.
+
+\textbf{A build fails with a \LaTeX{} error pointing at a line that looks
+completely unrelated} (a prose paragraph, a table row) \textbf{to a
+multi-argument macro call} (\cs{irspectrum}, \cs{chromatogram},
+\cs{LabScanFigure}, a chemfig scheme) \textbf{you wrote in the markdown.}
+This is pandoc's raw-LaTeX truncation trap (\S\ref{sec:rawlatex}): a bare
+call is reparsed as prose past its first mandatory brace group, and the
+resulting broken document confuses the \LaTeX{} engine somewhere downstream
+of the real cause. Fix: wrap the call in a \texttt{\{=latex\}} fence or move
+it to its own \cs{input}-ed file (\S\ref{sec:rawlatex}). To confirm before
+trusting any fix, reconstruct the actual document pandoc hands the engine
+and compile \emph{that} directly --- pdfmd's own error output is truncated
+and won't show this:
+\begin{code}
+pandoc report.md -o /tmp/full.tex -t latex --standalone \
+  --include-in-header preamble.tex --metadata-file metadata.yaml \
+  --citeproc --lua-filter nulabreport.lua
+\end{code}
+
+\textbf{An edit to \texttt{chemicals.tex}/\texttt{nulab.bib}/\texttt{nulabreport.lua}
+has no effect on a report's build.} The report folder has its own,
+diverged copy of the file --- a symlink gone stale as a plain copy
+(\texttt{ls -la} in the report folder: a leading \texttt{l} and a
+\texttt{-\textgreater} mean it's live; \texttt{-rw-...} with no arrow means
+it can drift), or \texttt{preamble.tex} reading
+\texttt{\textbackslash input\{tex/chemicals\}} instead of the bare
+\texttt{\textbackslash input\{chemicals\}} that resolves through the
+package's own \texttt{TEXMFHOME} symlink. \texttt{diff} the report's copy
+against the package's master before assuming an edit landed; this exact
+trap has broken more than one real report.
+
+\textbf{``Option clash for package xcolor''.} A pandoc newer than $\sim$2.9.x
+loads \texttt{xcolor} with no options in its own template before this
+package requests \texttt{[table]} --- a genuine, currently-unresolved
+interaction between a newer pandoc and this package, not something you did
+wrong. Confirm which pandoc is actually in use before assuming this applies;
+not every install is on a new enough pandoc to hit it.
+
+\textbf{A page reflows by a visible margin after a change that seems
+unrelated to pagination.} This package defaults to \cs{flushbottom} (every
+page stretches to fill \cs{textheight} exactly), so any change to vertical
+space --- even a fix with nothing to do with layout on its face --- can
+cascade forward or backward by whole lines, moving a figure onto a
+different page than it used to share. Checking only the final page count is
+not enough: bisect the change against which page every figure/table near it
+actually lands on, not just the total.
+
+\textbf{An unusual table-row macro raises ``Incomplete
+\textbackslash ifcsname''/``Extra \textbackslash fi''} instead of the error
+its own logic should produce. A macro whose outermost conditional can
+evaluate false, called from inside a \texttt{longtable} row, corrupts
+e-TeX's conditional-nesting tracking --- see the general rule in
+\texttt{CLAUDE.md} \S9 before writing a new table-row macro that tests
+anything: do the test in the caller, outside the table, never in the row
+macro itself.
+
+\begin{note}
+\textbf{Known limitations.} A citation inside a \cs{chemicals\{...\}\{caption\}}
+caption is not processed (\S4.3) --- cite in the sentence introducing the
+table instead. Row spans in a markdown table pass through as ordinary
+cells; use \texttt{labtable} with \cs{multirow} when you need them.
+\texttt{sidetable}/\texttt{sidefigure} will not sit correctly if started in
+the last few lines of a page. And: the plot-kind mechanism (\S4.8) is built
+for a CSV-driven trace with trough/apex peak labels --- a fitted
+regression line with its own equation and $R^2$ (a UV-Vis or colourimetric
+standard/calibration curve, concentration vs.\ absorbance, as CHEM341L's
+real \texttt{parse\_vqud.py} output needs) is a genuinely different shape
+this mechanism doesn't cover yet, and is not implemented here.
+\end{note}
+
 % ============================================================================
-\section{Changelog}
+\section{Full changelog}
 
-\subsection*{v1.19.0 --- 26 September 2026}
-
-\begin{itemize}
-  \item \cs{chromatogram}, \cs{chromatogramstack}/\cs{chrompanel}: gas
-    chromatograms from \texttt{tools/gc\_tool.py}, which reads Thermo
-    Xcalibur \texttt{.RAW} files directly and prints triangulation and
-    integration tables.
-  \item \cs{labplot}, \cs{labstack}/\cs{labpanel},
-    \cs{labdefineplotkind}: the plotting machinery is no longer IR-only.
-    The IR macros are now wrappers and render pixel-identically.
-\end{itemize}
-
-\subsection*{v1.18.0 --- 24 September 2026}
-
-\begin{itemize}
-  \item \cs{chemicals}, \cs{prelabphysical}, \cs{prelabhazards}: optional
-    per-key \texttt{key[form]} value (a concentration or physical form),
-    printed as a second line of the Compound cell. New \texttt{form} field for
-    \cs{chemical}'s optional argument. Keys without a value are unchanged.
-  \item Markdown (booktabs) tables of ten body rows or fewer no longer break
-    across a page.
-  \item KHP's m.p.\ range in \texttt{chemicals.tex} may break after its dash
-    (it ran into the b.p.\ column).
-\end{itemize}
-
-\subsection*{v1.17.0 --- 23 September 2026}
-
-\begin{itemize}
-  \item \cs{irspectrumstack}/\cs{irpanel}: $N$ stacked IR panels, with a
-    default panel height that respects both \cs{topfraction} and
-    \cs{textfraction}. \cs{irspectrumcompare} is now a two-panel wrapper
-    around it (renders identically).
-  \item \texttt{sidefigure}/\texttt{sidetable}: now actually wrap (the
-    figure used to go to the end of the document); width \texttt{auto}.
-  \item Scheme arrows are lengthened to fit their labels.
-  \item Overlong \verb|$$...$$| displays break at \verb|=| by themselves.
-\end{itemize}
-
-\subsection*{v1.5.0 --- 5 September 2026}
-
-\begin{itemize}
-  \item \cs{irspectrum} and \cs{irspectrumcompare}: native pgfplots
-    figures for IR spectra read straight from the \texttt{.SPA} parser's
-    CSV, with peak labels below the trough and a stacked,
-    independent-y-scale comparison view. See \S4.6.
-  \item The plain CSV is clipped to $\geq$650\,cm\textsuperscript{-1} at
-    write time, not only wherever it is later plotted.
-\end{itemize}
-
-\subsection*{v1.3.0 --- 5 September 2026}
-
-\begin{itemize}
-  \item Colour is chosen as a scheme rather than one setting at a time, because
-    each of the three accepted logo variants pairs with its own badge colour:
-    \texttt{black} (default), \texttt{gold} (the official artwork) and
-    \texttt{word} (the \texttt{.dotx}'s brown raster with the measured maroon
-    badge). \cs{labsetup\{footerbg=...\}} and \cs{labsetup\{footertext=...\}}
-    override the parts.
-\end{itemize}
-
-\subsection*{v1.2.0 --- 5 September 2026}
-
-\begin{itemize}
-  \item The logo is vector. The old raster was a scrape whose colours had
-    drifted from the official ones; the vector is trimmed to its ink so it
-    reproduces the raster's printed footprint exactly.
-  \item Units siunitx lacks: \cs{molar}, \cs{atm}, \cs{torr}. And
-    \cs{xoverline\{x\}}, an overline scaled to the symbol, for sample means.
-\end{itemize}
-
-\subsection*{v1.1.0 --- 2 September 2026}
-
-\begin{itemize}
-  \item The maths face is paired with the body text automatically (STIX Two
-    Math beside STIX Two Text), instead of being left in Latin Modern Math.
-    Guarded so that a missing font warns rather than failing, and so that
-    pdflatex is unaffected; \cs{labsetup\{mathfont=...\}} overrides it.
-\end{itemize}
-
-\subsection*{v1.0.0 --- 2 September 2026}
-
-First packaged release. Everything below was previously a loose
-\texttt{preamble.tex}.
-
-\begin{itemize}
-  \item Packaged as \pkg{nulabreport} with course options \texttt{orgchem},
-    \texttt{genchem}, \texttt{qca}, \texttt{biochem}.
-  \item Title block rebuilt from the Word table's six-column grid: value columns
-    now align across rows, the date value is flush on the right margin, and the
-    experiment title is roman rather than italic.
-  \item Title block driven by pandoc metadata (\texttt{title}, \texttt{author},
-    \texttt{date}) plus \texttt{experiment} and \texttt{group}.
-  \item Headings corrected to 12\,pt --- the same size as body text --- from the
-    \texttt{LRH1}/\texttt{LRH2}/\texttt{LRH3} styles; second-level headings are
-    block-level with an automatic colon, not run-in.
-  \item Footer rebuilt from measurements: two-line right-justified strapline, a
-    badge whose height follows the line count, and the whole block anchored to
-    the bottom of the page rather than hung below the text.
-  \item Header and footer drawn with \pkg{eso-pic} instead of \pkg{fancyhdr},
-    which could not keep its footer on a landscape page or on the page after one.
-  \item True landscape pages by swapping the physical page registers, replacing
-    \pkg{pdflscape}, whose rotation turned the logo and footer sideways.
-  \item All tables ruled, matching the corpus; a Lua filter renders ordinary
-    markdown tables in house style, with citations working in their captions.
-  \item Chemicals table widths corrected --- the Toxicity column was 0.85\,in
-    against a measured 1.353\,in, which is what made Flammability collide with it.
-  \item Compound library: \cs{DeclareChemical} once, \cs{chemicals} per report.
-  \item References moved to pandoc's citation processor with an APA-7
-    superscript-bracket style, reading BibTeX or inline YAML.
-  \item Equation and reaction numbers set bold; \pkg{chemfig} angle increment
-    set to 30\textdegree.
-  \item The \texttt{qca} strapline sits on its own footer line with no
-    separator, rather than being split mid-phrase; once the line break
-    separates the two halves, a trailing ``\textbar'' only dangles.
-  \item Markdown pipe tables are sized to their contents and centred instead of
-    being stretched across the text block; grid tables keep their proportions.
-  \item \texttt{sidetable} and \texttt{sidefigure} for a narrow table or figure
-    with prose flowing beside it.
-  \item Chemicals column widths rebalanced away from the numeric columns and
-    towards Toxicity/Hazards, so a typical row is two lines rather than four,
-    with \texttt{chembleed} available when even that is not enough.
-\end{itemize}
+Every version's full detail --- what changed, why, and how it was measured
+or verified --- lives in one place, \texttt{docs/CHANGELOG.md}, not
+duplicated here. This manual describes the package as of the version on its
+title page (\S\ref{sec:versions}); read that file for anything newer.
 
 \end{document}

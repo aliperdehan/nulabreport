@@ -1,0 +1,113 @@
+% report-latex.tex -- pure-LaTeX CHEM220L (Quantitative Chemical Analysis)
+% report template.
+%
+% For anyone writing directly against nulabreport.sty in a plain LaTeX
+% editor instead of markdown -- no pandoc, no pdfmd. Compile with:
+%   xelatex report-latex.tex   (or lualatex; needs fontspec, so not pdflatex)
+%
+% report.md in this same folder is the markdown+pdfmd equivalent. No
+% instructor template exists for this course -- the qca option is this
+% package's own design (docs/nulabreport-manual.tex \S3) and may need
+% revising once a report comes back graded.
+
+\documentclass[12pt]{article}
+\usepackage[a4paper]{geometry}
+\geometry{top=1in, bottom=1.17in, left=1in, right=1in}
+\usepackage{fontspec}
+\setmainfont{STIX Two Text}
+\usepackage[qca,titlepage]{nulabreport}
+\input{chemicals}
+
+\title{Experiment Title Goes Here}
+\author{Student Name}
+\date{01.09.2026}
+\renewcommand{\LabExperiment}{1}
+\renewcommand{\LabCourse}{Quantitative Chemical Analysis}
+\renewcommand{\LabSection}{1 ChemLab}
+\renewcommand{\LabInstructor}{O. Instructor}
+\renewcommand{\LabPerformed}{1 September 2026}
+\renewcommand{\LabUnknown}{1}
+
+\begin{document}
+\maketitle
+
+\section{Introduction}
+
+[Placeholder: the analytical method (e.g. acid-base titration,
+gravimetry), what it determines, and why it's suited to this analyte.]
+
+\subsection{Theory}
+
+[Placeholder: the relevant equilibrium/stoichiometry, with a numbered
+equation for anything referenced later:]
+
+\begin{equation}\label{eq:titr}
+  n_{\text{analyte}} = M_{\text{titrant}} \times V_{\text{eq}}
+\end{equation}
+
+\section{Materials}
+
+\subsubsection{Glassware}
+[List glassware used, e.g. burette, volumetric flask.]
+
+\subsubsection{Equipment}
+[List equipment used, e.g. analytical balance, pH meter.]
+
+\subsubsection{Consumables}
+[List consumables used, e.g. indicator solution.]
+
+\section{Chemicals}
+
+\chemicals{khp, phenolphthalein, sodium-hydroxide[0.11487~M]}
+  {\label{tbl:chemicals}Properties of the chemicals used}
+
+\section{Results and Calculations}
+
+[Placeholder: the raw titration data table, the worked calculation for one
+trial (Equation~\ref{eq:titr}), and the standard-deviation/RSD across
+trials.]
+
+\begin{labtabularbt}{ccc}
+\caption{Titration results.}\\
+\toprule
+\textbf{Trial} & \textbf{Volume of titrant, mL} & \textbf{Result} \\
+\midrule
+1 & 0.00 & 0.0000 \\
+2 & 0.00 & 0.0000 \\
+3 & 0.00 & 0.0000 \\
+\end{labtabularbt}
+
+\[
+\bar{x} = \frac{\sum x_i}{n}, \qquad s = \sqrt{\frac{\sum (x_i - \bar{x})^2}{n-1}}
+\]
+
+% If you recorded pH vs. volume, plot it with the built-in `titration`
+% plot kind (v1.22.0, docs/nulabreport-manual.tex \S4.8) -- a CSV with
+% volume/ph columns, no \labdefineplotkind needed:
+%
+% \labplot[kind=titration]{titration.csv}
+%   {<equivalence volume>/<pH there>/<label y>/{Equivalence point}}
+%   {Titration curve.}
+
+\section{Discussion}
+
+[Placeholder: how the result compares to the accepted/expected value, the
+sources of error, and whether they're random or systematic.]
+
+\section{Conclusion}
+
+[Placeholder: the determined value with its uncertainty, and whether the
+aim of the analysis was achieved.]
+
+\section{References}
+
+% nulabreport's house citation style (superscript-bracket APA-7) only
+% exists through pandoc-citeproc + nu-labreport.csl; there is no plain-
+% LaTeX equivalent. This is an ordinary numbered thebibliography instead
+% -- swap in natbib/biblatex here if your report needs more than that.
+\begin{thebibliography}{9}
+\bibitem{pubchem} National Center for Biotechnology Information. (2026).
+  \textit{PubChem compound database}. \url{https://pubchem.ncbi.nlm.nih.gov}
+\end{thebibliography}
+
+\end{document}

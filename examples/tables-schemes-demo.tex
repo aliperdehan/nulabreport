@@ -1,0 +1,68 @@
+% tables-schemes-demo.tex
+%
+% Standalone demo of: sidefigure/sidetable with width=auto around a chemfig
+% structure (nulabreport v1.17.0+, the real CHEM220L LR2 pattern), a chemfig
+% reaction scheme, and the two built table styles (labtabularbt/booktabs vs
+% labtabular/grid -- what nulabreport.lua picks between for an ordinary
+% markdown table, shown here at the LaTeX level since this file has no
+% pandoc layer of its own; see markdown-authoring-demo.md for the real
+% markdown-table path). Uses the real package -- compile with your normal
+% toolchain:
+%   xelatex tables-schemes-demo.tex   (or lualatex; needs fontspec)
+\documentclass[12pt]{article}
+\usepackage[a4paper,margin=1in]{geometry}
+\usepackage[qca]{nulabreport}
+
+\begin{document}
+
+\section*{Sidefigure, schemes and table styles --- demo}
+
+\subsection*{A structure beside its own discussion}
+
+\begin{sidefigure}{r}{auto}
+\chemfig{**6(---(-(=[3]O)-[-1]O^{-}K^{+})-(-(=[5]O)-[1]OH)--)}
+\caption{KHP.\label{fig:khp-demo}}
+\end{sidefigure}
+Potassium hydrogen phthalate (KHP, Figure~\ref{fig:khp-demo}) is a
+monoprotic acid with respect to the titration in this experiment, despite
+carrying two carboxyl-derived groups -- only one is still protonated. Text
+written straight after a \texttt{sidefigure} environment like this flows
+around it automatically, which is why the environment must come
+\emph{before} the paragraph it should sit beside, not after.
+
+\subsection*{A reaction scheme}
+
+\begin{center}
+\schemestart
+\chemfig{R-CHO}
+\arrow{->[\ce{NaBH4}][\ce{CH3OH}]}
+\chemfig{R-CH_2-OH}
+\schemestop
+\end{center}
+
+\subsection*{Two table styles for the same data}
+
+\texttt{labtabularbt} (booktabs, caption above) -- the default a markdown
+table gets from \texttt{nulabreport.lua}:
+
+\begin{labtabularbt}{lr}
+\caption{Retention factors measured (booktabs style).}\\
+\toprule
+\textbf{Spot} & \textbf{$R_f$} \\
+\midrule
+Starting material & 0.42 \\
+Product & 0.72 \\
+\end{labtabularbt}
+
+\bigskip
+\texttt{labtabular} (ruled grid, caption below) -- what \texttt{tablestyle:
+grid} in a course's \texttt{metadata.yaml} switches an ordinary markdown
+table to instead (the genchem/CHEM101L house style):
+
+\begin{labtable}{|l|r|}{Retention factors measured (grid style)}
+  \textbf{Spot} & \textbf{$R_f$} \\ \hline
+  Starting material & 0.42 \\ \hline
+  Product & 0.72 \\ \hline
+\end{labtable}
+
+\end{document}

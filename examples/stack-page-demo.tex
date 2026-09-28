@@ -1,0 +1,48 @@
+% stack-page-demo.tex
+%
+% Standalone demo of \irspectrumpage/\chromatogrampage (nulabreport v1.20.0+):
+% a stack given its own page(s), placed relative to wherever the call sits
+% in the source, rather than floating like an ordinary figure. No real
+% report on disk uses this mechanism yet as of v1.21.2 -- this file is the
+% canonical worked example. Uses the real package -- compile with your
+% normal toolchain:
+%   xelatex stack-page-demo.tex   (or lualatex; needs fontspec)
+%
+% Reuses resgent_plain.csv/ch1_plain.csv (this folder's existing IR fixture,
+% from ir-spectrum-demo.tex) and gc/group{1,2}_plain.csv (this folder's
+% synthetic GC fixture, from chromatogram-demo.tex) -- no new data needed.
+\documentclass[12pt]{article}
+\usepackage[a4paper,margin=1in]{geometry}
+\usepackage[orgchem]{nulabreport}
+
+\begin{document}
+
+\section*{Stack pages --- demo}
+
+Ordinary text before the call -- this paragraph's own page fills and breaks
+exactly as it would without the calls below; nothing about where THIS text
+lands is affected by them.
+
+\irspectrumpage
+  {\irpanel{resgent_plain.csv}{ylabel={Transmittance \%}, ymin=40}
+     {3320.8/76.5,1650.8/63.35,1224.6/52.51}
+   \irpanel{ch1_plain.csv}{ylabel={Transmittance \%}, ymin=32}
+     {3279.4/75.47,1656.6/51.9,1241.9/47.28}}
+  {Reagent and crude product, full spectra, given their own page.}
+
+More ordinary text -- this continues right after the page above shipped,
+the same as it would after any other page break.
+
+\chromatogrampage[][previous]
+  {\chrompanel{gc/group1_plain.csv}{ylabel={Group 1}, ymax=1090000}
+     {2.84/585842/721292/{Methanol},3.02/594422/616047/{Ethanol}}
+   \chrompanel{gc/group2_plain.csv}{ylabel={Group 2}, ymax=1170000}
+     {2.86/571332/717440/{Methanol},3.05/582774/605728/{Ethanol}}}
+  {Groups 1--2, given their own page \emph{before} this point instead of after.}
+
+This paragraph follows the \texttt{[previous]} call site; the
+chromatogram page above was shipped before it despite the macro call
+appearing after this text in the source -- that's the whole point of
+\texttt{previous}.
+
+\end{document}

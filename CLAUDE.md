@@ -6,9 +6,11 @@ University Department of Chemistry report format.
 
 **Read `docs/nulabreport-manual.pdf` before changing anything.** It documents every
 macro, the provenance of every measurement, and the traps. This file is about
-*how to work on it*; the manual is about what it does.
-
-<!-- NOTE (as of 2026-09-18): the manual hasn't been updated in a while and may be stale. Investigate the actual functionality and check `docs/CHANGELOG.md` for anything the manual doesn't reflect. If you find a real discrepancy, tell the user and note it here (or fix the manual) rather than silently working around it. -->
+*how to work on it*; the manual is about what it does. As of v1.21.2 the manual
+is current and comprehensive (rebuilt from a full scan of every real report on
+disk, §6 below) — its own "Changelog" section was removed in favour of
+`docs/CHANGELOG.md` as the single source. Still: check `docs/CHANGELOG.md` for
+anything newer than the manual's own version-table entry before trusting it.
 
 **Commit first.** This folder is a git repository (private, on GitHub). Before any change, `git status` must be clean (commit or stash what's pending), so the last commit is the exact pre-edit state. Don't create `.bak` copies. `_superseded/` holds the backups from before git (up to `nulabreport.pre-publish.*.tar.gz`) and is not tracked; leave it alone.
 
@@ -120,7 +122,10 @@ which is how you tell a stale install from a real bug.
 | `docs/` | `CHANGELOG.md`, `LOCAL-NOTES.md`, `nulabreport-manual.tex`/`.pdf` — everything that explains the package rather than building it. |
 | `assets/` | `nu-logo-black.pdf`, `nu-logo-gold.pdf`, `nu-logo.png` — found by `\LabLogoFile`'s bare-filename `\includegraphics` regardless of which subdirectory they sit in (kpathsea searches `TEXMFHOME` recursively; verified 2026-09-12). |
 | `dependencies/` | Sandbox setup, smoke test (and its `LR_sample.md` fixture), vendored third-party sources (`vendor/`), and past measurement/comparison renders (`reference/`). |
-| `tools/` | Standalone data-processing scripts that feed the package but aren't part of building a report: `parse_vqud.py` (`.dotx` VQUD measurement), `spa_peaks.py` (OMNIC `.SPA` → the CSV `\irspectrum` reads), `gc_tool.py` (Thermo Xcalibur GC `.RAW` → the CSV `\chromatogram` reads, plus triangulation/integration tables). |
+| `tools/` | Standalone data-processing scripts that feed the package but aren't part of building a report — ten of them as of v1.21.2: `spa_tool.py`/`spa_peaks.py` (OMNIC `.SPA` → CSV + peak-picking), `jdx_tool.py` (JCAMP-DX `.jdx` → CSV), `ir_digitize.py` (an IR spectrum published only as an image → CSV), `ir_corr.py` (Pearson r between two IR CSVs), `gc_tool.py` (Thermo Xcalibur GC `.RAW` → CSV, triangulation/trapezoidal integration), `parse_vqud.py` (`.dotx` VQUD measurement), `tlc_contour.py` (TLC plate scan → bilevel PNG), `scan_clean.py` (phone-photo scan cleanup), `absorbance_to_transmittance.py`. Full usage/gotchas: `tools/CLAUDE.md` and the manual's own Tools section. |
+| `genchem-metadata.yaml`, `prelab-metadata.yaml` | Course/mode-specific variants of `metadata.yaml`. `prelab-metadata.yaml` is meant to be symlinked (not copied) into a prelab folder, per its own v1.15.0 changelog entry; `genchem-metadata.yaml` is in real use the same way (CHEM101L lab4's own `metadata.yaml` is a symlink to it). |
+| `examples/` | One self-contained demo per feature family (v1.21.2) — standalone `.tex` files that compile directly with the real package (no pandoc), plus `markdown-authoring-demo.md` for the pandoc/`nulabreport.lua` layer and `tools-walkthrough/` for a real `tools/*.py` run. See `examples/README.md`. |
+| `templates/` | A minimal skeleton per course that has a real report on file (v1.21.2/v1.22.0) — CHEM101L, CHEM212L, CHEM220L, standard section order, each course's own real `\labsetup`/option convention, bracketed placeholder prose. Two forms per course: `report.md`+`preamble.tex` (markdown+`pdfmd`, symlink `metadata.yaml`/`nulab.bib`/`nulabreport.lua` in per §6's own convention below, same as any new report folder) and `report-latex.tex` (pure LaTeX, no pandoc/`pdfmd` at all — for anyone writing directly against `nulabreport.sty` in an editor like VS Code; front-matter fields are set with plain `\renewcommand` instead of YAML). No CHEM341L template yet — no real report on file to draw its per-report form from (CHEM341L's Lab2, checked 2026-09-28, is still a Word `.docx`). |
 
 ### Design decisions worth not re-litigating
 
@@ -181,6 +186,16 @@ which is how you tell a stale install from a real bug.
   --include-in-header preamble.tex --metadata-file metadata.yaml --citeproc
   --lua-filter nulabreport.lua`, then compile *that* file directly — pdfmd's
   own error output is truncated and doesn't show this.
+- **A backslash LaTeX macro inside a double-quoted YAML front-matter value
+  silently loses a letter, with no error.** `date: "\today"` prints "oday";
+  `author: "A. Student \role{...}"` prints "A. Student ole{...}" — found
+  building v1.21.2's `examples/`/`templates/` (the second one live in the
+  manual's own front-matter example). A double-quoted YAML scalar processes
+  C-style backslash escapes (`\t`=tab, `\r`=carriage return, ...), so any
+  macro starting `t`/`r`/`n`/`b`/`f`/`v`/`a` is at risk. Single-quote it
+  instead — `'\today'`, `'\role{...}'` — YAML single-quoted scalars have no
+  escape processing at all. See `docs/nulabreport-manual.tex`'s
+  troubleshooting section.
 - **`preamble.tex` must read `\input{chemicals}`, never `\input{tex/chemicals}`,
   unless a report deliberately wants its own forked compound library.** The
   bare form resolves through the package's `TEXMFHOME` symlink to the one
@@ -251,36 +266,65 @@ explain how their own reports were produced. That shapes how to help:
   LR1-2 before someone checked the xelatex log instead of the .sty. If
   bold/italic ever looks flat in a sandbox render again, check
   `dependencies/vendor/fonts/` has all four Text weights before suspecting a macro.
-- **The smoke test and the manual are both behind the package — to be
-  discussed with the author before anyone rewrites them** (raised by the author
-  2026-09-26). `dependencies/smoke-test.sh` still checks only the essentials
-  it was written for (engines, landscape, pagination, compound library,
-  citations, footer badge); roughly everything added since v1.5 — IR
-  spectra and stacks, chromatograms and plot kinds, prelab tables,
-  `\procstep`, peer-share mode, `sidefigure`/`sidetable`, ... — has no
-  automated check, and `LR_sample.md` doesn't exercise any of it (v1.19.0
-  was verified with a hand-built pixel diff for exactly this reason). The
-  manual has the same gap: sections were appended per feature, so it is
-  both incomplete and uneven. Don't start either on your own initiative —
-  scope, structure and what counts as a regression check are the author's
-  call.
-- **`examples/` is to be rebuilt, REALLY thoroughly, and the manual
-  brought to publication quality — a planned project, discussed with the
-  author first, not started on anyone's initiative** (raised 2026-09-26).
-  `examples/` today is three files from v1.5.0 (`ir-spectrum-demo.tex` and
-  two CSVs): old and nearly empty. The goal is for it to exercise every
-  feature the package has, not just one: IR (`\irspectrum`, compare,
-  stacks), GC (`\chromatogram`, stacks, cropping) and plot kinds, the
-  chemicals/prelab tables, `\procstep`, schemes, peer-share mode,
-  side-by-side figures, and so on. It should also include **real report
-  examples** drawn from every course the package has served so far:
-  CHEM101L, 211L, 212L, 220L (the `qca` option), 341L, plus every script in
-  `tools/`, end to end from the instrument file to the PDF. The manual
-  (`docs/nulabreport-manual.tex`) is meant to grow alongside it into
-  something thorough and publication quality, good enough to put in front
-  of the department. Both wait until the author has the time and more use
-  cases; expect to plan the structure with them before writing any of it.
-  (See the item above for how the smoke test and manual currently lag.)
+- **The smoke test was extended in v1.21.2, at the author's explicit
+  request, alongside the manual/examples rebuild below.** It used to check
+  only the essentials it was originally written for (engines, landscape,
+  pagination, compound library, citations, footer badge); everything added
+  since v1.5 — IR stacks/compare/page, chromatograms and plot kinds, prelab
+  tables, `\procstep`, peer-share mode, `sidefigure`/`sidetable` — now has
+  an automated, measured check too (not just "the build didn't crash"),
+  additive to what was already there. See `docs/CHANGELOG.md` v1.21.2 for
+  exactly what each new check asserts.
+- **`examples/` and the manual were rebuilt to publication quality in
+  v1.21.2 (2026-09-28)** — the project this same bullet used to describe as
+  not-yet-started. Driven by a full scan of every real report on disk
+  (CHEM101L, 211L, 212L, 220L qca — CHEM341L has no report on disk yet) for
+  actual feature usage, plus a full read of `docs/CHANGELOG.md`. `examples/`
+  now has one self-contained demo `.tex` per feature family (chemicals,
+  prelab/`\procstep`, chromatograms, custom plot kinds, stack pages,
+  tables/schemes, peer-share) plus a `tools-walkthrough/` and an
+  `examples/README.md` index; per-course real-world usage lives as curated
+  excerpts *inside the manual* (a few lines each, credited generically, no
+  student names/grades/literal paths) rather than as full copied reports —
+  a deliberate choice, confirmed with the author, over full copies or
+  purely synthetic-only content. The manual gained a Tools section (every
+  `tools/*.py` script), a component-versions table (see next bullet), full
+  `\procstep`/`\prelabphysical`/`\prelabhazards`/`\irspectrumpage`/
+  `\LabScanFigure` coverage, both real raw-LaTeX authoring conventions
+  (the `{=latex}` fence and CHEM212L LR1-2's `\input{tex/fragment.tex}`
+  style), and an expanded troubleshooting section. A new `templates/`
+  directory (see §4) gives CHEM101L/212L/220L a blank starting skeleton,
+  each in its course's own real convention. See `docs/CHANGELOG.md`
+  v1.21.2 for the full list.
+- **`nulabreport.lua`'s version now tracks `nulabreport.sty`'s** (both
+  v1.21.2 as of this entry) — it had been stuck at a stale "v1.0.0
+  (2026-09-02)" header through a year of real functional changes. Bump it,
+  to the same string, in the same commit as any future `.sty` version bump.
+- **CHEM212L `LR1-2/tex/chemicals.tex` and `tex/nulab.bib` are live, currently
+  forked copies of the shared master** (found scanning for the v1.21.2 work
+  above) — missing roughly 230 and 1000 lines respectively of compounds/bib
+  entries added since the fork happened. This is the exact trap this file's
+  §4 already documents as having broken two reports (LR1-2 in v1.8.1, LR3 in
+  v1.9.1) — LR3's own copies are clean (bare `\input{chemicals}`, real
+  symlinks); LR1-2's regressed back to the forked state since.
+  **Explicitly declined, not just deferred**: the author's own instruction
+  (2026-09-28, alongside the v1.22.0 work) is that cloud-storage report
+  folders are off limits for modification — only files under `~/Downloads`
+  may be touched. Leave `LR1-2/tex/{chemicals.tex,nulab.bib}` as they are
+  unless the author raises this again themselves.
+- **`\labdefineplotkind` closed for the titration-curve case**: CHEM220L LR2's
+  hand-rolled raw `tikzpicture`/`axis` pair for a titration curve is now
+  covered by the built-in `titration` plot kind (v1.22.0) — see
+  `docs/CHANGELOG.md`. **A related, still-open gap found the same round**:
+  CHEM341L's real `parse_vqud.py` output (`CHEM341L/report/Lab2`, OneDrive,
+  read-only per the instruction above) is a concentration-vs-absorbance
+  standard/calibration curve with a fitted regression line and its own
+  equation/$R^2$ — a genuinely different shape from the trough/apex
+  peak-labelled trace `\labplot`/`\labdefineplotkind` is built for. Noted in
+  the manual's Known Limitations; not implemented. CHEM341L's Lab2 itself is
+  still a Word `.docx`/`.pdf`, not built with nulabreport — still no real
+  nulabreport report on file for this course, and so still no
+  `templates/CHEM341L/`.
 - CHEM220L (quantitative analysis) has no instructor template — the `qca` option
   is our own design and may need revising once a report comes back graded.
 - CHEM341L (biochemistry) issues a different form per report, so nothing is
@@ -335,6 +379,44 @@ explain how their own reports were produced. That shapes how to help:
   `apt-get install lmodern` if `kpsewhich lmodern.sty` comes up empty, then
   run `pdfmd.py` for real -- xelatex succeeded there on the first try once
   the font and `lmodern` were both in place.
+- **Cowork review of the v1.21.2 manual (2026-09-28): accurate on substance,
+  not share-ready as shipped.** A Cowork session cross-checked
+  `docs/nulabreport-manual.tex`/`.pdf` against the real `nulabreport.sty`/
+  `.lua`/`tools/*.py` — the component-versions table, the full
+  command/environment/`\labsetup` reference tables, the chemicals field
+  table, `\irspectrum`/`\chromatogram` argument counts, the ten-script Tools
+  section — all of it matches the source exactly, and the build log has no
+  undefined references, no citation errors, nothing beyond routine
+  under/overfull hboxes. Three real problems found, none fixed here:
+  1. **A confirmed rendering bug on PDF page 18** (§4.11's `\procstep` keys
+     table, the `blank` row). The unbreakable
+     `\texttt{noobs}/\texttt{photo}/\texttt{mass}/\texttt{yield}` chain in
+     that cell overflows ~185pt (2.6in) past the column and visibly runs off
+     the page edge — confirmed by rendering the page, not just the log's
+     overfull-hbox warning at `manual.tex:1041--1055`. Needs an actual break
+     in that cell (e.g. rewrite the row text, or `\allowbreak`/`\seqsplit`
+     between the `\texttt{}` groups) and a recompile.
+  2. **A personal absolute path is baked into copy-paste examples.** The
+     Tools §8 "End to end" walkthroughs all invoke `python3
+     ~/dev/python-projects/pdfmd.py ...` (`manual.tex:1679,1696`) — the
+     author's own machine path — while §4.14 documents the same tool as
+     plain `pdfmd report.md`. Nothing reconciles the two or tells a reader
+     without that exact `~/dev/python-projects/` layout how to get `pdfmd`
+     onto their own `PATH`. This contradicts §2.3's "hand the whole folder
+     to a classmate" framing.
+  3. **`docs/LOCAL-NOTES.md`'s own header says "Delete it (and CLAUDE.md)
+     before sharing the folder with anyone,"** but both files (plus
+     `tools/CLAUDE.md`) are tracked in git, and the manual's own §2.3
+     "Giving it to a classmate" section — which recommends handing over "a
+     zip or a git repository, either works" — never mentions stripping them
+     first. A zip in particular would also carry the 8.4MB of `.gitignore`d
+     `_superseded/`/`backups/` dev history that a git clone correctly
+     leaves out.
+
+     Minor, not blocking: §4.6 only walks through `\irspectrum`'s/
+     `\chromatogram`'s first optional argument (pgfplots opts) where it
+     introduces them; the second (`placement`, default `[H]`) is explained
+     only later, by analogy, under `\irspectrumstack`.
 
 ---
 
