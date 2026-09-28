@@ -17,6 +17,44 @@ check an install is not stale.
 
 ---
 
+## v1.21.1 — 2026-09-28
+
+Plots draw their trough tips where the data puts them.
+
+### Fixed
+
+- **Every `\labplot`-family trace (`\irspectrum`, stacks and compares,
+  `\chromatogram`) now uses `line join=round`.** TikZ's default miter join
+  drew each sharp trough tip as a spike past the data point, up to the
+  miter limit (10 × half the line width). On a 600 dpi render of a
+  digitized SDBS spectrum, the red line ran up to 17 px (about 1 %T) below
+  the true minimum at sharp tips; with round joins the worst pixel is
+  3.2 px from the curve, which is the half-width of the 0.5 pt line, and
+  every CSV point lies on the line. Troughs used to read slightly too deep;
+  nothing else moves.
+  - *How it was measured:* the red trace was read back off the render and
+    compared with the CSV polyline by distance transform, in both
+    directions. Figures with sharp bands change by at most about 1 %T at
+    their tips.
+  - *Why a package fix:* a report can't set this itself. A key with a `/`
+    in it, passed to `\irspectrum` (for example `every axis plot
+    post/.append style`), doesn't reach the plot through `\labplot`'s key
+    parsing.
+
+### Added
+
+- **`nulab.bib`: generic `nist-webbook`, `chemicalbook` and `fisher-sds`
+  keys** for pre-lab checklists. They work like `pubchem`: cite the bare
+  key once, with a `<!-- -->` block beside it naming each spectrum or SDS.
+- **Per-spectrum entries for LR6:** `nist-webbook-lr6` (combined),
+  `nist-webbook-methyl-cinnamate`, `nist-webbook-methanol`,
+  `chemicalbook-ir-trans-cinnamic-acid-kbr` and `-nujol`. Every url was
+  re-fetched and is byte-identical to the local file the figure was made
+  from, and the entry comments say which WebBook index or SDBS image each
+  one is.
+
+---
+
 ## v1.21.0 — 2026-09-28
 
 For the LR6 prelab (methyl *trans*-cinnamate). Nothing in `nulabreport.sty`
