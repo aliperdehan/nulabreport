@@ -22,14 +22,34 @@ fail() { printf '  FAIL %s\n' "$1"; FAILED=1; }
 cd "$WORK"
 cp "$HERE"/{nulabreport.sty,nulabreport.lua,nu-labreport.csl,chemicals.tex,nulab.bib,metadata.yaml,preamble.tex} .
 cp "$HERE"/dependencies/LR_sample.md .
+cp "$HERE"/dependencies/LR_sample_plots.md "$HERE"/dependencies/LR_sample_prelab.md "$HERE"/dependencies/LR_sample_peer.md .
+cp "$HERE"/dependencies/plots-preamble.tex "$HERE"/dependencies/prelab-preamble.tex "$HERE"/dependencies/peer-preamble.tex .
+# fixtures for the "v1.5+ features" section below -- reused from examples/
+# rather than duplicated (small synthetic data, clearly marked as such in
+# each source file's own header comment; see examples/README.md)
+cp "$HERE"/examples/{resgent_plain.csv,ch1_plain.csv,titration_demo.csv} .
+cp "$HERE"/examples/gc/group1_plain.csv gc_group1_plain.csv
+cp "$HERE"/examples/gc/group2_plain.csv gc_group2_plain.csv
 # every logo variant, whichever the scheme selects
 cp "$HERE"/assets/nu-logo*.pdf "$HERE"/assets/nu-logo*.png . 2>/dev/null
 
 # The sandbox almost certainly lacks STIX Two; fall back so the test is about
 # the style, not about fonts. The author's machine keeps STIX Two Text/Math.
-sed -i 's/^mainfont:.*/mainfont: "TeX Gyre Termes"/' metadata.yaml
+# `sed -i SCRIPT file` (no backup-suffix argument) is a GNU-ism: BSD/macOS
+# sed treats -i's very next argument as the mandatory backup suffix, so it
+# silently swallows the s/// script as that suffix and tries to run the
+# FILENAME as a sed script instead ("invalid command code m", from
+# "metadata.yaml") -- present since this script was written, only ever
+# silently masked on the author's own Mac because it already has real STIX
+# fonts installed, so the substitution this line exists to perform never
+# actually mattered there. `-i.bak` + `rm` is the portable form (identical
+# result on GNU and BSD sed).
+sed -i.bak 's/^mainfont:.*/mainfont: "TeX Gyre Termes"/' metadata.yaml && rm -f metadata.yaml.bak
 if ! fc-list 2>/dev/null | grep -qi "STIX Two Math"; then
   printf '\\labsetup{mathfont=TeX Gyre Termes Math}\n' >> preamble.tex
+  for f in plots-preamble.tex prelab-preamble.tex peer-preamble.tex; do
+    printf '\\labsetup{mathfont=TeX Gyre Termes Math}\n' >> "$f"
+  done
 fi
 
 # pdfmd normally generates this from the front matter's experiment:/group: keys.
@@ -65,6 +85,48 @@ for opt in "form" "titlepage" "form,secnum"; do
   then pass "$opt builds"
   else fail "$opt builds"; fi
 done
+
+echo
+echo "== v1.5+ features =="
+# Everything the original LR_sample.md predates: IR stacks/compare/page,
+# chromatograms + stack, the built-in titration plot kind, prelab mode (\procstep,
+# \prelabphysical/\prelabhazards), peer-share mode. One lualatex build each
+# (not multiplied across engines/layouts/schemes like the matrix above --
+# these check that the feature builds and measures right, not cross-engine
+# agreement, which the existing matrix already covers elsewhere).
+for fixture in plots prelab peer; do
+  if pandoc "LR_sample_$fixture.md" --citeproc --lua-filter=nulabreport.lua \
+       --metadata-file=metadata.yaml \
+       --include-in-header="$fixture-preamble.tex" \
+       --pdf-engine=lualatex -o "$fixture.pdf" > "$fixture-err.txt" 2>&1
+  then pass "$fixture fixture builds"
+  else fail "$fixture fixture builds"; sed -n '1,12p' "$fixture-err.txt"; fi
+done
+
+# genchem's tableskip/captionskip default (v1.22.0): a tiny probe, not a
+# full fixture -- no fixture in this suite exercises genchem at all
+# otherwise, and this is a package-internal register value pdftotext can't
+# see, so \typeout to the log is the only way to check it.
+cat > genchem-probe.tex << 'TEXEOF'
+\documentclass{article}
+\usepackage[genchem]{nulabreport}
+\makeatletter
+\typeout{PROBE-TABLESKIP=\the\LabTableSkip}
+\typeout{PROBE-CAPTIONSKIP=\the\LabCaptionSkip}
+\makeatother
+\begin{document}x\end{document}
+TEXEOF
+if lualatex -interaction=nonstopmode -halt-on-error genchem-probe.tex \
+     > genchem-probe.txt 2>&1
+then
+  got_t=$(grep -o 'PROBE-TABLESKIP=[0-9.]*pt' genchem-probe.txt | head -1)
+  got_c=$(grep -o 'PROBE-CAPTIONSKIP=[0-9.]*pt' genchem-probe.txt | head -1)
+  if [ "$got_t" = "PROBE-TABLESKIP=1.0pt" ] && [ "$got_c" = "PROBE-CAPTIONSKIP=1.0pt" ]
+  then pass "genchem defaults tableskip/captionskip to 1pt ($got_t, $got_c)"
+  else fail "genchem tableskip/captionskip default wrong (got $got_t, $got_c, want 1.0pt each)"
+  fi
+else fail "genchem default probe failed to build"; sed -n '1,12p' genchem-probe.txt
+fi
 
 echo
 echo "== colour schemes =="
@@ -182,7 +244,89 @@ PY
 PYSTATUS=$?
 
 echo
-if [ $FAILED -eq 0 ] && [ $PYSTATUS -eq 0 ]; then
+echo "== v1.5+ feature checks =="
+python3 - <<'PY'
+import sys, warnings, subprocess
+warnings.filterwarnings("ignore")
+import pypdf
+
+bad = []
+def pass_(m): print(f"  ok   {m}")
+def fail_(m): print(f"  FAIL {m}"); bad.append(m)
+
+def text_of(pdf):
+    return subprocess.run(["pdftotext", "-layout", pdf, "-"],
+                          capture_output=True, text=True).stdout
+
+# --- plots.pdf: sidefigure/chemfig, IR single/compare/stack/page, ---
+# --- chromatogram/stack, a custom \labdefineplotkind kind.        ---
+try:
+    t = text_of("plots.pdf")
+    n = len(pypdf.PdfReader("plots.pdf").pages)
+    checks = [
+        ("sidefigure caption present (KHP)",        "KHP" in t),
+        ("all 8 figures numbered in source order",
+            all(f"Figure {i}." in t for i in range(1, 9))),
+        ("irspectrumpage shipped its own page (>=6 pages)", n >= 6),
+        ("built-in titration plot kind (v1.22.0) rendered",   "titration" in t
+            and "Equivalence point" in t),
+    ]
+    for name, ok in checks:
+        pass_(name) if ok else fail_(name)
+except Exception as ex:
+    fail_(f"plots.pdf unreadable: {ex}")
+
+# --- prelab.pdf: prelab mode, \procstep (every key), ---
+# --- \prelabphysical/\prelabhazards.                  ---
+try:
+    t = text_of("prelab.pdf")
+    checks = [
+        ("prelabphysical/prelabhazards tables present",
+            "Physical properties" in t and "Flammability and hazards" in t),
+        ("procstep Obs/Time lines present", "Obs:" in t and "Time:" in t),
+        ("procstep noobs/notime actually suppressed the Obs/Time lines",
+            "Obs:" not in t[t.index("Into a 125"):t.index("Titrate with NaOH")]),
+        ("procstep optional fields present (expected/photo/mass/yield/blank/extra)",
+            all(s in t for s in ("Expected:", "Photo?", "Mass:", "%yield:",
+                                   "Blank/control:", "pH before", "pH after"))),
+        ("procstep obslabel/timelabel override applied",
+            "Colour change:" in t and "Burette reading:" in t),
+        ("proccleanup line present", "Cleaning up" in t),
+        ("no title page furniture (prelab default) -- no Name/Date Performed block",
+            "Date Performed" not in t),
+    ]
+    for name, ok in checks:
+        pass_(name) if ok else fail_(name)
+except Exception as ex:
+    fail_(f"prelab.pdf unreadable: {ex}")
+
+# --- peer.pdf: furniture=false + captions=bare, a genuinely landscape ---
+# --- page with no extra blank page (the \S4.9 height/margin trap).    ---
+try:
+    r = pypdf.PdfReader("peer.pdf")
+    pass_("peer-share handout is exactly one page") if len(r.pages) == 1 else \
+        fail_(f"peer-share handout is {len(r.pages)} pages, want 1 "
+              f"(the \\S4.9 landscape-height/margin trap, most likely)")
+    p = r.pages[0]
+    landscape = p.mediabox.width > p.mediabox.height
+    pass_("peer-share page is genuinely landscape") if landscape else \
+        fail_("peer-share page is not landscape")
+    pass_("peer-share page carries no /Rotate flag") if p.get("/Rotate") in (None, 0) else \
+        fail_("peer-share page is rotated rather than truly landscape")
+    t = text_of("peer.pdf")
+    pass_("bare caption text present, unnumbered") if "Unknown 1" in t else \
+        fail_("bare caption text missing")
+    pass_("furniture=false suppressed the footer") if "Department of Chemistry" not in t else \
+        fail_("footer strapline present despite furniture=false")
+except Exception as ex:
+    fail_(f"peer.pdf unreadable: {ex}")
+
+sys.exit(1 if bad else 0)
+PY
+PYSTATUS2=$?
+
+echo
+if [ $FAILED -eq 0 ] && [ $PYSTATUS -eq 0 ] && [ $PYSTATUS2 -eq 0 ]; then
   echo "All checks passed."
   exit 0
 else

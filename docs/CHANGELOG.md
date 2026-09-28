@@ -1,9 +1,9 @@
 # Changelog — nulabreport
 
-Machine-readable companion to the changelog section of `nulabreport-manual.pdf`.
-Newest first. Versions follow semver: a **major** bump changes how a report is
-written, a **minor** bump adds something, a **patch** bump fixes appearance
-without changing what you type.
+The single source of truth for the package's history — the manual no longer
+carries its own copy (see v1.21.2 below). Newest first. Versions follow semver:
+a **major** bump changes how a report is written, a **minor** bump adds
+something, a **patch** bump fixes appearance without changing what you type.
 
 The version string lives in one place, `nulabreport.sty`:
 
@@ -14,6 +14,325 @@ The version string lives in one place, `nulabreport.sty`:
 Bump it there and add an entry here in the same commit. `\listfiles` in a test
 document prints the version actually being used, which is the quickest way to
 check an install is not stale.
+
+---
+
+## v1.22.0 — 2026-09-28
+
+Two real behavior changes (a new built-in plot kind, a new course default),
+a pure-LaTeX template per course, and a round of fixes from an external
+Cowork review of the v1.21.2 manual.
+
+### Added
+
+- **`titration` built-in plot kind** (`nulabreport.sty` §15, alongside
+  `ir`/`gc`): `volume`/`ph` CSV columns, `apex` labelling, $y \in [0,14]$ by
+  default. A real CHEM220L QCA report was hand-rolling exactly this shape as
+  a raw `tikzpicture`/`axis` pair instead of a plot kind — flagged as a
+  found-not-fixed item in v1.21.2, implemented here once the author
+  confirmed it separately from that docs-only pass. No convenience wrapper
+  (no `\titrationcurve`): `\labplot[kind=titration]{csv}{peaks}{caption}`
+  is the whole point of the plot-kind mechanism, so a third built-in kind
+  gets no wrapper of its own. Verified: a minimal document using
+  `\labplot[kind=titration]` with no `\labdefineplotkind` call renders
+  correctly (curve, axis, equivalence-point label), confirmed both by direct
+  build and by the smoke test's own new assertion (below).
+  - **A genuine diagnostic dead end while building this, recorded so it
+    doesn't cost time again:** an early hand-written test document hung
+    xelatex indefinitely (98% CPU, 5+ minutes, no output) when it called
+    `\labplot[kind=titration]{...}{...}{caption text mentioning
+    \labdefineplotkind by name}`. This was not a package bug — it was the
+    exact same caption-self-reference mistake `docs/nulabreport-manual.tex`
+    already warns about (a bare mention of a real multi-argument macro name
+    inside running prose gets parsed as an actual invocation, not text) —
+    reproduced here for a `\newcommand`-based macro (not `\NewDocumentCommand`
+    like the earlier `\labdefineplotkind`-in-a-`\labplot`-caption instance
+    found in v1.21.2's own `examples/plot-kind-demo.tex`), and apparently
+    without the "extra }" error the xparse-based case gave — instead a
+    long, CPU-bound stall. Isolated by bisection: the identical kind
+    definition and `\labplot` call, with only the caption text changed,
+    compiled in the same few seconds every other file in this pass did.
+    Nothing in `nulabreport.sty` was at fault; confirmed by testing the
+    exact same addition defined in a user preamble (not inside the .sty)
+    both under a fresh kind name and by literally redefining `titration`
+    itself — both compiled fine, isolating the cause to the caption text,
+    not the kind's placement or name.
+- **genchem now defaults `tableskip`/`captionskip` to 1pt** (was the
+  package-wide `0.3\baselineskip` for every course). Both real CHEM101L
+  reports on file set `\labsetup{tableskip=1pt, captionskip=1pt}`
+  identically themselves — flagged as an observation, not promoted, in
+  v1.21.2's docs-only pass; promoted here once the author confirmed it
+  separately. Implementation follows the same deferred-boolean pattern
+  already used for genchem's default colour scheme
+  (`\Lab@genchemscheme`/`\LabScheme{word}`, v1.10.0): `\LabTableSkip`/
+  `\LabCaptionSkip` aren't `\newlength`'d until long after
+  `\ProcessOptions` runs, so `\DeclareOption{genchem}` only records
+  `\Lab@genchemtableskiptrue`, applied once those registers exist. A
+  report's own `\labsetup{tableskip=...}`/`\labsetup{captionskip=...}`
+  afterwards still wins. Verified directly: `\typeout{\the\LabTableSkip}`
+  after `\usepackage[genchem]{nulabreport}` prints `1.0pt`; the same probe
+  after `\usepackage[orgchem]{nulabreport}` still prints `4.35pt`
+  (`0.3\baselineskip` at 12pt), confirming other courses are unaffected.
+  Now also a dedicated smoke-test check (below), since no fixture in that
+  suite exercised genchem at all before this.
+- **A pure-LaTeX template alongside each markdown one**, for anyone writing
+  directly against `nulabreport.sty` in a plain LaTeX editor (VS Code,
+  Overleaf, ...) rather than markdown+`pdfmd` — `templates/*/report-latex.tex`
+  (CHEM101L, CHEM212L, CHEM220L), same headings, same course convention,
+  same placeholder prose as the markdown sibling. Front-matter fields
+  (`\LabExperiment`, `\LabCourse`, `\LabInstructor`, `\LabUnknown`, ...)
+  that `pdfmd` would normally translate from YAML are set directly with
+  `\renewcommand`, confirmed byte-for-byte identical to the `pdfmd`-built
+  render on CHEM220L (the one with the most front-matter fields: `unknown:`,
+  `course:`, `section:`, `instructor:`, `performed:`, all present). One real
+  gap surfaced and documented rather than papered over: nulabreport's house
+  citation style (superscript-bracket APA-7) is a pandoc-citeproc +
+  `nu-labreport.csl` construct with no plain-LaTeX equivalent — each
+  `report-latex.tex` uses an ordinary `thebibliography` instead, with a
+  comment saying so and pointing at natbib/biblatex for anyone who needs
+  more.
+- **`dependencies/smoke-test.sh`: a genchem-default probe and an updated
+  plot-kind check.** A tiny `\typeout`-based probe document (not a full
+  fixture — this is a package-internal length register, invisible to
+  `pdftotext`) asserts `\LabTableSkip`/`\LabCaptionSkip` are exactly `1.0pt`
+  under `\usepackage[genchem]{nulabreport}`. The existing "custom plot kind"
+  check in the `LR_sample_plots.md` fixture now exercises the *built-in*
+  `titration` kind directly (its own `plots-preamble.tex` no longer needs a
+  `\labdefineplotkind` call at all) — renamed accordingly; the mechanism for
+  defining a genuinely new kind is still covered by `examples/plot-kind-demo.tex`
+  (see below), just no longer inside the smoke test itself.
+
+### Changed
+
+- **`examples/plot-kind-demo.tex` now demonstrates two different things,
+  deliberately**: the built-in `titration` kind used directly (no
+  `\labdefineplotkind`), and a genuinely new kind, renamed from `titration`
+  to `uvvis` (a synthetic single-band absorbance spectrum,
+  `examples/uvvis_demo.csv`) now that `titration` is shipped and would only
+  be a confusing, redundant redefinition. `uvvis` also reconciles this file
+  with `docs/nulabreport-manual.tex`'s own pre-existing `\labdefineplotkind`
+  stub example, which already used that name.
+- **The manual's front matter/dependency framing is now explicit that the
+  markdown workflow needs `pdfmd` specifically, not just pandoc** —
+  raised directly by the author: `experiment:`/`group:`/`course:`/
+  `section:`/`instructor:`/`performed:`/`unknown:` are not pandoc
+  variables, and nothing but `pdfmd` translates them into the
+  `\renewcommand`s the title block reads (this was already true and
+  already documented in CLAUDE.md §5, but the manual itself, read by a
+  general reader rather than an AI session, only said "pandoc 3" as a
+  dependency). New note in §1 states both real workflows (markdown+`pdfmd`
+  vs. the new pure-LaTeX templates) and what each one actually needs;
+  §2.3 "Giving it to a classmate" updated the same way.
+
+### Fixed
+
+Found by an external Cowork review of the v1.21.2 manual (2026-09-28),
+none of it caught by the build log (no undefined references, no citation
+errors) — all four required actually rendering the page:
+
+- **A real rendering bug on the `\procstep` keys table (§4.11)**: the
+  `blank` row's unbroken `noobs`/`photo`/`mass`/`yield` cross-reference
+  chain overflowed roughly 2.6in past the column and off the page edge —
+  the table used auto-sized `tabular{@{}ll@{}}` columns, which don't wrap;
+  every other reference table in the manual already uses fixed-width
+  `p{}` columns for exactly this reason. Fixed by giving this one the same
+  treatment (`p{0.22\textwidth}p{0.68\textwidth}`) and breaking the
+  cross-reference chain onto commas instead of a slash-run.
+- **A personal absolute path baked into copy-paste Tools examples**
+  (`python3 ~/dev/python-projects/pdfmd.py ...`, contradicting §4.14's own
+  `pdfmd report.md`, and §2.3's "hand the folder to a classmate" framing).
+  Fixed to plain `pdfmd`, matching §4.14 throughout.
+- **`docs/LOCAL-NOTES.md`'s "delete before sharing" instruction wasn't
+  reflected in the manual's own "Giving it to a classmate" section.** Added
+  a note there listing `CLAUDE.md`, `tools/CLAUDE.md` and
+  `docs/LOCAL-NOTES.md` explicitly, plus a note that a zip of a working
+  copy (rather than a fresh clone) also carries whatever `_superseded/`/
+  `backups/` hold locally.
+- **§4.6 explained `\irspectrum`'s placement argument only later, by
+  analogy, under `\irspectrumstack`** — minor, not blocking, per the
+  review. Added a paragraph introducing it where `\irspectrum` itself is
+  first introduced.
+
+### Found, not fixed (flagged for separate confirmation)
+
+- **A real UV-Vis need exists in CHEM341L, and it doesn't fit the existing
+  plot-kind mechanism.** `CHEM341L/report/Lab2` (OneDrive, read-only per the
+  author's explicit instruction — cloud-storage reports are not to be
+  modified) has real `parse_vqud.py` output: a concentration-vs-absorbance
+  Beer's-law standard/calibration curve with per-group replicates, not a
+  wavelength-scan spectrum. The plot-kind mechanism (`\labplot`/
+  `\labdefineplotkind`) is built for a CSV trace with trough/apex peak
+  labels; a fitted regression line with its own equation and $R^2$ is a
+  genuinely different shape it doesn't cover. Noted in the manual's Known
+  Limitations; not implemented. CHEM341L's Lab2 report itself is still a
+  Word `.docx`/`.pdf`, not built with nulabreport at all — no CHEM341L
+  template exists yet for the same reason as before.
+- The LR1-2 stale-fork finding from v1.21.2 remains genuinely unaddressed,
+  by the author's explicit instruction this round: cloud-storage reports
+  are off limits; only files under `~/Downloads` may be touched. Not a
+  change of plan, a confirmation of the existing flag.
+
+---
+
+## v1.21.2 — 2026-09-28
+
+Documentation and examples only. Nothing about how a report is written or
+rendered changes; every fact below was checked against the real files, not
+assumed.
+
+### Changed
+
+- **The manual (`docs/nulabreport-manual.tex`) is rebuilt to publication
+  quality**, driven by a full read of this changelog (v1.0.0 → v1.21.1) and a
+  scan of every real report on disk across CHEM101L, CHEM211L, CHEM212L and
+  CHEM220L (CHEM341L has no report on disk yet). Its own "Changelog" section
+  is removed — this file is now the only copy, as the header above says.
+  Added: a **Component versions** table (this package's `.sty`/`.lua`, the
+  data files that don't carry an independent version, vendored chemfig
+  1.71, the bundled STIX Two family, `pdfmd.py` named but tracked in its own
+  repo) with a short "how to update this after a knowledge cutoff" note —
+  read `\ProvidesPackage` for the real current version, then read every
+  entry in this file newer than the table says. A full **Tools** section,
+  one subsection per `tools/*.py` script, with usage and the real end-to-end
+  workflows (own `.SPA` → CSV → `\irspectrum`; WebBook `.jdx` → CSV; Thermo
+  `.RAW` → CSV → `\chromatogram`/integration tables). Full coverage, for the
+  first time, of `\procstep`/`\proclist`/`\procheader`/`\proccleanup`,
+  `\prelabphysical`/`\prelabhazards`, `\irspectrumpage`/`\labstackpage`/
+  `\chromatogrampage`, `\LabScanFigure`, and a complete `\labdefineplotkind`
+  custom-kind walkthrough. Both real raw-LaTeX authoring conventions found in
+  use are now documented side by side: the `` ```{=latex} `` fence (already
+  covered) and CHEM212L LR1-2's `\input{tex/fragment.tex}` style (real,
+  16 call sites, previously undocumented). An expanded course/option matrix
+  and troubleshooting section, cross-referencing the recurring failure modes
+  this file already catalogues. A handful of curated excerpts (5-15 lines
+  each) from real reports illustrate each course's conventions, credited
+  generically ("a CHEM212L orgchem report") with no student names, grades or
+  literal file paths — chosen over copying full reports in or staying purely
+  synthetic, per the author's explicit call.
+- **`examples/` rebuilt to exercise every feature family**, not just IR: one
+  self-contained `.tex` demo each for chemicals/materials tables, prelab
+  (`\procstep` full key sweep, `\prelabphysical`/`\prelabhazards`),
+  chromatograms (single/stack/page/cropping), a custom `\labdefineplotkind`
+  walkthrough, stack pages, tables-and-schemes (booktabs vs. grid, a chemfig
+  scheme shown both authoring-convention ways, `sidefigure`/`sidetable` with
+  `width=auto`), and a peer-share landscape handout. All use small synthetic
+  or minimal fixture data, never fabricated instrument binaries (the macros
+  only ever read CSV). `examples/tools-walkthrough/` demonstrates
+  `jdx_tool.py` end to end on a small honest synthetic JCAMP-DX fixture; the
+  binary formats (`spa_tool.py`'s `.SPA`, `gc_tool.py`'s `.RAW`) are
+  documented by exact command rather than fabricated. New
+  `examples/README.md` indexes all of it. `ir-spectrum-demo.tex` and its two
+  CSVs are unchanged.
+- **`nulabreport.lua`'s own version now tracks `nulabreport.sty`'s**, bumped
+  to v1.21.2 here from a stale "v1.0.0 (2026-09-02)" header that had sat
+  through a year of real functional changes (booktabs tables, `table_grid`,
+  the number/unit no-break-space pass, ...). Bump it, to the same string, in
+  the same commit as any future `.sty` version bump — it has no `\listfiles`
+  equivalent of its own to catch drift, so this is the only discipline that
+  keeps it honest.
+- `CLAUDE.md`: added `genchem-metadata.yaml`/`prelab-metadata.yaml` to the
+  file table (real, in use — CHEM101L lab4's `metadata.yaml` symlinks to the
+  former — but missing from the table); §6 open threads updated to mark this
+  item done and record two findings from the report-folder scan that are
+  explicitly *not* fixed in this pass (see below).
+- `dependencies/README.md`: the bundled-scripts table listed only two of the
+  now ten scripts in `tools/`; lists all ten.
+- **`dependencies/smoke-test.sh` extended to cover everything added since
+  v1.5** (added mid-pass, at the author's explicit request). New "v1.5+
+  features" section: three small fixture documents
+  (`LR_sample_plots.md`/`_prelab.md`/`_peer.md`, each with its own minimal
+  preamble), one lualatex build each — not multiplied across every
+  engine/layout/scheme the way the existing matrix is, since these check
+  that a feature builds and measures right, not cross-engine agreement,
+  which the existing matrix already covers. `LR_sample_plots.md`: a
+  sidefigure/chemfig, `\irspectrum`/`\irspectrumcompare`/`\irspectrumstack`/
+  `\irspectrumpage`, `\chromatogram`/`\chromatogramstack`, and a genuinely
+  new plot kind declared with `\labdefineplotkind` (a titration curve) and
+  used through `\labplot`. `LR_sample_prelab.md`: `prelab` mode, every
+  `\procstep` key, `\prelabphysical`/`\prelabhazards`. `LR_sample_peer.md`:
+  `furniture=false`/`captions=bare`. 16 new measured assertions (figure
+  count/order, specific field text present, page counts, landscape/`/Rotate`
+  geometry, footer absence) — not just "did it build."
+  Three real bugs found and fixed building these fixtures, all before any
+  of them reached the smoke test itself:
+  - **`sed -i SCRIPT file` (no backup-suffix argument) is a GNU-ism** — BSD/
+    macOS sed instead treats `-i`'s very next argument as the mandatory
+    backup suffix, silently swallows the `s/...127/` script as that suffix,
+    and tries to run the *filename* as a sed script instead
+    (`sed: 1: "metadata.yaml": invalid command code m`, visible as the very
+    first line of every run on the author's own Mac, always ignored until
+    now). Present since this line was written; never caught because the
+    substitution it exists to perform (fall back off STIX Two Text) never
+    mattered on the author's own machine, which already has real STIX
+    installed. Fixed to the portable `-i.bak` + `rm` form, identical result
+    on GNU and BSD sed.
+  - **`\prelabphysical`/`\prelabhazards` written bare in markdown (no
+    `` ```{=latex} `` fence) hit the exact raw-LaTeX truncation trap
+    `docs/nulabreport-manual.tex`'s new "Raw LaTeX in markdown" section
+    documents** (`! Paragraph ended before \prelabphysical code was
+    complete.`) — a mistake in the new fixture, not a package bug, but a
+    live confirmation that the trap is real for these two macros too, not
+    only `\irspectrum`/`\chromatogram`.
+  - **The peer-share height/margin trap `docs/nulabreport-manual.tex` §4.9
+    already documents is real and was reproduced building
+    `LR_sample_peer.md`**: reusing the smoke test's shared `metadata.yaml`
+    (1in/1.17in margins, ~6.27in landscape textheight under this geometry)
+    with `height=6.8in` (calibrated in the manual's own example for a real
+    peer-share document's `margin=0.6in`, ~7.3in textheight) silently
+    produced an extra page, `Overfull \vbox`-style, exactly as documented.
+    Fixed in the fixture with `\geometry{margin=0.6in}` in its own preamble,
+    matching what a real peer-share document's own `metadata.yaml` sets —
+    not a package fix, a confirmation that an already-documented pitfall is
+    exactly as sharp as described.
+  Also found and fixed in the manual/examples themselves while building
+  them (not the smoke test): `\procstep`'s `blank` key was documented as
+  taking free-text label content (`blank={...}`) when it's actually a plain
+  boolean like `noobs`/`photo`/`mass`/`yield` (fixed
+  `docs/nulabreport-manual.tex` and `examples/prelab-demo.tex`); and any
+  backslash LaTeX macro in a double-quoted YAML front-matter value silently
+  loses a letter with no error — `date: "\today"` prints "oday",
+  `author: "A. Student \role{...}"` prints "A. Student ole{...}" (both
+  found live, the second in the manual's own §3 front-matter example) —
+  because a double-quoted YAML scalar processes C-style backslash escapes
+  (`\t` = tab, `\r` = carriage return, ...), a real risk for any macro
+  starting `t`/`r`/`n`/`b`/`f`/`v`/`a`. Single-quote any YAML value
+  containing a LaTeX command instead (`'\today'`, `'\role{...}'`) — no
+  escape processing at all. Both are now in the manual's troubleshooting
+  section, generalized to the whole class, not just the two instances
+  found. Also fixed: the manual's own curated CHEM212L excerpt and the new
+  `templates/` (below) copied a labelling idiom that only applies to a
+  pandoc-rendered table (`` `\label{tbl:id}`{=latex} `` inline in ordinary
+  prose) into a `\chemicals{}{caption}` call already sitting inside a full
+  `{=latex}` fence, where the backticks and `{=latex}` suffix are just
+  literal characters — printed as literal `"=latex` text in the caption.
+  Fixed to the correct form for this context, already documented
+  elsewhere in the manual: `\label{...}` written bare, no backticks.
+- **New `templates/` directory**: a minimal skeleton `report.md` +
+  `preamble.tex` per course with a real report on file (CHEM101L genchem,
+  CHEM212L orgchem+titlepage, CHEM220L qca+titlepage) — standard section
+  order, each course's own observed real convention
+  (`\labsetup{tableskip=1pt,captionskip=1pt}` for genchem,
+  `chembleed=0.35in` for orgchem, `unknown:` for qca), bracketed
+  `_[Placeholder: ...]_` prose instead of empty headings. Built and visually
+  checked with `pdfmd` like every other change in this pass, which is what
+  caught the two front-matter/labelling bugs above — both were introduced
+  writing these templates, not latent bugs in the package.
+
+### Found, not fixed (flagged for separate confirmation)
+
+- **CHEM212L `LR1-2/tex/chemicals.tex` and `tex/nulab.bib` are live, currently
+  forked copies** of this package's shared master — missing roughly 230 and
+  1000 lines respectively of compounds/bib entries added since the fork,
+  reachable because `LR1-2/preamble.tex` still reads `\input{tex/chemicals}`
+  and its `metadata.yaml` sets `bibliography: tex/nulab.bib`. This is the
+  exact trap CLAUDE.md §4 already documents as having broken two reports
+  (LR1-2 in v1.8.1, LR3 in v1.9.1) — LR3's own copies are clean; LR1-2's
+  regressed back to forked since. Outside this package repo, so not touched
+  here; needs the author's own confirmation before anyone overwrites it.
+- **CHEM220L LR2 hand-rolls a raw `tikzpicture`/`axis` pair for a titration
+  curve** — exactly the shape `\labdefineplotkind` (v1.19.0) exists to
+  abstract. Real feature idea (a titration/calibration plot kind), not a
+  docs gap; noted in the manual's Known Limitations, not implemented.
 
 ---
 

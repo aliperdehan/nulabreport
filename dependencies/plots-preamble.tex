@@ -1,0 +1,8 @@
+% Preamble for LR_sample_plots.md (smoke-test.sh "v1.5+ features" section).
+% `titration` is a built-in kind as of v1.22.0 (nulabreport.sty \S15) --
+% no \labdefineplotkind call needed here any more; LR_sample_plots.md's own
+% "custom plot kind" section now regression-tests the SHIPPED kind
+% directly. See examples/plot-kind-demo.tex for a genuinely custom kind
+% (uvvis), which this fixture doesn't duplicate.
+\usepackage[orgchem,form]{nulabreport}
+\input{chemicals}

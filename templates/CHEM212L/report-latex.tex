@@ -1,0 +1,124 @@
+% report-latex.tex -- pure-LaTeX CHEM212L (Organic Chemistry II) report
+% template.
+%
+% For anyone writing directly against nulabreport.sty in a plain LaTeX
+% editor instead of markdown -- no pandoc, no pdfmd. Compile with:
+%   xelatex report-latex.tex   (or lualatex; needs fontspec, so not pdflatex)
+%
+% report.md in this same folder is the markdown+pdfmd equivalent. See
+% docs/nulabreport-manual.tex \S1's note on the two workflows, and \S4.3 for
+% the \chemicals{} field reference. Citations: see the note above
+% \begin{thebibliography} below -- nulabreport's house citation style is
+% pandoc-citeproc-only, with no plain-LaTeX equivalent.
+
+\documentclass[12pt]{article}
+\usepackage[a4paper]{geometry}
+\geometry{top=1in, bottom=1.17in, left=1in, right=1in}
+\usepackage{fontspec}
+\setmainfont{STIX Two Text}
+\usepackage[orgchem,titlepage]{nulabreport}
+\input{chemicals}
+\labsetup{chembleed=0.35in} % real orgchem convention, docs/nulabreport-manual.tex \S3
+
+% pdfmd would translate title:/author:/date: from YAML and experiment:/
+% course:/section:/instructor:/performed: into these same commands --
+% here they're set directly. \and separates multiple authors, same as
+% pandoc's own translation of a YAML author: list.
+\title{Lab \#N: Experiment Title Goes Here}
+\author{A. Student \role{reporting, conducting} \and B. Student \role{conducting}}
+\date{01.09.2026}
+\renewcommand{\LabExperiment}{1}
+\renewcommand{\LabCourse}{Organic Chemistry II}
+\renewcommand{\LabSection}{1 ChemLab}
+\renewcommand{\LabInstructor}{O. Instructor}
+\renewcommand{\LabPerformed}{1 September 2026}
+
+\begin{document}
+\maketitle
+
+\section{Introduction}
+
+[Placeholder: state the purpose of the experiment, the target
+transformation, and its mechanism.]
+
+\subsection{Theory}
+
+[Placeholder: mechanism/theory, with a numbered reaction if you refer back
+to it by number -- written directly, no fence needed in pure LaTeX:]
+
+\begin{reaction}\label{rxn:main}
+  \chemfig{R-CHO} ->[\ce{NaBH4}][\ce{CH3OH}] \chemfig{R-CH_2-OH}
+\end{reaction}
+
+% For a multi-step mechanism, the real CHEM212L convention keeps it in its
+% own file and pulls it in with \input -- works exactly the same way here:
+%   \input{tex/scheme-mechanism.tex}
+
+\section{Materials}
+
+\subsubsection{Glassware}
+[List glassware used.]
+
+\subsubsection{Equipment}
+[List equipment used, e.g. IR spectrometer, melting-point apparatus.]
+
+\subsubsection{Consumables}
+[List consumables used.]
+
+\section{Chemicals}
+
+Physical and hazard data for the chemicals used are summarised in
+Table~\ref{tbl:chemicals} \cite{pubchem}.
+
+\chemicals{acetanilide, water}{\label{tbl:chemicals}Properties of the
+  chemicals used}
+
+[Replace the compound list above with the real ones used, adding any
+missing entries to \texttt{chemicals.tex} first (never inline in a report)
+and, for a per-report concentration, \texttt{key[0.11487\textasciitilde M]}
+-- see docs/nulabreport-manual.tex \S4.3.]
+
+\section{Calculations}
+
+[Placeholder: theoretical yield and any other worked calculations, with
+numbered equations for anything referenced in the Discussion.]
+
+\begin{labtabularbt}{lr}
+\caption{Masses recorded and the yield calculated from them.}\\
+\toprule
+\textbf{Quantity} & \textbf{Value} \\
+\midrule
+Mass of the empty vial, g & 0.000 \\
+Mass of vial and product, g & 0.000 \\
+\end{labtabularbt}
+
+\section{Discussion}
+
+[Placeholder: whether the product was obtained, its IR/melting-point
+evidence for identity, and the error analysis. Add the IR spectrum once you
+have the CSV -- see \texttt{tools/spa\_tool.py}/\texttt{jdx\_tool.py} and
+docs/nulabreport-manual.tex \S4.6/\S9:]
+
+% \irspectrum
+%   [ymin=40]
+%   {ir/plain/product_plain.csv}
+%   {Transmittance \%}
+%   {<peaklist from spa_tool.py/spa_peaks.py>}
+%   {Crude product IR spectrum.}
+
+\section{Conclusion}
+
+[Placeholder: one or two sentences on whether the aim was achieved.]
+
+\section{References}
+
+% nulabreport's house citation style (superscript-bracket APA-7) only
+% exists through pandoc-citeproc + nu-labreport.csl; there is no plain-
+% LaTeX equivalent. This is an ordinary numbered thebibliography instead
+% -- swap in natbib/biblatex here if your report needs more than that.
+\begin{thebibliography}{9}
+\bibitem{pubchem} National Center for Biotechnology Information. (2026).
+  \textit{PubChem compound database}. \url{https://pubchem.ncbi.nlm.nih.gov}
+\end{thebibliography}
+
+\end{document}

@@ -1,0 +1,56 @@
+% chromatogram-demo.tex
+%
+% Standalone demo of \chromatogram/\chromatogramstack (nulabreport v1.19.0+),
+% including axis cropping. Uses the real package -- compile with your normal
+% toolchain:
+%   xelatex chromatogram-demo.tex   (or lualatex; needs fontspec)
+%
+% gc/group{1,2}_plain.csv are small SYNTHETIC fixtures (Gaussian peaks over a
+% realistic time/signal range, not a real instrument export) built for this
+% demo -- see docs/nulabreport-manual.tex \S4.7 and \S9 (Tools) for the real
+% end-to-end gc_tool.py workflow on an actual Thermo .RAW file.
+\documentclass[12pt]{article}
+\usepackage[a4paper,margin=1in]{geometry}
+\usepackage[orgchem]{nulabreport}
+
+\begin{document}
+
+\section*{Chromatograms --- demo}
+
+One run, full axis. The peak list and \texttt{ymax} below are not hand-guessed
+-- they're \texttt{gc\_tool.py integrate}'s own printed output for this CSV
+(\texttt{python3 ../tools/gc\_tool.py integrate gc/group1\_plain.csv
+--peaks "2.84=Methanol,3.02=Ethanol" --solvent "6.60=Acetone" --baseline
+2.0,3.3,5.5,7.5,10.0}), which is also how it avoids the label collision a
+naive guess at \texttt{label\_y} produces on two peaks only 0.18\,min apart:
+
+\chromatogram
+  [ylabel={FID signal / counts}, ymax=1190000]
+  {gc/group1_plain.csv}
+  {2.84/585842/731681/{Methanol},3.02/594422/617818/{Ethanol},
+   6.60/1032753/1056150/{Acetone}}
+  {Group 1, full run.}
+
+\bigskip
+The same run, cropped to the analyte region via the axis options alone (the
+underlying CSV is untouched -- see \texttt{gc\_tool.py crop} in the manual
+for cropping the \emph{data}, e.g.\ to drop a saturated solvent peak
+entirely):
+
+\chromatogram
+  [ylabel={FID signal / counts}, xmin=2.6, xmax=3.6, ymax=1090000]
+  {gc/group1_plain.csv}
+  {2.84/585842/721292/{Methanol},3.02/594422/616047/{Ethanol}}
+  {Group 1, methanol/ethanol region only.}
+
+\clearpage
+Two runs compared, shared time axis, independent y-scales:
+
+\chromatogramstack
+  {\chrompanel{gc/group1_plain.csv}{ylabel={Group 1}, ymax=1090000}
+     {2.84/585842/721292/{Methanol},3.02/594422/616047/{Ethanol}}
+   \chrompanel{gc/group2_plain.csv}{ylabel={Group 2}, ymax=1170000}
+     {2.86/571332/717440/{Methanol},3.05/582774/605728/{Ethanol}}}
+  {Groups 1--2, methanol/ethanol region.}
+
+\end{document}

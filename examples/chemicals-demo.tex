@@ -1,0 +1,46 @@
+% chemicals-demo.tex
+%
+% Standalone demo of the compound library and the Chemicals/Materials table
+% (nulabreport v1.0.0+, form=/concentration v1.18.0+). Uses the real package
+% and its real chemicals.tex entries -- compile with your normal toolchain:
+%   xelatex chemicals-demo.tex   (or lualatex; needs fontspec, so not pdflatex)
+%
+% See docs/nulabreport-manual.tex \S4.3 for the full field reference.
+\documentclass[12pt]{article}
+\usepackage[a4paper,margin=1in]{geometry}
+\usepackage[orgchem]{nulabreport}
+\input{chemicals}
+
+\begin{document}
+
+\section*{Chemicals table --- demo}
+
+The library entry is declared once, in \texttt{chemicals.tex}, and never
+retyped per report. A report just names the compounds it used:
+
+\chemicals{acetanilide, water, phosphoric-acid}
+  {Properties of the chemicals used, plain library lookup.}
+
+\bigskip
+A per-report concentration or physical form (v1.18.0) is bracketed after the
+key and printed as a second line of the Compound cell -- the same library
+entry can be a solid in one report and a solution in another:
+
+\chemicals{sodium-hydroxide[0.11487~M], khp[solid],
+           phenolphthalein[indicator solution]}
+  {Chemicals used, with per-report form/concentration.}
+
+\bigskip
+A one-off override (this report only, library unchanged), mixed with a
+hand-written one-off row, uses the long table form directly --
+\texttt{\textbackslash chemical} is a table-row macro: it only produces
+valid output called inside a \texttt{chemicalstable} (or
+\texttt{prelabphysicaltable}/\texttt{prelabhazardtable}), never on its own:
+
+\begin{chemicalstable}{Properties of the chemicals used, mixed form}
+  \chemical[bp={158 (dec.)}]{phosphoric-acid}
+  \chemical{acetanilide}
+  Unknown sample X & --- & --- & --- & --- & --- & --- & --- \\ \hline
+\end{chemicalstable}
+
+\end{document}

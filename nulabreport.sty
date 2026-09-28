@@ -12,7 +12,7 @@
 %  Manual: texdoc nulabreport  (or docs/nulabreport-manual.pdf in this package)
 % ==============================================================================
 \NeedsTeXFormat{LaTeX2e}
-\ProvidesPackage{nulabreport}[2026/09/28 v1.21.1 NU chemistry lab-report house style]
+\ProvidesPackage{nulabreport}[2026/09/28 v1.22.0 NU chemistry lab-report house style]
 
 % ---------------------------------------------------------------------------
 %  Course options. Each one only picks the right-hand half of the footer
@@ -45,10 +45,23 @@
 % exists (see "Apply the genchem default scheme" below); a report can still
 % override it afterwards with \labsetup{scheme=...}.
 \newif\ifLab@genchemscheme \Lab@genchemschemefalse
+% genchem also defaults tableskip/captionskip to 1pt rather than the
+% package-wide 0.3\baselineskip (v1.22.0) -- both real CHEM101L reports
+% scanned for the v1.21.2 manual/examples pass set
+% \labsetup{tableskip=1pt, captionskip=1pt} identically in their own
+% preamble.tex, a real observed convention promoted to a default once the
+% author confirmed it separately (not decided unilaterally in that docs
+% pass). Same deferred-boolean pattern as \Lab@genchemscheme just above --
+% \LabTableSkip/\LabCaptionSkip aren't \newlength'd until far later in this
+% file (\S "Configurable vertical spacing"), well after \ProcessOptions
+% runs, so the override is recorded here and applied there. A report's own
+% \labsetup{tableskip=...}/\labsetup{captionskip=...} afterwards still wins.
+\newif\ifLab@genchemtableskip \Lab@genchemtableskipfalse
 \DeclareOption{genchem}{%
   \renewcommand{\LabReportKicker}{General Chemistry Laboratory Report}%
   \renewcommand{\LabFootSep}{\ |\ }%
-  \Lab@genchemschemetrue}
+  \Lab@genchemschemetrue
+  \Lab@genchemtableskiptrue}
 % "Quantitative Chemical Analysis Laboratory Report" cannot share the first
 % footer line with the department name at all, and letting it wrap naturally
 % splits it mid-phrase ("... | Quantitative Chemical / Analysis Laboratory
@@ -639,6 +652,13 @@
 \setlength{\LabDisplaySkip}{\belowdisplayskip}
 \setlength{\LabTableSkip}{0.3\baselineskip}   % matches the "after" every
 \setlength{\LabCaptionSkip}{0.3\baselineskip} % table/caption already used
+% genchem default (v1.22.0, see \Lab@genchemtableskip above) -- both real
+% CHEM101L reports on file set this themselves; promoted to the option's
+% own default with the author's separate confirmation.
+\ifLab@genchemtableskip
+  \setlength{\LabTableSkip}{1pt}
+  \setlength{\LabCaptionSkip}{1pt}
+\fi
 
 \newcommand{\Lab@applydisplayskip}{%
   \setlength{\abovedisplayskip}{\LabDisplaySkip}%
@@ -2656,6 +2676,22 @@
   unbounded coords=jump,
   scaled y ticks=false,
   yticklabel style={/pgf/number format/fixed, /pgf/number format/1000 sep={\,}},
+}
+% titration: a CSV-driven volume/pH curve (v1.22.0) -- the shape a real
+% CHEM220L QCA report was hand-rolling as a raw tikzpicture/axis pair
+% instead of a plot kind (found scanning real reports for the v1.21.2
+% manual/examples pass; added once the author confirmed it separately, not
+% folded into that docs-only pass). `apex` labelling reads naturally here
+% for the equivalence point (a label above the curve), even though a
+% titration curve has no real trough/apex peaks of its own. ymin/ymax fixed
+% to the full pH scale by default, since 0-14 is the meaningful range
+% regardless of what one run's own data spans -- override per call
+% (`\labplot[kind=titration, ymax=...]`) for a non-aqueous or narrower-range
+% titration.
+\labdefineplotkind{titration}{volume}{ph}{apex}{%
+  xlabel={Volume of titrant / mL}, ylabel={pH},
+  axis lines=box, tick align=outside,
+  enlarge x limits=false, ymin=0, ymax=14,
 }
 
 % Split `kind=` (alias `technique=`, what \chromatogram documents) out of a

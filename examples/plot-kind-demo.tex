@@ -1,0 +1,58 @@
+% plot-kind-demo.tex
+%
+% Standalone demo of the plot-kind mechanism (nulabreport v1.19.0+):
+% \labdefineplotkind and the kind-generic \labplot. Two things shown here,
+% deliberately different:
+%   1. `titration` is a REAL BUILT-IN kind as of v1.22.0 (nulabreport.sty's
+%      own \S15) -- no \labdefineplotkind call needed, just \labplot with
+%      kind=titration. Added after a real CHEM220L QCA report was found
+%      hand-rolling this exact shape as a raw tikzpicture/axis pair instead.
+%   2. `uvvis` is NOT built in -- defined here, in this file's own preamble,
+%      to show what adding a genuinely new kind looks like end to end.
+% Uses the real package -- compile with your normal toolchain:
+%   xelatex plot-kind-demo.tex   (or lualatex; needs fontspec)
+%
+% titration_demo.csv and uvvis_demo.csv are small SYNTHETIC fixtures (a
+% sigmoid titration curve; a single Beer-Lambert-shaped absorbance band),
+% not real instrument data -- built to exercise the mechanism, not to make
+% a scientific claim.
+\documentclass[12pt]{article}
+\usepackage[a4paper,margin=1in]{geometry}
+\usepackage[qca]{nulabreport}
+
+% A new kind is one line: name, x column, y column, trough|apex label
+% style, and the pgfplots axis defaults for that data. `uvvis` has no
+% built-in equivalent (unlike `titration`, see above), so it still needs
+% defining here, exactly the way `titration` itself was defined before
+% v1.22.0 made it built in.
+\labdefineplotkind{uvvis}{wavelength}{absorbance}{apex}
+  {xlabel={Wavelength / nm}, ylabel={Absorbance},
+   axis lines=box, enlarge x limits=false,
+   enlarge y limits={upper=0.15,lower=0.05}}
+
+\begin{document}
+
+\section*{Plot kinds --- demo}
+
+\subsection*{A built-in kind (\texttt{titration}, v1.22.0)}
+
+\labplot
+  [kind=titration]
+  {titration_demo.csv}
+  {15.0/14.8/15.2/{Equivalence point}}
+  {Simulated strong-acid/strong-base titration curve (synthetic data) ---
+   the built-in \texttt{titration} kind, used directly.}
+
+\subsection*{A newly-defined kind (\texttt{uvvis})}
+
+Used exactly the same way, through the same kind-generic \texttt{\textbackslash labplot},
+with \texttt{kind=uvvis} selecting the axis defaults declared above instead:
+
+\labplot
+  [kind=uvvis]
+  {uvvis_demo.csv}
+  {450/0.87/0.92/{$\lambda_{max}$}}
+  {Simulated UV-Vis absorbance band (synthetic data) --- a kind defined in
+   this file's own preamble, not shipped with the package.}
+
+\end{document}

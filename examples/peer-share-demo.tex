@@ -1,0 +1,38 @@
+% peer-share-demo.tex
+%
+% Standalone demo of a bare, report-free handout (nulabreport v1.9.0+):
+% furniture=false + captions=bare, the shape tools/spa_tool.py's own `batch`
+% subcommand writes automatically for sharing raw IR spectra with classmates.
+% Uses the real package -- compile with your normal toolchain:
+%   xelatex peer-share-demo.tex   (or lualatex; needs fontspec)
+%
+% See docs/nulabreport-manual.tex \S4.9 for the height/overflow caveat this
+% file's height=6.8in value is chosen to respect (margin=0.6in geometry).
+\documentclass[12pt]{article}
+\usepackage[a4paper,margin=0.6in]{geometry}
+\usepackage{nulabreport}
+\labsetup{furniture=false, captions=bare}
+
+\begin{document}
+
+\begin{landscape}
+\irspectrum
+  [width=\linewidth, height=6.8in, ymin=40]
+  {resgent_plain.csv}
+  {Transmittance \%}
+  {3320.8/76.5,3160.8/69.3,3107.7/76.75,1650.8/63.35,
+   1609.3/57.83,1562.1/48.76,1504.2/53.83,1224.6/52.51,836.0/57.38}
+  {Unknown 1}
+\end{landscape}
+\clearpage
+\begin{landscape}
+\irspectrum
+  [width=\linewidth, height=6.8in, ymin=32]
+  {ch1_plain.csv}
+  {Transmittance \%}
+  {3279.4/75.47,3253.3/62.29,2982.4/76.25,2917.8/72.4,2848.3/77.14,
+   1656.6/51.9,1241.9/47.28,1116.6/55.96,1045.2/49.44,825.4/39.45}
+  {Unknown 2}
+\end{landscape}
+
+\end{document}

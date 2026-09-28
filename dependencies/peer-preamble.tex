@@ -1,0 +1,12 @@
+% Preamble for LR_sample_peer.md (smoke-test.sh "v1.5+ features" section).
+% Real peer-share documents use their own margin=0.6in metadata.yaml (see
+% docs/nulabreport-manual.tex \S4.9) -- this fixture reuses the smoke test's
+% shared metadata.yaml (1in/1.17in margins) instead, so it overrides the
+% geometry here rather than a height tuned for a different margin, which is
+% exactly the landscape-height trap \S4.6/\S4.9 document (confirmed by
+% building this fixture at the default margins first: it silently produced
+% an extra blank page, height=6.8in > this geometry's ~6.27in landscape
+% textheight).
+\geometry{margin=0.6in}
+\usepackage{nulabreport}
+\labsetup{furniture=false, captions=bare}

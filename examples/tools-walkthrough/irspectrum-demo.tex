@@ -1,0 +1,23 @@
+% irspectrum-demo.tex
+%
+% Step 3 of README.md's tools walkthrough: the CSV jdx_tool.py wrote and the
+% peak jdx_tool.py/spa_peaks.py's own printed output gave, plotted with the
+% real package. Compile with your normal toolchain:
+%   xelatex irspectrum-demo.tex   (or lualatex; needs fontspec)
+\documentclass[12pt]{article}
+\usepackage[a4paper,margin=1in]{geometry}
+\usepackage[orgchem]{nulabreport}
+
+\begin{document}
+
+\section*{Tools walkthrough: \texttt{jdx\_tool.py} $\to$ \texttt{\textbackslash irspectrum}}
+
+\irspectrum
+  [ymin=55]
+  {plain/synthetic_demo.csv}
+  {Transmittance \%}
+  {3400.0/60.0}
+  {Synthetic demo compound, decoded from a hand-built JCAMP-DX fixture
+   via \texttt{jdx\_tool.py convert}, peak-picked via \texttt{spa\_peaks.py}.}
+
+\end{document}

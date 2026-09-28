@@ -1,0 +1,67 @@
+% prelab-demo.tex
+%
+% Standalone demo of prelab mode: \procstep/\proclist and the narrower
+% \prelabphysical/\prelabhazards tables (nulabreport v1.13.0-v1.16.1). Uses
+% the real package -- compile with your normal toolchain:
+%   xelatex prelab-demo.tex   (or lualatex; needs fontspec, so not pdflatex)
+%
+% \prelabphysical/\prelabhazards are real, shipped macros with no example
+% found in a real report on disk as of v1.21.2 -- see docs/nulabreport-manual.tex
+% \S4.11-4.12. This file is the canonical worked example for both.
+\documentclass[12pt]{article}
+\usepackage[a4paper,margin=1in]{geometry}
+\usepackage[orgchem,prelab]{nulabreport}
+\input{chemicals}
+
+\begin{document}
+
+\section*{Pre-lab checklist --- demo}
+
+\subsection*{Chemicals}
+
+The narrower physical/hazards tables reuse the same library as
+\texttt{\textbackslash chemicals} (see \texttt{chemicals-demo.tex}), split so hazard text has
+more room to run:
+
+\prelabphysical{ethanol, khp, phenolphthalein}
+  {Physical properties of the chemicals used}
+\prelabhazards{ethanol, khp, phenolphthalein}
+  {Flammability and hazards of the chemicals used}
+
+\procheader{Procedure}{titration and recrystallisation}
+
+Every \texttt{\textbackslash procstep} key exercised at least once. Steps
+are always written inside \texttt{proclist} --- \texttt{\textbackslash
+procstep} itself is a table/list-row macro, like \texttt{\textbackslash
+chemical}, and only produces valid output inside its enclosing list:
+
+\begin{proclist}
+
+\procstep{Put on gloves and safety glasses before starting.}
+
+\procstep[expected={a colourless solution}]
+  {Dissolve the KHP sample in 50\,mL of distilled water.}
+
+\procstep[noobs, notime]
+  {Into a 125\,mL Erlenmeyer flask, weigh out the KHP sample.}
+
+\procstep[obslabel={Colour change}, timelabel={Burette reading}]
+  {Titrate with NaOH to the phenolphthalein endpoint.}
+
+\procstep[photo]
+  {Photograph the flask at the endpoint for the lab notebook.}
+
+\procstep[mass, yield]
+  {Recrystallise the crude product from hot ethanol.}
+
+\procstep[blank]
+  {Determine the melting point of the dried product against a blank/control.}
+
+\procstep[extra={pH before}, extra={pH after}]
+  {Record the pH before and after adding the buffer.}
+
+\end{proclist}
+
+\proccleanup{Rinse all glassware and return the burette to the stockroom.}
+
+\end{document}

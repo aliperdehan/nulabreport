@@ -27,7 +27,7 @@ bash dependencies/smoke-test.sh       # verify (builds and measures the output)
 | `vendor/fonts/` | STIX Two Text + Math, full Regular/Bold/Italic/BoldItalic family — see below. |
 | `vendor/chemfig/` | the author's installed chemfig (v1.71) plus its `simplekv.tex` dependency and the package manual — see below. |
 | `reference/` | Logo colour/scheme comparison renders from past decisions — provenance, not needed to build. |
-| `../tools/parse_vqud.py`, `../tools/spa_peaks.py` | One-off/ongoing data-processing scripts (`.dotx` VQUD measurement, `.SPA`→CSV for `\irspectrum`) — not part of the build itself. |
+| `../tools/` (`spa_tool.py`, `spa_peaks.py`, `jdx_tool.py`, `ir_digitize.py`, `ir_corr.py`, `gc_tool.py`, `parse_vqud.py`, `tlc_contour.py`, `scan_clean.py`, `absorbance_to_transmittance.py`) | Data-processing scripts that feed a report (instrument files → CSV, peak-picking, scan cleanup) — not part of the build itself. See `tools/CLAUDE.md` and `docs/nulabreport-manual.pdf`'s Tools section. |
 
 ---
 
