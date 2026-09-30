@@ -128,6 +128,168 @@ then
 else fail "genchem default probe failed to build"; sed -n '1,12p' genchem-probe.txt
 fi
 
+# Heading style toggle and font keys (v1.23.0). Tiny documents, lualatex,
+# judged by what pdftotext reads back: house headings are upper-cased with a
+# Roman numeral and a colon on level 2; headings=latex is ordinary
+# "1  Introduction" / "1.1  Theory". The option and the \labsetup key must
+# agree, and an uninstalled font must be a warning, not a fatal error.
+for variant in house latex-option latex-key font-missing; do
+  case "$variant" in
+    house)        opts="orgchem"; extra="" ;;
+    latex-option) opts="orgchem,latexheadings"; extra="" ;;
+    latex-key)    opts="orgchem"; extra='\labsetup{headings=latex}' ;;
+    font-missing) opts="orgchem"; extra='\labsetup{mainfont={NoSuchFontXYZ},monofont={NoSuchMonoXYZ}}' ;;
+  esac
+  cat > "hd-$variant.tex" << TEXEOF
+\documentclass{article}
+\usepackage{fontspec}
+\usepackage[$opts]{nulabreport}
+$extra
+\begin{document}
+\section{Introduction}
+Body text.
+\subsection{Theory}
+More text.
+\end{document}
+TEXEOF
+  if lualatex -interaction=nonstopmode -halt-on-error "hd-$variant.tex" \
+       > "hd-$variant.txt" 2>&1
+  then
+    t=$(pdftotext "hd-$variant.pdf" - 2>/dev/null | tr '\n' ' ')
+    case "$variant" in
+      house)
+        case "$t" in *"INTRODUCTION"*"Theory:"*) pass "house headings: I. INTRODUCTION / Theory:" ;;
+                     *) fail "house headings wrong: $t" ;; esac ;;
+      latex-option|latex-key)
+        case "$t" in *"1"*"Introduction"*"1.1"*"Theory"*)
+                       case "$t" in *INTRODUCTION*|*"Theory:"*) fail "$variant: house heading traits leaked: $t" ;;
+                                    *) pass "$variant gives ordinary LaTeX headings" ;; esac ;;
+                     *) fail "$variant headings wrong: $t" ;; esac ;;
+      font-missing)
+        if grep -q "not found" "hd-$variant.txt"
+        then pass "an uninstalled font is a warning, not an error"
+        else fail "missing-font warning not emitted"; fi ;;
+    esac
+  else fail "heading probe $variant failed to build"; sed -n '1,12p' "hd-$variant.txt"; fi
+done
+
+echo
+echo "== update.py (v1.23.0) =="
+# A classmate's own library must survive an update: one of her compounds is
+# not in the package, one package compound is missing from hers, and one she
+# edited differs. After `sync --apply`: her extra compound is still there, her
+# edited value is still hers, every package compound is present, the missing
+# one was added, the previous file was backed up, and a second run is a no-op.
+UPD="$WORK/upd"; mkdir -p "$UPD"
+python3 - "$HERE" "$UPD" << 'PYEOF'
+import re, sys
+from pathlib import Path
+here, upd = Path(sys.argv[1]), Path(sys.argv[2])
+sys.path.insert(0, str(here))
+import update as u
+t = (here / "chemicals.tex").read_text()
+es = u.parse(t, "chem")
+mine = t[:es[0].start] + "\n\n".join(e.text for e in es[1:6]) + \
+    "\n\n\\DeclareChemical{peer-only}{\n  name = Peer only,\n  mm = 1.00,\n}\n"
+# hers has its own value for the 2nd compound
+mine = re.sub(r"(mm\s*=\s*)[0-9.]+", r"\g<1>999.99", mine, count=1)
+(upd / "chemicals.tex").write_text(mine)
+(upd / "n.txt").write_text(f"{len(es)}\n{es[0].key}\n")
+PYEOF
+if python3 "$HERE/update.py" sync "$UPD" --apply --brief > "$UPD/out.txt" 2>&1
+then
+  python3 - "$HERE" "$UPD" << 'PYEOF' && pass "sync merges the release into a private library without losing anything" || fail "sync lost or mangled the private library (see $UPD/out.txt)"
+import re, sys
+from pathlib import Path
+here, upd = Path(sys.argv[1]), Path(sys.argv[2])
+sys.path.insert(0, str(here))
+import update as u
+total, first = (upd / "n.txt").read_text().split()
+after = {e.key for e in u.parse((upd / "chemicals.tex").read_text(), "chem")}
+pkg = {e.key for e in u.parse((here / "chemicals.tex").read_text(), "chem")}
+assert "peer-only" in after, "her own compound was lost"
+assert pkg <= after, "a package compound is missing after sync"
+assert "999.99" in (upd / "chemicals.tex").read_text(), "her edit was overwritten"
+assert list((upd / "nulab-backups").glob("chemicals.tex.*")), "no backup made"
+PYEOF
+  python3 "$HERE/update.py" sync "$UPD" --brief 2>&1 | grep -q "new in release: 0" \
+    && pass "a second sync finds nothing new (idempotent)" \
+    || fail "second sync still wants to add entries"
+else fail "update.py sync failed"; sed -n '1,12p' "$UPD/out.txt"; fi
+
+echo
+echo "== markdown / plain-LaTeX parity (v1.24.0) =="
+# The same body typeset (a) by pandoc's template + the shipped metadata.yaml and
+# (b) under a plain \documentclass + \usepackage{nulabreport} must come out
+# identical, line for line. This is what the "standalone defaults" block in
+# nulabreport.sty exists for (microtype, emergencystretch, British babel,
+# fontspec defaults, house fonts). Needs the real house fonts: the sandbox
+# substitutes them, so it is skipped there rather than failing on a font that
+# was never going to match.
+# (font list captured first: under `pipefail`, `fc-list | grep -q` reports failure
+# when grep exits early and fc-list dies of SIGPIPE, which made this look absent.)
+FONT_FAMILIES="$(fc-list : family 2>/dev/null)"
+if grep -qi "STIX Two Text" <<< "$FONT_FAMILIES" && grep -qi "JetBrains Mono" <<< "$FONT_FAMILIES"; then
+  cat > parity.md << 'MDEOF'
+---
+title: Parity check
+author: A. Student
+date: "01.01.2026"
+---
+
+# Introduction
+
+Ordinary justified paragraph text long enough to wrap over several lines, with
+$E = mc^2$ inline, a range 1--2 and a dash --- so that ligatures, hyphenation and
+line breaking are all exercised by the comparison in the same way twice over.
+
+## Theory
+
+| Quantity | Value |
+|:--|--:|
+| Mass, g | 0.123 |
+| Yield, % | 45.6 |
+
+: Masses and yield
+
+# Discussion
+
+$$K = \frac{[A]}{[B]}$$
+
+A closing paragraph, again long enough to need at least two lines on the page,
+so that the last line of the text block is compared as well.
+MDEOF
+  printf '\\usepackage[orgchem]{nulabreport}\n\\input{chemicals}\n' > parity-pre.tex
+  printf '\\renewcommand{\\LabExperiment}{1}\n' > parity-hdr.tex
+  if pandoc parity.md --lua-filter=nulabreport.lua --metadata-file="$HERE/metadata.yaml" \
+       --include-in-header=parity-pre.tex --include-in-header=parity-hdr.tex \
+       --pdf-engine=lualatex -o parity-md.pdf > parity-err.txt 2>&1 \
+     && pandoc parity.md --lua-filter=nulabreport.lua --metadata-file="$HERE/metadata.yaml" \
+       --include-in-header=parity-pre.tex --include-in-header=parity-hdr.tex \
+       --standalone -o parity-full.tex >> parity-err.txt 2>&1
+  then
+    python3 - << 'PYEOF'
+s = open("parity-full.tex").read()
+body = s[s.index("\\title{"):]
+open("parity-tex.tex", "w").write(
+    "\\documentclass[12pt,a4paper]{article}\n"
+    "\\usepackage[top=1in,bottom=1.17in,left=1in,right=1in]{geometry}\n"
+    "\\usepackage[orgchem]{nulabreport}\n\\input{chemicals}\n"
+    "\\renewcommand{\\LabExperiment}{1}\n" + body)
+PYEOF
+    lualatex -interaction=nonstopmode parity-tex.tex > parity-tex1.txt 2>&1
+    lualatex -interaction=nonstopmode parity-tex.tex > parity-tex2.txt 2>&1
+    if [ -f parity-tex.pdf ] \
+       && [ "$(pdfinfo parity-md.pdf | grep Pages)" = "$(pdfinfo parity-tex.pdf | grep Pages)" ] \
+       && [ "$(pdftotext -layout parity-md.pdf - | sed 's/[[:space:]]*$//')" = "$(pdftotext -layout parity-tex.pdf - | sed 's/[[:space:]]*$//')" ]
+    then pass "a plain-LaTeX document is line-for-line identical to the markdown build"
+    else fail "markdown and plain-LaTeX builds of the same body differ (parity-md.pdf vs parity-tex.pdf)"
+    fi
+  else fail "parity fixture did not build"; sed -n '1,12p' parity-err.txt; fi
+else
+  echo "  skip  parity check needs STIX Two Text and JetBrains Mono installed"
+fi
+
 echo
 echo "== colour schemes =="
 for scheme in black gold word; do

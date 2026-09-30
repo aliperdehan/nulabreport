@@ -17,6 +17,174 @@ check an install is not stale.
 
 ---
 
+## v1.24.0 — 2026-09-30
+
+Markdown and plain-LaTeX reports now come out identical, the manual shows
+what its commands produce, and the examples were rebuilt with the fix.
+
+### Fixed
+
+- **A report written directly in LaTeX did not look like the same report
+  built from markdown.** Diagnosed by measurement, not by the obvious
+  suspect: the same body (pandoc output, Lua-filter tables included) was
+  compiled under (a) pandoc's own preamble and (b) a plain preamble, and
+  compared page by page at 100 dpi. They differed on every text page; adding
+  pandoc's layer one piece at a time removed it: `unicode-math` with
+  `\defaultfontfeatures` (mono scaled to the x-height, TeX ligatures) and
+  `microtype` (basicmath protrusion) cut the difference most,
+  `\emergencystretch=3em` then British `babel` hyphenation (pandoc's
+  `lang: en-GB`) removed the rest. The Lua filter was *not* the main cause;
+  it accounts for the tables only (below). With the layer in place the three
+  pages of the CHEM212L template body differ by **0 pixels** from the markdown
+  build, title page included.
+  - New "standalone defaults" block (`nulabreport.sty` §0, after
+    `\ProcessOptions`) does what pandoc's template does, **only when pandoc is
+    not the source** (pandoc's template always defines `\tightlist` before
+    header-includes are read, so its absence is the test). It also sets the
+    house fonts (STIX Two Text, JetBrains Mono) exactly as `metadata.yaml`
+    does. `nostandalone` package option switches it off; a `babel`/`microtype`
+    the document loaded first is respected; pdfLaTeX gets `T1`/`utf8` only.
+  - **Order matters, and was bisected:** with the font set by a later
+    `\labsetup{mainfont=...}` instead of before `chemfig`/`mhchem` load, the
+    reaction display came out about 1 px taller than the markdown route's
+    (font set before the package: 0 px; after: 25,000 differing pixels on a
+    page). So the house fonts are applied up front and `\labsetup{mainfont}`
+    is only for changing them.
+  - Also loads `amsmath`/`amssymb` *before* `unicode-math` (the other order is
+    "Command \eth already defined"), `bookmark` and `xurl` after `hyperref`, and
+    provides `\tightlist`.
+  - `\ifPDFTeX`/`\ifLuaTeX` are now defined (iftex loaded) *before* the
+    conditional that contains them: while TeX skips a false branch it must
+    already know they are conditionals, or the nested `\fi` count is wrong (this
+    made `nostandalone` fail until fixed).
+  - Verified on lualatex, xelatex and pdflatex, with and without
+    `nostandalone`. Now a smoke-test check (skipped where STIX Two Text and
+    JetBrains Mono are not installed): the same body through both routes, page
+    count and text layout identical.
+- **The templates' tables** used `labtabularbt{lr}` without the `[c]` the
+  Lua filter emits, so a hand-written table sat left-aligned with a wider
+  caption than the markdown one. The three `report-latex.tex` templates now
+  use `labtabularbt[c]`, and their bracketed placeholder paragraphs are italic
+  like the markdown ones.
+- **`examples/*.pdf` rebuilt** with the layer (`chemicals-demo` now wraps its
+  columns properly instead of overprinting them, and runs to 2 pages); the
+  previous PDFs are in `backups/pre-v1.24.0-examples/`.
+
+### Added
+
+- **Rendered figures in the manual** (`docs/figures/`, 24 of them): what
+  `\chemicals`, `\irspectrum`, `\irspectrumcompare`, chromatograms, plot
+  kinds, stack pages, the peer-share handout, `\procstep`, the pre-lab tables,
+  equations, both title layouts, both heading styles and the three colour
+  schemes actually produce. Each is a **vector PDF** crop (text stays text, sharp
+  at any zoom; 0.8 MB in all, against 2.6 MB as 200 dpi PNGs) of a page the
+  package itself builds, anchored on text in that page ("the region ending at
+  the caption `Figure 1.`") so a layout change does not silently mis-crop.
+  `docs/figures/make_figures.py` regenerates all of them (builds any missing
+  example PDF; needs `pdftocairo`, `pdfcrop`, `pdflatex`).
+- **Manual §5: "Will it look the same as the markdown route?"** — what is
+  identical (all of the page), what differs and why (all of it in the markup:
+  tables need `[c]`, `\tightlist`, number/unit spacing, citations).
+
+---
+
+## v1.23.0 — 2026-09-30
+
+A heading-style toggle, font keys for LaTeX users, an update helper that
+leaves a classmate's own compound library and bibliography alone, the
+manual rebuilt for LaTeX users, and lualatex pinned as the engine.
+
+### Added
+
+- **`headings=house|latex`** (`\labsetup` key and `latexheadings` package
+  option). `house` is the departmental Word look, unchanged and still the
+  default; `latex` gives ordinary article-class headings (`\Large`/`\large`/
+  body-size bold, arabic `1`/`1.1`, the class's own `\@startsection`
+  spacing, no capitals or colon). Asked for by a peer who found the house
+  headings read like hand-set `\textbf`/`\textit` rather than sectioning.
+  They *are* real `\section`/`\subsection` styled with titlesec; both
+  styles are now a macro (`\Lab@headings@house`/`@latex`) that re-issues the
+  `\titleformat`/`\titlespacing` calls, so the key can switch at any point
+  in the preamble. Under `latex`, numbering is sections and subsections only
+  (`secnumbers=arabic` adds `1.1.1`): a bare `\subsubsection` straight under
+  a `\section` (Glassware, Equipment...) would otherwise print `2.0.1`.
+  Only headings change; the 0.5 in indent, justification and footer stay.
+  Verified through both routes: `pdfmd` on the CHEM212L template and a
+  pure-LaTeX build, plus smoke-test probes (option, key, and pdftotext
+  checks that no house trait leaks into `latex`).
+- **`mainfont`, `sansfont`, `monofont` `\labsetup` keys**, for people
+  writing LaTeX directly (markdown users already had `mainfont:` etc. in
+  `metadata.yaml`). They load fontspec themselves, so no `\usepackage{fontspec}`
+  or `\setmainfont` is needed in the document; an uninstalled font is a
+  package warning and the previous face stays, not a fatal fontspec error.
+  Ignored with a warning under pdfLaTeX.
+- **`update.py`** (package root): merges a new release into a classmate's own
+  `chemicals.tex`/`nulab.bib` entry by entry. Entries only she has are kept;
+  entries only the release has are appended; an entry both have but that
+  differ keeps hers unless she has not edited it since the last sync (each
+  folder records the release's entry hashes in `.nulabreport-sync.json`; for
+  `pull`, git's previous commit is that record), in which case the release's
+  correction replaces it. `--take id` forces the release's version. Also
+  `pull` (git fast-forward, refusing over edited package files; or
+  `--from DIR` for an unzipped release), `status`, and a check that
+  flags a copied `nulabreport.lua` (`--fix-lua` replaces it with a symlink).
+  Dry run by default, `--apply` to write, a timestamped backup in
+  `nulab-backups/` before every write, and a re-parse self-check before
+  anything is written. Verified against private libraries with a missing,
+  a private and an edited entry, in both the `sync` and the git-`pull`
+  routes, including a release correction reaching an unedited entry while an
+  edited one stays put. Now also a smoke-test check.
+- **`examples/latex-quickstart.tex`** (+ a `headings=latex` PDF): a whole
+  report written directly in LaTeX with every common construct once and its
+  markdown equivalent in the header comment.
+- **Manual: a "Writing directly in LaTeX" chapter (now §5)**, the update
+  helper (§2.4), "A new report folder" / "Starting from a template" / "Fonts,
+  headings and other settings" (§3), and the new keys in the reference
+  tables. A `pdf-engine`/fonts troubleshooting entry, plus entries for the
+  new warnings.
+
+### Changed
+
+- **Engine pinned to lualatex** in `metadata.yaml`, `genchem-metadata.yaml`
+  and `prelab-metadata.yaml` (`pdf-engine: lualatex`, was the `tex` family:
+  lualatex → xelatex → pdflatex). Found with `pdffonts`: the pure-LaTeX
+  templates, built under xelatex, embedded no `STIXTwoText-Bold` at all,
+  because the variable STIX Two Text macOS ships has no Bold face wired up
+  under xelatex, so house headings silently rendered in the regular weight.
+  lualatex embeds Bold correctly. The old chain would have quietly fallen
+  through to xelatex on any lualatex failure; a pinned engine reports the
+  failure instead. `pdf-engine: tex` restores the fall-through.
+- **Templates**: each `report-latex.tex` now carries a SETTINGS block
+  (`\labsetup{mainfont, monofont, headings, ...}`) instead of a bare
+  `\usepackage{fontspec}\setmainfont`, recommends `lualatex`, and CHEM101L's
+  header names the right file. Each `preamble.tex` carries commented
+  `headings=`/`secnumbers=` lines; `metadata.yaml` documents the font keys.
+- **One version number.** `nulabreport.lua` no longer has a version header
+  (it had drifted to a stale `v1.0.0` once and nothing reads it); the
+  `.sty`'s `\ProvidesPackage` is the only version. Style changes bump minor
+  or patch; a change to anything else that ships (lua, `update.py`, tools,
+  templates, manual) bumps patch; `chemicals.tex`/`nulab.bib` edits bump
+  nothing.
+- `install.sh`'s closing hints now describe the real new-folder convention
+  (a real `preamble.tex`; symlinks for `metadata.yaml`, `nulab.bib`,
+  `nulabreport.lua`) and mention `update.py`.
+
+### Fixed
+
+- **The manual's typed section numbers had drifted.** Section 4 grew to 19
+  subsections, so `§4.14` ("building the PDF") pointed at the raw-LaTeX
+  subsection and `§4.13` ("sample blocks") at equations; a template and an
+  example cited `§9` for the Tools section (it is §7 now). Every cross
+  reference in the manual is now a `\ref` to a label, so it cannot drift
+  again; templates and examples say "the Tools section" instead of a number.
+- **Stale facts in the manual**: `footerbottom` default (0.6833 in → 0.49 in,
+  since v1.6.0), the "tries lualatex, then xelatex, then pdflatex — all three
+  produce identical output" claim (untrue with the house font, see above), the
+  `templates/*/report.tex` filename, and "copy" (not link) for a new folder's
+  metadata/bib/filter, which is the stale-copy trap CLAUDE.md §6/§7 warn about.
+
+---
+
 ## v1.22.0 — 2026-09-28
 
 Two real behavior changes (a new built-in plot kind, a new course default),

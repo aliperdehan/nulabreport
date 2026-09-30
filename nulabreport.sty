@@ -12,7 +12,7 @@
 %  Manual: texdoc nulabreport  (or docs/nulabreport-manual.pdf in this package)
 % ==============================================================================
 \NeedsTeXFormat{LaTeX2e}
-\ProvidesPackage{nulabreport}[2026/09/28 v1.22.0 NU chemistry lab-report house style]
+\ProvidesPackage{nulabreport}[2026/09/30 v1.24.0 NU chemistry lab-report house style]
 
 % ---------------------------------------------------------------------------
 %  Course options. Each one only picks the right-hand half of the footer
@@ -113,9 +113,81 @@
 % for the two hazard-heavy table variants it makes sense to pair it with.
 \newif\ifLab@prelab \Lab@prelabfalse
 \DeclareOption{prelab}{\Lab@prelabtrue}
+% Heading style: `house' (default -- the departmental LRH1/2/3 look, \S4) or
+% plain LaTeX article-class headings. The option only records the choice;
+% \S4 applies it once \LabHeadings exists. Also switchable per report with
+% \labsetup{headings=house|latex}. Added v1.23.0 at a peer's request: the
+% house headings are 12 pt like body text, so to a LaTeX user they read as
+% \textbf/\textit instead of real sectioning.
+\newif\ifLab@latexheadings \Lab@latexheadingsfalse
+\DeclareOption{latexheadings}{\Lab@latexheadingstrue}
+\DeclareOption{househeadings}{\Lab@latexheadingsfalse}
+% Standalone defaults (v1.24.0, see the block after \ProcessOptions): applied
+% when the document is NOT built by pandoc; `nostandalone' switches them off.
+\newif\ifLab@nostandalone \Lab@nostandalonefalse
+\newif\ifLab@standalone   \Lab@standalonefalse
+\DeclareOption{nostandalone}{\Lab@nostandalonetrue}
 \DeclareOption*{\PackageWarning{nulabreport}{Unknown option `\CurrentOption'}}
 \ExecuteOptions{orgchem}
 \ProcessOptions\relax
+
+% ---------------------------------------------------------------------------
+%  0. Standalone defaults -- what pandoc's LaTeX template does for a markdown
+%     report, done here for a report written directly in LaTeX (v1.24.0).
+%
+%     A markdown report is typeset inside pandoc's own template, which loads
+%     unicode-math with fontspec feature defaults, microtype, an
+%     \emergencystretch, babel (British, from `lang: en-GB') with selnolig
+%     under LuaTeX, and a few url/bookmark helpers, BEFORE this package is read.
+%     A hand-written .tex has none of that, and the two routes then broke lines
+%     differently and set maths and monospace in different faces. Measured, not
+%     assumed: the same body (pandoc output, Lua-filter tables included)
+%     compiled under (a) pandoc's preamble and (b) a plain preamble differed on
+%     every text page; adding these one at a time made the pages pixel-identical
+%     to (a) -- fontspec defaults + unicode-math and microtype cut the
+%     difference most, \emergencystretch then babel's British hyphenation
+%     removed the rest.
+%
+%     Detection: pandoc's template always defines \tightlist before anything in
+%     header-includes/include-in-header is read, so if it is undefined we are
+%     not under pandoc. Nothing here overrides a package the document already
+%     loaded (an earlier babel/microtype wins). `nostandalone' turns it all off.
+% ---------------------------------------------------------------------------
+\@ifundefined{tightlist}{\ifLab@nostandalone\else\Lab@standalonetrue\fi}{}
+% iftex BEFORE the conditional: while TeX skips a false branch it must already
+% know \ifPDFTeX/\ifLuaTeX are conditionals, or it miscounts the nested \fi.
+\RequirePackage{iftex}
+\ifLab@standalone
+  \ifPDFTeX
+    \RequirePackage[T1]{fontenc}
+    \RequirePackage[utf8]{inputenc}
+    \RequirePackage{textcomp}
+  \else
+    % amsmath/amssymb BEFORE unicode-math: the other order is a
+    % "Command \eth already defined" error.
+    \RequirePackage{amsmath,amssymb}
+    \RequirePackage{unicode-math}
+    \defaultfontfeatures{Scale=MatchLowercase}
+    \defaultfontfeatures[\rmfamily]{Ligatures=TeX,Scale=1}
+  \fi
+  \IfFileExists{upquote.sty}{\RequirePackage{upquote}}{}
+  \@ifpackageloaded{microtype}{}{%
+    \IfFileExists{microtype.sty}{\RequirePackage{microtype}%
+      \UseMicrotypeSet[protrusion]{basicmath}}{}}
+  \setlength{\emergencystretch}{3em}
+  \@ifpackageloaded{babel}{}{%
+    \ifLuaTeX
+      \RequirePackage[bidi=basic,shorthands=off,british]{babel}
+      \RequirePackage{selnolig}
+    \else\ifXeTeX
+      \RequirePackage[bidi=default,shorthands=off,british]{babel}
+    \else
+      \RequirePackage[british]{babel}
+    \fi\fi}
+  % Pandoc's own tight-list helper; put it after \begin{itemize} to get the
+  % markdown route's tight list.
+  \providecommand{\tightlist}{\setlength{\itemsep}{0pt}\setlength{\parskip}{0pt}}
+\fi
 
 % ---------------------------------------------------------------------------
 %  1. Colour
@@ -269,6 +341,44 @@
 \define@key{labsetup}{kicker}{\renewcommand{\LabReportKicker}{#1}}
 \define@key{labsetup}{separator}{\renewcommand{\LabFootSep}{#1}}
 \define@key{labsetup}{mathfont}{\renewcommand{\LabMathFont}{#1}}
+% Text fonts, for people writing LaTeX directly (a pandoc/pdfmd report sets
+% these with mainfont:/sansfont:/monofont: in metadata.yaml instead; both
+% routes end in the same fontspec call, and the later one wins). XeTeX and
+% LuaTeX only -- pdflatex has no system fonts. A font that is not installed
+% is a warning, not a fatal fontspec error, and the previous face stays.
+% Changing mainfont usually wants a matching mathfont; the package pairs
+% STIX Two Math with the default, it cannot guess for another family.
+% v1.23.0.
+\newcommand{\Lab@setfont}[2]{%
+  \ifPDFTeX
+    \PackageWarning{nulabreport}{`#1font' needs XeTeX or LuaTeX; ignored
+      under pdfLaTeX}%
+  \else
+    \RequirePackage{fontspec}%
+    \IfFontExistsTF{#2}%
+      {\csname set#1font\endcsname{#2}%
+       % babel switches fonts per language and forgets a bare \setmainfont
+       % (pandoc's template pairs the two the same way)
+       \def\Lab@fk{#1}\def\Lab@fk@m{main}%
+       \ifx\Lab@fk\Lab@fk@m\@ifpackageloaded{babel}%
+         {\@ifundefined{babelfont}{}{\babelfont{rm}{#2}}}{}\fi}%
+      {\PackageWarning{nulabreport}{Font `#2' not found; keeping the
+         current #1 font}}%
+  \fi}
+\define@key{labsetup}{mainfont}{\Lab@setfont{main}{#1}}
+\define@key{labsetup}{sansfont}{\Lab@setfont{sans}{#1}}
+\define@key{labsetup}{monofont}{\Lab@setfont{mono}{#1}}
+% Standalone: the house fonts up front, exactly as metadata.yaml's mainfont:/
+% monofont: give them to a markdown report before anything else loads (v1.24.0).
+% Doing it HERE rather than leaving it to a later \labsetup matters: chemfig,
+% mhchem and friends are loaded further down and measure things in the font
+% current at that moment; with the font set afterwards a reaction display
+% came out about 1 px taller than the markdown route's (bisected: the same
+% body set the font before the package and matched pixel for pixel).
+\ifLab@standalone
+  \Lab@setfont{main}{STIX Two Text}
+  \Lab@setfont{mono}{JetBrains Mono}
+\fi
 \define@key{labsetup}{chembleed}{\setlength{\LabChemBleed}{#1}}
 \define@key{labsetup}{scheme}{\LabScheme{#1}}
 \define@key{labsetup}{secnumbers}{\LabSecNumbers{#1}}
@@ -327,31 +437,85 @@
   \else
     \makebox[0.5in][l]{\LabSecNumeral.}%
   \fi}
+% Under headings=latex the numbering is arabic, 1 / 1.1 (sections and
+% subsections); secnumbers=arabic adds 1.1.1, `none' switches numbers off, and
+% `roman' is a house-heading convention, ignored with a warning there.
 \newcommand{\LabSecNumbers}[1]{%
   \def\Lab@sn{#1}\def\Lab@sn@r{roman}\def\Lab@sn@a{arabic}\def\Lab@sn@n{none}%
   \ifx\Lab@sn\Lab@sn@r
-    \renewcommand{\LabSecNumeral}{\Roman{section}}\setcounter{secnumdepth}{1}%
+    \ifLab@latexheadings
+      \PackageWarning{nulabreport}{secnumbers=roman applies to the house
+        headings only; headings=latex keeps arabic numbering}%
+    \else
+      \renewcommand{\LabSecNumeral}{\Roman{section}}\setcounter{secnumdepth}{1}%
+    \fi
   \else\ifx\Lab@sn\Lab@sn@a
-    \renewcommand{\LabSecNumeral}{\arabic{section}}\setcounter{secnumdepth}{1}%
+    \renewcommand{\LabSecNumeral}{\arabic{section}}%
+    \ifLab@latexheadings \setcounter{secnumdepth}{3}\else
+      \setcounter{secnumdepth}{1}\fi
   \else\ifx\Lab@sn\Lab@sn@n
     \setcounter{secnumdepth}{0}%
   \else
     \PackageWarning{nulabreport}{secnumbers must be roman, arabic or none}%
   \fi\fi\fi}
-\titleformat{\section}[block]
-  {\normalfont\normalsize\bfseries}{\LabSecLabel}{0pt}{\MakeUppercase}
-\titlespacing{\section}{0pt}{0.2\baselineskip}{0pt}
 % LRH2: bold italic. Every one of these in the corpus carries a trailing colon
 % ("Theory:", "Purpose:", "Techniques:", "Procedure:"), so the colon is added
 % automatically — write "## Theory", not "## Theory:".
 \newcommand{\LabHeadTwo}[1]{#1:}
-\titleformat{\subsection}[block]
-  {\normalfont\normalsize\bfseries\itshape}{}{0pt}{\LabHeadTwo}
-\titlespacing{\subsection}{0pt}{0pt}{0pt}
-% LRH3: bold only, no colon.
-\titleformat{\subsubsection}[block]
-  {\normalfont\normalsize\bfseries}{}{0pt}{}
-\titlespacing{\subsubsection}{0pt}{0pt}{0pt}
+% ---- the two heading styles -------------------------------------------------
+% Each is a macro that (re)issues the \titleformat/\titlespacing calls, so
+% \labsetup{headings=...} can switch between them at any point in the
+% preamble. `house' is the measured Word look (constants above and below);
+% `latex' reproduces the article class's own \section/\subsection/
+% \subsubsection/\paragraph -- sizes \Large/\large/\normalsize/\normalsize,
+% all bold, numbers "1", "1.1" (and "1.1.1" with secnumbers=arabic), the class's own \@startsection
+% spacing (article.cls: 3.5ex plus 1ex minus .2ex before / 2.3ex plus .2ex
+% after for \section; 3.25ex ... / 1.5ex plus .2ex for the lower levels;
+% \paragraph run-in with 1em after). Only the headings change; body
+% paragraph indent and justification stay the house ones either way.
+\newcommand{\Lab@headings@house}{%
+  \titleformat{\section}[block]
+    {\normalfont\normalsize\bfseries}{\LabSecLabel}{0pt}{\MakeUppercase}%
+  \titlespacing{\section}{0pt}{0.2\baselineskip}{0pt}%
+  \titleformat{\subsection}[block]
+    {\normalfont\normalsize\bfseries\itshape}{}{0pt}{\LabHeadTwo}%
+  \titlespacing{\subsection}{0pt}{0pt}{0pt}%
+  % LRH3: bold only, no colon.
+  \titleformat{\subsubsection}[block]
+    {\normalfont\normalsize\bfseries}{}{0pt}{}%
+  \titlespacing{\subsubsection}{0pt}{0pt}{0pt}%
+  \Lab@headings@paragraph{0pt}{0.5em}%
+  \renewcommand{\LabSecNumeral}{\Roman{section}}%
+  \setcounter{secnumdepth}{1}}
+\newcommand{\Lab@headings@latex}{%
+  \titleformat{\section}[block]
+    {\normalfont\Large\bfseries}{\thesection}{1em}{}%
+  \titlespacing{\section}{0pt}{3.5ex plus 1ex minus .2ex}{2.3ex plus .2ex}%
+  \titleformat{\subsection}[block]
+    {\normalfont\large\bfseries}{\thesubsection}{1em}{}%
+  \titlespacing{\subsection}{0pt}{3.25ex plus 1ex minus .2ex}{1.5ex plus .2ex}%
+  \titleformat{\subsubsection}[block]
+    {\normalfont\normalsize\bfseries}{\thesubsubsection}{1em}{}%
+  \titlespacing{\subsubsection}{0pt}{3.25ex plus 1ex minus .2ex}{1.5ex plus .2ex}%
+  \Lab@headings@paragraph{3.25ex plus 1ex minus .2ex}{1em}%
+  \renewcommand{\LabSecNumeral}{\arabic{section}}%
+  % Depth 2, not the article class's 3: lab reports put a bare \subsubsection
+  % (Glassware, Equipment...) straight under a \section, which at depth 3
+  % prints "2.0.1". secnumbers=arabic asks for the full 1.1.1.
+  \setcounter{secnumdepth}{2}}
+% The run-in \paragraph label is bold at 12 pt in both; only its spacing
+% differs (see the long note on \paragraph below).
+\newcommand{\Lab@headings@paragraph}[2]{%
+  \titleformat{\paragraph}[runin]
+    {\normalfont\normalsize\bfseries}{}{0pt}{}%
+  \titlespacing{\paragraph}{0pt}{#1}{#2}}
+\newcommand{\LabHeadings}[1]{%
+  \edef\Lab@hd{#1}\def\Lab@hd@h{house}\def\Lab@hd@l{latex}%
+  \ifx\Lab@hd\Lab@hd@h \Lab@latexheadingsfalse \Lab@headings@house
+  \else\ifx\Lab@hd\Lab@hd@l \Lab@latexheadingstrue \Lab@headings@latex
+  \else \PackageWarning{nulabreport}{headings must be house or latex}%
+  \fi\fi}
+\define@key{labsetup}{headings}{\LabHeadings{#1}}
 % LRH4 (####): bold run-in label, e.g. "Glassware:    15 mL round-bottom
 % flask, ...". Explicitly given a FIXED beforeskip here rather than left at
 % article's class default (found and fixed, LR1-2, 2026-09-09): that default
@@ -376,10 +540,13 @@
 % either attempt: no extra gap at all, ever, so the three items read as one
 % uniform list regardless of what precedes them. Both a stretchy skip and a
 % fixed-but-nonzero one were wrong; the beforeskip is 0pt.
-\titleformat{\paragraph}[runin]
-  {\normalfont\normalsize\bfseries}{}{0pt}{}
-\titlespacing{\paragraph}{0pt}{0pt}{0.5em}
-\setcounter{secnumdepth}{1}   % only \section carries a Roman numeral
+% (The house \paragraph format is issued by \Lab@headings@house above:
+% beforeskip 0pt, 0.5em after.)
+%
+% Apply the chosen heading style. House unless the `latexheadings' option was
+% given; \labsetup{headings=...} re-applies it later. In the house style only
+% \section carries a Roman numeral (secnumdepth 1).
+\ifLab@latexheadings \Lab@headings@latex \else \Lab@headings@house \fi
 
 % ---------------------------------------------------------------------------
 %  5. Page furniture — the logo and footer are drawn as absolute page overlays
@@ -2253,6 +2420,12 @@
 \setlist{noitemsep, topsep=0pt, partopsep=0pt, parsep=0pt}
 \RequirePackage{csquotes}
 \RequirePackage{hyperref}
+\makeatletter   % this part of the file may follow a \makeatother
+\ifLab@standalone   % what pandoc's template adds after hyperref (v1.24.0)
+  \IfFileExists{bookmark.sty}{\RequirePackage{bookmark}}{}
+  \IfFileExists{xurl.sty}{\RequirePackage{xurl}}{}
+  \urlstyle{same}
+\fi
 % linkcolor/citecolor/urlcolor all use \LabLinkColour (nuirred by default --
 % the same accent red as the IR-spectrum plot line, defined below --
 % overridden to the footer badge's exact maroon under scheme=word/genchem,

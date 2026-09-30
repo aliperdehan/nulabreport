@@ -82,7 +82,7 @@ numbered equations for anything referenced in the Discussion.]_
 _[Placeholder: whether the product was obtained, its IR/melting-point
 evidence for identity, and the error analysis. Add the IR spectrum once you
 have the CSV -- see `tools/spa_tool.py`/`jdx_tool.py` and
-docs/nulabreport-manual.tex \S4.6/\S9:]_
+docs/nulabreport-manual.tex \S4.6 and its Tools section:]_
 
 <!-- ```{=latex}
 \irspectrum
@@ -104,6 +104,11 @@ _[Placeholder: one or two sentences on whether the aim was achieved.]_
 
 <!-- ============================================================
      BUILD NOTES
+     
+     Compiled with nulabreport v1.24.0, pdfmd v3.15.1 -- 2026-09-30 17:29:02
 
-     Compiled with nulabreport v1.22.0, pdfmd v3.11.2 -- 2026-09-28 17:31:23
+     Compile History:
+       - Compiled with nulabreport v1.23.0, pdfmd v3.15.1 -- 2026-09-30 16:54:59
+       - Compiled with nulabreport v1.22.0, pdfmd v3.15.1 -- 2026-09-30 16:40:57
+       - Compiled with nulabreport v1.22.0, pdfmd v3.11.2 -- 2026-09-28 17:31:23
      ============================================================ -->

@@ -107,13 +107,16 @@ for tool in pandoc lualatex; do
 done
 
 echo
-echo "To start a new course folder:"
-echo "  cp $HERE/metadata.yaml $HERE/preamble.tex  <course folder>/"
-echo "  # then set the course option in preamble.tex: orgchem | genchem | qca | biochem"
+echo "To start a new report folder (see the manual, 'A new report folder'):"
+echo "  cp $HERE/preamble.tex  <report folder>/     # a real file; set the course option in it"
+echo "  ln -s $HERE/metadata.yaml   <report folder>/metadata.yaml"
+echo "  ln -s $HERE/nulab.bib       <report folder>/nulab.bib"
+echo "  ln -s $HERE/nulabreport.lua <report folder>/nulabreport.lua"
+echo "  # course option: orgchem | genchem | qca | biochem   (genchem: link genchem-metadata.yaml)"
 echo
-echo "To use the shared bibliography from a course folder:"
-echo "  ln -s $HERE/nulab.bib  <course folder>/nulab.bib"
-echo "  # pandoc resolves bibliography: relative to the folder it runs in"
+echo "Or start from a template:  $HERE/templates/"
+echo "Later, to update without disturbing your own chemicals.tex / nulab.bib:"
+echo "  python3 $HERE/update.py status"
 echo
 echo "The manual is docs/nulabreport-manual.pdf in this folder."
 echo

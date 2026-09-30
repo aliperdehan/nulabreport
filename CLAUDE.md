@@ -122,6 +122,7 @@ which is how you tell a stale install from a real bug.
 | `docs/` | `CHANGELOG.md`, `LOCAL-NOTES.md`, `nulabreport-manual.tex`/`.pdf` — everything that explains the package rather than building it. |
 | `assets/` | `nu-logo-black.pdf`, `nu-logo-gold.pdf`, `nu-logo.png` — found by `\LabLogoFile`'s bare-filename `\includegraphics` regardless of which subdirectory they sit in (kpathsea searches `TEXMFHOME` recursively; verified 2026-09-12). |
 | `dependencies/` | Sandbox setup, smoke test (and its `LR_sample.md` fixture), vendored third-party sources (`vendor/`), and past measurement/comparison renders (`reference/`). |
+| `update.py` | v1.23.0 . Helper for a classmate (or any second machine) to move to a new release without losing her own `chemicals.tex`/`nulab.bib`: `status`, `pull` (git or `--from DIR`), `sync <folders>` — an entry-by-entry merge (hers kept; the release's new entries appended; an entry she never edited follows a release correction, tracked by `.nulabreport-sync.json`). Dry run unless `--apply`, backups in `nulab-backups/`. Smoke-tested. Manual §2.4. |
 | `tools/` | Standalone data-processing scripts that feed the package but aren't part of building a report — ten of them as of v1.21.2: `spa_tool.py`/`spa_peaks.py` (OMNIC `.SPA` → CSV + peak-picking), `jdx_tool.py` (JCAMP-DX `.jdx` → CSV), `ir_digitize.py` (an IR spectrum published only as an image → CSV), `ir_corr.py` (Pearson r between two IR CSVs), `gc_tool.py` (Thermo Xcalibur GC `.RAW` → CSV, triangulation/trapezoidal integration), `parse_vqud.py` (`.dotx` VQUD measurement), `tlc_contour.py` (TLC plate scan → bilevel PNG), `scan_clean.py` (phone-photo scan cleanup), `absorbance_to_transmittance.py`. Full usage/gotchas: `tools/CLAUDE.md` and the manual's own Tools section. |
 | `genchem-metadata.yaml`, `prelab-metadata.yaml` | Course/mode-specific variants of `metadata.yaml`. `prelab-metadata.yaml` is meant to be symlinked (not copied) into a prelab folder, per its own v1.15.0 changelog entry; `genchem-metadata.yaml` is in real use the same way (CHEM101L lab4's own `metadata.yaml` is a symlink to it). |
 | `examples/` | One self-contained demo per feature family (v1.21.2) — standalone `.tex` files that compile directly with the real package (no pandoc), plus `markdown-authoring-demo.md` for the pandoc/`nulabreport.lua` layer and `tools-walkthrough/` for a real `tools/*.py` run. See `examples/README.md`. |
@@ -296,10 +297,37 @@ explain how their own reports were produced. That shapes how to help:
   directory (see §4) gives CHEM101L/212L/220L a blank starting skeleton,
   each in its course's own real convention. See `docs/CHANGELOG.md`
   v1.21.2 for the full list.
-- **`nulabreport.lua`'s version now tracks `nulabreport.sty`'s** (both
-  v1.21.2 as of this entry) — it had been stuck at a stale "v1.0.0
-  (2026-09-02)" header through a year of real functional changes. Bump it,
-  to the same string, in the same commit as any future `.sty` version bump.
+- **One version number, in `nulabreport.sty`'s `\ProvidesPackage` line
+  (v1.23.0).** `nulabreport.lua` no longer carries a version header (it
+  used to be kept in lock-step; nothing ever read it). Bump rule: a change
+  to `nulabreport.sty` bumps minor (new feature) or patch (fix); a change to
+  anything else that ships in the package — `nulabreport.lua`, `update.py`,
+  `tools/*.py`, the templates, `metadata.yaml`/`preamble.tex`, the manual —
+  bumps **patch**; edits to `chemicals.tex`/`nulab.bib` (user data, merged by
+  `update.py`) bump nothing. Each bump still gets a `docs/CHANGELOG.md` entry.
+- **v1.23.0 (2026-09-30), what to know before touching these areas.**
+  (1) `headings=house|latex` is a macro pair, `\Lab@headings@house`/`@latex`,
+  re-issuing the titlesec calls; a new heading level or a spacing change must
+  be made in *both*. (2) `metadata.yaml` pins `pdf-engine: lualatex`: under
+  xelatex on macOS the system STIX Two Text (a variable font) has no Bold
+  face, so house headings silently render regular — found via `pdffonts`,
+  not visible in the log. Check `pdffonts` for `STIXTwoText-Bold` after any
+  engine or font change. (3) The manual's cross-references are `\ref`s to
+  labels; never type a section number into it again (the typed ones had
+  drifted: §4.14 pointed at the wrong subsection). (4) `update.py`'s merge
+  parses `\DeclareChemical{id}{...}` and `@type{key,...}` blocks; if the
+  format of either library changes, run the smoke test's `update.py` check.
+- **v1.24.0: a plain-LaTeX document must match the markdown build, and a
+  smoke-test check enforces it.** The cause of the old mismatch was pandoc's
+  *template* (unicode-math + font features, microtype, emergencystretch, British
+  babel), not the Lua filter; `nulabreport.sty` §0 reproduces it when pandoc is
+  not the source. If you touch the preamble/font/babel loading, re-run the
+  parity check (it needs the real STIX Two Text and JetBrains Mono, so it
+  runs on the Mac, not in the sandbox). Set fonts *before* chemfig/mhchem load
+  (the package does, at the top); a later `\labsetup{mainfont}` shifts the
+  reaction display by ~1 px. **Manual figures** are vector crops made by
+  `docs/figures/make_figures.py` from the examples' PDFs — after any layout
+  change: rebuild `examples/`, run the script, rebuild the manual, and look.
 - **CHEM212L `LR1-2/tex/chemicals.tex` and `tex/nulab.bib` are live, currently
   forked copies of the shared master** (found scanning for the v1.21.2 work
   above) — missing roughly 230 and 1000 lines respectively of compounds/bib
