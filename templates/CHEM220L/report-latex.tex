@@ -3,7 +3,10 @@
 %
 % For anyone writing directly against nulabreport.sty in a plain LaTeX
 % editor instead of markdown -- no pandoc, no pdfmd. Compile with:
-%   xelatex report-latex.tex   (or lualatex; needs fontspec, so not pdflatex)
+%   lualatex report-latex.tex    (recommended)
+%   xelatex report-latex.tex     (works, but on macOS the system STIX Two Text has
+%                         no Bold face under xelatex: headings lose their
+%                         weight. Not pdflatex: fontspec is required.)
 %
 % report.md in this same folder is the markdown+pdfmd equivalent. No
 % instructor template exists for this course -- the qca option is this
@@ -13,10 +16,32 @@
 \documentclass[12pt]{article}
 \usepackage[a4paper]{geometry}
 \geometry{top=1in, bottom=1.17in, left=1in, right=1in}
-\usepackage{fontspec}
-\setmainfont{STIX Two Text}
 \usepackage[qca,titlepage]{nulabreport}
 \input{chemicals}
+
+% ---------------------------------------------------------------------------
+%  SETTINGS -- the things people most often want to change. Every line is
+%  optional: delete it and the package default applies.
+%    * the defaults already match the markdown route (STIX Two Text body,
+%      JetBrains Mono monospace, British hyphenation, microtype): you only
+%      need a font line to CHANGE one. A font that is not installed is a
+%      warning, not an error; the previous font stays
+%    * body text SIZE is not here: it is the 12pt in \documentclass above
+%    * page margins are the \geometry line above
+% ---------------------------------------------------------------------------
+\labsetup{
+  % mainfont = {STIX Two Text},  % body text: any installed font family
+  % monofont = {JetBrains Mono}, % \texttt{} and code
+  % sansfont = {Helvetica Neue},
+  % mathfont = {STIX Two Math},  % pair it with mainfont (another family
+  %                                wants its own maths face)
+  headings = house,            % house = the departmental Word look (12 pt,
+                               %          I. CAPITALS, "Theory:")
+                               % latex = ordinary LaTeX \section look
+                               %          (1, 1.1, larger sizes)
+  % secnumbers = roman,        % house headings: roman | arabic | none
+  % scheme = black,            % logo + page badge: black | gold | word
+}
 
 \title{Experiment Title Goes Here}
 \author{Student Name}
@@ -33,13 +58,13 @@
 
 \section{Introduction}
 
-[Placeholder: the analytical method (e.g. acid-base titration,
-gravimetry), what it determines, and why it's suited to this analyte.]
+\emph{[Placeholder: the analytical method (e.g. acid-base titration,
+gravimetry), what it determines, and why it's suited to this analyte.]}
 
 \subsection{Theory}
 
-[Placeholder: the relevant equilibrium/stoichiometry, with a numbered
-equation for anything referenced later:]
+\emph{[Placeholder: the relevant equilibrium/stoichiometry, with a numbered
+equation for anything referenced later:]}
 
 \begin{equation}\label{eq:titr}
   n_{\text{analyte}} = M_{\text{titrant}} \times V_{\text{eq}}
@@ -63,11 +88,11 @@ equation for anything referenced later:]
 
 \section{Results and Calculations}
 
-[Placeholder: the raw titration data table, the worked calculation for one
+\emph{[Placeholder: the raw titration data table, the worked calculation for one
 trial (Equation~\ref{eq:titr}), and the standard-deviation/RSD across
-trials.]
+trials.]}
 
-\begin{labtabularbt}{ccc}
+\begin{labtabularbt}[c]{ccc}
 \caption{Titration results.}\\
 \toprule
 \textbf{Trial} & \textbf{Volume of titrant, mL} & \textbf{Result} \\
@@ -91,13 +116,13 @@ trials.]
 
 \section{Discussion}
 
-[Placeholder: how the result compares to the accepted/expected value, the
-sources of error, and whether they're random or systematic.]
+\emph{[Placeholder: how the result compares to the accepted/expected value, the
+sources of error, and whether they're random or systematic.]}
 
 \section{Conclusion}
 
-[Placeholder: the determined value with its uncertainty, and whether the
-aim of the analysis was achieved.]
+\emph{[Placeholder: the determined value with its uncertainty, and whether the
+aim of the analysis was achieved.]}
 
 \section{References}
 

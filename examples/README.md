@@ -7,7 +7,8 @@ snippet). Two kinds:
   real `nulabreport.sty` and compile with your normal toolchain — no
   pandoc involved:
   ```
-  xelatex some-demo.tex   # or lualatex; needs fontspec, so NOT pdflatex
+  lualatex some-demo.tex   # recommended (xelatex works but has no Bold STIX Two on
+                           # macOS); needs fontspec, so NOT pdflatex
   ```
   (`irspectrum-demo.tex` inside `tools-walkthrough/` is the one exception
   that predates this convention's `pdflatex` note — it also needs
@@ -32,6 +33,7 @@ snippet). Two kinds:
 | `plot-kind-demo.tex` (+ `titration_demo.csv`, synthetic) | `\labdefineplotkind` — defining and using a third plot kind end to end |
 | `stack-page-demo.tex` | `\irspectrumpage`, `\chromatogrampage` (`next` and `[previous]` placement) |
 | `peer-share-demo.tex` | `furniture=false`, `captions=bare` — a bare, report-free handout |
+| `latex-quickstart.tex` (+ `latex-quickstart-latexheadings.pdf`) | **Writing a whole report directly in LaTeX**: every common construct once, with its markdown equivalent in the header, and the `headings=house`/`headings=latex` toggle (the second PDF is `lualatex "\def\HEADINGS{latex}\input{latex-quickstart}"`) |
 | `tables-schemes-demo.tex` | `sidefigure`/`width=auto` around a chemfig structure, a chemfig scheme, `labtabularbt` vs. `labtabular` (the two table styles) |
 | `markdown-authoring-demo.md` (+ `tex/scheme-demo.tex`) | An ordinary markdown table through `nulabreport.lua`, the `{=latex}` fence convention, the `\input{tex/...}` convention, citations |
 | `tools-walkthrough/` | A real, runnable `tools/jdx_tool.py` → CSV → `\irspectrum` pipeline on a small honest synthetic JCAMP-DX fixture |

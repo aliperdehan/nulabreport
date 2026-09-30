@@ -6,7 +6,13 @@ fontsize: 12pt
 papersize: a4
 lang: en-GB
 indent: true
+# Fonts: any installed family. mainfont is the body text, monofont \texttt and
+# code, sansfont sans-serif text (unset = the LaTeX default). Change mathfont
+# together with mainfont -- another family wants its own maths face. For the
+# heading style (departmental vs ordinary LaTeX) see `headings` in the
+# manual: \labsetup{headings=latex} in preamble.tex.
 mainfont: "STIX Two Text"
+# sansfont: "Helvetica Neue"
 mathfont: "STIX Two Math"
 monofont: "JetBrains Mono"
 geometry:
@@ -19,7 +25,15 @@ bibliography: nulab.bib
 link-citations: true
 tablestyle: grid
 pdfmd-options:
-  pdf-engine: tex
+  # Pinned to lualatex (v1.23.0; was the `tex` family, whose chain is
+  # lualatex -> xelatex -> pdflatex). Under xelatex the variable STIX Two Text
+  # that macOS ships has no Bold/BoldItalic face wired up, so headings and
+  # \textbf silently render in the regular weight; lualatex picks the named
+  # instances correctly. A pinned engine has no silent fallback: if lualatex
+  # genuinely fails you get the error, not a differently-styled PDF. Use
+  # `pdf-engine: tex` to get the old fall-through, or `pdfmd -e xelatex`
+  # for one build.
+  pdf-engine: lualatex
   stamp:
     packages: [nulabreport]
     mode: history

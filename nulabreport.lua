@@ -1,13 +1,9 @@
 --[[--------------------------------------------------------------------------
   nulabreport.lua — pandoc filter for the NU chemistry lab-report house style
-  v1.22.0 (2026-09-28)
-
-  This file's version now tracks nulabreport.sty's own \ProvidesPackage line —
-  bump it here, to the same version string, in the same commit as any .sty
-  bump, even when this file itself doesn't change. It had drifted at a stale
-  "v1.0.0 (2026-09-02)" for a year of real functional changes (booktabs
-  tables, table_grid, the number/unit no-break-space pass, ...) before this
-  fix; see docs/CHANGELOG.md v1.21.2.
+  No version of its own: the package's one version lives in nulabreport.sty's
+  \ProvidesPackage line (dropped from this header in v1.23.0 -- it had drifted
+  to a stale "v1.0.0" once, and nothing but the .sty ever read it). A change
+  here bumps that version, at patch level; see docs/CHANGELOG.md.
 
   Purpose: let you write ORDINARY markdown tables and get the house style for
   a data table — booktabs rules (\toprule/\midrule/\bottomrule, no vertical

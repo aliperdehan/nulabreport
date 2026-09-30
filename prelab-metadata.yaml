@@ -59,8 +59,10 @@ bibliography: nulab.bib
 link-citations: true
 pdfmd-options:
   # Same reasoning as metadata.yaml above: a chemfig-heavy document must
-  # never fall back to a non-LaTeX engine that can't render it.
-  pdf-engine: tex
+  # never fall back to a non-LaTeX engine that can't render it. Pinned to
+  # lualatex rather than the `tex` family since v1.23.0: see metadata.yaml
+  # (xelatex has no STIX Two Text Bold on macOS).
+  pdf-engine: lualatex
   # No stamp override needed as of pdfmd v3.7.0 (2026-09-21): PDF-metadata
   # stamping used to collide with an external --metadata-file's own
   # header-includes (this file's, specifically) and silently drop it

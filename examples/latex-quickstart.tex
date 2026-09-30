@@ -1,0 +1,159 @@
+% latex-quickstart.tex -- writing a nulabreport report directly in LaTeX.
+%
+% For anyone who works in an editor (VS Code, TeXShop, Overleaf...) rather than
+% in markdown: no pandoc, no pdfmd, nothing outside TeX Live. Every common
+% construct of a lab report appears once, written the way a LaTeX user would
+% write it. The margin comments give the markdown equivalent, so a report
+% converted from one workflow to the other can be translated line by line.
+%
+%   Compile:   lualatex latex-quickstart.tex     (twice, for the references)
+%
+%   Use lualatex (or xelatex). fontspec needs it, so not pdflatex. lualatex is
+%   the better choice: under xelatex the variable STIX Two Text that macOS
+%   ships has no Bold face, so headings silently lose their weight.
+%
+% Markdown                          LaTeX (this file)
+% --------------------------------  ---------------------------------------
+% # Introduction                    \section{Introduction}
+% ## Theory                         \subsection{Theory}         (colon added)
+% ### Glassware                     \subsubsection{Glassware}
+% pipe table + ": caption"          table + booktabs (below), caption ABOVE
+% ![caption](fig.png)               figure + \includegraphics + \caption
+% [@key]                            \cite{key}    (thebibliography, below)
+% $E = mc^2$                        $E = mc^2$    (identical)
+% \ce{H2O}, \qty{5}{\mL}            identical -- mhchem and siunitx are loaded
+% ```{=latex} ... ```               nothing to fence: it IS LaTeX
+% title:/author:/date: (YAML)       \title \author \date
+% experiment:/course:/... (YAML)    \renewcommand{\LabExperiment}{..} etc.
+% mainfont: in metadata.yaml        \labsetup{mainfont={...}}
+% \labsetup in preamble.tex         \labsetup in the preamble, same keys
+%
+% Full reference: docs/nulabreport-manual.pdf, the "Writing directly in
+% LaTeX" chapter and the \labsetup key table.
+
+\documentclass[12pt]{article}       % 11pt or 12pt: the size of body text
+\usepackage[a4paper]{geometry}
+\geometry{top=1in, bottom=1.17in, left=1in, right=1in}   % the house margins
+
+% Course option: orgchem | genchem | qca | biochem. Layout: form (default,
+% the Word form's inline title block) | titlepage (a separate title page).
+% Other options: latexheadings (see below), prelab.
+\usepackage[orgchem,titlepage]{nulabreport}
+\input{chemicals}                   % the compound library (bare name, always)
+
+% ---- settings you may want to change (every line is optional) -------------
+% \providecommand lets you override the heading style from the command line:
+%   lualatex "\def\HEADINGS{latex}\input{latex-quickstart}"
+\providecommand{\HEADINGS}{house}
+\labsetup{
+  % mainfont = {STIX Two Text},  % body text -- already the default
+  % monofont = {JetBrains Mono}, % \texttt and code -- already the default
+  headings = \HEADINGS,          % house | latex
+  chembleed = 0.35in,            % orgchem chemicals tables need the room
+}
+
+% ---- the title block ---------------------------------------------------------
+\title{Lab \#N: Experiment Title Goes Here}
+\author{A. Student \role{reporting, conducting} \and B. Student \role{conducting}}
+\date{01.09.2026}
+\renewcommand{\LabExperiment}{1}
+\renewcommand{\LabCourse}{Organic Chemistry II}
+\renewcommand{\LabSection}{1 ChemLab}
+\renewcommand{\LabInstructor}{O. Instructor}
+\renewcommand{\LabPerformed}{1 September 2026}
+
+\begin{document}
+\maketitle
+
+\section{Introduction}
+
+Ordinary paragraphs are justified with a half-inch first-line indent, including
+the first one after a heading; nothing to do. Cross-references use
+\texttt{\textbackslash cref}: see \cref{rxn:main}, \cref{tbl:masses} and
+\cref{fig:scheme}.
+
+\subsection{Theory}
+
+A numbered reaction, written as a plain environment. Mechanisms with
+\texttt{chemfig} work the same way:
+
+\begin{reaction}\label{rxn:main}
+  \chemfig{R-CHO} ->[\ce{NaBH4}][\ce{CH3OH}] \chemfig{R-CH_2-OH}
+\end{reaction}
+
+\section{Materials}
+
+\subsubsection{Glassware}
+Round-bottom flask (\qty{25}{\mL}), condenser, Hirsch funnel.
+
+\subsubsection{Equipment}
+Melting-point apparatus, IR spectrometer.
+
+\section{Chemicals}
+
+Properties of the chemicals used are collected in \cref{tbl:chem}
+\cite{pubchem}. Compounds are looked up by key in \texttt{chemicals.tex};
+add a missing one there first, never inline in a report. A per-report
+concentration goes in brackets after the key.
+
+\chemicals{acetanilide, water}{\label{tbl:chem}Properties of the chemicals
+  used}
+
+\section{Results}
+
+Tables are ordinary \texttt{booktabs} tables with the caption \emph{above}.
+The package styles the caption (italic, centred) for you:
+
+\begin{table}[H]
+  \centering
+  \caption{Masses recorded and the yield calculated from them.}\label{tbl:masses}
+  \begin{tabular}{lr}
+    \toprule
+    \textbf{Quantity} & \textbf{Value} \\
+    \midrule
+    Mass of the empty vial, \unit{\g}   & \num{1.234} \\
+    Mass of vial and product, \unit{\g} & \num{1.567} \\
+    Yield, \%                           & \num{45.6}  \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+A figure; \texttt{[H]} pins it exactly here (the package loads \texttt{float}):
+
+\begin{figure}[H]
+  \centering
+  \fbox{\rule{0pt}{2.5cm}\rule{7cm}{0pt}}   % \includegraphics{scheme.png}
+  \caption{Placeholder for a scheme or photograph.}\label{fig:scheme}
+\end{figure}
+
+\section{Calculations}
+
+Numbered equations are ordinary \texttt{equation} environments; units go
+through siunitx, chemistry through mhchem:
+\begin{equation}\label{eq:yield}
+  \text{yield} = \frac{\qty{0.333}{\g}}{\qty{0.730}{\g}} \times 100\,\%
+               = \num{45.6}\,\%
+\end{equation}
+The reaction \ce{C8H9NO + Br2 -> C8H8BrNO + HBr} is written the same way in
+running text.\footnote{Footnotes sit at the foot of the page, above the
+  footer.}
+
+\section{Discussion}
+
+Cite with \texttt{\textbackslash cite}; the number is printed in brackets as a
+superscript link \cite{pubchem}. (The house APA-7 citation \emph{style} is a
+pandoc-citeproc feature; here the reference list below is an ordinary
+\texttt{thebibliography} written by hand.)
+
+\section{Conclusion}
+
+One or two sentences on whether the aim was achieved.
+
+\section{References}
+
+\begin{thebibliography}{9}
+  \bibitem{pubchem} National Center for Biotechnology Information. (2026).
+    \textit{PubChem compound database}. \url{https://pubchem.ncbi.nlm.nih.gov}
+\end{thebibliography}
+
+\end{document}

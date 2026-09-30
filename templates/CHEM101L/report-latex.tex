@@ -1,9 +1,12 @@
-% report.tex -- pure-LaTeX CHEM101L (General Chemistry) report template.
+% report-latex.tex -- pure-LaTeX CHEM101L (General Chemistry) report template.
 %
 % For anyone writing directly against nulabreport.sty in a plain LaTeX
 % editor (VS Code, Overleaf, ...) instead of markdown -- no pandoc, no
 % pdfmd, nothing outside TeX Live itself. Compile with:
-%   xelatex report.tex   (or lualatex; fontspec is required, so not pdflatex)
+%   lualatex report-latex.tex    (recommended)
+%   xelatex report-latex.tex     (works, but on macOS the system STIX Two Text has
+%                         no Bold face under xelatex: headings lose their
+%                         weight. Not pdflatex: fontspec is required.)
 %
 % report.md in this same folder is the markdown+pdfmd equivalent, with the
 % same headings and the same course convention
@@ -12,8 +15,8 @@
 % its own). See docs/nulabreport-manual.tex \S1's note on the two workflows.
 %
 % What pdfmd would normally do for you and you're doing by hand here:
-%  - \documentclass/geometry/fontspec setup (pdfmd reads these from
-%    metadata.yaml; copied below from the package's own metadata.yaml)
+%  - \documentclass/geometry/font setup (pdfmd reads these from
+%    metadata.yaml; here: \documentclass, \geometry and the SETTINGS block)
 %  - \title{}/\author{}/\date{} -- ordinary LaTeX, not YAML
 %  - \LabExperiment/\LabGroup -- pdfmd translates experiment:/group: keys;
 %    here, plain \renewcommand
@@ -26,13 +29,35 @@
 \documentclass[12pt]{article}
 \usepackage[a4paper]{geometry}
 \geometry{top=1in, bottom=1.17in, left=1in, right=1in}
-\usepackage{fontspec}
-\setmainfont{STIX Two Text}
 % \setmathfont is NOT needed -- nulabreport.sty pairs STIX Two Math with the
 % body text automatically at \AtEndPreamble (\labsetup{mathfont=...} to
 % override).
 \usepackage[genchem]{nulabreport}
 \input{chemicals}
+
+% ---------------------------------------------------------------------------
+%  SETTINGS -- the things people most often want to change. Every line is
+%  optional: delete it and the package default applies.
+%    * the defaults already match the markdown route (STIX Two Text body,
+%      JetBrains Mono monospace, British hyphenation, microtype): you only
+%      need a font line to CHANGE one. A font that is not installed is a
+%      warning, not an error; the previous font stays
+%    * body text SIZE is not here: it is the 12pt in \documentclass above
+%    * page margins are the \geometry line above
+% ---------------------------------------------------------------------------
+\labsetup{
+  % mainfont = {STIX Two Text},  % body text: any installed font family
+  % monofont = {JetBrains Mono}, % \texttt{} and code
+  % sansfont = {Helvetica Neue},
+  % mathfont = {STIX Two Math},  % pair it with mainfont (another family
+  %                                wants its own maths face)
+  headings = house,            % house = the departmental Word look (12 pt,
+                               %          I. CAPITALS, "Theory:")
+                               % latex = ordinary LaTeX \section look
+                               %          (1, 1.1, larger sizes)
+  % secnumbers = roman,        % house headings: roman | arabic | none
+  % scheme = black,            % logo + page badge: black | gold | word
+}
 
 \title{Experiment Title Goes Here}
 \author{Student Name}
@@ -45,12 +70,12 @@
 
 \section{Introduction}
 
-[Placeholder: state the purpose of the experiment and the chemical
-principle it demonstrates. One to two paragraphs.]
+\emph{[Placeholder: state the purpose of the experiment and the chemical
+principle it demonstrates. One to two paragraphs.]}
 
 \subsection{Theory}
 
-[Placeholder: the relevant theory/background, with any key equations.]
+\emph{[Placeholder: the relevant theory/background, with any key equations.]}
 
 \begin{equation}\label{eq:example}
   n = \frac{m}{M}
@@ -70,19 +95,19 @@ cylinder.]
 
 \section{Chemicals}
 
-[Placeholder sentence citing your chemical data source, e.g. ``Physical and
+\emph{[Placeholder sentence citing your chemical data source, e.g. ``Physical and
 hazard data for the chemicals used are summarised in Table~\ref{tbl:chemicals}
-\cite{pubchem}.'']
+\cite{pubchem}.'']}
 
 \chemicals{acetanilide, water}{\label{tbl:chemicals}Properties of the
   chemicals used}
 
 \section{Calculations}
 
-[Placeholder: worked calculations, with numbered equations for anything
-referenced in the Discussion.]
+\emph{[Placeholder: worked calculations, with numbered equations for anything
+referenced in the Discussion.]}
 
-\begin{labtabularbt}{lr}
+\begin{labtabularbt}[c]{lr}
 \caption{Masses recorded and the yield calculated from them.}\\
 \toprule
 \textbf{Quantity} & \textbf{Value} \\
@@ -93,13 +118,13 @@ Mass of vial and product, g & 0.000 \\
 
 \section{Discussion}
 
-[Placeholder: what was observed, whether it matched expectation, and why
---- the error analysis belongs here, honestly.]
+\emph{[Placeholder: what was observed, whether it matched expectation, and why
+--- the error analysis belongs here, honestly.]}
 
 \section{Conclusion}
 
-[Placeholder: one or two sentences summarising whether the aim of the
-experiment was achieved.]
+\emph{[Placeholder: one or two sentences summarising whether the aim of the
+experiment was achieved.]}
 
 \section{Questions}
 

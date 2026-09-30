@@ -3,7 +3,10 @@
 %
 % For anyone writing directly against nulabreport.sty in a plain LaTeX
 % editor instead of markdown -- no pandoc, no pdfmd. Compile with:
-%   xelatex report-latex.tex   (or lualatex; needs fontspec, so not pdflatex)
+%   lualatex report-latex.tex    (recommended)
+%   xelatex report-latex.tex     (works, but on macOS the system STIX Two Text has
+%                         no Bold face under xelatex: headings lose their
+%                         weight. Not pdflatex: fontspec is required.)
 %
 % report.md in this same folder is the markdown+pdfmd equivalent. See
 % docs/nulabreport-manual.tex \S1's note on the two workflows, and \S4.3 for
@@ -14,10 +17,32 @@
 \documentclass[12pt]{article}
 \usepackage[a4paper]{geometry}
 \geometry{top=1in, bottom=1.17in, left=1in, right=1in}
-\usepackage{fontspec}
-\setmainfont{STIX Two Text}
 \usepackage[orgchem,titlepage]{nulabreport}
 \input{chemicals}
+
+% ---------------------------------------------------------------------------
+%  SETTINGS -- the things people most often want to change. Every line is
+%  optional: delete it and the package default applies.
+%    * the defaults already match the markdown route (STIX Two Text body,
+%      JetBrains Mono monospace, British hyphenation, microtype): you only
+%      need a font line to CHANGE one. A font that is not installed is a
+%      warning, not an error; the previous font stays
+%    * body text SIZE is not here: it is the 12pt in \documentclass above
+%    * page margins are the \geometry line above
+% ---------------------------------------------------------------------------
+\labsetup{
+  % mainfont = {STIX Two Text},  % body text: any installed font family
+  % monofont = {JetBrains Mono}, % \texttt{} and code
+  % sansfont = {Helvetica Neue},
+  % mathfont = {STIX Two Math},  % pair it with mainfont (another family
+  %                                wants its own maths face)
+  headings = house,            % house = the departmental Word look (12 pt,
+                               %          I. CAPITALS, "Theory:")
+                               % latex = ordinary LaTeX \section look
+                               %          (1, 1.1, larger sizes)
+  % secnumbers = roman,        % house headings: roman | arabic | none
+  % scheme = black,            % logo + page badge: black | gold | word
+}
 \labsetup{chembleed=0.35in} % real orgchem convention, docs/nulabreport-manual.tex \S3
 
 % pdfmd would translate title:/author:/date: from YAML and experiment:/
@@ -38,13 +63,13 @@
 
 \section{Introduction}
 
-[Placeholder: state the purpose of the experiment, the target
-transformation, and its mechanism.]
+\emph{[Placeholder: state the purpose of the experiment, the target
+transformation, and its mechanism.]}
 
 \subsection{Theory}
 
-[Placeholder: mechanism/theory, with a numbered reaction if you refer back
-to it by number -- written directly, no fence needed in pure LaTeX:]
+\emph{[Placeholder: mechanism/theory, with a numbered reaction if you refer back
+to it by number -- written directly, no fence needed in pure LaTeX:]}
 
 \begin{reaction}\label{rxn:main}
   \chemfig{R-CHO} ->[\ce{NaBH4}][\ce{CH3OH}] \chemfig{R-CH_2-OH}
@@ -73,17 +98,17 @@ Table~\ref{tbl:chemicals} \cite{pubchem}.
 \chemicals{acetanilide, water}{\label{tbl:chemicals}Properties of the
   chemicals used}
 
-[Replace the compound list above with the real ones used, adding any
+\emph{[Replace the compound list above with the real ones used, adding any
 missing entries to \texttt{chemicals.tex} first (never inline in a report)
 and, for a per-report concentration, \texttt{key[0.11487\textasciitilde M]}
--- see docs/nulabreport-manual.tex \S4.3.]
+-- see docs/nulabreport-manual.tex \S4.3.]}
 
 \section{Calculations}
 
-[Placeholder: theoretical yield and any other worked calculations, with
-numbered equations for anything referenced in the Discussion.]
+\emph{[Placeholder: theoretical yield and any other worked calculations, with
+numbered equations for anything referenced in the Discussion.]}
 
-\begin{labtabularbt}{lr}
+\begin{labtabularbt}[c]{lr}
 \caption{Masses recorded and the yield calculated from them.}\\
 \toprule
 \textbf{Quantity} & \textbf{Value} \\
@@ -94,10 +119,10 @@ Mass of vial and product, g & 0.000 \\
 
 \section{Discussion}
 
-[Placeholder: whether the product was obtained, its IR/melting-point
+\emph{[Placeholder: whether the product was obtained, its IR/melting-point
 evidence for identity, and the error analysis. Add the IR spectrum once you
 have the CSV -- see \texttt{tools/spa\_tool.py}/\texttt{jdx\_tool.py} and
-docs/nulabreport-manual.tex \S4.6/\S9:]
+docs/nulabreport-manual.tex \S4.6 and its Tools section:]}
 
 % \irspectrum
 %   [ymin=40]
@@ -108,7 +133,7 @@ docs/nulabreport-manual.tex \S4.6/\S9:]
 
 \section{Conclusion}
 
-[Placeholder: one or two sentences on whether the aim was achieved.]
+\emph{[Placeholder: one or two sentences on whether the aim was achieved.]}
 
 \section{References}
 
