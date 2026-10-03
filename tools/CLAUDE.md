@@ -14,6 +14,33 @@ you learn something new about one of these formats (a new file layout, a
 convention the author states explicitly), the fix goes in the script's own
 docstring, not only in this file or in chat.
 
+## Release chain: only after the author confirms it works
+
+When a tool here is **added** or an existing one is **patched**, stop once
+the code is written and tested yourself, show the author the result, and
+**wait for their confirmation that it works as intended.** Do not start the
+chain below before that — a tool that is later reworked would otherwise
+leave a version bump, a changelog entry and a manual section describing
+behaviour that never shipped.
+
+Once confirmed, do all three in the same change, in this order:
+
+1. **Bump the package version** in `../nulabreport.sty` (`\ProvidesPackage`
+   line, with today's date), plus the version in the manual's title page and
+   its version table (`../docs/nulabreport-manual.tex`). A new tool is a
+   minor bump, a patch to an existing tool a patch bump, unless the author
+   names a number.
+2. **Add the entry** at the top of `../docs/CHANGELOG.md`: what changed, why,
+   and how it was verified.
+3. **Update the manual's Tools section** (`\section{Tools}` in
+   `../docs/nulabreport-manual.tex`): a new subsection for a new tool, an
+   edit to the existing one for a patch, and the end-to-end workflow if it
+   changed. Rebuild the manual PDF (`latexmk -lualatex`) and confirm zero
+   errors; delete the `.fdb_latexmk`/`.fls` it leaves behind.
+
+Also keep this file's own entry for the tool current. Committing and
+pushing happen only when the author asks.
+
 ## `spa_tool.py` — OMNIC `.SPA`/`.SPG` IR spectra
 
 The main one. Three subcommands:
@@ -319,6 +346,26 @@ injection, auto-discovery, citeproc, font fallback are all real gaps a bare
 pg`) and actually look at it before calling the work done — check for
 label collisions, a curve that runs off the top/bottom of the plotted
 range, and that the page is genuinely landscape.
+
+## `ir_organize.py` — raw IR session folder → tidy folder + PDF, one command
+
+```
+python3 ir_organize.py DIR [--dry-run] [--no-pdf] [--title STEM=TITLE ...] [--sort time|name] [--md-name NAME]
+```
+
+Files loose `.SPA/.SPG` into `SPA/`, `.jdx` into `jdx/`, everything else
+(`.TIF`, Spectragryph `.CSV`, ...) into `other/`; writes `csv/` +
+`plain/{stem}_plain.csv` (convention A) for every spectrum, a
+`manifest.json` (titles/order/per-entry overrides, preserved on re-run —
+edit it and re-run), `ir_<dd-mm>.md` and, through `pdfmd.py`, the PDF.
+**Peaks live in `manifest.json`** as `"peaks": [[wavenumber, label_y], ...]`
+(written by the first auto-pick; edit/add/delete there and re-run; a bare
+number is snapped to the nearest local band; delete the key to re-pick).
+Reuses `spa_tool.py` / `jdx_tool.py` / `spa_peaks.py`; no parsing of its
+own. Idempotent; never overwrites. Absorbance `.jdx` gets no `ymin` and
+range-scaled peak gates (auto peak-picking can miss a band at the plot edge
+— use a manifest `prominence`/`threshold` override). Use `--dry-run` first on
+an unfamiliar folder.
 
 ## `gc_tool.py` — Thermo Xcalibur `.RAW` gas chromatograms
 

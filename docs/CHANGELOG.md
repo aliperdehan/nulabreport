@@ -17,6 +17,58 @@ check an install is not stale.
 
 ---
 
+## v1.24.2 — 2026-10-04
+
+One command now takes a raw IR session folder to a finished PDF.
+
+### Added
+
+- **`tools/ir_organize.py`.** Files a loose instrument dump into `SPA/`,
+  `jdx/` and `other/`, writes `csv/` + `plain/{stem}_plain.csv` for every
+  `.SPA`/`.SPG`/`.jdx`, builds `ir_<dd-mm>.md` in the peer-share layout and
+  runs `pdfmd.py` on it. Built entirely on `spa_tool.py`, `jdx_tool.py` and
+  `spa_peaks.py` (no parsing of its own); idempotent; never overwrites;
+  `--dry-run` previews the moves.
+  - **Peaks live in `manifest.json`**, as `"peaks": [[wavenumber, label_y], ...]`
+    written back by the first auto-pick. Pairs are used verbatim, a bare
+    wavenumber snaps to the nearest local band, deleting the key re-picks. The
+    `.md` is always regenerated from the manifest. Verified: an unedited
+    round-trip reproduces the `.md` byte for byte; edit, add and delete were
+    each exercised and the manifest restored.
+  - Tested on LR6 `own-29.09` (6 SPA) and on WebBook `.jdx` (one Transmittance,
+    one Absorbance). Known limit: the Absorbance auto-picker can miss a band
+    at the plot edge; override `prominence`/`threshold` per entry.
+- Manual: Tools section gains an `ir_organize.py` entry; the end-to-end
+  workflow (A) now points at it.
+
+---
+
+## v1.24.1 — 2026-10-02
+
+A way to keep text in a report without leaving it in the reader's path.
+
+### Added
+
+- **`moved` blocks in `nulabreport.lua`.** A pandoc Div of class `moved`
+  (`::: {.moved #mv-id title="..." reason="..."}`) is replaced in place by one
+  cross-reference paragraph ("The remainder of this discussion is given in
+  [title], since reason."; the title is not repeated and there is no page
+  number by default, but a `stub=` template may add `{page}`, a `\pageref`), and its contents are emitted
+  unchanged, in document order, as `## Supplementary discussion {#app-moved}`
+  at the end of `# Appendix` (before `# References`), one `###` subsection per
+  Div, titled by `title` and anchored by the Div's id. The stub wording is the
+  single `MOVED_STUB` template at the top of the new block in the Lua, and a
+  Div may override it with `stub="..."`. A Div whose first block is a heading
+  lets that heading move with the text. No `moved` Div: the pass returns
+  nothing and the document is untouched. A Div with no id, no title, or no
+  `# Appendix` heading fails the build with a message. Manual: §"Text kept
+  in the report but moved to the Appendix".
+  - Known limit: citeproc runs before Lua filters, so citation numbers
+    (first-appearance order in the CSL) are fixed before text moves. A source
+    first cited inside a moved Div keeps its early number.
+
+---
+
 ## v1.24.0 — 2026-09-30
 
 Markdown and plain-LaTeX reports now come out identical, the manual shows
