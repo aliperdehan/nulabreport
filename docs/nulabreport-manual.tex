@@ -45,7 +45,7 @@
 
 \title{\textbf{\color{numaroon}nulabreport}\\[2pt]
   \large NU chemistry lab-report house style for pandoc + \LaTeX}
-\author{Version 1.24.0 --- 30 September 2026}
+\author{Version 1.24.2 --- 4 October 2026}
 \date{}
 
 \begin{document}
@@ -309,7 +309,7 @@ title page; the real current version is always whatever
 \toprule
 \textbf{Component} & \textbf{Version} & \textbf{Notes} \\
 \midrule \endhead
-\texttt{nulabreport.sty} & 1.24.0 & the version of record; bump it and add a
+\texttt{nulabreport.sty} & 1.24.2 & the version of record; bump it and add a
   \texttt{docs/CHANGELOG.md} entry in the same change \\
 \texttt{nulabreport.lua}, \texttt{update.py} & --- & no version of their own
   (the Lua header's used to be kept in step; nothing read it, so it was
@@ -1558,6 +1558,60 @@ pointing at a line that looks unrelated (a prose paragraph, a table row),
 that mismatch between the reported line and the real cause is the signature
 of this exact failure mode.
 
+\subsection{Text kept in the report but moved to the Appendix: \texttt{.moved}}\label{sec:moved}
+
+Some text is true and worth keeping but does not bear on the aim of the
+report: a discussion of an artefact that touches no band assignment, the
+limitations of a plate that supports no conclusion. A fenced Div of class
+\texttt{moved} keeps such text without leaving it in the reader's path:
+
+\begin{code}
+::: {.moved #mv-artefact title="Anomalous transmittance" reason="it affects no assignment"}
+...any blocks: paragraphs, lists, raw latex fences, figures, comments...
+:::
+\end{code}
+
+In place, the Div becomes one paragraph: ``The remainder of this
+discussion is given in \emph{title}, since \emph{reason}.'', where
+\emph{title} is a link to the moved text. The contents are emitted unchanged, in document order, at
+the end of \texttt{\# Appendix}, as \texttt{\#\# Supplementary discussion}
+(anchor \texttt{app-moved}) with one \texttt{\#\#\#} subsection per Div,
+headed by the title and anchored by the Div's \texttt{id}.
+
+\begin{description}
+  \item[\texttt{id}] required: the anchor of the link and of the new
+    subsection.
+  \item[\texttt{title}] required, unless the Div's first block is a heading.
+    It may contain markdown (\verb|*trans*|).
+  \item[\texttt{reason}] optional. Without it the ``, since \ldots'' clause is
+    dropped. Write it about the content, not about the report.
+  \item[\texttt{stub}] optional template replacing the default for this one
+    Div. Placeholders: \texttt{\{title\}}, \texttt{\{link\}}, \texttt{\{page\}},
+    \texttt{\{since\}}, \texttt{\{reason\}}; \texttt{\{page\}} gives
+    ``(p.~N)'' through \cs{pageref} and is not in the default. The default lives in one place,
+    \texttt{MOVED\_STUB} in \texttt{nulabreport.lua}.
+\end{description}
+
+If the Div's first block is a heading, it moves with the text and becomes the
+subsection heading, and the stub stands as a plain paragraph with no heading
+above it; otherwise the heading stays in the body and the stub sits under it.
+
+Things to know:
+\begin{itemize}
+  \item With no \texttt{moved} Div the filter changes nothing, so older reports
+    build exactly as before. A Div with no \texttt{\# Appendix} heading, no
+    \texttt{id}, or no title stops the build with a message saying which.
+  \item Labels, \cs{cref}s and \cs{inlab}s inside the Div are kept, but numbering
+    is by position: a figure or table that moves is renumbered, so check every
+    ``Figure~N'' typed literally in the prose.
+  \item Citeproc runs \emph{before} the filter, and the house style numbers
+    citations by first appearance. A source cited for the first time inside a
+    moved Div keeps its early number while appearing late in the document;
+    check the citations of moved text.
+  \item An \cs{irspectrumpage} inside a Div is carried along, but its page
+    placement depends on where it lands: look at the rebuilt pages.
+\end{itemize}
+
 \subsection{Citations and the bibliography}
 
 Sources live once in \texttt{nulab.bib}, shared across every report and every
@@ -1984,7 +2038,7 @@ comment beside it updated, rather than overridden per report.
 % ============================================================================
 \section{Tools}\label{sec:tools}
 
-Ten standalone scripts in \texttt{tools/} turn a raw instrument export into
+Eleven standalone scripts in \texttt{tools/} turn a raw instrument export into
 the CSV that \cs{irspectrum}, \cs{chromatogram} and \cs{labplot} read. None of
 them are part of building a PDF --- run them once per instrument file, ahead
 of writing the report. Each script's own module docstring is its full
@@ -2002,6 +2056,34 @@ optionally). \texttt{jdx\_tool.py} is stdlib-only. A plain
 folder --- see \texttt{tools/CLAUDE.md}'s Dependencies section for the
 externally-managed-Python caveat on the author's own Mac.
 \end{note}
+
+\subsection{\texttt{ir\_organize.py} --- raw IR session folder $\to$ tidy folder + PDF}
+
+The one command to reach for first on a fresh instrument dump:
+
+\begin{code}
+python3 ir_organize.py DIR [--dry-run] [--no-pdf] [--title STEM=TITLE ...] \
+    [--sort time|name] [--md-name NAME]
+\end{code}
+
+Files loose \texttt{.SPA}/\texttt{.SPG} into \texttt{SPA/}, \texttt{.jdx}
+into \texttt{jdx/} and everything else (\texttt{.TIF}, Spectragryph
+\texttt{.CSV}, \ldots) into \texttt{other/}; writes \texttt{csv/} and
+\texttt{plain/\{stem\}\_plain.csv} for every spectrum; and builds
+\texttt{ir\_<dd-mm>.md} and its PDF through \texttt{pdfmd}. It reuses
+\texttt{spa\_tool.py}, \texttt{jdx\_tool.py} and \texttt{spa\_peaks.py}
+and parses nothing itself. Re-running is safe and never overwrites.
+
+\textbf{Peaks live in \texttt{manifest.json}}, not in the markdown: the first
+run writes each spectrum's auto-picked peaks back as
+\texttt{"peaks": [[wavenumber, label\_y], \ldots]}. Edit, add or delete them
+there and re-run --- the \texttt{.md} is regenerated, never hand-edited. A bare
+wavenumber (\texttt{1715}) is snapped to the nearest local band and given an
+automatic label height; delete the \texttt{"peaks"} key to re-run the
+auto-picker. The manifest also holds titles, order and per-entry overrides
+(\texttt{threshold}, \texttt{prominence}, \texttt{distance}, \texttt{ymin},
+\texttt{axis}). Absorbance \texttt{.jdx} files get range-scaled peak gates and
+no \texttt{ymin}.
 
 \subsection{\texttt{spa\_tool.py} --- OMNIC \texttt{.SPA}/\texttt{.SPG} IR spectra}
 
@@ -2186,8 +2268,10 @@ says which scale it's actually showing.
 Two real, different directory conventions exist, depending on whether the
 source is this lab's own OMNIC run or a WebBook reference:
 
-\textbf{A. Own \texttt{.SPA} files from an instrument session} --- one
-\texttt{spa\_tool.py batch} call does everything except the final build:
+\textbf{A. Own \texttt{.SPA} files from an instrument session} ---
+\texttt{python3 ir\_organize.py DIR} does all of it (filing, CSVs, markdown,
+PDF; see above). The underlying one-call form, one
+\texttt{spa\_tool.py batch}, does everything except the final build:
 
 \begin{code}
 python3 spa_tool.py batch --spa SPA/a.SPA SPA/b.SPA ... \

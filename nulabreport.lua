@@ -513,11 +513,172 @@ function NumberUnitSpace(inlines)
   return inlines
 end
 
+-- `moved` blocks (v1.24.1). A fenced Div of class `moved` marks text that is
+-- kept in the report but does not belong in the reader's path: in place it
+-- becomes ONE short cross-reference paragraph, and its contents (untouched)
+-- are collected, in document order, into `## Supplementary discussion
+-- {#app-moved}` at the END of `# Appendix`, one `###` subsection per Div.
+--
+--   ::: {.moved #mv-id title="Heading text" reason="why it can be skipped"}
+--   ...any blocks...
+--   :::
+--
+-- Attributes: `id` (required: it is the anchor of the link and of the new
+-- subsection), `title` (required unless the Div's first block is a heading,
+-- see below), `reason` (optional; without it the "since ..." clause is
+-- dropped), `stub` (optional template replacing MOVED_STUB for this Div).
+--
+-- If the Div's FIRST block is a heading, that heading moves with the text: it
+-- becomes the `###` subsection heading (its text is the title), and the
+-- in-place stub is a plain paragraph with no heading of its own (the Div id,
+-- not the heading's automatic one, is the anchor). Otherwise the heading
+-- stays in the body and the stub sits under it.
+--
+-- No `moved` Div anywhere -> this pass returns nil and the document is
+-- untouched (LR2, LR3 and every older report build as before). A Div with no
+-- `# Appendix` heading to receive it is an error, not a guess.
+--
+-- Pandoc runs citeproc BEFORE this filter, so citation numbers (the CSL
+-- numbers by first appearance) are already fixed: moving the first citation
+-- of a source to the end of the document leaves its number out of reading
+-- order. Nothing here can renumber; check the citations of moved text.
+local MOVED_SECTION_TITLE = 'Supplementary discussion'
+local MOVED_SECTION_ID    = 'app-moved'
+
+-- The ONE place the stub wording lives. Placeholders: {title}, {link} (the
+-- title as a link to the moved text), {page} (" (p. N)", LaTeX only; not in
+-- the default, which does not repeat the title or the page),
+-- {since} (", since <reason>", empty without a reason), {reason}.
+-- House rules for the wording: passive voice, British spelling, no first
+-- person, nothing about length, review or the decision to move.
+local MOVED_STUB =
+  'The remainder of this discussion is given in {link}{since}.'
+
+local function moved_fail(msg)
+  error('nulabreport.lua (moved): ' .. msg, 0)
+end
+
+local function md_inlines(text)
+  local blocks = pandoc.read(text, 'markdown').blocks
+  if #blocks == 0 then return pandoc.Inlines({}) end
+  return blocks[1].content
+end
+
+local function moved_stub(title, id, reason, template)
+  local is_latex = FORMAT and FORMAT:match('latex') ~= nil
+  local page = is_latex and ('`~(p.~\\pageref{' .. id .. '})`{=latex}') or ''
+  local since = (reason and reason ~= '') and (', since ' .. reason) or ''
+  -- {title} and {link} carry the title's own markup (`*trans*`), so they are
+  -- parsed as inlines and swapped in AFTER the template is read: splicing the
+  -- title into the text first would nest its asterisks inside the template's.
+  local T, K = 'XXMOVEDTITLEXX', 'XXMOVEDLINKXX'
+  local text = template
+  -- function replacements: the values may contain `%` or other gsub magic
+  text = text:gsub('{page}',   function() return page end)
+  text = text:gsub('{since}',  function() return since end)
+  text = text:gsub('{reason}', function() return reason or '' end)
+  text = text:gsub('{link}',   function() return K end)
+  text = text:gsub('{title}',  function() return T end)
+  local para = pandoc.Para(md_inlines(text))
+  local function swap(str)
+    local pre, which, post = str.text:match('^(.-)XXMOVED(%u+)XX(.*)$')
+    if not which then return nil end
+    local out = pandoc.List({})
+    if pre ~= '' then out:insert(pandoc.Str(pre)) end
+    if which == 'LINK' then
+      out:insert(pandoc.Link(md_inlines(title), '#' .. id))
+    else
+      out:extend(md_inlines(title))
+    end
+    if post ~= '' then out:insert(pandoc.Str(post)) end
+    return out
+  end
+  return para:walk({ Str = swap })
+end
+
+local function collect_moved(doc)
+  local items, seen = {}, {}
+  local function handle(div)
+    if not div.classes:includes('moved') then return nil end
+    local id = div.identifier
+    if id == '' then moved_fail('a `moved` Div needs an id (#mv-...)') end
+    if seen[id] then moved_fail('two `moved` Divs share the id "' .. id .. '"') end
+    seen[id] = true
+
+    local contents = pandoc.List(div.content)
+    local title = div.attributes['title']
+    local heading
+    if #contents > 0 and contents[1].t == 'Header' then
+      heading = contents:remove(1)
+      title = title or pandoc.utils.stringify(heading.content)
+    end
+    if not title or title == '' then
+      moved_fail('`moved` Div "' .. id .. '" needs title="..." (or a heading as its first block)')
+    end
+
+    local head_inlines = heading and heading.content or md_inlines(title)
+    items[#items + 1] = {
+      id = id,
+      header = pandoc.Header(3, head_inlines, pandoc.Attr(id)),
+      contents = contents,
+    }
+    return moved_stub(title, id, div.attributes['reason'],
+                      div.attributes['stub'] or MOVED_STUB)
+  end
+  local out = doc:walk({ Div = handle })
+  return out, items
+end
+
+local function insert_moved(doc, items)
+  local blocks = doc.blocks
+  local app
+  for i, b in ipairs(blocks) do
+    if b.t == 'Header' and b.level == 1 and
+       pandoc.utils.stringify(b.content) == 'Appendix' then
+      app = i; break
+    end
+  end
+  if not app then
+    moved_fail('`moved` Divs exist but the document has no `# Appendix` heading to receive them')
+  end
+  -- the Appendix ends at the next level-1 heading (# References) or, failing
+  -- that, at citeproc's bibliography Div, or at the end of the document
+  local at = #blocks + 1
+  for i = app + 1, #blocks do
+    local b = blocks[i]
+    if (b.t == 'Header' and b.level <= 1) or (b.t == 'Div' and b.identifier == 'refs') then
+      at = i; break
+    end
+  end
+  local add = pandoc.List({
+    pandoc.Header(2, pandoc.Inlines({ pandoc.Str(MOVED_SECTION_TITLE) }),
+                  pandoc.Attr(MOVED_SECTION_ID)),
+  })
+  for _, it in ipairs(items) do
+    add:insert(it.header)
+    add:extend(it.contents)
+  end
+  for k = #add, 1, -1 do blocks:insert(at, add[k]) end
+  return pandoc.Pandoc(blocks, doc.meta)
+end
+
+function MovedBlocks(doc)
+  local has = false
+  doc:walk({ Div = function(d)
+    if d.classes:includes('moved') then has = true end
+  end })
+  if not has then return nil end
+  local out, items = collect_moved(doc)
+  return insert_moved(out, items)
+end
+
 -- Two sequential passes — see the long comment above `table_style` for why
 -- this can't be one filter defining both `Meta` and `Table` as globals.
 -- NumberUnitSpace runs before Table, so table cells get it too.
+-- MovedBlocks goes right after Meta so every later pass sees the final tree.
 return {
   { Meta = readMeta },
+  { Pandoc = MovedBlocks },
   { Inlines = NumberUnitSpace },
   { Table = Table },
   { Para = FixDisplaySpacing },
