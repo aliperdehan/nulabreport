@@ -12,7 +12,7 @@
 %  Manual: texdoc nulabreport  (or docs/nulabreport-manual.pdf in this package)
 % ==============================================================================
 \NeedsTeXFormat{LaTeX2e}
-\ProvidesPackage{nulabreport}[2026/10/04 v1.25.3 NU chemistry lab-report house style]
+\ProvidesPackage{nulabreport}[2026/10/04 v1.26.0 NU chemistry lab-report house style]
 
 % ---------------------------------------------------------------------------
 %  Course options. Each one only picks the right-hand half of the footer
@@ -3976,6 +3976,99 @@
 
 \newcommand{\procheader}[2]{\subsection*{#1 --- #2}}
 \newcommand{\proccleanup}[1]{\par\smallskip\noindent\textit{Cleaning up:} #1\par}
+\makeatother
+
+% =============================================================================
+% 15b. Plot cache (v1.26.0). INERT unless pdfmd defines \LabPlotCacheDir (it
+% does only for `pdfmd-options: {cache: {plots: true}}` / `pdfmd --cache-plots`)
+% under LuaLaTeX; with it undefined nothing below is defined, so a normal build
+% is exactly what it was.
+%
+% When on, each whole plot picture -- \Lab@plotbody (single), \Lab@stackbody
+% (stack and \irspectrumpage) and \Lab@overlaybody -- is looked up by a key:
+% the md5 of the macro's name, its arguments and the layout it reads (text
+% height/width, line width, font size, float fractions). A HIT includes the PDF
+% pdfmd stored for that key, at the stored size, instead of typesetting; a MISS
+% typesets exactly as before and appends the call to \jobname.plotreq, which
+% pdfmd renders afterwards in a standalone job (\LabPlotRender defined: no
+% lookup) for the next build. The stored file's box has the width, height and
+% depth the picture had, so nothing around it moves. (Included at its natural
+% size, not scaled: graphics' scale arithmetic is rounded, and a 0.05pt error
+% there moved the lines of a 19 cm plot visibly against its own labels.)
+%
+% What keeps it from going stale is on pdfmd's side, not here: it keys the
+% whole cache directory by a hash of this file, the document's preamble and
+% the engine, and drops an entry whose data file (CSV) changed.
+% =============================================================================
+\makeatletter
+\ifdefined\LabPlotCacheDir\ifdefined\directlua\ifdefined\LabPlotRender\else
+  \newwrite\Lab@pc@req
+  \AtBeginDocument{\immediate\openout\Lab@pc@req=\jobname.plotreq\relax}
+  \newcommand{\Lab@pc@sep}{@@|@@}
+  % md5 of the macro named #1, or `skip` if its text holds a character that
+  % would not survive being written to a file and read back (%, #)
+  % (no % or # may appear in this Lua: TeX reads it first, as a comment/parameter.
+  % An escaped \% or \# in the call is fine; a bare one would not survive being
+  % written to a file and read back, so such a call is not cached.)
+  \newcommand{\Lab@pc@hash}[1]{%
+    \directlua{local s = token.get_macro('#1')
+      local t = s:gsub(string.char(92, 37, 37), ''):gsub(string.char(92, 35), '')
+      if t:find(string.char(37), 1, true) or t:find(string.char(35), 1, true)
+      then tex.sprint('skip') else tex.sprint(md5.sumhexa(s)) end}}
+  % The plot macros also read three variables the CALL's own keys set before
+  % they run (trace color, label color, overlay colors: \Lab@plotsplit). They
+  % are part of the key, and the standalone job sets them from the request.
+  \ExplSyntaxOn
+  \cs_new:Npn \Lab@pc@state
+    {
+      \exp_not:N \tl_set:Nn \exp_not:N \l__nulab_plot_tcol_tl { \exp_not:V \l__nulab_plot_tcol_tl }
+      \exp_not:N \tl_set:Nn \exp_not:N \l__nulab_plot_lcol_tl { \exp_not:V \l__nulab_plot_lcol_tl }
+      \exp_not:N \clist_set:Nn \exp_not:N \l__nulab_plot_ovcols_clist { \exp_not:V \l__nulab_plot_ovcols_clist }
+    }
+  \ExplSyntaxOff
+  % #1 the public macro (recorded), #2 the original it replaced, #3 its
+  % braced arguments
+  \newcommand{\Lab@cached}[3]{%
+    \edef\Lab@pc@ctx{\noexpand\textheight=\the\textheight\space
+      \noexpand\textwidth=\the\textwidth\space
+      \noexpand\linewidth=\the\linewidth\space
+      \noexpand\columnwidth=\the\columnwidth\space
+      \noexpand\def\noexpand\topfraction{\topfraction}%
+      \noexpand\def\noexpand\textfraction{\textfraction}%
+      \noexpand\fontsize{\f@size}{\f@baselineskip}\noexpand\selectfont
+      \Lab@pc@state}%
+    \edef\Lab@pc@src{\string#1\detokenize{#3}\detokenize\expandafter{\Lab@pc@ctx}}%
+    \edef\Lab@pc@key{\Lab@pc@hash{Lab@pc@src}}%
+    \ifx\Lab@pc@key\Lab@pc@skip
+      #2#3%
+    \else
+      \IfFileExists{\LabPlotCacheDir\Lab@pc@key.dim}{%
+        \begingroup\endlinechar=-1 \catcode`\@=11
+          \input{\LabPlotCacheDir\Lab@pc@key.dim}%
+        \endgroup
+        \setbox\z@\hbox{\raise-\Lab@pc@dp\hbox{%
+          \includegraphics{\LabPlotCacheDir\Lab@pc@key.pdf}}}%
+        \ht\z@=\Lab@pc@ht \dp\z@=\Lab@pc@dp \wd\z@=\Lab@pc@wd
+        \leavevmode\box\z@
+      }{%
+        #2#3%
+        \immediate\write\Lab@pc@req{\Lab@pc@key\Lab@pc@sep\string#1\Lab@pc@sep
+          \detokenize{#3}\Lab@pc@sep\detokenize\expandafter{\Lab@pc@ctx}}%
+      }%
+    \fi}
+  \newcommand{\Lab@pc@skip}{skip}
+  \let\Lab@plotbody@raw\Lab@plotbody
+  \renewcommand{\Lab@plotbody}[4]{\Lab@cached\Lab@plotbody\Lab@plotbody@raw{{#1}{#2}{#3}{#4}}}
+  \let\Lab@stackbody@raw\Lab@stackbody
+  \renewcommand{\Lab@stackbody}[3]{\Lab@cached\Lab@stackbody\Lab@stackbody@raw{{#1}{#2}{#3}}}
+  \let\Lab@overlaybody@raw\Lab@overlaybody
+  \renewcommand{\Lab@overlaybody}[3]{\Lab@cached\Lab@overlaybody\Lab@overlaybody@raw{{#1}{#2}{#3}}}
+  % \irspectrumpage hands the panels over as a macro (\Lab@pg@panels): pass
+  % their text, so the key and the request see it
+  \renewcommand{\Lab@pg@render@i}[2]{%
+    \expandafter\Lab@pc@pagestack\expandafter{\Lab@pg@panels}{#1}{#2}}
+  \newcommand{\Lab@pc@pagestack}[3]{\Lab@stackbody{#3}{#2}{#1}}
+\fi\fi\fi
 \makeatother
 
 \endinput

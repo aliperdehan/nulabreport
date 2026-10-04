@@ -694,6 +694,26 @@ else
 fi
 
 echo
+echo "== plot cache (v1.26.0) =="
+# Whole plot pictures stored as PDFs and reused: the cached build must give the
+# same words (to 0.05 bp) and the same pages as pictures as the uncached one, a
+# CSV edit must show, and plots that differ only in colour must not share an
+# entry. Needs pdfmd >= 3.18.0, LuaLaTeX, the house fonts and pdftotext; it
+# builds the snippets' report several times, so it takes a few minutes.
+if [ ${#SPDFMD[@]} -eq 0 ] || ! command -v pdftotext >/dev/null || ! command -v pdftoppm >/dev/null \
+   || ! "${SPDFMD[@]}" --help 2>&1 | grep -q -- "--cache-plots"; then
+  echo "  skip (needs pdfmd >= 3.18.0, pdftotext and pdftoppm)"
+elif ! grep -qi "STIX Two Math" <<< "$FONT_FAMILIES"; then
+  echo "  skip (this machine lacks the house fonts)"
+else
+  PC="$WORK/plotcache"
+  if bash "$HERE/templates/snippets/check.sh" "$PC" > "$PC.log" 2>&1 \
+     && python3 "$HERE/dependencies/plot_cache_check.py" "$PC/r" "${SPDFMD[@]}" > "$PC.out" 2>&1
+  then cat "$PC.out"; pass "the plot cache gives the same document, and notices changed data"
+  else cat "$PC.out" 2>/dev/null; fail "the plot cache check failed (see above; log $PC.log)"; fi
+fi
+
+echo
 if [ $FAILED -eq 0 ] && [ $PYSTATUS -eq 0 ] && [ $PYSTATUS2 -eq 0 ] && [ $PYSTATUS3 -eq 0 ]; then
   echo "All checks passed."
   exit 0

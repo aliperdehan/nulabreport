@@ -339,6 +339,19 @@ explain how their own reports were produced. That shapes how to help:
   reaction display by ~1 px. **Manual figures** are vector crops made by
   `docs/figures/make_figures.py` from the examples' PDFs — after any layout
   change: rebuild `examples/` (`bash examples/build.sh`), run the script, rebuild the manual, and look.
+- **Rebuild cache (v1.25.3/v1.26.0; pdfmd >= 3.17/3.18).** `cache: {aux, plots}`
+  under `pdfmd-options:` (commented out in `metadata.yaml`; `--cache`,
+  `--cache-plots`, `--no-cache`, `--clear-cache`). It never skips a build and
+  only carries LaTeX's `.aux` (and, for plots, stored PDFs keyed by a hash of
+  the package, preamble and engine, plus the data files each plot read), so a
+  change to the package shows in the next build. **Still, when you change
+  `nulabreport.sty` or the Lua filter, or verify that a layout fix worked,
+  build with `pdfmd --no-cache` (what the author's reports have always been
+  built with) or `--clear-cache` first**, and say which you did. The smoke test
+  runs with its own `XDG_CACHE_HOME`. `\Lab@plotbody`/`\Lab@stackbody`/
+  `\Lab@overlaybody` are wrapped in §15b: a new variable those bodies read that
+  a call's keys set must be added to `\Lab@pc@state`, or two calls that differ
+  only in it will share a stored picture.
 - **Split-file reports (v1.25.2; pdfmd >= 3.16.0).** `report.md` is a
   front-matter-only scaffold and `parts/NN-name.md` hold the text; `parts: auto`
   in the shared `metadata.yaml` switches it on, so no report carries any
