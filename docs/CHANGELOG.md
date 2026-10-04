@@ -48,11 +48,12 @@ in parts and a snippet library; a plot-caching experiment recorded as not safe.
   COURSE [dummy|empty] DEST`** copies one into a new folder and makes the links
   as absolute paths into the package (relative ones break when a folder is
   copied). All four were built.
-- **`templates/snippets/`**: fifteen paste-ready files (Chemicals table,
+- **`templates/snippets/`**: sixteen paste-ready files (Chemicals table,
   equation/reaction, table, photo figure, scheme from a bare `\input`, `\irspectrum`,
   compare/overlay, `\irspectrumpage`, chromatogram, titration curve, the
   normal curve with its 95 % confidence interval from CHEM220L LR2, a `.moved`
-  block, citations and footnotes, a landscape page, TLC plates), and
+  block, citations and footnotes, a landscape page, TLC plates, a structure beside
+  its paragraph), and
   `check.sh`, which builds them all into a throwaway report from the package's
   own example data. The smoke test runs both the templates and the snippets.
 
