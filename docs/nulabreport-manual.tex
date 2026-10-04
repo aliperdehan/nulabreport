@@ -45,7 +45,7 @@
 
 \title{\textbf{\color{numaroon}nulabreport}\\[2pt]
   \large NU chemistry lab-report house style for pandoc + \LaTeX}
-\author{Version 1.25.2 --- 4 October 2026}
+\author{Version 1.25.3 --- 4 October 2026}
 \date{}
 
 \begin{document}
@@ -309,7 +309,7 @@ title page; the real current version is always whatever
 \toprule
 \textbf{Component} & \textbf{Version} & \textbf{Notes} \\
 \midrule \endhead
-\texttt{nulabreport.sty} & 1.25.2 & the version of record; bump it and add a
+\texttt{nulabreport.sty} & 1.25.3 & the version of record; bump it and add a
   \texttt{docs/CHANGELOG.md} entry in the same change \\
 \texttt{nulabreport.lua}, \texttt{update.py} & --- & no version of their own
   (the Lua header's used to be kept in step; nothing read it, so it was
@@ -331,7 +331,8 @@ bundled fonts & STIX Two Text + Math, Regular / Bold / Italic / BoldItalic &
 \texttt{pdfmd.py} & tracked in its own repo & \texttt{github.com/aliperdehan/pdfmd};
   named here because every real build goes through it (never bare
   \texttt{pandoc}, see \S\ref{sec:building}), but its version and changelog live in that
-  repo, not this one. Split-file reports (\S\ref{sec:parts}) need v3.16.0 or later \\
+  repo, not this one. Split-file reports (\S\ref{sec:parts}) need v3.16.0 or later,
+  the rebuild cache v3.17.0 \\
 \bottomrule
 \end{longtable}
 \end{center}
@@ -414,10 +415,35 @@ offered twice, and you pick the workflow:
 \midrule
 \texttt{report.md} + \texttt{preamble.tex} & markdown and \texttt{pdfmd}; link the other three files as above \\
 \texttt{report-latex.tex} & plain \LaTeX{} in any editor, no pandoc and no \texttt{pdfmd}; compile with \texttt{lualatex} (\S\ref{sec:latex}) \\
-\texttt{split/} (CHEM212L only) & a long report kept as a scaffold plus \texttt{parts/} (\S\ref{sec:parts}) \\
+\texttt{parts-dummy/}, \texttt{parts-empty/} (CHEM212L, CHEM220L) & a report kept as a scaffold plus \texttt{parts/} and \texttt{metadata/} (\S\ref{sec:parts}): with placeholder prose and one example of each construct, or the headings only \\
 \bottomrule
 \end{tabular}
 \end{center}
+
+\textbf{Starting a report in parts.}
+\begin{code}
+bash templates/new-report.sh CHEM212L dummy ~/Downloads/LR7
+bash templates/new-report.sh CHEM220L empty ~/Downloads/LR3
+\end{code}
+makes the folder in the layout the package expects: \texttt{report.md} (the
+scaffold), \texttt{parts/} (one file per section: Introduction with Theory,
+Purpose, Techniques and Procedure, Materials, Chemicals, Calculations,
+Discussion, Conclusion, Questions, Appendix, References for orgchem; Introduction,
+Materials, Chemicals, Procedure, Calculations, Discussion, Conclusions,
+References for qca) and \texttt{metadata/} (your \texttt{preamble.tex}, and links to
+the package's \texttt{metadata.yaml}, \texttt{nulab.bib}, \texttt{nulabreport.lua} and
+\texttt{chemicals.tex}). The links are made as absolute paths into this package,
+which is why the script exists: a template folder's own links are relative and
+break when the folder is copied by hand. \texttt{dummy} keeps placeholder prose and
+one example of each construct; \texttt{empty} keeps the headings. There is no
+genchem version: its reports are short enough to stay one file.
+
+\textbf{Snippets.} \texttt{templates/snippets/} holds paste-ready markdown for the
+constructs a report needs most (the Chemicals table, equations and reactions, tables,
+figures, a scheme kept in its own file, every IR macro, chromatograms, the titration
+curve, the normal curve of a set of results with its confidence interval, a moved
+block, citations, a landscape page, TLC plates), each with a comment saying what to
+replace; \texttt{check.sh} there builds all of them, and the smoke test runs it.
 
 There is no CHEM341L template: the course issues a different form per report and
 no real report exists yet to draw one from.
@@ -1914,6 +1940,37 @@ which is \LaTeX{} loading the package and fonts; the Discussion (11 pages) took
 25~s and the Appendix (7 pages of spectra) 30~s. So the saving is real but
 bounded by what the part itself plots.
 
+\textbf{Faster rebuilds: the cache.} Pandoc normally typesets a report two or three
+times and throws everything away, so the first pass cannot know any number and
+prints \texttt{??}. With \texttt{pdfmd -{}-cache} (or \texttt{cache: \{aux: true\}}
+under \texttt{pdfmd-options:}; the shipped \texttt{metadata.yaml} has the line
+commented out) \texttt{pdfmd} instead keeps \LaTeX{}'s \texttt{.aux} files between
+builds, in \texttt{\textasciitilde/.cache/pdfmd}, and reruns the engine only while its log
+asks for it, as \texttt{latexmk} does. Measured on LR4--5: 80~s the first time,
+28~s when nothing moved; the text is identical to the uncached build's. In parts mode it
+also feeds a part built alone from the last full build: references into parts left
+out resolve, and the section, figure, table and equation counters start where that
+part started in the full report, so \texttt{report\#discussion+appendix} reads
+``V.\ Discussion'' and ``VIII.\ Appendix'', not ``I.'' and ``II.''. Those numbers are the last full
+build's, so they are stale if you have since added or moved a figure or table
+elsewhere; \texttt{pdfmd} says so. A failed build wipes that report's cached files
+and tries once more from clean, so a bad cache cannot trap you; deleting
+\texttt{\textasciitilde/.cache/pdfmd} is always safe. It is off by default, and
+\texttt{-{}-no-cache} turns it off for one build. The plots are not cached:
+they are the largest remaining cost (about 1.2~s a panel), and the one
+technique tried for it is not safe here, as the next paragraph records.
+
+\textbf{Plot caching was tried and is not safe.} Ti\textit{k}Z's \texttt{external}
+library (each plot compiled once to its own PDF) works mechanically with these
+macros --- a 7-page spectra appendix dropped from 15~s to 6~s per pass --- but it is not
+transparent: the sub-job that compiles one plot also typesets the page furniture
+(the logo and footer end up inside the figure) and the page-filling stack
+macros (\cs{irspectrumpage}) size their panels from page state the sub-job does
+not share, so panel heights change. Fixing both means changes inside
+\texttt{nulabreport.sty}'s plot code, which the author has asked not to
+risk. Recorded here so it is not rediscovered; the measurements are in
+\texttt{docs/CHANGELOG.md} v1.25.3.
+
 \textbf{Splitting a report you already have.}
 \begin{code}
 pdfmd LR4-5/report.md --split LR4-5-split
@@ -1937,7 +1994,7 @@ notes) stays in the scaffold. \texttt{-{}-split-depth 2} also cuts at the
     well as the scaffold; the BUILD NOTES stamp goes into the scaffold only.
   \item \texttt{citation-engine: natbib} and \texttt{biblatex} are not supported
     with parts; the default (citeproc) is what the package uses.
-  \item The starting point is \texttt{templates/CHEM212L/split/}; a worked
+  \item The starting point is \texttt{templates/new-report.sh} (\S\ref{sec:templates}); a worked
     example with cross-part references and a moved block is
     \texttt{examples/tex/split-report-demo/} (built to
     \texttt{examples/split-report-demo.pdf}).
