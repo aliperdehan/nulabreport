@@ -17,6 +17,65 @@ check an install is not stale.
 
 ---
 
+## v1.25.3 — 2026-10-04
+
+The rebuild cache (pdfmd v3.17.0), documented and tested; report templates
+in parts and a snippet library; a plot-caching experiment recorded as not safe.
+
+### Added
+
+- **`metadata.yaml`: `# cache: {aux: true}`, commented out** (the author's
+  call whether to switch it on; `pdfmd --cache` tries it for one build). With
+  it, an unchanged LR4-5 rebuilds in 28 s instead of 80 s, with identical
+  text, and a part built alone resolves references into parts left out and
+  keeps its section/figure/table/equation numbers from the last full build.
+- **Smoke test, "cache"** checks: the cached build's text equals the
+  Pandoc-run build's, a second build is one engine pass, a part built alone
+  has no `??` and keeps "V. DISCUSSION". Run against an isolated
+  `XDG_CACHE_HOME`.
+- Manual §4.21: the cache, and why plots are not cached.
+
+### Templates in parts, and snippets
+
+- **`templates/CHEM212L/parts-dummy|parts-empty/`, `templates/CHEM220L/parts-dummy|parts-empty/`**:
+  a report folder in the layout the package expects (scaffold `report.md`,
+  `parts/`, `metadata/` with the real `preamble.tex` and links to the shared
+  files), with placeholder prose and one example of each construct, or the
+  headings only. The orgchem sections follow LR1-2 and LR4-5 (Theory, Purpose,
+  Techniques, Procedure; Questions; Appendix), the qca ones LR2 (Purpose,
+  Theory, Techniques; Procedure; Calculations). The earlier
+  `templates/CHEM212L/split/` is replaced by these. **`templates/new-report.sh
+  COURSE [dummy|empty] DEST`** copies one into a new folder and makes the links
+  as absolute paths into the package (relative ones break when a folder is
+  copied). All four were built.
+- **`templates/snippets/`**: fifteen paste-ready files (Chemicals table,
+  equation/reaction, table, photo figure, scheme from a bare `\input`, `\irspectrum`,
+  compare/overlay, `\irspectrumpage`, chromatogram, titration curve, the
+  normal curve with its 95 % confidence interval from CHEM220L LR2, a `.moved`
+  block, citations and footnotes, a landscape page, TLC plates), and
+  `check.sh`, which builds them all into a throwaway report from the package's
+  own example data. The smoke test runs both the templates and the snippets.
+
+### Tried and not adopted: caching the plots with TikZ `external`
+
+On the LR4-5 Appendix (17 panels, 7 pages) with `\tikzexternalize` and
+`-shell-escape`: 104 s cold, 6.0 s per pass warm, against 15.2 s per pass
+without. It works mechanically with `\labplot`/`\irspectrumpage`, but the
+result is **not** the same document: (1) the sub-job that compiles a plot
+also ships out the page furniture, so the university logo and the footer
+rule appear inside the figure PDF (single `\irspectrum` figures too);
+(2) the page-filling stack macros size their panels from page state the
+sub-job does not have, so the panels of a stack come out several times
+taller and spill off the page (pages with a stack differ from the baseline in
+~40,000 pixels). Neither is fixable without editing the plot code in
+`nulabreport.sty` §15, which the author asked not to risk, so nothing was
+changed. If it is ever picked up: suppress eso-pic furniture and fix the page
+state in sub-jobs first, name plots by a hash of arguments plus CSV contents
+(external's md5 covers the code, not the data file), and compare every page
+as pixels before trusting it.
+
+---
+
 ## v1.25.2 — 2026-10-04
 
 Reports can be written in parts: a front-matter-only `report.md` plus a
@@ -32,9 +91,8 @@ and the rest LaTeX). The package changes are small; the work is in `pdfmd`.
   before (checked: LR4-5's generated LaTeX is byte-identical with and without).
   A report folder whose `metadata.yaml` is an old *copy* (LR1-2's is) needs the
   line added by hand; one that links to the package's has it already.
-- **`templates/CHEM212L/split/`**: the CHEM212L template as a scaffold plus
-  seven parts (made by `pdfmd --split`, so it is the original template, checked
-  to read back identically).
+- **`templates/CHEM212L/split/`** (replaced in v1.25.3 by `parts-dummy/` and
+  `parts-empty/`): the CHEM212L template as a scaffold plus seven parts.
 - **`examples/tex/split-report-demo/`** (built by `build.sh` to
   `examples/split-report-demo.pdf`): cross-file `\ref`/`\cref`, a `.moved` block,
   a root-relative `\input` from inside a part.

@@ -636,7 +636,61 @@ else
     ( cd "$SP" && "${SPDFMD[@]}" report --section no-such-part > bad.log 2>&1 ) \
       && fail "parts mode: an unknown --section built something" \
       || pass "parts mode: an unknown --section is an error"
+    # the cache (pdfmd >= 3.17.0): same text, one pass when warm, no ?? and the
+    # right section numbers in a part built alone. Its own cache folder, so the
+    # test never touches (or depends on) the user's.
+    if "${SPDFMD[@]}" --help 2>&1 | grep -q -- "--no-cache"; then
+      export XDG_CACHE_HOME="$WORK/xdg-cache"
+      ( cd "$SP" && rm -f report.pdf && "${SPDFMD[@]}" report --cache > c1.log 2>&1 \
+          && "${SPDFMD[@]}" report --cache -v > c2.log 2>&1 )
+      if [ -f "$SP/report.pdf" ]; then
+        pdftotext "$SP/report.pdf" "$SP/cache.txt"
+        diff -q "$SP/full.txt" "$SP/cache.txt" >/dev/null \
+          && pass "cache: the cached build's text is identical to the Pandoc-run build" \
+          || fail "cache: text differs from the Pandoc-run build (diff $SP/full.txt $SP/cache.txt)"
+        grep -q "1 pass(es)" "$SP/c2.log" \
+          && pass "cache: an unchanged document settles in one engine pass" \
+          || fail "cache: the second build needed more than one pass"
+      else fail "cache: --cache build failed"; sed -n '1,8p' "$SP/c1.log"; fi
+      ( cd "$SP" && "${SPDFMD[@]}" 'report#discussion' --cache > c3.log 2>&1 )
+      if [ -f "$SP/report.discussion.pdf" ]; then
+        pdftotext "$SP/report.discussion.pdf" "$SP/cache-part.txt"
+        ! grep -q "??" "$SP/cache-part.txt" && grep -q "(Table 1, Results)" "$SP/cache-part.txt" \
+          && pass "cache: a part built alone resolves references into parts left out" \
+          || fail "cache: ?? or a missing number in the partial build"
+        grep -q "V. DISCUSSION" "$SP/cache-part.txt" \
+          && pass "cache: a part built alone keeps its section number from the full build" \
+          || fail "cache: the partial build renumbered the section"
+      else fail "cache: the partial --cache build failed"; sed -n '1,8p' "$SP/c3.log"; fi
+      unset XDG_CACHE_HOME
+    else echo "  skip (cache checks need pdfmd >= 3.17.0)"; fi
   else fail "parts mode: the full report did not build"; sed -n '1,12p' "$SP/full.log"; fi
+fi
+
+echo
+echo "== templates and snippets (v1.25.3) =="
+# new-report.sh must make a folder that builds, in each course and each variant;
+# every snippet must still compile. Skipped without pdfmd >= 3.16.0 and pdftotext.
+if [ ${#SPDFMD[@]} -eq 0 ] || ! command -v pdftotext >/dev/null \
+   || ! "${SPDFMD[@]}" --help 2>&1 | grep -q -- "--list-parts"; then
+  echo "  skip (needs pdfmd >= 3.16.0 and pdftotext)"
+elif ! grep -qi "STIX Two Math" <<< "$FONT_FAMILIES"; then
+  echo "  skip (the templates use the real house fonts, which this machine lacks)"
+else
+  TP="$WORK/tpl"; mkdir -p "$TP"
+  for combo in "CHEM212L dummy" "CHEM212L empty" "CHEM220L dummy" "CHEM220L empty"; do
+    set -- $combo
+    D="$TP/$1-$2"
+    if bash "$HERE/templates/new-report.sh" "$1" "$2" "$D" > "$D.log" 2>&1; then
+      ( cd "$D" && "${SPDFMD[@]}" report > build.log 2>&1 )
+      if [ -f "$D/report.pdf" ] && ! pdftotext "$D/report.pdf" - | grep -q "??"; then
+        pass "template $1 $2 builds from new-report.sh"
+      else fail "template $1 $2 did not build cleanly"; sed -n '1,8p' "$D/build.log"; fi
+    else fail "new-report.sh $1 $2 failed"; sed -n '1,5p' "$D.log"; fi
+  done
+  if bash "$HERE/templates/snippets/check.sh" "$TP/snippets" > "$TP/snippets.log" 2>&1
+  then pass "every snippet builds ($(tail -1 "$TP/snippets.log" | sed 's/ (.*//'))"
+  else fail "a snippet no longer builds"; tail -8 "$TP/snippets.log"; fi
 fi
 
 echo
