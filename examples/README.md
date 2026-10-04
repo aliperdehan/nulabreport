@@ -1,28 +1,55 @@
 # Examples
 
-Every demo here compiles with the *real* package (not an extracted
-snippet). Two kinds:
+Every demo here compiles with the *real* package (not an extracted snippet).
+The folder is laid out so the finished PDFs are all you see:
+
+```
+examples/
+  *.pdf        the built demos (what the table below describes)
+  README.md    this file
+  build.sh     builds everything in tex/, tidies up, moves the PDFs here
+  tex/         every source: the .tex files, the markdown demo, the CSVs,
+               tools-walkthrough/, and the symlinks the markdown demo needs
+```
+
+## Building
+
+```
+bash build.sh                        # all of it (about 2.5 minutes)
+bash build.sh ir-overlay-demo        # one demo (names without .tex)
+bash build.sh --list                 # what there is
+bash build.sh --no-cleanup           # keep the .aux/.log files (and pdfmd's backup/)
+bash build.sh --no-move              # leave the PDFs in tex/ instead of moving them here
+```
+
+`build.sh` runs each build inside `tex/` with `latexmk -lualatex` (so
+references settle on their own), deletes the auxiliary files, and moves each
+PDF up to this folder. The markdown demo goes through `pdfmd`, never bare
+pandoc (CLAUDE.md sec. 5). It needs `latexmk`, `lualatex` and `pdfmd`; a demo
+whose tool is missing is skipped, and the exit status is non-zero if any build
+fails.
+
+To work on one demo by hand, from `tex/`:
+
+```
+cd tex
+lualatex some-demo.tex   # recommended (xelatex works but has no Bold STIX Two on
+                         # macOS); needs fontspec, so NOT pdflatex
+pdfmd markdown-authoring-demo.md    # the markdown/pandoc layer
+```
 
 - **Standalone `.tex` files** exercise one macro family directly with the
-  real `nulabreport.sty` and compile with your normal toolchain — no
-  pandoc involved:
-  ```
-  lualatex some-demo.tex   # recommended (xelatex works but has no Bold STIX Two on
-                           # macOS); needs fontspec, so NOT pdflatex
-  ```
-  (`irspectrum-demo.tex` inside `tools-walkthrough/` is the one exception
-  that predates this convention's `pdflatex` note — it also needs
-  xelatex/lualatex.)
+  real `nulabreport.sty`, no pandoc involved.
 - **`markdown-authoring-demo.md`** exercises the real markdown/pandoc path
-  (`nulabreport.lua`, the two raw-LaTeX conventions), built the way an
-  actual report is:
-  ```
-  pdfmd markdown-authoring-demo.md    # never bare pandoc -- see CLAUDE.md
-  ```
-  `metadata.yaml`, `nulab.bib` and `nulabreport.lua` in this folder are
+  (`nulabreport.lua`, the two raw-LaTeX conventions), built the way an actual
+  report is. `metadata.yaml`, `nulab.bib` and `nulabreport.lua` in `tex/` are
   symlinks to the package's own copies (the real per-course convention,
   `docs/LOCAL-NOTES.md`); `preamble.tex` is a real file, also matching
-  convention.
+  convention. `tex/tex/scheme-demo.tex` is the fragment it pulls in with
+  `\input{tex/scheme-demo.tex}`: the nested `tex/` is that convention, not a
+  mistake.
+
+Sources are named in the table below relative to `tex/`.
 
 | File | Demonstrates |
 |---|---|
@@ -34,10 +61,10 @@ snippet). Two kinds:
 | `plot-kind-demo.tex` (+ `titration_demo.csv`, synthetic) | `\labdefineplotkind` — defining and using a third plot kind end to end |
 | `stack-page-demo.tex` | `\irspectrumpage`, `\chromatogrampage` (`next` and `[previous]` placement) |
 | `peer-share-demo.tex` | `furniture=false`, `captions=bare` — a bare, report-free handout |
-| `latex-quickstart.tex` (+ `latex-quickstart-latexheadings.pdf`) | **Writing a whole report directly in LaTeX**: every common construct once, with its markdown equivalent in the header, and the `headings=house`/`headings=latex` toggle (the second PDF is `lualatex "\def\HEADINGS{latex}\input{latex-quickstart}"`) |
+| `latex-quickstart.tex` (+ `latex-quickstart-latexheadings.pdf`) | **Writing a whole report directly in LaTeX**: every common construct once, with its markdown equivalent in the header, and the `headings=house`/`headings=latex` toggle (`build.sh` makes the second PDF with `lualatex "\def\HEADINGS{latex}\input{latex-quickstart}"` on the same source) |
 | `tables-schemes-demo.tex` | `sidefigure`/`width=auto` around a chemfig structure, a chemfig scheme, `labtabularbt` vs. `labtabular` (the two table styles) |
 | `markdown-authoring-demo.md` (+ `tex/scheme-demo.tex`) | An ordinary markdown table through `nulabreport.lua`, the `{=latex}` fence convention, the `\input{tex/...}` convention, citations |
-| `tools-walkthrough/` | A real, runnable `tools/jdx_tool.py` → CSV → `\irspectrum` pipeline on a small honest synthetic JCAMP-DX fixture |
+| `tools-walkthrough/` (built to `tools-walkthrough.pdf`) | A real, runnable `tools/jdx_tool.py` → CSV → `\irspectrum` pipeline on a small honest synthetic JCAMP-DX fixture |
 
 All synthetic data (the GC and titration CSVs, the JCAMP-DX fixture) is
 clearly marked as such in each file's own header comment — none of it is

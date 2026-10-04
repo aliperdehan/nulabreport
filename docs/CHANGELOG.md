@@ -17,6 +17,44 @@ check an install is not stale.
 
 ---
 
+## v1.25.1 — 2026-10-04
+
+`examples/` no longer litters: the sources move into one folder and one
+script builds everything.
+
+### Changed
+
+- **`examples/tex/` holds every source** (the `.tex` files, the markdown demo,
+  the CSVs, `gc/`, `tools-walkthrough/`, the `metadata.yaml`/`nulab.bib`/
+  `nulabreport.lua` symlinks, now `../../`); the old `examples/tex/` fragment
+  directory is `examples/tex/tex/`, so `\input{tex/scheme-demo.tex}` in the
+  markdown demo still follows the real per-course convention. The surface of
+  `examples/` is the PDFs, `README.md` and `build.sh`. Moves are `git mv`, so
+  history follows the files.
+- **`examples/build.sh`**: builds all thirteen PDFs (twelve demos plus the
+  `headings=latex` variant of `latex-quickstart`) with `latexmk -lualatex`
+  inside `tex/` (`pdfmd` for the markdown demo, `-usepretex` for the
+  headings variant), deletes `.aux/.log/.out/.toc/.fls/...` and pdfmd's
+  `backup/` (only if the run created it), and moves each PDF to `examples/`.
+  `--no-cleanup`, `--no-move`, `--list`, or demo names to build a subset; a
+  failure prints the end of that log, the rest still build, exit status 1.
+  The tools-walkthrough publishes as `tools-walkthrough.pdf`.
+- The smoke test, `docs/figures/make_figures.py` (including its
+  build-a-missing-PDF fallback), the manual's source paths, both READMEs and
+  CLAUDE.md follow the move.
+
+### Fixed
+
+- `examples/latex-quickstart-latexheadings.pdf` and
+  `examples/tools-walkthrough.pdf` were stale: the first was 4 pages against
+  3 from a fresh build of its own recipe (the v1.24.2 package gives 3 too, so
+  not a regression), the second had been built with xelatex and Latin Modern
+  rather than the package fonts. Both rebuilt; `ir-spectrum-demo.pdf` had
+  never been committed and now is. The manual's `headings-latex` figure is
+  regenerated from the fresh PDF.
+
+---
+
 ## v1.25.0 — 2026-10-04
 
 Overlay mode: several spectra on one axis, each in its own colour, with its
