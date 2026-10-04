@@ -27,6 +27,7 @@ snippet). Two kinds:
 | File | Demonstrates |
 |---|---|
 | `ir-spectrum-demo.tex` (+ `resgent_plain.csv`, `ch1_plain.csv`) | `\irspectrum`, `\irspectrumcompare`, inside `landscape` |
+| `ir-overlay-demo.tex` (+ `ch1_shifted_demo.csv`, synthetic) | **Overlay mode** (v1.25.0): `\irspectrumoverlay`, the third optional argument `[overlay]` of `\irspectrumstack`/`\irspectrumcompare`, `overlay colors`, and the `trace color`/`label color` keys on every IR macro |
 | `chemicals-demo.tex` | `\chemicals`, `\chemical` (override, long form), `key[form]` concentration syntax |
 | `prelab-demo.tex` | `prelab` package option, `\procstep`/`\proclist`/`\procheader`/`\proccleanup` (every key), `\prelabphysical`/`\prelabhazards` |
 | `chromatogram-demo.tex` (+ `gc/*.csv`, synthetic) | `\chromatogram`, axis cropping, `\chromatogramstack`/`\chrompanel` |

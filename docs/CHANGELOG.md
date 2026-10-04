@@ -17,6 +17,83 @@ check an install is not stale.
 
 ---
 
+## v1.25.0 — 2026-10-04
+
+Overlay mode: several spectra on one axis, each in its own colour, with its
+peak labels in the same colour — the reactant-over-product figure of the
+reference report (OCh LR#1, printed p. 8) — and colour keys on every IR macro.
+
+### Added
+
+- **`[overlay]`, a third optional argument** on `\irspectrumstack`,
+  `\irspectrumcompare`, `\labstack` and `\chromatogramstack`:
+  `[opts][placement][mode]`, mode `stack` (the default — every existing call
+  means what it did) or `overlay`. Panels are written exactly as for a stack,
+  so a figure flips between the two by changing one word. An overlay is one
+  plain axis built like `\irspectrum` (14.5 × 9.5 cm, the kind's own keys, no
+  `groupplot`, no stack y-label shift); `\irspectrumcompare` therefore drops
+  its 6.2 cm panel height in overlay mode.
+- **`\irspectrumoverlay[opts][placement]{panels}{caption}`**, a wrapper
+  around `\irspectrumstack` with the mode set to `overlay`. Placement defaults
+  to `[H]`, like `\irspectrum` (one 9.5 cm axis, printed where it is written),
+  not the stack's `[t]`; `\irspectrumstack`/`\irspectrumcompare` with
+  `[overlay]` keep `[t]` unless told otherwise.
+- **Colour keys**, taken out of any option list by l3keys (like `kind=`) so
+  pgfplots never sees them: `trace color` (the line; default `nuirred`),
+  `label color` (peak labels *and* their leader ticks; default unchanged —
+  plain text, grey ticks) and `overlay colors` (the palette, default
+  `black,nuirred`, trace *i* gets entry *i*, labels follow their line).
+  `trace color`/`label color` also work on `\irspectrum`, `\labplot`,
+  `\chromatogram*`, and per panel of a stack or overlay (`\irpanel{csv}{trace
+  color=…}{peaks}`), where they win over the palette.
+- **One axis, one set of axis options.** In an overlay the call's options and
+  the *first* panel's options are the axis's; a later panel's axis options are
+  ignored with a package warning (a `ymin` for one trace's labels would
+  silently override another's). More traces than palette entries repeats the
+  palette with a warning.
+- `examples/ir-overlay-demo.tex` (+ `ch1_shifted_demo.csv`, synthetic, `ch1`
+  minus 18 %T, only to have a third trace); manual §4.7 with two rendered
+  figures; `docs/figures/make_figures.py` crops `ir-overlay`,
+  `ir-overlay-three`.
+- `dependencies/smoke-test.sh`: a check on what the PDF *draws* — text-show
+  operations are attributed to the fill colour in force and the count of
+  nuirred ones must be exactly 15 for the overlay demo (and 0 for
+  `ir-spectrum-demo.tex`, which names no colour), plus a nugold stroke.
+  Checked by mutation: a palette of `nuirred,nuirred` gives 26 and fails.
+
+### Fixed (bugs found while building this, all in code written for it)
+
+- **pgfplots builds an `\addplot` — and replays `\draw`/`\node` with `axis cs`
+  — only at `\end{axis}` (or the next `\nextgroupplot`).** A colour kept in a
+  macro was therefore read *after the last trace*: the first overlay came out
+  with every line and label in the last trace's colour. Colours are now
+  `\expanded` at the point of use (`\Lab@irpeak`, `\Lab@apexpeak`, the overlay
+  and stack-panel `\addplot`).
+- **A macro in a pgfkeys *list* is read as one key name**, not expanded:
+  `\draw[\Lab@tickcol]` is fine (a colour is a key), `\Lab@labkeys` holding
+  `text=nuirred` or an axis-options macro was "unknown key `/tikz/text=nuirred`".
+  The first panel's keys reach `\begin{axis}` through `\expandafter{…}`.
+- **`\nextgroupplot` closes the previous panel's TeX group**, so a value set
+  before it was reverted — panel 2 silently inherited panel 1's colours. The
+  pick now follows `\nextgroupplot`, and the per-panel key values are global.
+- `\irspectrumcompare` already used all nine macro arguments, so its third
+  optional could not be added in place: it is two stages, the optionals baked
+  into a local `\Lab@compare` (parking them in macros fails — a float
+  placement in `[…]` is not expanded: "Unknown float option").
+
+### Verified
+
+- **No change to anything that names no colour.** `ir-spectrum-demo`,
+  `stack-page-demo`, `chromatogram-demo` and `plot-kind-demo` (13 pages: single,
+  compare, stack, `irspectrumpage`, chromatograms, titration/UV-Vis) built
+  with v1.24.2 and v1.25.0 at 150 dpi are pixel-identical (0 of 13 differ).
+  Smoke test passes (all engines, plots, prelab, peer, overlay checks).
+- A real `pdfmd.py` build (lualatex, `STIXTwoText-Bold` embedded) of a
+  markdown report calling `\irspectrumoverlay` and `\irspectrumcompare[][H][overlay]`
+  from `{=latex}` fences builds and numbers both figures.
+
+---
+
 ## v1.24.2 — 2026-10-04
 
 One command now takes a raw IR session folder to a finished PDF.

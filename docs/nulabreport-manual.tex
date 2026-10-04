@@ -45,7 +45,7 @@
 
 \title{\textbf{\color{numaroon}nulabreport}\\[2pt]
   \large NU chemistry lab-report house style for pandoc + \LaTeX}
-\author{Version 1.24.2 --- 4 October 2026}
+\author{Version 1.25.0 --- 4 October 2026}
 \date{}
 
 \begin{document}
@@ -309,7 +309,7 @@ title page; the real current version is always whatever
 \toprule
 \textbf{Component} & \textbf{Version} & \textbf{Notes} \\
 \midrule \endhead
-\texttt{nulabreport.sty} & 1.24.2 & the version of record; bump it and add a
+\texttt{nulabreport.sty} & 1.25.0 & the version of record; bump it and add a
   \texttt{docs/CHANGELOG.md} entry in the same change \\
 \texttt{nulabreport.lua}, \texttt{update.py} & --- & no version of their own
   (the Lua header's used to be kept in step; nothing read it, so it was
@@ -994,7 +994,10 @@ key list for that panel alone --- always include \texttt{ylabel} there, and
 default to fall back on, because independent scaling is the entire point of
 this macro. Overlaying two traces of very different depth on one axis makes
 the weaker one look like noise --- the depth difference is itself part of the
-finding, so each panel is scaled to show its own trace properly.
+finding, so each panel is scaled to show its own trace properly. (When the
+shapes are the point and the traces are of similar depth --- a reagent
+against its product, band for band --- one shared axis is the better figure;
+see \S\ref{sec:overlay}.)
 
 For three or more spectra, \cs{irspectrumstack} takes one \cs{irpanel}
 per panel, top to bottom, each with the same three things
@@ -1068,6 +1071,86 @@ don't match, before touching anything else check the log for
 absolute length is easier to reason about here than a \texttt{\textbackslash
 linewidth} fraction) until it clears the page's \texttt{\textbackslash
 textheight} with the caption's own space left over.
+
+\subsection{Overlaying spectra, and colours}\label{sec:overlay}
+
+A stack puts each spectrum in its own panel; an \emph{overlay} draws them all
+on \emph{one} axis, each in its own colour, so band positions can be compared
+by eye straight down the page. It is the third optional argument of
+\cs{irspectrumstack} and \cs{irspectrumcompare}, and
+\cs{irspectrumoverlay} is the same call with that argument already set:
+
+\begin{code}
+\irspectrumoverlay
+  [ymin=25]
+  {\irpanel{ch1_plain.csv}{ylabel={Transmittance \%}}
+     {3279.4/75.47,3253.3/62.29,2917.8/72.4,1656.6/51.9,1241.9/47.28}
+   \irpanel{resgent_plain.csv}{}
+     {3320.8/62,3160.8/58,1609.3/40}}
+  {Phenacetin product (black) over acetaminophen reactant (red), one axis.}
+
+% the same figure, spelled as a stack in overlay mode
+\irspectrumstack[ymin=25][t][overlay]{\irpanel...\irpanel...}{...}
+\irspectrumcompare[][t][overlay]{csv}{csv}{opts}{opts}{peaks}{peaks}{caption}
+\end{code}
+
+\render{ir-overlay}{\cs{irspectrumoverlay}: two spectra on one axis. Each trace's peak labels and leader ticks take its own colour.}
+
+The third argument is \texttt{stack} (the default, so every existing call is
+untouched) or \texttt{overlay}. Panels are written exactly as for a stack, so
+a figure is switched between the two by changing that one word. The placement
+argument means what it does for a stack, with one difference in the default:
+\cs{irspectrumoverlay} is \texttt{[H]} like \cs{irspectrum} --- an overlay is
+a single axis, printed where it is written --- while
+\cs{irspectrumstack}/\cs{irspectrumcompare} in overlay mode keep the
+stack's \texttt{[t]}. Pass the second optional argument to change either.
+
+\paragraph{Colours.} Trace $i$ is drawn in entry $i$ of the palette
+\texttt{overlay colors}, which defaults to \texttt{black,nuirred} --- the pair
+in the reference report --- and its labels and ticks match its line.
+Give the palette in the first optional argument; each panel can also override
+its own colour:
+
+\begin{code}
+\irspectrumoverlay
+  [ymin=15, overlay colors={black,nuirred,numaroon}]
+  {\irpanel{a.csv}{ylabel={Transmittance \%}}{...}
+   \irpanel{b.csv}{}{...}
+   \irpanel{c.csv}{trace color=nugold, label color=black}{...}}
+  {Three traces; the third overridden.}
+\end{code}
+
+\render{ir-overlay-three}{Three traces: palette entries one and two, and the third overridden to a gold line with black labels.}
+
+More traces than palette entries repeats the palette and warns; an overlay of
+more than two or three spectra is hard to read in any case, so the default is
+two. Any xcolor name or expression works
+(\texttt{nuirred}, \texttt{nugold}, \texttt{numaroon}, \texttt{blue!60!black}).
+
+\paragraph{The same colour keys work everywhere.} \texttt{trace color} (the
+line) and \texttt{label color} (labels and their ticks) are accepted by
+\cs{irspectrum}, \cs{labplot}, and in the options of any panel of a stack or
+overlay; the same goes for the chromatogram macros. Naming no colour draws
+exactly what it always drew --- a \texttt{nuirred} line with plain black
+labels --- so nothing already written changes:
+
+\begin{code}
+\irspectrum[ymin=32, trace color=black, label color=nuirred]
+  {ch1_plain.csv}{Transmittance \%}{3279.4/75.47,...}{Caption.}
+\end{code}
+
+\begin{note}
+\textbf{One axis means one set of axis options.} The call's options and the
+\emph{first} panel's options (\texttt{ylabel}, \texttt{ymin}, \texttt{ymax}\ldots)
+are the axis's; the axis options of later panels are ignored, with a warning,
+because a \texttt{ymin} meant for one spectrum's labels would silently
+override another's. Choose a \texttt{ymin} low enough for the lowest
+\texttt{label\_y} of \emph{any} trace, and pick \texttt{label\_y}s so the
+labels of different traces do not land on each other --- the macro lays out
+nothing for you. The default height is \cs{irspectrum}'s (9.5\,cm), not a
+stacked panel's; \cs{irspectrumcompare} drops its 6.2\,cm panel height in
+overlay mode for the same reason.
+\end{note}
 
 \subsection{Chromatograms}\label{sec:chrom}
 
@@ -1939,8 +2022,9 @@ omitted --- call the wrapper, not the internals it dispatches to.
 \cs{prelabphysicalrow}, \cs{prelabhazardrow} & one row of each, long form \\
 \multicolumn{2}{@{}l}{\textbf{Plots: IR, GC, and any custom kind}} \\
 \cs{irspectrum} & one IR spectrum (full signature: \S\ref{sec:ir}) \\
-\cs{irspectrumcompare} & two-panel comparison, independent y-scales (\S\ref{sec:ir}) \\
-\cs{irspectrumstack}, \cs{irpanel} & $N$ stacked IR panels (\S\ref{sec:ir}) \\
+\cs{irspectrumcompare} & two-panel comparison, independent y-scales; \texttt{[overlay]} puts both on one axis (\S\ref{sec:ir}) \\
+\cs{irspectrumstack}, \cs{irpanel} & $N$ stacked IR panels; with \texttt{[overlay]} as the third optional argument, one shared axis (\S\ref{sec:ir}, \S\ref{sec:overlay}) \\
+\cs{irspectrumoverlay} & $N$ spectra on one axis, one colour each, labels to match (\S\ref{sec:overlay}) \\
 \cs{irspectrumpage} & a stack as its own page(s) (\S\ref{sec:stackpages}) \\
 \cs{chromatogram} & one chromatogram (\S\ref{sec:chrom}) \\
 \cs{chromatogramstack}, \cs{chrompanel} & stacked chromatograms (\S\ref{sec:chrom}) \\
