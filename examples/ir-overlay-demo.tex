@@ -1,0 +1,91 @@
+% ir-overlay-demo.tex
+%
+% Standalone demo of overlay mode (nulabreport v1.25.0): several spectra on
+% ONE axis, each in its own colour with its peak labels in the same colour --
+% the reactant-over-product figure of the reference report -- plus the
+% colour keys that work on every spectrum macro. Compile:
+%   lualatex ir-overlay-demo.tex
+%
+% Reuses resgent_plain.csv / ch1_plain.csv (see ir-spectrum-demo.tex) and
+% ch1_shifted_demo.csv, which is ch1_plain.csv minus 18 %T, SYNTHETIC, there
+% only to have a third trace.
+\documentclass[12pt]{article}
+\usepackage[a4paper,margin=1in]{geometry}
+\usepackage[orgchem]{nulabreport}
+
+\begin{document}
+
+\section*{Overlay mode --- demo}
+
+\subsection*{1. \texttt{\textbackslash irspectrumoverlay}: the default pair}
+
+Black, then nuirred, in call order; each label and its tick take their
+trace's colour. Axis keys (\texttt{ylabel}, \texttt{ymin}) go in the first
+optional argument or in the first panel.
+
+\irspectrumoverlay
+  [ymin=25]
+  {\irpanel{ch1_plain.csv}{ylabel={Transmittance \%}}
+     {3279.4/75.47,3253.3/62.29,2917.8/72.4,1656.6/51.9,1241.9/47.28,1045.2/49.44,825.4/39.45}
+   \irpanel{resgent_plain.csv}{}
+     {3320.8/62,3160.8/58,1609.3/40}}
+  {Phenacetin product (black) over acetaminophen reactant (red),
+   one axis.}
+
+\subsection*{2. The same call, as a stack and as an overlay}
+
+\texttt{\textbackslash irspectrumstack} with the third optional argument
+\texttt{overlay} is exactly \texttt{\textbackslash irspectrumoverlay};
+\texttt{\textbackslash irspectrumcompare} takes it too (its two panel-option
+arguments are the two panels' keys, and only the first one's axis keys are
+used).
+
+\irspectrumcompare[][H][overlay]
+  {ch1_plain.csv}{resgent_plain.csv}
+  {ylabel={Transmittance \%}, ymin=25}
+  {}
+  {3279.4/75.47,1656.6/51.9,1241.9/47.28,825.4/39.45}
+  {3320.8/62,1609.3/40}
+  {\texttt{\textbackslash irspectrumcompare[][H][overlay]}: the old
+   two-panel call, one axis.}
+
+\subsection*{3. More traces, other colours}
+
+Three traces need three colours: \texttt{overlay colors} is the palette, one
+entry per trace. A panel may override its own with \texttt{trace color} and
+\texttt{label color} (here the third trace's labels stay black on a gold
+line).
+
+\irspectrumoverlay
+  [ymin=15, overlay colors={black,nuirred,numaroon}]
+  {\irpanel{ch1_plain.csv}{ylabel={Transmittance \%}}{3279.4/75.47,1241.9/47.28}
+   \irpanel{resgent_plain.csv}{}{3160.8/58,1609.3/40}
+   \irpanel{ch1_shifted_demo.csv}{trace color=nugold, label color=black}
+     {2917.8/54,1045.2/26}}
+  {Three traces, a three-colour palette, the third overridden.}
+
+\subsection*{4. Colours on the ordinary macros}
+
+\texttt{trace color} and \texttt{label color} work on a single
+\texttt{\textbackslash irspectrum} (default: nuirred line, plain labels, as
+always) and on any panel of a stack.
+
+\irspectrum
+  [ymin=32, trace color=black, label color=nuirred]
+  {ch1_plain.csv}
+  {Transmittance \%}
+  {3279.4/75.47,2917.8/72.4,1656.6/51.9,1241.9/47.28,825.4/39.45}
+  {\texttt{\textbackslash irspectrum[trace color=black, label color=nuirred]}.}
+
+\clearpage
+\irspectrumstack[][H]
+  {\irpanel{resgent_plain.csv}{ylabel={Transmittance \%}, ymin=40,
+              trace color=black}{3320.8/76.5,1650.8/63.35,836.0/57.38}
+   \irpanel{ch1_plain.csv}{ylabel={Transmittance \%}, ymin=32,
+              label color=nuirred}{3279.4/75.47,1656.6/51.9,825.4/39.45}}
+  {Colour keys on single stack panels; a panel that sets none is drawn as
+   always (nuirred line, plain labels). Top: \texttt{trace color=black}, labels
+   left at their default. Bottom: \texttt{label color=nuirred}, line left at
+   its default.}
+
+\end{document}

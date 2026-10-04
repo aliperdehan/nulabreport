@@ -172,6 +172,17 @@ which is how you tell a stale install from a real bug.
   placement fix (§15 of the .sty) lives. Any change to the `ir` kind or to
   `\Lab@plotbody`/`\Lab@stackbody` must be pixel-diffed against the
   previous version (method: `docs/CHANGELOG.md` v1.19.0).
+- **Anything a plot macro decides per trace must be expanded where it is
+  used, and per-panel state must be global** (v1.25.0 overlay mode, three
+  separate bugs, full account in `docs/CHANGELOG.md`). pgfplots builds an
+  `\addplot` and replays `axis cs` `\draw`/`\node` only at `\end{axis}` /
+  the next `\nextgroupplot`, so a colour in a macro is read after the *last*
+  trace (use `\expanded{\noexpand\addplot[color=\Lab@tc]}`); a macro inside a
+  pgfkeys option *list* is one key name, not expanded (put it behind
+  `\expandafter{…}` or inline it with `\expanded`); and `\nextgroupplot` closes
+  the previous panel's TeX group, so assign per-panel values after it or
+  globally. The check that guards this counts nuirred text-show operations in
+  the PDF (`dependencies/smoke-test.sh`), not pixels.
 - **A multi-argument raw macro (`\irspectrum`, `\irspectrumcompare`) written
   bare in a report's markdown gets silently truncated by pandoc** — its
   markdown reader passes through an unknown `\command[opt]{arg}` only up to

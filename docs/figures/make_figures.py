@@ -47,6 +47,8 @@ CROPS = {
     "equation":           (EX / "latex-quickstart.pdf", 3, (0.9, 7.4), ("between", "numbered equations", "the reaction", 1, "excl")),
     "ir-single":          (EX / "ir-spectrum-demo.pdf", 1, (0.9, 7.45), ("above", "Figure 1.", 4.3)),
     "ir-compare":         (EX / "ir-spectrum-demo.pdf", 2, (0.9, 7.45), ("above", "Figure 3.", 4.45)),
+    "ir-overlay":         (EX / "ir-overlay-demo.pdf", 1, (0.9, 7.45), ("above", "Figure 1.", 4.6)),
+    "ir-overlay-three":   (EX / "ir-overlay-demo.pdf", 2, (0.9, 7.45), ("above", "Figure 3.", 4.25)),
     "ir-landscape":       (EX / "ir-spectrum-demo.pdf", 4, (0.75, 11.3), ("above", "Figure 4.", 6.6)),
     "chrom-single":       (EX / "chromatogram-demo.pdf", 1, (0.9, 7.45), ("above", "Figure 1.", 4.3)),
     "chrom-stack":        (EX / "chromatogram-demo.pdf", 3, (0.9, 7.45), ("above", "Figure 3.", 5.75)),

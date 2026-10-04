@@ -12,7 +12,7 @@
 %  Manual: texdoc nulabreport  (or docs/nulabreport-manual.pdf in this package)
 % ==============================================================================
 \NeedsTeXFormat{LaTeX2e}
-\ProvidesPackage{nulabreport}[2026/10/04 v1.24.2 NU chemistry lab-report house style]
+\ProvidesPackage{nulabreport}[2026/10/04 v1.25.0 NU chemistry lab-report house style]
 
 % ---------------------------------------------------------------------------
 %  Course options. Each one only picks the right-hand half of the footer
@@ -2690,13 +2690,37 @@
 % from the trough (that gap is a free per-peak choice, made in Python).
 \newcommand{\Lab@irtickval}{3}
 
+% Colours of the trace and its labels (v1.25.0). Three macros, set once per
+% trace by \Lab@pickcolors (below) and read by whatever draws it:
+%   \Lab@tc        the trace colour (the \addplot line)
+%   \Lab@tickcol   the leader tick of every label
+%   \Lab@labkeys   extra node keys for the label text: empty, or text=<colour>
+% The defaults here are what every figure drew before v1.25.0 -- a nuirred
+% line, grey ticks, labels in the document's own text colour -- so a call that
+% names no colour renders exactly as it did (pixel-diffed, CHANGELOG v1.25.0).
+% A label colour, when given, colours the text AND its tick: a red label on
+% a grey tick next to a red line reads as two things.
+%
+% THESE MUST BE EXPANDED WHERE THEY ARE USED (\expanded below), never left
+% as macro names inside a \draw/\node/\addplot. pgfplots postpones all of
+% those until \end{axis}; a macro name is then read AFTER the last trace was
+% set up, so on an overlay every trace and label came out in the LAST trace's
+% colour (found building the overlay: two traces, both red). And a macro in
+% a pgfkeys list is read as one key name, so \Lab@labkeys cannot be a
+% bare entry either -- expanded it is the two tokens text=<colour>.
+\newcommand{\Lab@tc}{nuirred}
+\newcommand{\Lab@tickcol}{gray!65}
+\newcommand{\Lab@labkeys}{}
+
 % Internal: one peak label + leader tick, placed BELOW the trough.
 % #1 = x (wavenumber), #2 = label_y (the label's chosen y-position, already
 % below the trough by whatever gap avoids its neighbours)
 \newcommand{\Lab@irpeak}[2]{%
-  \draw[gray!65, thin] (axis cs:#1,#2) -- (axis cs:#1,#2+\Lab@irtickval);
-  \node[rotate=90, anchor=east, font=\scriptsize, inner sep=1pt,
-        fill=white, fill opacity=0.85, text opacity=1]
+  \expanded{\noexpand\draw[\Lab@tickcol, thin]}
+    (axis cs:#1,#2) -- (axis cs:#1,#2+\Lab@irtickval);
+  \expanded{\noexpand\node[rotate=90, anchor=east, font=\noexpand\scriptsize,
+        inner sep=1pt, fill=white, fill opacity=0.85, text opacity=1,
+        \Lab@labkeys]}
     at (axis cs:#1,#2) {#1};
 }
 
@@ -2751,9 +2775,11 @@
 % integrate), never by this macro -- the same division of labour as the
 % trough labels above. Wrap a name containing a comma or slash in braces.
 \newcommand{\Lab@apexpeak}[4]{%
-  \draw[gray!65, thin] ([yshift=1.5pt]axis cs:#1,#2) -- (axis cs:#1,#3);
-  \node[anchor=south, font=\scriptsize, align=center, inner sep=1pt,
-        fill=white, fill opacity=0.85, text opacity=1]
+  \expanded{\noexpand\draw[\Lab@tickcol, thin]}
+    ([yshift=1.5pt]axis cs:#1,#2) -- (axis cs:#1,#3);
+  \expanded{\noexpand\node[anchor=south, font=\noexpand\scriptsize, align=center,
+        inner sep=1pt, fill=white, fill opacity=0.85, text opacity=1,
+        \Lab@labkeys]}
     at (axis cs:#1,#3) {\ifblank{#4}{#1}{#4\\#1}};
 }
 % Same hand-rolled ungrouped recursion as \Lab@irpeaklist, for the same
@@ -2875,14 +2901,28 @@
 \ExplSyntaxOn
 \tl_new:N \l__nulab_plot_kind_tl
 \tl_new:N \l__nulab_plot_rest_tl
+\tl_new:N \l__nulab_plot_tcol_tl
+\tl_new:N \l__nulab_plot_lcol_tl
+\clist_new:N \l__nulab_plot_ovcols_clist
 \keys_define:nn { nulab/plot }
   {
     kind      .tl_set:N = \l__nulab_plot_kind_tl ,
     technique .tl_set:N = \l__nulab_plot_kind_tl ,
+    % v1.25.0: colours. `trace color` is the line (default nuirred),
+    % `label color` the peak labels and their ticks (default: unchanged);
+    % `overlay colors` the palette an overlay hands out, one entry per
+    % trace in call order (default black, nuirred -- the reference report's
+    % pair). All three are taken out here so pgfplots never sees them.
+    trace~color    .tl_set:N    = \l__nulab_plot_tcol_tl ,
+    label~color    .tl_set:N    = \l__nulab_plot_lcol_tl ,
+    overlay~colors .clist_set:N = \l__nulab_plot_ovcols_clist ,
   }
 \cs_new_protected:Npn \Lab@plotsplit #1 #2
   {
     \tl_clear:N \l__nulab_plot_kind_tl
+    \tl_clear:N \l__nulab_plot_tcol_tl
+    \tl_clear:N \l__nulab_plot_lcol_tl
+    \clist_set:Nn \l__nulab_plot_ovcols_clist { black , nuirred }
     \keys_set_known:nnN { nulab/plot } {#1} \l__nulab_plot_rest_tl
     \tl_if_blank:VT \l__nulab_plot_kind_tl
       { \msg_error:nn { nulabreport } { plot-no-kind } }
@@ -2904,6 +2944,99 @@
 \msg_new:nnn { nulabreport } { plot-unknown-kind }
   { Unknown ~ plot ~ kind ~ `#1'. ~ Define ~ it ~ first: ~
     \token_to_str:N \labdefineplotkind {#1}{x ~ column}{y ~ column}{trough|apex}{axis ~ keys}. }
+
+% Per-panel colours (v1.25.0): the same two keys, taken out of ONE panel's
+% option list ( \labpanel{csv}{panel options}{peaks} ), so a stack panel or
+% an overlay trace can override the call-level choice. A key the panel does
+% not set stays blank, which \Lab@pickcolors reads as "fall back".
+% GLOBAL assignments: in a stack, \nextgroupplot (which a panel calls after
+% its keys are split) closes the previous panel's TeX group, and a local
+% value set before it was reverted to the previous panel's -- panel 2
+% silently inherited panel 1's colours.
+\tl_new:N \l__nulab_panel_tcol_tl
+\tl_new:N \l__nulab_panel_lcol_tl
+\tl_new:N \l__nulab_panel_rest_tl
+\tl_new:N \l__nulab_pick_l_tl
+\keys_define:nn { nulab/panel }
+  {
+    trace~color .tl_gset:N = \l__nulab_panel_tcol_tl ,
+    label~color .tl_gset:N = \l__nulab_panel_lcol_tl ,
+  }
+% \Lab@panelsplit{panel options}{callback}: calls callback{remaining keys},
+% with the panel's own colours left in \l__nulab_panel_{t,l}col_tl.
+\cs_new_protected:Npn \Lab@panelsplit #1 #2
+  {
+    \tl_gclear:N \l__nulab_panel_tcol_tl
+    \tl_gclear:N \l__nulab_panel_lcol_tl
+    \keys_set_known:nnN { nulab/panel } {#1} \l__nulab_panel_rest_tl
+    \use:e
+      {
+        \exp_not:n {#2}
+        { \exp_not:V \l__nulab_panel_rest_tl }
+      }
+  }
+% \Lab@pickcolors{default trace colour}{labels follow the trace? true|false}
+% sets \Lab@tc, \Lab@tickcol and \Lab@labkeys for the panel about to be drawn.
+%   trace  = the panel's `trace color`, else the default passed in;
+%   labels = the panel's `label color`, else the call's, else (if the second
+%            argument is true) the trace's own colour, else the unchanged
+%            look. An overlay passes true: its labels match their line.
+\cs_new_protected:Npn \Lab@pickcolors #1 #2
+  {
+    \tl_set_eq:NN \Lab@tc \l__nulab_panel_tcol_tl
+    \tl_if_blank:VT \Lab@tc { \tl_set:Nn \Lab@tc {#1} }
+    \tl_set_eq:NN \l__nulab_pick_l_tl \l__nulab_panel_lcol_tl
+    \tl_if_blank:VT \l__nulab_pick_l_tl
+      { \tl_set_eq:NN \l__nulab_pick_l_tl \l__nulab_plot_lcol_tl }
+    \bool_if:nT {#2}
+      {
+        \tl_if_blank:VT \l__nulab_pick_l_tl
+          { \tl_set_eq:NN \l__nulab_pick_l_tl \Lab@tc }
+      }
+    \tl_if_blank:VTF \l__nulab_pick_l_tl
+      {
+        \tl_set:Nn \Lab@tickcol { gray!65 }
+        \tl_clear:N \Lab@labkeys
+      }
+      {
+        \tl_set_eq:NN \Lab@tickcol \l__nulab_pick_l_tl
+        \tl_set:Nx \Lab@labkeys { text = \exp_not:V \l__nulab_pick_l_tl }
+      }
+  }
+% Non-overlay default for the trace: the call's `trace color`, else nuirred.
+\cs_new_protected:Npn \Lab@pickstd
+  {
+    \tl_if_blank:VTF \l__nulab_plot_tcol_tl
+      { \Lab@pickcolors { nuirred } { \c_false_bool } }
+      { \exp_args:NV \Lab@pickcolors \l__nulab_plot_tcol_tl { \c_false_bool } }
+  }
+% A single \irspectrum / \labplot has no panel options of its own.
+\cs_new_protected:Npn \Lab@pickstd@single
+  {
+    \tl_gclear:N \l__nulab_panel_tcol_tl
+    \tl_gclear:N \l__nulab_panel_lcol_tl
+    \Lab@pickstd
+  }
+% Overlay: trace i takes entry i of `overlay colors` (cycling, with a
+% warning from \Lab@ovcheckpalette, if there are more traces than colours).
+\cs_new_protected:Npn \Lab@ovpick #1
+  {
+    \tl_set:Nx \l__nulab_pick_l_tl
+      {
+        \clist_item:Nn \l__nulab_plot_ovcols_clist
+          { \int_eval:n { 1 + \int_mod:nn { #1 - 1 } { \clist_count:N \l__nulab_plot_ovcols_clist } } }
+      }
+    \exp_args:NV \Lab@pickcolors \l__nulab_pick_l_tl { \c_true_bool }
+  }
+\cs_new_protected:Npn \Lab@ovcheckpalette #1
+  {
+    \int_compare:nT { #1 > \clist_count:N \l__nulab_plot_ovcols_clist }
+      { \msg_warning:nn { nulabreport } { overlay-palette-short } }
+  }
+\msg_new:nnn { nulabreport } { overlay-palette-short }
+  { An ~ overlay ~ has ~ more ~ traces ~ than ~ `overlay ~ colors' ~ entries; ~
+    the ~ colours ~ repeat. ~ Give ~ a ~ longer ~ list, ~ e.g. ~
+    overlay ~ colors={black,nuirred,nugold}, ~ or ~ `trace ~ color=' ~ per ~ panel. }
 \ExplSyntaxOff
 
 % Internal: the tikzpicture/axis body of a single plot, shared by every
@@ -2918,6 +3051,7 @@
 % (~1 %T) below the true minimum at sharp tips with miter; max 3 px with
 % round, every CSV point on the line. Troughs read too deep otherwise.
 \newcommand{\Lab@plotbody}[4]{%
+  \Lab@pickstd@single
   \begin{tikzpicture}
     \begin{axis}[
       width=14.5cm, height=9.5cm,
@@ -2925,7 +3059,7 @@
       every axis plot/.append style={line width=0.5pt},
       #2,
     ]
-    \addplot[color=nuirred, line join=round] table[nulab kind #1 table,col sep=comma] {#3};
+    \addplot[color=\Lab@tc, line join=round] table[nulab kind #1 table,col sep=comma] {#3};
     \csname Lab@kind@#1@peaks\endcsname{#4}
     \end{axis}
   \end{tikzpicture}%
@@ -3181,10 +3315,7 @@
       vertical sep=8pt, x descriptions at=edge bottom},
     height=\the\dimexpr(\Lab@irstack@budget
       -\Lab@irstack@overhead)/\Lab@irstack@n\relax}%
-  \def\labpanel##1##2##3{%
-    \nextgroupplot[##2]
-    \addplot[color=nuirred, line join=round] table[nulab kind #1 table,col sep=comma] {##1};
-    \csname Lab@kind@#1@peaks\endcsname{##3}}%
+  \def\labpanel##1##2##3{\Lab@panelsplit{##2}{\Lab@stackpanel{#1}{##1}{##3}}}%
   \let\irpanel\labpanel\let\chrompanel\labpanel
   \begin{tikzpicture}
     \expandafter\Lab@stack@groupplot\expandafter{\Lab@irstack@auto}{#2}{#1}
@@ -3192,6 +3323,21 @@
     \end{groupplot}
   \end{tikzpicture}%
 }
+% One panel of a stack. #1 kind, #2 csv, #3 peaks, #4 the panel's keys with
+% its own `trace color`/`label color` already taken out (v1.25.0: this used
+% to be inline in \Lab@stackbody, with nuirred hardcoded).
+%   The pick comes AFTER \nextgroupplot, which closes the previous panel's
+%   TeX group (a pick before it was discarded with that group), and the
+%   \addplot is \expanded because pgfplots only builds the PREVIOUS panel's
+%   plot when the next \nextgroupplot arrives: a bare \Lab@tc there is read
+%   with the next panel's colour (seen on the first overlay-era test: the
+%   panels' colours were swapped).
+\newcommand{\Lab@stackpanel}[4]{%
+  \nextgroupplot[#4]
+  \Lab@pickstd
+  \expanded{\noexpand\addplot[color=\Lab@tc, line join=round]}
+    table[nulab kind #1 table,col sep=comma] {#2};
+  \csname Lab@kind@#1@peaks\endcsname{#3}}
 \newcommand{\Lab@stack@groupplot}[3]{%
     \begin{groupplot}[
       width=14.5cm,
@@ -3201,31 +3347,128 @@
       every axis plot/.append style={line width=0.5pt},
       #2,
     ]}
-\newcommand{\Lab@labstack}[4]{%
-  \Lab@plotsplit{#1}{\Lab@labstack@i{#2}{#3}{#4}}}
-\newcommand{\Lab@labstack@i}[5]{%
-  \Lab@placeplot{#1}{\Lab@stackbody{#4}{#5}{#2}}{#3}}
-% \labstack[kind=..., keys][placement]{\labpanel...\labpanel...}{caption}
-\NewDocumentCommand{\labstack}{O{} O{t} m m}{\Lab@labstack{#1}{#2}{#3}{#4}}
-\NewDocumentCommand{\irspectrumstack}{O{} O{t} m m}{%
-  \Lab@labstack{kind=ir,#1}{#2}{#3}{#4}}
+% Overlay (v1.25.0): the panels of a stack drawn on ONE axis instead of one
+% under another -- the reference report's reactant-over-product figure (red
+% and black, labels in their line's colour), asked for as the third optional
+% argument of \irspectrumstack/\irspectrumcompare/\labstack and as
+% \irspectrumoverlay. Same panel syntax as a stack, so a figure can be
+% switched between the two by changing one word.
+%   * It is one axis, so it is built like \Lab@plotbody (a plain axis, 14.5 x
+%     9.5 cm, the kind's own keys, no groupplot, no `nulab kind .. stack`
+%     y-label shift), not like \Lab@stackbody.
+%   * The call's keys (#2) and the FIRST panel's own keys are the axis's
+%     (ylabel, ymin, ymax...). Later panels' keys cannot be: there is one
+%     axis, and a ymin chosen for one spectrum's labels would silently
+%     override another's. They are ignored with a warning, except
+%     `trace color` and `label color`, which are per trace by nature.
+%     Choose a ymin low enough for the lowest label of ANY trace.
+%   * Trace i is drawn in entry i of `overlay colors` (default black,
+%     nuirred) and its labels, ticks included, in the same colour, unless
+%     the panel says `trace color=`/`label color=`. More traces than
+%     colours: the palette repeats, with a warning.
+%   Pass 1 (in a box, nothing typeset) counts the panels and collects the
+%   first panel's keys, because \begin{axis} needs them before any panel is
+%   drawn; pass 2 draws.
+\newcount\Lab@ov@i
+\newcommand{\Lab@ovscan}[1]{%
+  \ifnum\Lab@ov@i=\@ne
+    \gdef\Lab@ov@axis{#1}%
+  \else
+    \def\Lab@ov@tmp{#1}%
+    \ifx\Lab@ov@tmp\@empty\else
+      \PackageWarning{nulabreport}{Overlay panel \the\Lab@ov@i\space has
+        axis options (#1) that are ignored: an overlay has one axis. Put
+        them in the call's first optional argument or in the first panel}%
+    \fi
+  \fi}
+\newcommand{\Lab@ovpanel}[4]{%
+  \Lab@ovpick{\the\Lab@ov@i}%
+  \expanded{\noexpand\addplot[color=\Lab@tc, line join=round]}
+    table[nulab kind #1 table,col sep=comma] {#2};
+  \csname Lab@kind@#1@peaks\endcsname{#3}}
+\newcommand{\Lab@overlaybody}[3]{%
+  \global\Lab@ov@i\z@ \gdef\Lab@ov@axis{}%
+  \setbox\z@\hbox{%
+    \def\labpanel##1##2##3{\global\advance\Lab@ov@i\@ne
+      \Lab@panelsplit{##2}{\Lab@ovscan}}%
+    \let\irpanel\labpanel\let\chrompanel\labpanel#3}%
+  \Lab@ovcheckpalette{\the\Lab@ov@i}%
+  \global\Lab@ov@i\z@
+  \def\labpanel##1##2##3{\global\advance\Lab@ov@i\@ne
+    \Lab@panelsplit{##2}{\Lab@ovpanel{#1}{##1}{##3}}}%
+  \let\irpanel\labpanel\let\chrompanel\labpanel
+  \begin{tikzpicture}
+    % \expandafter: the first panel's keys must be in the list itself, not
+    % behind a macro (pgfkeys reads a macro there as ONE key name)
+    \expandafter\Lab@ov@axisopen\expandafter{\Lab@ov@axis}{#1}{#2}
+    #3
+    \end{axis}
+  \end{tikzpicture}%
+}
+\newcommand{\Lab@ov@axisopen}[3]{%
+    \begin{axis}[
+      width=14.5cm, height=9.5cm,
+      nulab kind #2,
+      every axis plot/.append style={line width=0.5pt},
+      #3,
+      #1,
+    ]}
+\newcommand{\Lab@labstack}[5]{%
+  \Lab@plotsplit{#1}{\Lab@labstack@i{#2}{#3}{#4}{#5}}}
+\newcommand{\Lab@labstack@i}[6]{%
+  \Lab@placeplot{#1}{\Lab@stackselect{#2}{#5}{#6}{#3}}{#4}}
+% mode: `stack` (the default, and what every call before v1.25.0 meant) or
+% `overlay` (one shared axis, see \Lab@overlaybody).
+\newcommand{\Lab@stackselect}[4]{%
+  \ifstrequal{#1}{overlay}{\Lab@overlaybody{#2}{#3}{#4}}{%
+    \ifstrequal{#1}{stack}{\Lab@stackbody{#2}{#3}{#4}}{%
+      \PackageError{nulabreport}{Unknown stack mode `#1'}%
+        {The third optional argument is `stack' (panels one under another, the
+         default) or `overlay' (all traces on one axis).}}}}
+% \labstack[kind=..., keys][placement][mode]{\labpanel...\labpanel...}{caption}
+\NewDocumentCommand{\labstack}{O{} O{t} O{stack} m m}{%
+  \Lab@labstack{#1}{#2}{#3}{#4}{#5}}
+\NewDocumentCommand{\irspectrumstack}{O{} O{t} O{stack} m m}{%
+  \Lab@labstack{kind=ir,#1}{#2}{#3}{#4}{#5}}
+% \irspectrumoverlay[pgfplots options][placement]{panels}{caption}   (v1.25.0)
+%   \irspectrumstack with the third optional argument already set to
+%   `overlay`: the same \irpanel{csv}{panel options}{peaks} list, but all the
+%   spectra on one axis, each in its own colour with its labels to match
+%   (see \Lab@overlaybody). Placement default [H], like \irspectrum and unlike
+%   the stack it wraps: an overlay is one 9.5 cm axis, the same kind of figure
+%   as a single spectrum, and belongs where it is written, not pinned to the
+%   top of a page. (\irspectrumstack[..][t][overlay] keeps the stack's [t].)
+\NewDocumentCommand{\irspectrumoverlay}{O{} O{H} m m}{%
+  \irspectrumstack[#1][#2][overlay]{#3}{#4}}
 % \chromatogramstack[keys][placement]{\chrompanel{csv}{panel opts}{peaks}...}{caption}
 %   Several chromatograms (e.g. groups 1-5 of one experiment) stacked with
 %   a shared retention-time axis and independent y-scales -- the same
 %   reasoning as \irspectrumstack: a weak run next to a strong one is only
 %   readable on its own scale. Pass ymax per panel (gc_tool.py's value).
-\NewDocumentCommand{\chromatogramstack}{O{} O{t} m m}{%
-  \Lab@labstack{technique=gc,#1}{#2}{#3}{#4}}
+\NewDocumentCommand{\chromatogramstack}{O{} O{t} O{stack} m m}{%
+  \Lab@labstack{technique=gc,#1}{#2}{#3}{#4}{#5}}
 
 % \irspectrumcompare: since v1.17.0 a wrapper, two \irpanel's with the
 % historical 6.2cm panel height (placed before #1, so a call's own
 % height=... still wins exactly as before). The separate
 % \Lab@irspectrumcompareplot body it used to have is gone; the pgfplots keys
 % are the same, so LR3 and prelab5 render as before (checked by pixel diff).
-\NewDocumentCommand{\irspectrumcompare}{O{} O{t} m m m m m m m}{%
-  \irspectrumstack[height=6.2cm,#1][#2]%
-    {\irpanel{#3}{#5}{#7}\irpanel{#4}{#6}{#8}}{#9}%
-}
+% Nine arguments was already the ceiling (a macro body only has #1..#9), so
+% the third optional (v1.25.0) cannot simply be added: the three optionals
+% are taken first and written INTO a local \Lab@compare, which then takes
+% the seven mandatory ones. (Parking them in macros instead does not work: a
+% float placement in [..] is not expanded, \begin{figure}[\Lab@cmp@place]
+% dies with "Unknown float option".) What the caller types is unchanged.
+\NewDocumentCommand{\irspectrumcompare}{O{} O{t} O{stack}}{%
+  \def\Lab@compare##1##2##3##4##5##6##7{%
+    % the 6.2cm panel height is a stacked panel's; an overlay is ONE axis
+    % and keeps \irspectrum's own 9.5cm
+    \ifstrequal{#3}{overlay}{%
+      \irspectrumstack[#1][#2][overlay]%
+        {\irpanel{##1}{##3}{##5}\irpanel{##2}{##4}{##6}}{##7}}{%
+      \irspectrumstack[height=6.2cm,#1][#2][#3]%
+        {\irpanel{##1}{##3}{##5}\irpanel{##2}{##4}{##6}}{##7}}}%
+  \Lab@compare}
 
 % ---------------------------------------------------------------------------
 % \irspectrumpage[pgfplots options][where]{panels}{caption}      (v1.20.0)

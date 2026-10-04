@@ -488,7 +488,84 @@ PY
 PYSTATUS2=$?
 
 echo
-if [ $FAILED -eq 0 ] && [ $PYSTATUS -eq 0 ] && [ $PYSTATUS2 -eq 0 ]; then
+echo "== overlay mode and colour keys (v1.25.0) =="
+# Builds two of examples/'s standalone demos. The check is on what the PDF
+# DRAWS, not on pixels (which move with the font): every text-show operation
+# is attributed to the fill colour in force, and the count of nuirred ones is
+# exact. ir-overlay-demo.tex has 3+2+2+5+3 nuirred things drawn as TEXT (the
+# red trace's labels, Figure 4's label color=nuirred, Figure 5's bottom
+# panel); if overlay colours came out as "the last trace's colour" (the first
+# bug this had, found by eye) the count is far higher, and if the palette is
+# not applied it is far lower. ir-spectrum-demo.tex names no colour at all and
+# must draw NO nuirred text: the defaults (nuirred line, plain labels) held.
+cp "$HERE"/examples/{ir-overlay-demo.tex,ir-spectrum-demo.tex,ch1_shifted_demo.csv} .
+for d in ir-overlay-demo ir-spectrum-demo; do
+  if ! fc-list 2>/dev/null | grep -qi "STIX Two Math"; then
+    sed -i.bak 's/^\\usepackage\[orgchem\]{nulabreport}$/&\n\\labsetup{mathfont=TeX Gyre Termes Math}/' "$d.tex" && rm -f "$d.tex.bak"
+  fi
+  lualatex -interaction=nonstopmode -halt-on-error "$d.tex" > "$d.txt" 2>&1 \
+    && pass "$d builds" || { fail "$d builds"; grep -m3 '^!' "$d.txt"; }
+done
+python3 - <<'PY'
+import sys, warnings
+warnings.filterwarnings("ignore")
+import pypdf
+from pypdf.generic import ContentStream
+
+bad = []
+def pass_(m): print(f"  ok   {m}")
+def fail_(m): print(f"  FAIL {m}"); bad.append(m)
+
+NUIRRED = (0.69, 0.227, 0.18)      # B03A2E
+NUGOLD  = (0.878, 0.694, 0.329)    # E0B154
+
+def colours(pdf):
+    """({fill colour: text-show ops}, {stroke colour: stroked paths}) over all pages."""
+    r = pypdf.PdfReader(pdf)
+    txt, strk = {}, {}
+    for page in r.pages:
+        fill, stroke, stack = (0.0, 0.0, 0.0), None, []
+        for ops, op in ContentStream(page.get_contents(), r).operations:
+            if op == b"q": stack.append((fill, stroke))
+            elif op == b"Q" and stack: fill, stroke = stack.pop()
+            elif op == b"rg": fill = tuple(round(float(x), 3) for x in ops)
+            elif op == b"g": fill = (round(float(ops[0]), 3),) * 3
+            elif op == b"RG": stroke = tuple(round(float(x), 3) for x in ops)
+            elif op == b"G": stroke = (round(float(ops[0]), 3),) * 3
+            elif op in (b"Tj", b"TJ"): txt[fill] = txt.get(fill, 0) + 1
+            elif op in (b"S", b"s"): strk[stroke] = strk.get(stroke, 0) + 1
+    return txt, strk
+
+try:
+    txt, strk = colours("ir-overlay-demo.pdf")
+    n = txt.get(NUIRRED, 0)
+    pass_("overlay/colour demo: 15 nuirred text runs (each trace's labels in its own colour)") \
+        if n == 15 else fail_(f"overlay/colour demo: {n} nuirred text runs, want 15")
+    pass_("overlay: a per-panel trace color (nugold) reached the page") \
+        if strk.get(NUGOLD, 0) >= 1 else fail_("overlay: no nugold stroke -- trace color= ignored")
+    t = pypdf.PdfReader("ir-overlay-demo.pdf")
+    body = "\n".join(p.extract_text() for p in t.pages)
+    pass_("overlay demo: all 5 figures numbered") \
+        if all(f"Figure {i}." in body for i in range(1, 6)) else fail_("overlay demo: a figure is missing")
+except Exception as ex:
+    fail_(f"ir-overlay-demo.pdf unreadable: {ex}")
+
+try:
+    txt, strk = colours("ir-spectrum-demo.pdf")
+    n = txt.get(NUIRRED, 0)
+    pass_("existing IR macros: no colour named -> no nuirred label text (defaults unchanged)") \
+        if n == 0 else fail_(f"existing IR macros drew {n} nuirred text runs; want 0")
+    pass_("existing IR macros: the line is still nuirred") \
+        if strk.get(NUIRRED, 0) >= 1 else fail_("existing IR macros: no nuirred stroke")
+except Exception as ex:
+    fail_(f"ir-spectrum-demo.pdf unreadable: {ex}")
+
+sys.exit(1 if bad else 0)
+PY
+PYSTATUS3=$?
+
+echo
+if [ $FAILED -eq 0 ] && [ $PYSTATUS -eq 0 ] && [ $PYSTATUS2 -eq 0 ] && [ $PYSTATUS3 -eq 0 ]; then
   echo "All checks passed."
   exit 0
 else
