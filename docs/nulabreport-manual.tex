@@ -45,7 +45,7 @@
 
 \title{\textbf{\color{numaroon}nulabreport}\\[2pt]
   \large NU chemistry lab-report house style for pandoc + \LaTeX}
-\author{Version 1.25.1 --- 4 October 2026}
+\author{Version 1.25.2 --- 4 October 2026}
 \date{}
 
 \begin{document}
@@ -309,7 +309,7 @@ title page; the real current version is always whatever
 \toprule
 \textbf{Component} & \textbf{Version} & \textbf{Notes} \\
 \midrule \endhead
-\texttt{nulabreport.sty} & 1.25.1 & the version of record; bump it and add a
+\texttt{nulabreport.sty} & 1.25.2 & the version of record; bump it and add a
   \texttt{docs/CHANGELOG.md} entry in the same change \\
 \texttt{nulabreport.lua}, \texttt{update.py} & --- & no version of their own
   (the Lua header's used to be kept in step; nothing read it, so it was
@@ -331,7 +331,7 @@ bundled fonts & STIX Two Text + Math, Regular / Bold / Italic / BoldItalic &
 \texttt{pdfmd.py} & tracked in its own repo & \texttt{github.com/aliperdehan/pdfmd};
   named here because every real build goes through it (never bare
   \texttt{pandoc}, see \S\ref{sec:building}), but its version and changelog live in that
-  repo, not this one \\
+  repo, not this one. Split-file reports (\S\ref{sec:parts}) need v3.16.0 or later \\
 \bottomrule
 \end{longtable}
 \end{center}
@@ -414,6 +414,7 @@ offered twice, and you pick the workflow:
 \midrule
 \texttt{report.md} + \texttt{preamble.tex} & markdown and \texttt{pdfmd}; link the other three files as above \\
 \texttt{report-latex.tex} & plain \LaTeX{} in any editor, no pandoc and no \texttt{pdfmd}; compile with \texttt{lualatex} (\S\ref{sec:latex}) \\
+\texttt{split/} (CHEM212L only) & a long report kept as a scaffold plus \texttt{parts/} (\S\ref{sec:parts}) \\
 \bottomrule
 \end{tabular}
 \end{center}
@@ -1795,6 +1796,153 @@ The structure shown in Figure~\ref{fig:khp} accounts for the compound's
 dibasic behaviour in the titration that follows.
 \end{code}
 
+\subsection{Writing a report in parts}\label{sec:parts}
+
+A long report is unpleasant to edit as one file, and every build compiles all of
+it. \texttt{pdfmd} (v3.16.0 and later) can instead build a report from a
+\emph{scaffold} plus a folder of \emph{parts}, one per section:
+
+\begin{code}
+report.md                    the scaffold: front matter only
+parts/10-introduction.md     each part starts with its own  # Heading
+parts/20-materials.md
+parts/30-chemicals.md
+parts/40-calculations.md
+parts/50-discussion.md
+parts/60-conclusion.md
+parts/70-appendix/           a folder is one part made of several files
+    00-appendix.md
+    10-peers.md
+parts/90-references.md
+ir/  photos/  tex/  ...      everything else stays where it was
+\end{code}
+
+\textbf{Switching it on.} Nothing is written in the report. The shipped
+\texttt{metadata.yaml} contains \texttt{pdfmd-options: \{parts: auto\}}, and
+\texttt{auto} means a document is a scaffold only if a \texttt{parts/} (or
+\texttt{sections/}) folder sits beside it; a single-file report has no such
+folder and builds exactly as before. A report folder whose \texttt{metadata.yaml}
+is an old \emph{copy} (not a link to the package's) needs that one line added.
+\texttt{parts: false} in a document opts it out; \texttt{-{}-no-auto parts} does
+it for one run.
+
+\textbf{The rules.}
+\begin{itemize}
+  \item The scaffold holds the front matter (\S\ref{sec:layouts}) and nothing
+    else. Parts hold the text and carry no metadata: a leading YAML block or
+    \texttt{\% title} line in a part is removed before pandoc sees it. (Pandoc
+    would otherwise let a later file's \texttt{title:} replace the report's.)
+  \item Parts are joined in file-name order, numbers compared as numbers. Leave
+    gaps (10, 20, 30) so a section can be inserted without renaming anything.
+    A subfolder is walked in the same way; names beginning with \texttt{.} or
+    \texttt{\_} (a place for scratch notes, \texttt{\_todo.md}) and backup
+    folders are skipped.
+  \item Every path is written relative to the folder that holds
+    \texttt{report.md}, in whichever part it appears:
+    \texttt{\textbackslash input\{tex/scheme.tex\}},
+    \texttt{\textbackslash irpanel\{ir/\ldots\}},
+    \texttt{![](photos/\ldots)}. Cutting a section out of a single file into
+    a part therefore needs no editing at all. Both raw-\LaTeX{} conventions
+    (\S\ref{sec:rawlatex}) work from a part: the \texttt{\{=latex\}} fence, and a
+    bare \texttt{\textbackslash input\{tex/fragment\}} line on its own. A label
+    inside such a fragment is an ordinary label of the whole report.
+  \item The build is one pandoc run over all the files, so labels,
+    \cs{cref}, citations, numbering and the Appendix filter (\S\ref{sec:moved})
+    work across parts, and the result is the same document as the same text in
+    one file. This was checked on two real reports (the text, the LaTeX and the
+    PDF came out identical) and is checked again by the smoke test.
+\end{itemize}
+
+\textbf{Building.}
+\begin{center}
+\begin{tabular}{@{}p{0.43\textwidth}p{0.51\textwidth}@{}}
+\toprule
+\textbf{Command} & \textbf{Result} \\
+\midrule
+\texttt{pdfmd report} & the whole report, \texttt{report.pdf} \\
+\texttt{pdfmd report\#discussion} & only that part, \texttt{report.discussion.pdf}
+  (the \texttt{\#} form works unquoted in zsh and bash, but a lone
+  \texttt{\#discussion} is a comment to the shell) \\
+\texttt{pdfmd report\#discussion+appendix} & several parts, one PDF (\texttt{+} or \texttt{,}; also
+  \texttt{-{}-section a+b}) \\
+\texttt{pdfmd parts/50-discussion.md} & the same as \texttt{report\#discussion};
+  also works for a scratch file such as \texttt{parts/\_draft.md} \\
+\texttt{pdfmd report -{}-list-parts} & the parts in build order, with line counts \\
+\bottomrule
+\end{tabular}
+\end{center}
+A part is named by its file name, by the name without the number
+(\texttt{discussion}), by its number (\texttt{50}), or by a folder (all its files);
+an unambiguous prefix works too, and a name that matches nothing is an error that
+lists the choices. (There is no \texttt{-s}: pandoc owns it.) With several names
+the order you type does not matter: the parts always build in report order, each
+once, and the PDF is named in that order, so \texttt{purpose+intro} is
+\texttt{intro+purpose} is just the whole Introduction when Purpose lives inside
+it. A name that exists in two different sections (a \texttt{yield} in both the
+Calculations and the Discussion) is an error rather than a quiet union: write
+\texttt{discussion/yield}, or join the two you mean with \texttt{+}.
+
+\textbf{How finely to cut.} A part is a file; what is inside it is built whole,
+however many headings it has. To build a subsection alone, make it a file, or
+put a section's files in a folder (the first file, \texttt{00-name.md}, holds
+the section heading and its opening text, the others the subsections):
+\begin{code}
+parts/10-introduction/00-introduction.md      # Introduction
+parts/10-introduction/10-theory.md            ## Theory
+parts/10-introduction/20-purpose.md           ## Purpose
+parts/10-introduction/40-procedure.md         ## Procedure
+\end{code}
+\texttt{pdfmd report\#introduction} then builds all four, \texttt{report\#procedure}
+only the last. A subsection built without its parent comes out under its own heading
+at its own level (the house style does not number subsections, so nothing reads
+``0.A''); the parent's opening text is not added. \texttt{-{}-split-depth 2}
+(or 3) does this cut for you.
+
+\textbf{What a partial build is, and is not.} It is a quick look at the part you
+are writing; it is not the report. It keeps the title page and every setting, but:
+\begin{itemize}
+  \item a reference into a part that was left out prints as \texttt{??}, and
+    figure and table numbers start again from the first one in the build;
+    the true numbers exist only in the full build;
+  \item text moved to the Appendix (\S\ref{sec:moved}) is placed at the end
+    when the Appendix part is not in the build, instead of stopping it;
+  \item it never overwrites \texttt{report.pdf}, and writes no BUILD NOTES stamp.
+\end{itemize}
+On the LR4--5 report (29 pages, 30 IR plots), measured on the author's Mac: the
+whole report takes about 80~s; any one part takes at least about 10~s however short,
+which is \LaTeX{} loading the package and fonts; the Discussion (11 pages) took
+25~s and the Appendix (7 pages of spectra) 30~s. So the saving is real but
+bounded by what the part itself plots.
+
+\textbf{Splitting a report you already have.}
+\begin{code}
+pdfmd LR4-5/report.md --split LR4-5-split
+\end{code}
+cuts the file at its \texttt{\#} headings (a \texttt{\#} inside a code block or
+an HTML comment is not a heading) into \texttt{LR4-5-split/report.md} and
+\texttt{parts/}, links the other files and folders the report uses, and then
+compares what pandoc makes of the parts with what it made of the original:
+\texttt{OK \ldots{} identical document} means nothing was lost or moved. It never
+modifies the original. Whatever stood before the first heading (a comment block of
+notes) stays in the scaffold. \texttt{-{}-split-depth 2} also cuts at the
+\texttt{\#\#} headings, each cut section becoming a folder as above. Move the result over the old folder when satisfied.
+
+\textbf{Things to know.}
+\begin{itemize}
+  \item With \texttt{parts: auto}, \emph{every} Markdown file beside a
+    \texttt{parts/} folder is a scaffold for it. pdfmd warns when there is a
+    second one; put \texttt{pdfmd-options: \{parts: false\}} in the one that is
+    not the report.
+  \item \texttt{-{}-backup} snapshots each part (into \texttt{parts/backup/}) as
+    well as the scaffold; the BUILD NOTES stamp goes into the scaffold only.
+  \item \texttt{citation-engine: natbib} and \texttt{biblatex} are not supported
+    with parts; the default (citeproc) is what the package uses.
+  \item The starting point is \texttt{templates/CHEM212L/split/}; a worked
+    example with cross-part references and a moved block is
+    \texttt{examples/tex/split-report-demo/} (built to
+    \texttt{examples/split-report-demo.pdf}).
+\end{itemize}
+
 \subsection{Building the PDF}\label{sec:building}
 
 \begin{code}
@@ -2466,6 +2614,17 @@ release's.} It only replaces entries you have not edited since the last
 sync. Take one deliberately with \texttt{python3 update.py sync . -{}-apply
 -{}-take id}. Nothing is ever lost either way: the previous file is in
 \texttt{nulab-backups/}.
+
+\textbf{\texttt{pdfmd report\#discussion} (or \texttt{-{}-list-parts}) says the
+document is not in parts mode.} There is no \texttt{parts/} or \texttt{sections/}
+folder beside the file, or the report's \texttt{metadata.yaml} is an old copy
+without \texttt{pdfmd-options: \{parts: auto\}} (check for \texttt{AUTO: PARTS} in
+pdfmd's output). A copy of the package's file needs the line added;
+a link already has it.
+
+\textbf{A part builds with \texttt{??} where a table or equation number belongs.}
+It is a partial build: the label lives in a part that was left out
+(\S\ref{sec:parts}). Build the whole report for the real numbers.
 
 \textbf{Section headings lost their Roman numerals.} pandoc sets
 \texttt{secnumdepth} to $-\infty$ in its own preamble; the package puts it back.

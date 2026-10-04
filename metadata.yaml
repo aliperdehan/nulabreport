@@ -55,6 +55,12 @@ link-citations: true
 # tablestyle: grid
 
 pdfmd-options:
+  # Split-file reports (pdfmd v3.16.0+): a report.md with a parts/ (or
+  # sections/) folder beside it is built from that folder's files, in
+  # filename order. Inert for a report with no such folder, so every
+  # single-file report builds as before. See the manual, "Writing a report
+  # in parts".
+  parts: auto
   # Pinned to lualatex (v1.23.0; was the `tex` family, whose chain is
   # lualatex -> xelatex -> pdflatex). Under xelatex the variable STIX Two Text
   # that macOS ships has no Bold/BoldItalic face wired up, so headings and

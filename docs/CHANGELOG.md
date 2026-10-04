@@ -17,6 +17,61 @@ check an install is not stale.
 
 ---
 
+## v1.25.2 — 2026-10-04
+
+Reports can be written in parts: a front-matter-only `report.md` plus a
+`parts/` folder, one file per section, built by `pdfmd` v3.16.0 as one document
+or a part at a time. Motivation: a 1,800-line single file is slow to edit, and
+every build recompiled every plot (about 80 s for LR4-5, of which pandoc is 0.8 s
+and the rest LaTeX). The package changes are small; the work is in `pdfmd`.
+
+### Added
+
+- **`metadata.yaml`: `pdfmd-options: {parts: auto}`.** Inert for a report with
+  no `parts/` (or `sections/`) beside it, so every single-file report builds as
+  before (checked: LR4-5's generated LaTeX is byte-identical with and without).
+  A report folder whose `metadata.yaml` is an old *copy* (LR1-2's is) needs the
+  line added by hand; one that links to the package's has it already.
+- **`templates/CHEM212L/split/`**: the CHEM212L template as a scaffold plus
+  seven parts (made by `pdfmd --split`, so it is the original template, checked
+  to read back identically).
+- **`examples/tex/split-report-demo/`** (built by `build.sh` to
+  `examples/split-report-demo.pdf`): cross-file `\ref`/`\cref`, a `.moved` block,
+  a root-relative `\input` from inside a part.
+- **Manual §4.21, "Writing a report in parts"**: layout, rules, the build
+  commands, what a partial build cannot do, splitting an existing report,
+  and two troubleshooting entries.
+- **Smoke test, "split-file reports"**: the full build equals the same text
+  built as one file (text compared), `report#discussion` and a part's path both
+  build under the right name without touching `report.pdf`, left-out references
+  print as `??`, and an unknown section name fails. Skipped without
+  pdfmd >= 3.16.0 or `pdftotext`.
+
+- **Section selection details** (pdfmd 3.16.0): `report#discussion+appendix`
+  joins sections (`+` or `,`), built in report order whatever order they were
+  typed; a name in two top-level sections is an error; `--split-depth N` cuts
+  subsections into folders of parts. A bare `\input{tex/...}` line (no
+  `{=latex}` fence) works from a part, also in the smoke test; the demo has a
+  folder part (`25-procedure/`) exercising both.
+
+### Changed
+
+- **`nulabreport.lua`: a partial build with `.moved` blocks no longer stops.**
+  The filter used to fail when a `moved` Div had no `# Appendix` to receive it;
+  now, when `pdfmd` sets `pdfmd-partial` (a part built alone), it places the
+  moved text at the end, before the references, and says so on stderr. A full
+  build keeps the strict error.
+
+### Measured (LR4-5 on the author's Mac, lualatex)
+
+Whole report 80 s. One part on its own: Materials 9 s, Chemicals 12 s,
+Calculations 10 s, Conclusion 10 s, References 10 s, Introduction 15 s,
+Questions 13 s, Discussion 25 s, Appendix 30 s. About 9 s of every build is
+LaTeX loading the package and fonts, so the saving per part is bounded below;
+the sections that cost most are the ones with the IR plots.
+
+---
+
 ## v1.25.1 — 2026-10-04
 
 `examples/` no longer litters: the sources move into one folder and one

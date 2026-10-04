@@ -339,6 +339,17 @@ explain how their own reports were produced. That shapes how to help:
   reaction display by ~1 px. **Manual figures** are vector crops made by
   `docs/figures/make_figures.py` from the examples' PDFs — after any layout
   change: rebuild `examples/` (`bash examples/build.sh`), run the script, rebuild the manual, and look.
+- **Split-file reports (v1.25.2; pdfmd >= 3.16.0).** `report.md` is a
+  front-matter-only scaffold and `parts/NN-name.md` hold the text; `parts: auto`
+  in the shared `metadata.yaml` switches it on, so no report carries any
+  typesetting for it. Every path in a part stays relative to the scaffold's
+  folder. A part built alone (`pdfmd report#discussion`) gets `pdfmd-partial` in
+  the metadata: any Lua-filter pass that assumes the whole document (as
+  `.moved` assumes `# Appendix`) must degrade on it, not fail. The feature is
+  built into pdfmd's single-file path (`convert_one(extra_inputs=...)`), NOT its
+  `-r/--report` branch, which skips Lua-filter discovery and more. Manual §4.21;
+  smoke test "split-file reports". `LR1-2/metadata.yaml` is an old copy without
+  the `parts: auto` line.
 - **CHEM212L `LR1-2/tex/chemicals.tex` and `tex/nulab.bib` are live, currently
   forked copies of the shared master** (found scanning for the v1.21.2 work
   above) — missing roughly 230 and 1000 lines respectively of compounds/bib
