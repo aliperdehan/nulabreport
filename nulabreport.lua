@@ -639,14 +639,27 @@ local function insert_moved(doc, items)
     end
   end
   if not app then
-    moved_fail('`moved` Divs exist but the document has no `# Appendix` heading to receive them')
+    -- A partial parts-mode build (pdfmd sets `pdfmd-partial`) may leave the
+    -- Appendix out. Previewing one section should not fail for want of it, so
+    -- the moved text goes at the end under its usual heading instead; a full
+    -- build keeps the strict error.
+    if doc.meta['pdfmd-partial'] then
+      io.stderr:write('nulabreport.lua (moved): partial build without `# Appendix`; ' ..
+                      'moved text placed at the end\n')
+      app = false
+    else
+      moved_fail('`moved` Divs exist but the document has no `# Appendix` heading to receive them')
+    end
   end
   -- the Appendix ends at the next level-1 heading (# References) or, failing
   -- that, at citeproc's bibliography Div, or at the end of the document
   local at = #blocks + 1
-  for i = app + 1, #blocks do
+  for i = (app or 0) + 1, #blocks do
     local b = blocks[i]
-    if (b.t == 'Header' and b.level <= 1) or (b.t == 'Div' and b.identifier == 'refs') then
+    -- without an Appendix (a partial build) only the reference list ends it
+    local ends = (b.t == 'Header' and b.level <= 1 and
+                  (app or pandoc.utils.stringify(b.content) == 'References'))
+    if ends or (b.t == 'Div' and b.identifier == 'refs') then
       at = i; break
     end
   end

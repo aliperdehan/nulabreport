@@ -565,6 +565,81 @@ PY
 PYSTATUS3=$?
 
 echo
+echo "== split-file reports (v1.25.2) =="
+# A report cut into parts/ must build to exactly what the same text builds to as
+# one file; a part built on its own must come out, under its own name, without
+# touching the full PDF; and a mistyped section name must fail, not build the
+# wrong thing. Needs pdfmd >= 3.16.0 (parts mode); skipped, not failed, without it.
+if command -v pdfmd >/dev/null; then SPDFMD=(pdfmd)
+elif [ -f "$HOME/dev/python-projects/pdfmd.py" ]; then SPDFMD=(python3 "$HOME/dev/python-projects/pdfmd.py")
+else SPDFMD=(); fi
+if [ ${#SPDFMD[@]} -eq 0 ] || ! command -v pdftotext >/dev/null; then
+  echo "  skip (needs pdfmd and pdftotext)"
+elif ! "${SPDFMD[@]}" --help 2>&1 | grep -q -- "--list-parts"; then
+  echo "  skip (this pdfmd predates parts mode; needs >= 3.16.0)"
+else
+  SP="$WORK/split"; mkdir -p "$SP"
+  cp -RL "$HERE"/examples/tex/split-report-demo/. "$SP"/
+  cp "$HERE"/chemicals.tex "$SP"/ 2>/dev/null
+  rm -rf "$SP"/backup "$SP"/parts/backup
+  if ! fc-list 2>/dev/null | grep -qi "STIX Two Math"; then
+    sed -i.bak 's/^mainfont:.*/mainfont: "TeX Gyre Termes"/' "$SP/metadata.yaml" && rm -f "$SP/metadata.yaml.bak"
+    printf '\\labsetup{mathfont=TeX Gyre Termes Math}\n' >> "$SP/preamble.tex"
+  fi
+  ( cd "$SP"
+    "${SPDFMD[@]}" report > full.log 2>&1 && [ -f report.pdf ] && cp report.pdf full.pdf
+    # the same text as one file: scaffold, then every part in order, in a copy
+    # of the folder with no parts/ (beside one, mono.md would be a scaffold too)
+    rm -rf mono && mkdir mono && cp -RL . mono/ 2>/dev/null; rm -rf mono/mono mono/parts mono/backup
+    { cat report.md; find parts -name "*.md" | sort | while read -r f; do cat "$f"; echo; done; } > mono/report.md
+    ( cd mono && "${SPDFMD[@]}" report > ../mono.log 2>&1 && cp report.pdf ../mono.pdf ) )
+  if [ -f "$SP/full.pdf" ]; then
+    pass "parts mode: the full report builds"
+    pdftotext "$SP/full.pdf" "$SP/full.txt"
+    grep -q "(Table 1, Results)" "$SP/full.txt" && ! grep -q "??" "$SP/full.txt" \
+      && pass "parts mode: references across parts resolve in the full build" \
+      || fail "parts mode: a cross-part reference is unresolved in the full build"
+    if [ -f "$SP/mono.pdf" ]; then
+      pdftotext "$SP/mono.pdf" "$SP/mono.txt"
+      diff -q "$SP/full.txt" "$SP/mono.txt" >/dev/null \
+        && pass "parts mode: text identical to the same report written as one file" \
+        || fail "parts mode: differs from the single-file build (diff $SP/full.txt $SP/mono.txt)"
+    else fail "parts mode: the single-file comparison build failed"; sed -n '1,8p' "$SP/mono.log"; fi
+    before="$(cksum < "$SP/report.pdf")"
+    ( cd "$SP" && "${SPDFMD[@]}" 'report#discussion' > part.log 2>&1 )
+    if [ -f "$SP/report.discussion.pdf" ]; then
+      pass "parts mode: report#discussion builds report.discussion.pdf"
+      [ "$before" = "$(cksum < "$SP/report.pdf")" ] \
+        && pass "parts mode: a partial build leaves report.pdf alone" \
+        || fail "parts mode: a partial build overwrote report.pdf"
+      pdftotext "$SP/report.discussion.pdf" - | grep -q "??" \
+        && pass "parts mode: references to left-out parts print as ??, as documented" \
+        || fail "parts mode: expected ?? for references into parts that were left out"
+    else fail "parts mode: report#discussion did not build"; sed -n '1,8p' "$SP/part.log"; fi
+    # a+b builds both, named in report order whatever order you typed; a bare
+    # \input line (no {=latex} fence) works from inside a folder part
+    ( cd "$SP" && "${SPDFMD[@]}" 'report#appendix+workup' > plus.log 2>&1 )
+    [ -f "$SP/report.workup+appendix.pdf" ] \
+      && pass "parts mode: report#appendix+workup builds both, named in report order" \
+      || { fail "parts mode: report#appendix+workup did not build report.workup+appendix.pdf"; sed -n '1,8p' "$SP/plus.log"; }
+    ( cd "$SP" && "${SPDFMD[@]}" 'report#procedure' > proc.log 2>&1 )
+    if [ -f "$SP/report.procedure.pdf" ]; then
+      pdftotext "$SP/report.procedure.pdf" "$SP/proc.txt"
+      grep -q "pulled in with a bare" "$SP/proc.txt" && grep -q "Figure 1 is defined" "$SP/proc.txt" \
+        && pass "parts mode: a bare \\input from a part is typeset, and a folder part resolves its own references" \
+        || fail "parts mode: the bare \\input figure or its reference is missing from report.procedure.pdf"
+    else fail "parts mode: report#procedure (a folder) did not build"; sed -n '1,8p' "$SP/proc.log"; fi
+    ( cd "$SP" && rm -f report.discussion.pdf && "${SPDFMD[@]}" parts/40-discussion.md > path.log 2>&1 )
+    [ -f "$SP/report.discussion.pdf" ] \
+      && pass "parts mode: naming a part's own path builds it too" \
+      || fail "parts mode: building by a part's path failed"
+    ( cd "$SP" && "${SPDFMD[@]}" report --section no-such-part > bad.log 2>&1 ) \
+      && fail "parts mode: an unknown --section built something" \
+      || pass "parts mode: an unknown --section is an error"
+  else fail "parts mode: the full report did not build"; sed -n '1,12p' "$SP/full.log"; fi
+fi
+
+echo
 if [ $FAILED -eq 0 ] && [ $PYSTATUS -eq 0 ] && [ $PYSTATUS2 -eq 0 ] && [ $PYSTATUS3 -eq 0 ]; then
   echo "All checks passed."
   exit 0

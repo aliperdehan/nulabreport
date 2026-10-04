@@ -64,6 +64,7 @@ Sources are named in the table below relative to `tex/`.
 | `latex-quickstart.tex` (+ `latex-quickstart-latexheadings.pdf`) | **Writing a whole report directly in LaTeX**: every common construct once, with its markdown equivalent in the header, and the `headings=house`/`headings=latex` toggle (`build.sh` makes the second PDF with `lualatex "\def\HEADINGS{latex}\input{latex-quickstart}"` on the same source) |
 | `tables-schemes-demo.tex` | `sidefigure`/`width=auto` around a chemfig structure, a chemfig scheme, `labtabularbt` vs. `labtabular` (the two table styles) |
 | `markdown-authoring-demo.md` (+ `tex/scheme-demo.tex`) | An ordinary markdown table through `nulabreport.lua`, the `{=latex}` fence convention, the `\input{tex/...}` convention, citations |
+| `split-report-demo/` (built to `split-report-demo.pdf`) | **A report in parts** (pdfmd v3.16.0): a front-matter-only `report.md` plus `parts/`, switched on by the shared `metadata.yaml`'s `parts: auto`; a `\ref`/`\cref` that crosses files, a `.moved` block, an `\input{tex/...}` written root-relative from inside a part. Try `pdfmd report#discussion` in that folder |
 | `tools-walkthrough/` (built to `tools-walkthrough.pdf`) | A real, runnable `tools/jdx_tool.py` → CSV → `\irspectrum` pipeline on a small honest synthetic JCAMP-DX fixture |
 
 All synthetic data (the GC and titration CSVs, the JCAMP-DX fixture) is

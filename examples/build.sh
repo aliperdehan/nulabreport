@@ -64,6 +64,7 @@ JOBS=(
   "latex-quickstart|latex|.|latex-quickstart.tex|latex-quickstart"
   "latex-quickstart-latexheadings|latex-hdr|.|latex-quickstart.tex|latex-quickstart-latexheadings"
   "markdown-authoring-demo|markdown|.|markdown-authoring-demo.md|markdown-authoring-demo"
+  "split-report-demo|markdown|split-report-demo|report.md|split-report-demo"
   "tools-walkthrough|latex|tools-walkthrough|irspectrum-demo.tex|tools-walkthrough"
 )
 
