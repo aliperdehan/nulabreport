@@ -17,6 +17,59 @@ check an install is not stale.
 
 ---
 
+## v1.26.0 — 2026-10-04
+
+The plot cache: the macros that draw whole plots can reuse a stored PDF of a
+picture they have drawn before (pdfmd v3.18.0, `cache: {plots: true}` or
+`--cache-plots`). **Inert unless pdfmd defines `\LabPlotCacheDir`**: with it
+undefined nothing new is defined, so every normal build is exactly what it was.
+
+### Added
+
+- **`nulabreport.sty` §15b.** `\Lab@plotbody` (single plots and `\labplot`),
+  `\Lab@stackbody` (stacks and `\irspectrumpage`, whose fitting loop draws
+  the same stack at several heights) and `\Lab@overlaybody` are wrapped. A key
+  is the md5 of the macro's name, its arguments, the layout it reads (text
+  height and width, line width, font size, float fractions) **and the three
+  variables the call's own keys set before the body runs** (`trace color`,
+  `label color`, `overlay colors`: found by testing, an overlay with a
+  non-default palette otherwise shared the default one's entry). A hit
+  includes the stored PDF at its natural size inside a box given the
+  stored width, height and depth; a miss typesets as before and appends the
+  call to `\jobname.plotreq` for pdfmd to render. A call containing a bare `%`
+  or `#` is never cached. LuaLaTeX only.
+- **`dependencies/plot_cache_check.py`**, run by the smoke test: uncached vs
+  cached vs cached-after-a-CSV-edit, plus plots that differ only in colour;
+  every word must sit within 0.05 bp and every page must match as a picture.
+- Manual §4.21: what the cache is and is not, how to switch it off for one
+  build or wipe it, and the plot cache's safeguards.
+- `CLAUDE.md`: build with `--no-cache` when working on the package.
+
+### Measured (LR4-5, 29 pages, lualatex, the author's Mac)
+
+80 s plain; 28 s with `cache.aux`; 15 s with `aux` + `plots` (12 plots stored,
+first build 125 s including 36 s storing them). The cached PDF's words are
+within 0.05 bp of the plain build's: 0 of 12,312. The Appendix alone: 15.2 s a
+pass, 6.0 s with its plots cached. Checked on purpose: patching a string in
+`nulabreport.sty` with a warm cache showed up in the next build, in one pass;
+editing a CSV redrew exactly the plots that read it; a `trace color` or
+`overlay colors` set only by the call's keys gave the right picture.
+
+### Where it differs from the plain build
+
+Not bit-for-bit: the same words at the same positions, but the thin axis
+lines anti-alias differently when rasterised, because they now sit inside an
+included page. At 600 dpi no pixel differs by more than 120/255, 0.2 % differ by
+more than 40.
+
+### Replaces the `external` experiment of v1.25.3
+
+TikZ's `external` library (the generic route) still does not work here, as
+recorded below; the cache above draws each plot in a standalone job of its own
+at the size measured on the real page, which avoids both problems.
+
+---
+
 ## v1.25.3 — 2026-10-04
 
 The rebuild cache (pdfmd v3.17.0), documented and tested; report templates

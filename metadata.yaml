@@ -66,9 +66,15 @@ pdfmd-options:
   # in ~/.cache/pdfmd, so an unchanged report is typeset in ONE engine pass
   # instead of two or three (LR4-5: 80 s -> 28 s, identical text), and a part
   # built alone (`pdfmd report#discussion`) shows the real numbers of the parts
-  # left out instead of ??. Safe to delete the folder; a failed build retries
-  # from clean. See the manual, "Writing a report in parts".
-  # cache: {aux: true}
+  # left out instead of ??. It never skips a build: pandoc and LaTeX still
+  # process the whole report from the current text, package and filter every
+  # time, so a change to any of them shows in the very next build. Safe to
+  # delete the folder (`pdfmd report --clear-cache`); a failed build retries
+  # from clean; `pdfmd --no-cache` skips it for one build. `plots: true` also
+  # stores each plot as a PDF (nulabreport >= 1.26.0), reused until the
+  # package, the preamble, the engine or the plot's data file changes.
+  # See the manual, "Writing a report in parts".
+  # cache: {aux: true, plots: true}
   # Pinned to lualatex (v1.23.0; was the `tex` family, whose chain is
   # lualatex -> xelatex -> pdflatex). Under xelatex the variable STIX Two Text
   # that macOS ships has no Bold/BoldItalic face wired up, so headings and
