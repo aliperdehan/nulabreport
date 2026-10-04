@@ -2,7 +2,7 @@
 """Regenerate the rendered crops used in docs/nulabreport-manual.tex.
 
 Every figure in the manual is a crop of a page from a PDF the package itself
-produces (examples/*.pdf, templates/*/*.pdf), so the pictures show what the
+produces (examples/*.pdf, built by examples/build.sh from examples/tex/; templates/*/*.pdf), so the pictures show what the
 commands really give and can be regenerated after any package change:
 
     python3 docs/figures/make_figures.py          # all
@@ -112,17 +112,19 @@ _BUILT = {}
 
 def ensure_pdf(pdf: Path) -> Path:
     """The example PDF, or -- if it is not committed -- a copy built in a
-    temporary folder (so no stray PDF is left in examples/)."""
+    temporary folder (so no stray PDF or aux file is left in examples/tex/;
+    the committed way to build them is examples/build.sh)."""
     if pdf.exists():
         return pdf
     if pdf in _BUILT:
         return _BUILT[pdf]
-    tex = pdf.with_suffix(".tex")
-    if not tex.exists():
+    src = pdf.parent / "tex" / (pdf.stem + ".tex")
+    if not src.exists():
         sys.exit(f"missing source PDF and no .tex to build it from: {pdf}")
+    tex = src
     print(f"  building {pdf.name} in a temporary copy ...")
-    tmp = Path(tempfile.mkdtemp()) / pdf.parent.name
-    shutil.copytree(pdf.parent, tmp, ignore=shutil.ignore_patterns("*.pdf"))
+    tmp = Path(tempfile.mkdtemp()) / "tex"
+    shutil.copytree(pdf.parent / "tex", tmp, ignore=shutil.ignore_patterns("*.pdf"))
     for _ in range(2):
         subprocess.run(["lualatex", "-interaction=nonstopmode", tex.name],
                        cwd=tmp, stdout=subprocess.DEVNULL,

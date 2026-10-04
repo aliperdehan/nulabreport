@@ -45,7 +45,7 @@
 
 \title{\textbf{\color{numaroon}nulabreport}\\[2pt]
   \large NU chemistry lab-report house style for pandoc + \LaTeX}
-\author{Version 1.25.0 --- 4 October 2026}
+\author{Version 1.25.1 --- 4 October 2026}
 \date{}
 
 \begin{document}
@@ -309,7 +309,7 @@ title page; the real current version is always whatever
 \toprule
 \textbf{Component} & \textbf{Version} & \textbf{Notes} \\
 \midrule \endhead
-\texttt{nulabreport.sty} & 1.25.0 & the version of record; bump it and add a
+\texttt{nulabreport.sty} & 1.25.1 & the version of record; bump it and add a
   \texttt{docs/CHANGELOG.md} entry in the same change \\
 \texttt{nulabreport.lua}, \texttt{update.py} & --- & no version of their own
   (the Lua header's used to be kept in step; nothing read it, so it was
@@ -1266,7 +1266,7 @@ third kind gets no wrapper macro of its own, only a fourth one on top of
 \textbf{No real report has defined its own custom kind yet.} Every real
 IR/GC/titration figure scanned across every course goes through
 \cs{irspectrum*}/\cs{chromatogram*}/bare \cs{labplot} with one of the three
-\emph{built-in} kinds --- \texttt{examples/plot-kind-demo.tex} is a complete,
+\emph{built-in} kinds --- \texttt{examples/tex/plot-kind-demo.tex} is a complete,
 standalone worked example of defining and using a genuinely new one
 (\texttt{uvvis}, not shipped with the package) for when a real report needs
 a kind these three don't cover.
@@ -1307,7 +1307,7 @@ page.'' on every page but the last.
 
 \begin{note}
 This is a real, shipped mechanism (v1.20.0) with no example yet found in a
-real report --- the manual and \texttt{examples/stack-page-demo.tex} are
+real report --- the manual and \texttt{examples/tex/stack-page-demo.tex} are
 where to see it work rather than a real report's own source. It is not a
 \texttt{[p]} float: a genuine deferred float queues behind anything already
 waiting and can't be placed \emph{before} its call site the way
@@ -1494,7 +1494,7 @@ like \cs{chemicals} itself.
 Real and shipped (v1.13.0), but --- like \cs{irspectrumpage} above --- not
 yet exercised by a real prelab document found on disk; both scanned prelabs
 use plain markdown checklists with \cs{ce\{...\}} instead. See
-\texttt{examples/prelab-demo.tex} for a complete worked example alongside
+\texttt{examples/tex/prelab-demo.tex} for a complete worked example alongside
 the \cs{procstep} demo above.
 \end{note}
 
@@ -1837,7 +1837,7 @@ VS~Code, TeXShop or Overleaf and has no use for pandoc or \texttt{pdfmd} at all.
     \texttt{pdflatex} loads the package but cannot load the house typeface, so
     a report meant to match the departmental look needs one of the other two.
   \item Start from the \texttt{report-latex.tex} in your course's folder under
-    \texttt{templates/}, or from \texttt{examples/latex-quickstart.tex}, which
+    \texttt{templates/}, or from \texttt{examples/tex/latex-quickstart.tex}, which
     shows every common construct once with its markdown equivalent beside it.
 \end{itemize}
 
@@ -1988,8 +1988,8 @@ If matching the house citation style matters, write the report in markdown.
 \subsection{Moving a report between the two}
 
 The macros carry over unchanged. Only the ordinary material is rewritten, using
-the table above; \texttt{examples/markdown-authoring-demo.md} and
-\texttt{examples/latex-quickstart.tex} are the same report in each form.
+the table above; \texttt{examples/tex/markdown-authoring-demo.md} and
+\texttt{examples/tex/latex-quickstart.tex} are the same report in each form.
 
 % ============================================================================
 \section{Reference}\label{sec:reference}
@@ -2488,7 +2488,7 @@ run. pdfmd switches it on automatically; running pandoc by hand needs
 letter, silently, with no error.} \texttt{date: "\textbackslash today"}
 prints as ``oday''; \texttt{author: "A. Student \textbackslash role\{...\}"}
 prints as ``A. Student ole\{...\}''. Found twice building this manual's own
-\texttt{examples/markdown-authoring-demo.md} and this manual's own front-
+\texttt{examples/tex/markdown-authoring-demo.md} and this manual's own front-
 matter example (\S\ref{sec:layouts}) --- a double-quoted YAML scalar processes C-style
 backslash escapes, so \texttt{\textbackslash t} becomes a literal tab
 (swallowing the ``t'') and \texttt{\textbackslash r} becomes a literal

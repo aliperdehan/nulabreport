@@ -27,9 +27,9 @@ cp "$HERE"/dependencies/plots-preamble.tex "$HERE"/dependencies/prelab-preamble.
 # fixtures for the "v1.5+ features" section below -- reused from examples/
 # rather than duplicated (small synthetic data, clearly marked as such in
 # each source file's own header comment; see examples/README.md)
-cp "$HERE"/examples/{resgent_plain.csv,ch1_plain.csv,titration_demo.csv} .
-cp "$HERE"/examples/gc/group1_plain.csv gc_group1_plain.csv
-cp "$HERE"/examples/gc/group2_plain.csv gc_group2_plain.csv
+cp "$HERE"/examples/tex/{resgent_plain.csv,ch1_plain.csv,titration_demo.csv} .
+cp "$HERE"/examples/tex/gc/group1_plain.csv gc_group1_plain.csv
+cp "$HERE"/examples/tex/gc/group2_plain.csv gc_group2_plain.csv
 # every logo variant, whichever the scheme selects
 cp "$HERE"/assets/nu-logo*.pdf "$HERE"/assets/nu-logo*.png . 2>/dev/null
 
@@ -489,7 +489,7 @@ PYSTATUS2=$?
 
 echo
 echo "== overlay mode and colour keys (v1.25.0) =="
-# Builds two of examples/'s standalone demos. The check is on what the PDF
+# Builds two of examples/tex/'s standalone demos. The check is on what the PDF
 # DRAWS, not on pixels (which move with the font): every text-show operation
 # is attributed to the fill colour in force, and the count of nuirred ones is
 # exact. ir-overlay-demo.tex has 3+2+2+5+3 nuirred things drawn as TEXT (the
@@ -498,7 +498,7 @@ echo "== overlay mode and colour keys (v1.25.0) =="
 # bug this had, found by eye) the count is far higher, and if the palette is
 # not applied it is far lower. ir-spectrum-demo.tex names no colour at all and
 # must draw NO nuirred text: the defaults (nuirred line, plain labels) held.
-cp "$HERE"/examples/{ir-overlay-demo.tex,ir-spectrum-demo.tex,ch1_shifted_demo.csv} .
+cp "$HERE"/examples/tex/{ir-overlay-demo.tex,ir-spectrum-demo.tex,ch1_shifted_demo.csv} .
 for d in ir-overlay-demo ir-spectrum-demo; do
   if ! fc-list 2>/dev/null | grep -qi "STIX Two Math"; then
     sed -i.bak 's/^\\usepackage\[orgchem\]{nulabreport}$/&\n\\labsetup{mathfont=TeX Gyre Termes Math}/' "$d.tex" && rm -f "$d.tex.bak"

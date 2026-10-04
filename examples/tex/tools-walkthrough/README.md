@@ -13,16 +13,17 @@ spectrum, built only to exercise the format honestly.
 
 ```bash
 # 1. Decode the .jdx to the house two-CSV pair
-python3 ../../tools/jdx_tool.py convert synthetic_demo.jdx \
+python3 ../../../tools/jdx_tool.py convert synthetic_demo.jdx \
   --out csv/synthetic_demo.csv --plain-out plain/synthetic_demo.csv
 
 # 2. Peak-pick the plain CSV
-python3 ../../tools/spa_peaks.py plain/synthetic_demo.csv --mode manual --peaks 3400
+python3 ../../../tools/spa_peaks.py plain/synthetic_demo.csv --mode manual --peaks 3400
 #   -> peaklist: 3400.0/60.0
 #   -> ymin suggestion: 55
 
 # 3. Build the demo PDF (irspectrum-demo.tex uses the CSV + peaklist above)
-xelatex irspectrum-demo.tex
+lualatex irspectrum-demo.tex
+#    (or, from examples/:  bash build.sh tools-walkthrough  -> tools-walkthrough.pdf)
 ```
 
 `csv/synthetic_demo.csv` is the archival CSV (semicolon-delimited, decimal
