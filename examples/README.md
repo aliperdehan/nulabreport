@@ -66,8 +66,9 @@ Sources are named in the table below relative to `tex/`.
 | `markdown-authoring-demo.md` (+ `tex/scheme-demo.tex`) | An ordinary markdown table through `nulabreport.lua`, the `{=latex}` fence convention, the `\input{tex/...}` convention, citations |
 | `split-report-demo/` (built to `split-report-demo.pdf`) | **A report in parts** (pdfmd v3.16.0): a front-matter-only `report.md` plus `parts/`, switched on by the shared `metadata.yaml`'s `parts: auto`; a `\ref`/`\cref` that crosses files, a `.moved` block, an `\input{tex/...}` written root-relative from inside a part. Try `pdfmd report#discussion` in that folder |
 | `tools-walkthrough/` (built to `tools-walkthrough.pdf`) | A real, runnable `tools/jdx_tool.py` → CSV → `\irspectrum` pipeline on a small honest synthetic JCAMP-DX fixture |
+| `digitize-demo/` (built to `digitize-demo.pdf`) | **`ir_digitize.py --palleros` and `--omnic`** (v1.26.2): four real spectra (two Palleros figures, two OMNIC screenshots), each as original image / traced curve drawn back on it / enlarged detail / `\irspectrum` plot. `bash make.sh` in that folder regenerates the CSVs; the images are copies of the book's figures and of the instructor's screenshots (lossless .bmp → .png) |
 
-All synthetic data (the GC and titration CSVs, the JCAMP-DX fixture) is
+All synthetic data (the GC and titration CSVs, the JCAMP-DX fixture; not `digitize-demo/`, which is real) is
 clearly marked as such in each file's own header comment — none of it is
 real instrument output, and none of it is presented as if it were. Real
 instrument data is what `tools/` is for; see `docs/nulabreport-manual.tex`'s

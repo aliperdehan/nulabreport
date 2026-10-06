@@ -17,6 +17,72 @@ check an install is not stale.
 
 ---
 
+## v1.26.2 — 2026-10-06
+
+Tools only. **Version number set by the author:** the work adds two modes to
+`ir_digitize.py` and a new script, which the tools guide would call a minor
+bump; the author chose a patch bump (+0.0.1) as none of it is a major tool.
+
+### Added
+
+- **`ir_digitize.py --palleros`** (`--layout palleros`): IR spectra from the
+  Palleros textbook (Units 21-22 plots). Levels the scan's tilt from the x axis
+  line (0.18-0.28° measured on Figs. 21.2 / 21.11), calibrates both axes from
+  the tick marks (`--x-ticks`, `--y-ends`; linear axes and the 2:1 change of
+  scale at 2000 cm⁻¹), keeps the one connected blob that is the trace (the
+  vertical band labels are separate blobs). Flags: `--x-ticks`, `--y-ends`,
+  `--blob-frac`.
+- **`ir_digitize.py --omnic`** (`--layout omnic`): full-screen OMNIC
+  screenshots. Traces the pure-red line, calibrates from the grey axes' black
+  ticks, reads the tick values with tesseract and accepts them only if most
+  labels lie on one arithmetic progression (`--x-first/--x-step/--y-first/--y-step`
+  as the fallback). Follows the axis line past the last major tick.
+- **`--check` accepts bare wavenumbers** (`"1717.2,1636.4,..."`) and
+  **`--peaklist`** prints the `\irspectrum` peak argument from the checked
+  (printed) positions, using `spa_peaks.assign_label_y`.
+- **`tools/palleros_figs.py`**: `page` / `auto` / `crop` / `build`. Extracts
+  the 1-bit JBIG2 ink mask of a page from the Palleros scan, proposes crop boxes
+  from the captions, crops (optional `--rotate`, `--deskew`/`--angle`), and
+  rebuilds a whole set from a `figures.tsv` manifest.
+- **`examples/digitize-demo`** (built to `examples/digitize-demo.pdf`): both
+  modes end to end on four real spectra (Palleros Figs. 22.3 and 21.2, two
+  OMNIC screenshots): original image, traced curve drawn back on it, an
+  enlarged detail and the `\irspectrum` plot; `make.sh` regenerates the CSVs.
+
+### Changed
+
+- **Thick pens are traced by their centreline.** Palleros's pen is ~7 px. The
+  thin-pen rule (both ends of every column's ink) makes each of the 7 columns
+  across a steep stroke span the whole stroke, so the polyline zigzags and the
+  plotted curve is jagged and thick. For pen >= 4 px the curve is now the middle
+  of the trimmed run, with the tip used at spike tips; one point per column.
+  SDBS and OMNIC (thin pens) are untouched.
+- The redraw check allows half a pen width of reach, and the peak-check
+  tolerance is half a pen for a thick pen.
+- **`--align`** (default on for `--palleros` with `--check`): the plotter's ticks
+  and pen path are offset by a few pixels, by a different amount per figure
+  (4.2 px Fig. 22.3, 2.9 px Fig. 21.2, 0.4 px Fig. 21.11); x is shifted by the
+  median offset of the troughs from the printed band positions, and the shift
+  and scatter are printed. `--no-align` switches it off.
+
+### Verified
+
+Against the figures' own printed band positions. Palleros (tolerance half a
+pen, after `--align`): Fig. 22.3 10/11, median 0.9 cm⁻¹, max 3.6 (the broad
+2949 band unresolved); Fig. 21.2 7/7, 0.5 / 1.3; Fig. 21.11 5/7, 0.2 / 1.5
+(two labels unresolved, scatter 6.3 cm⁻¹, probably misread in the JBIG2 scan);
+redraw recall/precision ≥ 0.989. **Fig. 22.3's last band is printed 767.6, not
+787.6**: an earlier thin-pen build "confirmed" 787.6 against a shallow trough,
+the centreline finds the deep spike at 766. OMNIC screenshots against OMNIC's
+own peak labels: acetaminophen 22/22, median 1.7 cm⁻¹, max 2.7; phenacetin
+21/21 of the labels listed, median 1.0, max 3.5 (about one screen pixel,
+2.4 cm⁻¹). Rebuilding the Palleros PNGs from `figures.tsv` matched the
+hand-made ones pixel for pixel except 32 pixels in the levelled Fig. 22.5.
+Known limits are in the module docstrings (`--palleros` %T is the plot's own
+scale; the JBIG2 scan sometimes garbles a printed digit).
+
+---
+
 ## v1.26.1 — 2026-10-06
 
 Tools only (patch): a new script and three `jdx_tool.py` fixes, from adding
