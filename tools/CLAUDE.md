@@ -256,6 +256,28 @@ python3 ir_digitize.py convert img/X.jpg --name X --out csv/X.csv \
   peak check's d%T sits around +2 by design. Validation numbers and why are
   in the module docstring, sec. 4.
 
+## `absorptivity_to_absorbance.py` — QUANT-IR absorptivity → true Absorbance
+
+NIST QUANT-IR gas-phase `.jdx` files (e.g. MTBE `1634-04-4-IR.jdx`,
+LR6, 2026-10-06) have `YUNITS=(micromol/mol)-1m-1 (base 10)`: α = A/(c·L),
+values ~1e-3. `jdx_tool.py` decodes them (as "Absorbance", untouched), but
+they can't share an axis with real spectra and pgfplots dies with
+`Dimension too large`. This tool does A = α·c·L and writes both house CSVs:
+
+```
+python3 absorptivity_to_absorbance.py jdx/X.jdx --name X_GAS \
+    --out csv/X_GAS.csv --plain-out plain/X_GAS.csv (--peak-a 1 | --cl CL)
+```
+
+- The file never states c or L. `--cl` is the real product (µmol/mol·m);
+  `--peak-a A` scales the strongest band to A (shape exact, height a choice —
+  say so in the caption). Never invent a c·L.
+- Then convert the plain CSV to %T with `absorbance_to_transmittance.py`
+  (house convention: transmittance only, never plot Absorbance), and
+  peak-pick/plot it like any %T spectrum (`ymin=`).
+- Same session also taught `jdx_tool.py`: `XUNITS=CM-1`; sign-as-delimiter
+  values (`23130-61334`); extra y decimals when the whole spectrum is < 0.01.
+
 ## End-to-end workflow: raw instrument file → finished PDF
 
 Two real, current, and *different* directory conventions exist for this,

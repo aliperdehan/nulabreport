@@ -77,6 +77,11 @@ the next Y at a further +DELTAX step. Header fields used:
     FIRSTX/LASTX/NPOINTS sanity-checked against the parsed data; mismatch
                         is a loud warning, not a silent fix.
 
+A sign may be the only separator between two values ('23130-61334' =
+23130, -61334; NIST QUANT-IR, 2026-10-06) -- that is plain JCAMP AFFN, not
+ASDF, and _tokens() splits it (never at an exponent's sign: 1E-5). Checked on
+1634-04-4-IR.jdx: 3527 points = NPOINTS, max y = ##MAXY.
+
 EVERY FILE VALIDATED SO FAR IS UNCOMPRESSED PLAIN ASCII NUMBERS -- no JCAMP
 ASDF letter-encoding (SQZ/DIF/DUP: the A-Z/a-z/@ digit-substitution scheme
 other JCAMP files sometimes use for the data table). This script
@@ -88,8 +93,9 @@ is a public spec -- don't reverse-engineer it from one file).
 ===============================================================================
 3. X-UNITS: CM^-1 IS NOT THE ONLY ONE SEEN
 ===============================================================================
-##XUNITS is either "1/CM" (used as-is) or "MICROMETERS" (seen on a
-2-pentanone WebBook file). Micrometers are converted to wavenumber with the
+##XUNITS is "1/CM" or its spelling "CM-1" (both used as-is; "CM-1" seen
+2026-10-06 on the NIST QUANT-IR gas-phase file 1634-04-4-IR.jdx) or
+"MICROMETERS" (seen on a 2-pentanone WebBook file). Micrometers are converted to wavenumber with the
 standard wavenumber[cm^-1] = 10000 / x[um] -- and because that inverts the
 ordering (ascending um = descending cm^-1), the row order is reversed
 after conversion so every output CSV ends up sorted the same way
@@ -102,7 +108,12 @@ on anything else it doesn't recognise).
 4. Y-UNITS: ABSORBANCE VS TRANSMITTANCE -- NEVER CONVERTED BETWEEN
 ===============================================================================
 ##YUNITS is "ABSORBANCE" or "TRANSMITTANCE" per file (a real batch has had
-both in the same set). Transmittance values are FRACTIONAL (0-1) in every
+both in the same set). NIST QUANT-IR gas-phase files (1634-04-4-IR.jdx, MTBE,
+2026-10-06) instead say "(micromol/mol)-1m-1 (base 10)": a decadic absorption
+coefficient per (umol/mol)*m, i.e. absorbance normalised by concentration x
+path. It is linear in absorbance, bands point up, and values are ~1e-3, so it
+is read as Absorbance (axis_label "Absorbance") and left untouched -- it is
+NOT a true absorbance and must not be turned into %T with T = 10^-A. Transmittance values are FRACTIONAL (0-1) in every
 WebBook file seen so far, not percent -- matches the Spectragryph
 reference CSV's own header ("Transmittance", not "Transmittance %") and
 its 0-1-range values. This is DIFFERENT from spa_tool.py's OMNIC-derived
@@ -181,9 +192,23 @@ mapping as a small JSON file inside the report that needs it.
 """
 import argparse
 import json
+import math
 import os
 import re
 import sys
+
+SIGN_SPLIT_RE = re.compile(r"(?<![eE])(?=[+-])")
+
+
+def _tokens(line):
+    """Whitespace tokens, further split where a +/- sign butts against the
+    previous number (JCAMP lets a sign act as the delimiter: '23130-61334' is
+    two values). A sign right after e/E is an exponent's, not a delimiter."""
+    out = []
+    for tok in line.split():
+        out.extend(t for t in SIGN_SPLIT_RE.split(tok) if t)
+    return out
+
 
 NUM_RE = re.compile(r"^[+-]?\d+\.?\d*(?:[eE][+-]?\d+)?$")
 
@@ -224,12 +249,14 @@ def read_jdx(fn):
 
     xunits = header.get("XUNITS", "").upper()
     yunits = header.get("YUNITS", "").upper()
-    if xunits not in ("1/CM", "MICROMETERS"):
+    if xunits not in ("1/CM", "CM-1", "MICROMETERS"):
         raise ValueError(
             f"{fn}: unrecognised XUNITS={xunits!r} -- add and validate "
             f"handling for it (module docstring sec. 3) before trusting "
             f"this script on this file."
         )
+    if yunits.startswith("(MICROMOL/MOL)-1M-1"):
+        yunits = "ABSORBANCE"  # QUANT-IR absorptivity, see docstring sec. 4
     if yunits not in ("ABSORBANCE", "TRANSMITTANCE"):
         raise ValueError(f"{fn}: unrecognised YUNITS={yunits!r}")
 
@@ -265,7 +292,7 @@ def read_jdx(fn):
         line = line.strip()
         if not line or line.startswith("##"):
             break
-        toks = line.split()
+        toks = _tokens(line)
         x_line = _to_float(toks[0]) * xfactor
         if running_x is not None and abs(x_line - running_x) > 0.05:
             sys.stderr.write(
@@ -319,16 +346,27 @@ def write_csv(xs, ys, meta, out_path, name):
     """Spectragryph-style CSV: ';name;' / 'Wavenumbers [1/cm];axis;' header,
     then '{x:.3f};{y:.4f};' rows, decimal commas, full range (module
     docstring sec. 5)."""
+    dec = y_decimals(ys)
     os.makedirs(os.path.dirname(out_path) or ".", exist_ok=True)
     with open(out_path, "w", encoding="utf-8") as f:
         f.write(f";{name};\r\n")
         f.write(f"Wavenumbers [1/cm];{meta['axis_label']};\r\n")
         for x, y in zip(xs, ys):
-            f.write(f"{x:.3f};{y:.4f};\r\n".replace(".", ","))
+            f.write(f"{x:.3f};{y:.{dec}f};\r\n".replace(".", ","))
     return out_path
 
 
 CLIP_CM = 650.0
+
+
+def y_decimals(ys):
+    """Decimals for the y column: the house 4, unless the whole spectrum is
+    smaller than 0.01 (QUANT-IR absorptivity, max ~1e-3: 4 decimals would be
+    ~12 distinct levels). Then 4 significant digits of the maximum."""
+    peak = max(abs(y) for y in ys)
+    if peak == 0 or peak >= 0.01:
+        return 4
+    return 3 - math.floor(math.log10(peak))
 
 
 def write_plain_csv(xs, ys, meta, out_path, clip=CLIP_CM):
@@ -340,6 +378,7 @@ def write_plain_csv(xs, ys, meta, out_path, clip=CLIP_CM):
     rescaled. Verified byte-for-byte against the one-off script this
     replaces -- see module docstring sec. 5 for the exact check."""
     scale = 100.0 if meta["axis_label"] == "Transmittance" else 1.0
+    dec = y_decimals(ys) if scale == 1.0 else 4
     rows = sorted(zip(xs, ys), key=lambda p: p[0])
     os.makedirs(os.path.dirname(out_path) or ".", exist_ok=True)
     with open(out_path, "w", encoding="utf-8") as f:
@@ -347,7 +386,7 @@ def write_plain_csv(xs, ys, meta, out_path, clip=CLIP_CM):
         for x, y in rows:
             if x < clip:
                 continue
-            f.write(f"{x:.3f},{y * scale:.4f}\r\n")
+            f.write(f"{x:.3f},{y * scale:.{dec}f}\r\n")
     return out_path
 
 

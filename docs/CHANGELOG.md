@@ -17,6 +17,34 @@ check an install is not stale.
 
 ---
 
+## v1.26.1 — 2026-10-06
+
+Tools only (patch): a new script and three `jdx_tool.py` fixes, from adding
+NIST QUANT-IR's gas-phase MTBE spectrum to LR6's WebBook figure.
+
+### Added
+
+- **`tools/absorptivity_to_absorbance.py`.** QUANT-IR files carry
+  α = A/(c·L) in (µmol/mol)⁻¹m⁻¹ (~1e-3), not an absorbance. The tool
+  multiplies by c·L (`--cl`, or `--peak-a A` to scale the strongest band to
+  A; the file states neither c nor L, so none is invented) and writes both
+  house CSVs. The plain CSV is then run through `absorbance_to_transmittance.py`
+  (figures are %T only). Verified: output max equals `--peak-a`, band ratios identical
+  to the input.
+
+### Fixed
+
+- **`tools/jdx_tool.py`** accepts `XUNITS=CM-1` and the QUANT-IR y-unit; splits
+  values whose only separator is a sign (`23130-61334`, plain JCAMP, not
+  ASDF; never at an exponent's sign); and writes extra y decimals when the
+  whole spectrum is < 0.01 (4 decimals left ~12 levels). Verified on
+  1634-04-4: 3527 points = NPOINTS, max y = MAXY; ethyl acetate,
+  cinnamaldehyde and benzophenone conversions are byte-identical to before.
+  One point near 575 cm⁻¹ is ambiguous in that file (first line has an extra
+  value); the checksum-drift warning is expected.
+
+---
+
 ## v1.26.0 — 2026-10-04
 
 The plot cache: the macros that draw whole plots can reuse a stored PDF of a

@@ -45,7 +45,7 @@
 
 \title{\textbf{\color{numaroon}nulabreport}\\[2pt]
   \large NU chemistry lab-report house style for pandoc + \LaTeX}
-\author{Version 1.26.0 --- 4 October 2026}
+\author{Version 1.26.1 --- 6 October 2026}
 \date{}
 
 \begin{document}
@@ -309,7 +309,7 @@ title page; the real current version is always whatever
 \toprule
 \textbf{Component} & \textbf{Version} & \textbf{Notes} \\
 \midrule \endhead
-\texttt{nulabreport.sty} & 1.26.0 & the version of record; bump it and add a
+\texttt{nulabreport.sty} & 1.26.1 & the version of record; bump it and add a
   \texttt{docs/CHANGELOG.md} entry in the same change \\
 \texttt{nulabreport.lua}, \texttt{update.py} & --- & no version of their own
   (the Lua header's used to be kept in step; nothing read it, so it was
@@ -2503,6 +2503,12 @@ passes its own \texttt{--name-map some\_report/cas\_names.json}
 hardcoding a mapping. Pick a resolved name with no spaces --- it becomes both
 a CSV filename and an unquoted \cs{pgfplotstableread} argument.
 
+It also reads NIST QUANT-IR gas-phase files (\texttt{XUNITS=CM-1}, values
+run together with a sign as the only separator, y-units
+\texttt{(micromol/mol)-1m-1}). Those y-values are an absorptivity
+($\sim10^{-3}$), not an absorbance: use \texttt{absorptivity\_to\_absorbance.py}
+below before plotting.
+
 \subsection{\texttt{ir\_digitize.py} --- an IR spectrum published only as an image}
 
 For a reference spectrum that exists only as a picture (e.g.\ an SDBS plot
@@ -2603,6 +2609,22 @@ size-budgeted JPEG.
 Converts between Absorbance and Transmittance scales, once, in one place ---
 never done silently inside a plotting step, so a report's axis label always
 says which scale it's actually showing.
+
+\subsection{\texttt{absorptivity\_to\_absorbance.py}}
+
+NIST QUANT-IR gas-phase \texttt{.jdx} files give $\alpha=A/(cL)$, not $A$.
+The script multiplies by $cL$ and writes both house CSVs in true Absorbance:
+
+\begin{code}
+python3 absorptivity_to_absorbance.py jdx/X.jdx --name X_GAS \
+    --out csv/X_GAS.csv --plain-out plain/X_GAS.csv --peak-a 1
+\end{code}
+
+The file does not state $c$ or $L$, so the script never invents them: give
+\texttt{--cl} (the real $c\cdot L$, \textmu mol/mol$\cdot$m) or
+\texttt{--peak-a A} (strongest band scaled to $A$; shape and band ratios exact,
+absolute height a choice --- say so in the caption). Then run
+\texttt{absorbance\_to\_transmittance.py} on the plain CSV: figures are \%T only.
 
 \subsection{End to end: raw instrument file $\to$ finished PDF}
 
