@@ -255,6 +255,17 @@ python3 ir_digitize.py convert img/X.jpg --name X --out csv/X.csv \
 - SDBS's printed peak-table %T runs ~4 % below its own plotted scale, so the
   peak check's d%T sits around +2 by design. Validation numbers and why are
   in the module docstring, sec. 4.
+- `--palleros` (book figures, `--x-ticks`/`--y-ends` typed from the figure,
+  levels the tilt itself, `--check` = the band positions printed under the
+  troughs, `--peaklist` prints the `\irspectrum` argument from them) and
+  `--omnic` (OMNIC full-screen screenshots, red trace, tick labels read by
+  tesseract with a majority-progression check) were added 2026-10-06; see
+  module docstring secs. 5-6 for validation. Released as v1.26.2 (patch
+  bump chosen by the author; changelog, manual and `examples/digitize-demo` done).
+- `palleros_figs.py` (new, same date, same release) pulls Palleros figures out
+  of the book PDF: `page`/`auto`/`crop`/`build`; docstring is the manual. The
+  recipe in prose is `LR6/palleros/HOWTO.md`; the record of crop boxes is
+  `LR6/palleros/figures.tsv`.
 
 ## `absorptivity_to_absorbance.py` — QUANT-IR absorptivity → true Absorbance
 

@@ -45,7 +45,7 @@
 
 \title{\textbf{\color{numaroon}nulabreport}\\[2pt]
   \large NU chemistry lab-report house style for pandoc + \LaTeX}
-\author{Version 1.26.1 --- 6 October 2026}
+\author{Version 1.26.2 --- 6 October 2026}
 \date{}
 
 \begin{document}
@@ -309,7 +309,7 @@ title page; the real current version is always whatever
 \toprule
 \textbf{Component} & \textbf{Version} & \textbf{Notes} \\
 \midrule \endhead
-\texttt{nulabreport.sty} & 1.26.1 & the version of record; bump it and add a
+\texttt{nulabreport.sty} & 1.26.2 & the version of record; bump it and add a
   \texttt{docs/CHANGELOG.md} entry in the same change \\
 \texttt{nulabreport.lua}, \texttt{update.py} & --- & no version of their own
   (the Lua header's used to be kept in step; nothing read it, so it was
@@ -2528,6 +2528,67 @@ refuses --- naming the failed check --- if the plot isn't SDBS-shaped;
 plot. Every run prints calibration residuals and a redraw check (recall/precision
 $\geq$0.98, exit 2 otherwise) --- always look at \texttt{--overlay} too, not
 just the exit code.
+
+Two more layouts read pictures that are not SDBS plots:
+
+\begin{code}
+python3 ir_digitize.py convert Palleros_Fig22-3_IR_methyl-trans-cinnamate.png --palleros \
+    --name METHYL_TRANS_CINNAMATE --x-ticks 3500,3000,2500,2000,1500,1000 \
+    --y-ends 72.70:24.50 --out csv/NAME.csv --plain-out plain/NAME.csv \
+    --overlay check/NAME_overlay.png --peaklist \
+    --check "3027.1,2948.8,1717.2,1636.4,1449.7,1314.5,1202.6,1170.1,979.4,863.2,767.6"
+
+python3 ir_digitize.py convert "acetaminophen.bmp" --omnic --name ACETAMINOPHEN \
+    --out csv/NAME.csv --plain-out plain/NAME.csv --overlay check/NAME_overlay.png \
+    --check "3324.94,3161.15,1877.18,..." --peaklist
+\end{code}
+
+\texttt{--palleros} reads a figure of the Palleros textbook (the clean
+black-on-white PNG that \texttt{palleros\_figs.py} writes, below): it levels
+the scan's tilt from the x-axis line (0.2--0.3$^\circ$ is enough to put the
+bottom y tick off the axis), calibrates both axes from the tick marks
+(\texttt{--x-ticks}, the wavenumbers printed under the long ticks, left to
+right; \texttt{--y-ends TOP:BOTTOM}, the two \%T values printed at the ends of
+the y axis; the plots may change scale 2:1 at 2000\,cm\textsuperscript{-1}),
+and keeps only the one connected blob that is the trace --- the vertical band
+labels are separate blobs. \texttt{--check} takes the band positions
+\emph{printed} under the troughs; reading them is the test of the whole
+calibration (and of the book's own scan: a JBIG2-garbled digit shows up as a
+trough that does not match: Fig.~22.3's last band is printed 767.6). The plotter's ticks and its pen path are offset by a few pixels, a different amount per figure, so with \texttt{--check} the x axis is shifted by the median offset of the traced troughs from the printed bands (\texttt{--align}, on by default here; the shift and scatter are printed): after it, sharp bands agree to about 2\,cm\textsuperscript{-1}, broad ones to about 4. The pen is 7\,px, so the trace is the pen's centreline, not the ink's outline. The y scale is the plot's own (Fig.~22.3 runs
+24.5--72.7\,\%T): good for band positions, not for depths.
+\texttt{--omnic} reads a full-screen OMNIC screenshot: the red line is the
+trace, the grey axes and black ticks give the calibration, and the tick
+values come from tesseract, accepted only if most labels agree on one
+arithmetic progression (else \texttt{--x-first/--x-step/--y-first/--y-step}).
+It is a screenshot, so 2.4\,cm\textsuperscript{-1} per pixel; use the
+\texttt{.SPA} when there is one. \texttt{--peaklist} (with \texttt{--check})
+prints the \cs{irspectrum} peak argument built from the checked, printed
+positions, with \texttt{spa\_peaks.py}'s label recipe --- its stagger is
+cumulative, so pass it the bands the report discusses, not thirty.
+\texttt{examples/digitize-demo.pdf} shows both modes end to end: the original
+image, the traced curve drawn back on it, an enlarged detail, and the
+\cs{irspectrum} plot.
+
+\subsection{\texttt{palleros\_figs.py} --- figures out of the Palleros PDF}
+
+\begin{code}
+python3 palleros_figs.py auto  PDF 514 515 --out-dir work/
+python3 palleros_figs.py build figures.tsv --out-dir .
+python3 palleros_figs.py crop  work/p514.png Fig22-3_IR_X 112,208,2648,1704 [--deskew | --angle 0.4] [--rotate -90]
+\end{code}
+
+The PDF is a scan: each page is a flat colour layer plus a 1-bit JBIG2 mask
+at 360\,ppi holding all the ink. The tool extracts that mask (no thresholding,
+no resampling), inverts it and crops. \texttt{auto} proposes a box for every
+caption in the PDF's text layer --- a proposal only, since it cannot tell a
+figure from the paragraph above it or one panel of three; the final boxes go
+in a \texttt{figures.tsv} (\texttt{PDF path}, then \texttt{NAME PAGE
+x0,y0,x1,y1 [angle]} per figure) and \texttt{build} regenerates the whole set
+from it. \texttt{--deskew} levels a figure whose baseline is tilted in the print
+(Fig.~22.5, $0.40^\circ$; it re-levels what the book drew, so say so if it
+matters); sideways pages take \texttt{--rotate -90}. Mask pixels are not
+square (about 2.6\,\% taller than printed), which is irrelevant for anything
+read off a figure's own axes.
 
 \subsection{\texttt{ir\_corr.py} --- Pearson r between two IR CSVs}
 
