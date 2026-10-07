@@ -96,7 +96,7 @@ pdfmd-options:
     packages: [nulabreport]
     mode: history
   # Source snapshots (pdfmd v3.9.0+): after every successful compile, the
-  # report's .md is copied into backup/ beside it. Skipped when nothing
+  # report's .md is copied into .backups/ beside it. Skipped when nothing
   # changed since the newest snapshot (older hand-made ones count too, in
   # any naming style). Pass --no-backup to skip it for one compile.
   backup:
@@ -106,5 +106,6 @@ pdfmd-options:
     # suffix   report.md.20260924-091500.bak
     # short    report.md.09-24_09-15-00.bak
     # or a template: "{stem}-v%Y%m%d-%H%M%S{ext}" ({name} {stem} {ext} + strftime)
+    dir: .backups
     format: dashed
     # keep: 30   # newest N plain snapshots per file; tagged ones never pruned
