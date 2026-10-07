@@ -173,6 +173,30 @@ TEXEOF
   else fail "heading probe $variant failed to build"; sed -n '1,12p' "hd-$variant.txt"; fi
 done
 
+# A report whose LAST block is `# References` (v1.26.3). citeproc, which runs
+# ahead of the Lua filter, marks a trailing heading `unnumbered`, so the heading
+# printed as "REFERENCES" on the first build and "II. REFERENCES" once anything
+# followed it. Same text with and without a trailing comment must give the same
+# numbered heading, in the LaTeX pandoc hands the engine and in the built PDF.
+printf -- '---\ntitle: Trailing references\n---\n\n# Introduction\n\nText [@pubchem].\n\n# References\n' > refs-last.md
+{ cat refs-last.md; printf '\n<!-- trailing comment -->\n'; } > refs-last-c.md
+for v in refs-last refs-last-c; do
+  pandoc "$v.md" --citeproc --lua-filter=nulabreport.lua --metadata-file=metadata.yaml \
+    -t latex -o "$v.tex" 2> "$v.txt"
+  if grep -q '^\\section{References}' "$v.tex"
+  then pass "$v: References heading is a numbered section"
+  else fail "$v: References heading lost its number ($(grep -m1 'References}' "$v.tex"))"
+  fi
+done
+if pandoc refs-last.md --citeproc --lua-filter=nulabreport.lua --metadata-file=metadata.yaml \
+     --include-in-header=preamble.tex --include-in-header=hdr.tex \
+     --pdf-engine=lualatex -o refs-last.pdf > refs-last-build.txt 2>&1
+then
+  if pdftotext refs-last.pdf - 2>/dev/null | tr '\n' ' ' | grep -Eq 'II\. +REFERENCES'
+  then pass "trailing # References prints \"II. REFERENCES\""
+  else fail "trailing # References is not numbered in the PDF"; fi
+else fail "trailing-References fixture failed to build"; sed -n '1,12p' refs-last-build.txt; fi
+
 echo
 echo "== update.py (v1.23.0) =="
 # A classmate's own library must survive an update: one of her compounds is
