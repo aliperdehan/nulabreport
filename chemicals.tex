@@ -1215,3 +1215,35 @@
                   hazardous under OSHA HazCom 2012 (SDS)},
   source       = {pubchem-methyl-trans-cinnamate, crc97, sds-methyl-trans-cinnamate},
 }
+
+\DeclareChemical{hydroxylamine-hydrochloride}{
+  % CHEM212L LR6 -- hydroxamic acid test reagent (0.5 M in 95% ethanol),
+  % CID 21645, CAS 5470-11-1. Three sources, field by field (2026-10-06):
+  %   - mm: pubchem-hydroxylamine-hydrochloride 69.49 (computed); crc97 69.491;
+  %     sds-hydroxylamine-hydrochloride 69.49. All agree.
+  %   - mpbp: the PubChem record has no experimental properties at all. crc97
+  %     (Physical Constants of Inorganic Compounds, No. 1238, p. 4-65): mp
+  %     159 dec, bp "exp" (explodes), no temperature given. The SDS (Fisher
+  %     H330-500, rev. 18-Dec-2025, no. 8, Section 9): melting range
+  %     155-158 degC, decomposition temperature 152 degC, no boiling point.
+  %     155--159 spans both melting figures; "dec." and "explodes" are crc97's.
+  %   - density: crc97 1.68 g/cm3 (temperature not stated); the SDS 1.6700.
+  %   - solubility: the two DISAGREE. crc97: 94 g/100 g H2O at 25 degC ("vs
+  %     H2O"); the SDS: 560 g/L at 20 degC. crc97's figure is given.
+  %   - flammability: PubChem and crc97 have none; the SDS gives no flash
+  %     point ("No information available", Sections 5 and 9) but classifies it
+  %     as a combustible dust (Section 2).
+  %   - hazards: PubChem has no GHS section. The SDS, OSHA HazCom 2024
+  %     (Section 2), lists corrosive to metals Cat. 1, acute oral toxicity
+  %     Cat. 3, skin sensitisation Cat. 1, carcinogenicity Cat. 2 (suspected),
+  %     STOT repeated exposure Cat. 2, plus skin/eye irritation and dermal
+  %     toxicity Cat. 4.
+  name         = Hydroxylamine hydrochloride,
+  mm           = 69.49,
+  mpbp         = {155--159 (dec.) / explodes},
+  density      = 1.68,
+  solubility   = {94\,\si{\gram}/100\,\si{\gram} (25\,\si{\celsius})},
+  flammability = {combustible dust; no flash point data},
+  hazards      = {Toxic if swallowed; skin sensitiser; suspected carcinogen; corrosive to metals (OSHA HazCom 2024, SDS)},
+  source       = {pubchem-hydroxylamine-hydrochloride, crc97, sds-hydroxylamine-hydrochloride},
+}
