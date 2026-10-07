@@ -685,12 +685,40 @@ function MovedBlocks(doc)
   return insert_moved(out, items)
 end
 
+-- A report whose last block is the `# References` heading. citeproc runs
+-- before this filter (pdfmd passes --citeproc ahead of --lua-filter) and, when
+-- the document ENDS in a heading, appends the bibliography Div right after it
+-- and marks that heading `unnumbered` -- pandoc's rule for a trailing heading.
+-- The house style numbers REFERENCES like any section ("VIII. REFERENCES"), and
+-- the heading is numbered whenever anything follows it, so the same text came
+-- out differently depending on a trailing comment or pdfmd's BUILD NOTES block.
+-- Undo the mark: a level-1 heading directly before the `refs` Div is the
+-- reference list's own heading. (Consequence: `# References {-}` is not
+-- honoured; secnumbers=none already switches numbering off for everything.)
+function NumberReferencesHeading(doc)
+  local blocks, changed = doc.blocks, false
+  for i = 1, #blocks - 1 do
+    local h, nxt = blocks[i], blocks[i + 1]
+    if h.t == 'Header' and h.level == 1 and nxt.t == 'Div' and
+       nxt.identifier == 'refs' and h.classes:includes('unnumbered') then
+      local keep = pandoc.List()
+      for _, c in ipairs(h.classes) do
+        if c ~= 'unnumbered' then keep:insert(c) end
+      end
+      h.classes = keep
+      changed = true
+    end
+  end
+  if changed then return pandoc.Pandoc(blocks, doc.meta) end
+end
+
 -- Two sequential passes — see the long comment above `table_style` for why
 -- this can't be one filter defining both `Meta` and `Table` as globals.
 -- NumberUnitSpace runs before Table, so table cells get it too.
 -- MovedBlocks goes right after Meta so every later pass sees the final tree.
 return {
   { Meta = readMeta },
+  { Pandoc = NumberReferencesHeading },
   { Pandoc = MovedBlocks },
   { Inlines = NumberUnitSpace },
   { Table = Table },

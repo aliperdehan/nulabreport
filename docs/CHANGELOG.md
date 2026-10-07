@@ -17,6 +17,31 @@ check an install is not stale.
 
 ---
 
+## v1.26.3 — 2026-10-07
+
+Filter fix, found restoring a lab report from its PDF.
+
+### Fixed
+
+- **A report ending in a bare `# References` printed the heading unnumbered
+  ("REFERENCES", not "VIII. REFERENCES") on the first build.** Any trailing
+  block fixed it, even a lone `<!-- -->` comment or the BUILD NOTES block pdfmd
+  adds after a build, so a second build looked right and the bug looked
+  transient. Not a LaTeX or `.sty` problem and invisible in a diff of the
+  generated text: pdfmd passes `--citeproc` *before* `--lua-filter`, and when a
+  document ENDS in a heading citeproc appends the bibliography Div right after
+  it and gives the heading the `unnumbered` class (pandoc's rule for a trailing
+  heading; reproduce with `printf '# A\n\n[@k]\n\n# References\n' | pandoc
+  --citeproc --bibliography x.bib -t latex` -> `\section*{References}`).
+  Needs a citation to appear (no citation, no bibliography Div, no mark).
+  `nulabreport.lua` gained a pass, `NumberReferencesHeading`, that removes the
+  class from a level-1 heading directly before the `refs` Div. Consequence:
+  `# References {-}` is not honoured; `secnumbers=none` still turns numbering
+  off for every heading.
+- Regression check in `dependencies/smoke-test.sh`: the same text with and
+  without a trailing comment must give `\section{References}` in the LaTeX
+  pandoc hands the engine, and "II. REFERENCES" in the built PDF.
+
 ## v1.26.2 — 2026-10-06
 
 Tools only. **Version number set by the author:** the work adds two modes to
