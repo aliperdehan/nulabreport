@@ -14,14 +14,19 @@ styles:
   ImageCaption: LRCaption
   TableCaption: LRCaption
   Table: TableGrid
+# The template is the Word original's (brown raster logo, maroon page-number box). Every course but genchem
+# uses the black scheme in the PDF (vector logo, black box): the picture and the box's colours follow.
 by-option:
   orgchem:
-    replace: {NULAB-KICKER: "Organic Chemistry Laboratory Report"}
+    replace: {NULAB-KICKER: "Organic Chemistry Laboratory Report", "943734": "000000", "C0504D": "000000"}
+    media: {word/media/image1.png: nulabreport-logo-black.png}
   genchem:
     replace: {NULAB-KICKER: "General Chemistry Laboratory Report"}
   qca:
-    replace: {NULAB-KICKER: "Quantitative Chemical Analysis Laboratory Report"}
+    replace: {NULAB-KICKER: "Quantitative Chemical Analysis Laboratory Report", "943734": "000000", "C0504D": "000000"}
+    media: {word/media/image1.png: nulabreport-logo-black.png}
   biochem:
-    replace: {NULAB-KICKER: "Biochemistry Laboratory Report"}
+    replace: {NULAB-KICKER: "Biochemistry Laboratory Report", "943734": "000000", "C0504D": "000000"}
+    media: {word/media/image1.png: nulabreport-logo-black.png}
   titlepage:
     title-page: true

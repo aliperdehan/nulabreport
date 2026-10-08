@@ -17,6 +17,20 @@ check an install is not stale.
 
 ---
 
+## v1.27.1 — 2026-10-08
+
+Word output, after reading the six reports page by page.
+
+### Fixed
+
+- The Word header and footer carried the template's brown raster logo and maroon page-number box for every course; all
+  but genchem now get the black logo and box the PDF has (`office/nulabreport-logo-black.png`, colours replaced per
+  course option in `nulabreport-office.yaml`).
+- The form's labels wrapped ("Experi-ment No.", "Title of Experi-ment:"): the columns are wider.
+- The cover's dates are anchored to the foot of the page, as in the PDF.
+
+---
+
 ## v1.27.0 — 2026-10-08
 
 A report built to Word (`pdfmd report.md -o report.docx`, pdfmd v3.24+): the department's template, house
