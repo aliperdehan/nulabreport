@@ -45,7 +45,7 @@
 
 \title{\textbf{\color{numaroon}nulabreport}\\[2pt]
   \large NU chemistry lab-report house style for pandoc + \LaTeX}
-\author{Version 1.26.2 --- 6 October 2026}
+\author{Version 1.26.4 --- 8 October 2026}
 \date{}
 
 \begin{document}
@@ -309,7 +309,7 @@ title page; the real current version is always whatever
 \toprule
 \textbf{Component} & \textbf{Version} & \textbf{Notes} \\
 \midrule \endhead
-\texttt{nulabreport.sty} & 1.26.2 & the version of record; bump it and add a
+\texttt{nulabreport.sty} & 1.26.4 & the version of record; bump it and add a
   \texttt{docs/CHANGELOG.md} entry in the same change \\
 \texttt{nulabreport.lua}, \texttt{update.py} & --- & no version of their own
   (the Lua header's used to be kept in step; nothing read it, so it was
@@ -660,6 +660,47 @@ them from the front matter and translates them into \cs{renewcommand} lines for
 the preamble. If you run pandoc by hand instead of through pdfmd, pass them as a
 second header file.
 \end{note}
+
+\subsection{Dates}\label{sec:dates}
+
+\texttt{date:} and \texttt{performed:} may be typed in any common spelling;
+the package rewrites them into the style of the layout they appear in, so a
+report never mixes \texttt{8th October 2026}, \texttt{17 September 2026} and
+\texttt{17.09.2026}.
+
+\begin{center}\small
+\begin{tabular}{@{}p{4.6cm}p{4.6cm}p{4.6cm}@{}}
+\toprule
+you type & title page & plain form \\
+\midrule
+\texttt{\textbackslash today}                         & 8th October 2026            & 08.10.2026 \\
+\texttt{17 Sept 2026}, \texttt{2026-09-17}            & 17th September 2026         & 17.09.2026 \\
+\texttt{15.09.2026 and 22.09.2026}                    & 15th and 22nd September 2026 & 15 and 22.09.2026 \\
+\texttt{20 and 27 August, and 3 and 10 September 2026} & 20th and 27th August, and 3rd and 10th September 2026 & 20 and 27.08, and 03 and 10.09.2026 \\
+\texttt{17-24.09.2026}                                & 17th--24th September 2026   & 17--24.09.2026 \\
+\texttt{Fall 2026}, \texttt{TBD}                      & unchanged                   & unchanged \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+A month or year shared by neighbouring dates is written once. Day comes first.
+\texttt{17/09/2026} is deliberately not parsed (3/4 could be March or April) and
+is printed as typed, like anything else that is not entirely made of dates.
+
+\textbf{Which field goes where.} On the title page \texttt{date:} is the
+\emph{submission} date and \texttt{performed:} the \emph{performance} date. The
+plain form has a single ``Date Performed'' field: it shows \texttt{performed:}
+when that is set and \texttt{date:} otherwise.
+
+\textbf{Long dates on the plain form.} The field is 1.00\,in wide. A date that
+does not fit is cut at a space (never inside \texttt{d.m.y}) and continues on the
+next line, in the slot Group would use; with a Group set, the continuation takes
+extra rows under the date, the rows below move down, and the build warns.
+
+\textbf{Switching it off or forcing a style}, in \texttt{preamble.tex}:
+\texttt{\textbackslash labsetup\{datenorm=false\}} prints every date exactly as
+typed; \texttt{datenorm=long} or \texttt{datenorm=numeric} forces one style in
+every layout; \texttt{datenorm=auto} is the default.
 
 \subsection{Headings}\label{sec:headings}
 

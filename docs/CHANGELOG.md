@@ -17,6 +17,41 @@ check an install is not stale.
 
 ---
 
+## v1.26.4 — 2026-10-08
+
+Dates, found comparing the two CHEM220L LR2 reports (title-page and plain).
+
+### Fixed
+
+- **A report mixed three date spellings** — `\today` printed "8th October 2026",
+  `performed:` was typed "17 September 2026", the plain form "17.09.2026" — because
+  the package printed whatever string it was given. Dates are now parsed and
+  re-set in the layout's own style: long ("17th September 2026", what British
+  babel's `\today` prints) on the title page, numeric ("17.09.2026") on the plain
+  form and the prelab byline. Recognised: `\today`, D.M.YYYY, D-M-YYYY, YYYY-M-D,
+  "17 Sept 2026", "September 17, 2026", lists ("15.09.2026 and 22.09.2026",
+  "20 and 27 August, and 3 and 10 September 2026", "17,24.09.2026") and ranges
+  ("17-24.09.2026"). A month or year shared by neighbouring dates is written once.
+  Day first; `D/M/YYYY` is deliberately not parsed (ambiguous) and, like
+  anything not wholly made of dates ("Fall 2026", "TBD"), is printed untouched.
+  Same result under lualatex, xelatex and pdflatex. New key `\labsetup{datenorm=
+  auto|long|numeric|false}`; `false` restores the old print-as-typed behaviour.
+- **The plain form's "Date Performed" showed `date:`** (the submission date)
+  and ignored `performed:`. It now shows `performed:` when set, else `date:`. The
+  title page is unchanged: `performed:` is Performance Date, `date:` Submission Date.
+- **A long date overflowed the plain form's 1.00 in date field.** It is now cut at
+  a space (never inside d.m.y) and continues on the next line, in the slot Group
+  would occupy; with a Group set it takes extra rows under the date and the build
+  warns. A date that fits is pixel-identical to v1.26.3.
+
+### Notes
+
+- `chemicals.tex`, `nulab.bib`, `metadata.yaml` edits committed just before this
+  carry no entry of their own.
+- Smoke test: conversion table, performed-over-date, wrapping, warning, `datenorm=false`.
+
+---
+
 ## v1.26.3 — 2026-10-07
 
 Filter fix, found restoring a lab report from its PDF.

@@ -173,6 +173,76 @@ TEXEOF
   else fail "heading probe $variant failed to build"; sed -n '1,12p' "hd-$variant.txt"; fi
 done
 
+# Date normalisation (v1.26.4). \Lab@dateprint is fed the front-matter spellings
+# found in real reports; the long and numeric forms are read back with pdftotext.
+# Then the plain form: `performed:` beats `date:`, a date too long for the field
+# wraps at a word (never inside d.m.y), datenorm=false prints what was typed.
+cat > dates.tex << 'TEXEOF'
+\documentclass{article}
+\usepackage[british]{babel}
+\usepackage[qca]{nulabreport}
+\makeatletter
+\newcommand{\T}[2]{\gdef\x{#2}\par\noindent[#1] \Lab@dateprint{long}{\x} / \Lab@dateprint{num}{\x}}
+\begin{document}
+\T{a}{15.09.2026 and 22.09.2026}
+\T{b}{17 September 2026}
+\T{c}{20 and 27 August, and 3 and 10 September 2026}
+\T{d}{30.12.2026 and 05.01.2027}
+\T{e}{17-24.09.2026}
+\T{f}{September 17, 2026}
+\T{g}{Fall 2026}
+\T{h}{17/09/2026}
+\T{i}{\today}
+\T{j}{15th and 22nd September 2026}
+\end{document}
+TEXEOF
+if lualatex -interaction=nonstopmode -halt-on-error dates.tex > dates.txt 2>&1; then
+  d=$(pdftotext dates.pdf - | tr '\n' ' ')
+  today_long=$(python3 -c "import datetime as D;n=D.date.today();s='th' if 10<n.day<14 else {1:'st',2:'nd',3:'rd'}.get(n.day%10,'th');print(f'{n.day}{s} {n:%B %Y}')")
+  today_num=$(date +%d.%m.%Y)
+  ok=1
+  for want in "[a] 15th and 22nd September 2026 / 15 and 22.09.2026" \
+              "[b] 17th September 2026 / 17.09.2026" \
+              "[c] 20th and 27th August, and 3rd and 10th September 2026 / 20 and 27.08, and 03 and 10.09.2026" \
+              "[d] 30th December 2026 and 5th January 2027 / 30.12.2026 and 05.01.2027" \
+              "[e] 17th–24th September 2026 / 17–24.09.2026" \
+              "[f] 17th September 2026 / 17.09.2026" \
+              "[g] Fall 2026 / Fall 2026" \
+              "[h] 17/09/2026 / 17/09/2026" \
+              "[i] $today_long / $today_num" \
+              "[j] 15th and 22nd September 2026 / 15 and 22.09.2026"; do
+    case "$d" in *"$want"*) ;; *) ok=0; fail "date conversion: expected '$want'"; ;; esac
+  done
+  [ $ok -eq 1 ] && pass "dates: every recognised spelling converts, non-dates and D/M/Y pass through untouched"
+else fail "date probe failed to build"; sed -n '1,12p' dates.txt; fi
+
+for variant in both dateonly wrap group off; do
+  case "$variant" in
+    both)     fm='\date{24.09.2026}\renewcommand{\LabPerformed}{17 September 2026}'; opt="" ;;
+    dateonly) fm='\date{17 September 2026}'; opt="" ;;
+    wrap)     fm='\date{24.09.2026}\renewcommand{\LabPerformed}{15.09.2026 and 22.09.2026}'; opt="" ;;
+    group)    fm='\date{24.09.2026}\renewcommand{\LabPerformed}{15.09.2026 and 22.09.2026}\renewcommand{\LabGroup}{B3}'; opt="" ;;
+    off)      fm='\date{17 September 2026}'; opt='\labsetup{datenorm=false}' ;;
+  esac
+  cat > "df-$variant.tex" << TEXEOF
+\documentclass{article}
+\usepackage[qca]{nulabreport}
+$opt
+\author{A. Student}\title{T}$fm
+\begin{document}\maketitle Body.\end{document}
+TEXEOF
+  if lualatex -interaction=nonstopmode -halt-on-error "df-$variant.tex" > "df-$variant.txt" 2>&1; then
+    t=$(pdftotext -layout "df-$variant.pdf" - | tr '\n' ' ')
+    case "$variant" in
+      both)     case "$t" in *"17.09.2026"*) case "$t" in *"24.09.2026"*) fail "form shows date: although performed: is set" ;; *) pass "plain form: performed: wins over date:" ;; esac ;; *) fail "form lacks performed date: $t" ;; esac ;;
+      dateonly) case "$t" in *"17.09.2026"*) pass "plain form: date: used when performed: is absent, converted to d.m.y" ;; *) fail "form date not converted: $t" ;; esac ;;
+      wrap)     case "$t" in *"15 and"*"22.09.2026"*) pass "plain form: a long date wraps at a word, d.m.y stays whole" ;; *) fail "form wrap wrong: $t" ;; esac ;;
+      group)    if grep -q "Date field wraps\|date field wraps" "df-$variant.txt"; then pass "plain form: wrapped date with a Group set warns"; else fail "no warning for wrapped date with Group"; fi ;;
+      off)      case "$t" in *"17 September 2026"*) pass "datenorm=false prints the date as typed" ;; *) fail "datenorm=false still converted: $t" ;; esac ;;
+    esac
+  else fail "date form probe $variant failed to build"; sed -n '1,12p' "df-$variant.txt"; fi
+done
+
 # A report whose LAST block is `# References` (v1.26.3). citeproc, which runs
 # ahead of the Lua filter, marks a trailing heading `unnumbered`, so the heading
 # printed as "REFERENCES" on the first build and "II. REFERENCES" once anything

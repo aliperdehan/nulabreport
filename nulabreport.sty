@@ -12,7 +12,7 @@
 %  Manual: texdoc nulabreport  (or docs/nulabreport-manual.pdf in this package)
 % ==============================================================================
 \NeedsTeXFormat{LaTeX2e}
-\ProvidesPackage{nulabreport}[2026/10/07 v1.26.3 NU chemistry lab-report house style]
+\ProvidesPackage{nulabreport}[2026/10/08 v1.26.4 NU chemistry lab-report house style]
 
 % ---------------------------------------------------------------------------
 %  Course options. Each one only picks the right-hand half of the footer
@@ -1183,28 +1183,386 @@
   \makebox[#1][l]{\hspace{0.3em}#2}%
 }
 
+% ---------------------------------------------------------------------------
+%  Date normalisation (v1.26.4). The package used to print `date:` and
+%  `performed:` exactly as typed, so a report could show "8th October 2026"
+%  (\today), "17 September 2026" and "17.09.2026" depending on who wrote the
+%  front matter. Now any recognised date is rewritten into the layout's own
+%  style: long ("17th September 2026", what British babel's \today prints) on
+%  the title page, numeric ("17.09.2026") on the plain form and the prelab byline.
+%
+%  Recognised: \today; D.M.YYYY, D-M-YYYY, YYYY-M-D; "17 September 2026",
+%  "17th Sept 2026", "September 17, 2026"; lists ("15.09.2026 and 22.09.2026",
+%  "20 and 27 August, and 3 and 10 September 2026", "17,24.09.2026") and
+%  ranges ("17-24.09.2026"). Day first always; D/M/YYYY is NOT parsed (ambiguous).
+%  A month or year shared by neighbouring dates is written once. Anything not
+%  entirely made of dates ("Fall 2026", "TBD") is printed untouched.
+%
+%    \labsetup{datenorm=auto}      default: long on the title page, numeric on forms
+%    \labsetup{datenorm=long}      long everywhere
+%    \labsetup{datenorm=numeric}   numeric everywhere
+%    \labsetup{datenorm=false}     print every date exactly as typed
+%
+%  The plain form's date field is 1.00 in wide: a value that does not fit is cut
+%  at a word boundary (never inside d.m.y) and continues on the next line(s)
+%  (see \LabTitleBlock).
+% ---------------------------------------------------------------------------
+\newcommand{\Lab@datenorm}{auto}
+\define@key{labsetup}{datenorm}{\renewcommand{\Lab@datenorm}{#1}}
+\ExplSyntaxOn
+\seq_new:N \l__lab_dd_seq
+\seq_new:N \l__lab_dm_seq
+\seq_new:N \l__lab_dy_seq
+\seq_new:N \l__lab_dr_seq
+\seq_new:N \l__lab_gs_seq
+\seq_new:N \l__lab_items_seq
+\seq_new:N \l__lab_parts_seq
+\seq_new:N \l__lab_words_seq
+\seq_new:N \l__lab_lines_seq
+\tl_new:N \l__lab_a_tl
+\tl_new:N \l__lab_b_tl
+\tl_new:N \l__lab_out_tl
+\tl_new:N \l__lab_line_tl
+\tl_new:N \l__lab_trial_tl
+\str_new:N \l__lab_a_str
+\bool_new:N \l__lab_ok_bool
+\bool_new:N \l__lab_range_bool
+\int_new:N \l__lab_cnt_int
+\int_new:N \l__lab_n_int
+\int_new:N \l__lab_g_int
+\dim_new:N \l__lab_limit_dim
+
+\tl_const:Nn \c__lab_monre_tl
+ { (?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|June?|July?|Aug(?:ust)?|Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\.? }
+\tl_const:Nx \c__lab_item_tl
+ {
+  \exp_not:n { (?i)(?: \d{1,2}\.\d{1,2}\.\d{4} | \d{4}-\d{1,2}-\d{1,2} | \d{1,2}-\d{1,2}-\d{4}
+    | \d{1,2}\.\d{1,2} | \d{4} | \d{1,2} | }
+  \exp_not:V \c__lab_monre_tl
+  \exp_not:n { | - ) }
+ }
+\tl_const:Nx \c__lab_full_tl
+ {
+  \exp_not:n { (?i)\A(?:\s|,|\x{26}|and)* }
+  \exp_not:V \c__lab_item_tl
+  \exp_not:n { (?:(?:\s|,|\x{26}|and)* }
+  \exp_not:V \c__lab_item_tl
+  \exp_not:n { )*(?:\s|,|\x{26}|and)*\Z }
+ }
+\tl_const:Nx \c__lab_us_tl
+ { \exp_not:n { (?i)\b( } \exp_not:V \c__lab_monre_tl \exp_not:n { )\s+(\d{1,2})\s*,\s*(\d{4}) } }
+\exp_args:NNV \regex_const:Nn \c__lab_item_regex \c__lab_item_tl
+\exp_args:NNV \regex_const:Nn \c__lab_full_regex \c__lab_full_tl
+\exp_args:NNV \regex_const:Nn \c__lab_us_regex \c__lab_us_tl
+
+\cs_new:Npn \__lab_month:n #1
+ {
+  \str_case_e:nnF { \tl_lower_case:n { \str_range:nnn {#1} {1} {3} } }
+   { {jan}{1} {feb}{2} {mar}{3} {apr}{4} {may}{5} {jun}{6} {jul}{7} {aug}{8}
+     {sep}{9} {oct}{10} {nov}{11} {dec}{12} } { 0 }
+ }
+\cs_new:Npn \__lab_pad:n #1 { \int_compare:nT { #1 < 10 } { 0 } \int_to_arabic:n {#1} }
+\cs_new:Npn \__lab_ord:n #1
+ {
+  \int_to_arabic:n {#1}
+  \int_compare:nTF { 11 <= #1 <= 13 } { th }
+   {
+    \int_case:nnF { \int_mod:nn {#1} {10} } { {1}{st} {2}{nd} {3}{rd} } { th }
+   }
+ }
+
+% -- parsing: parallel seqs dd/dm/dy (0 = not known yet) and dr (1 = a range
+% dash sits before this date). A month or year fills every earlier date still
+% lacking one, so "20 and 27 August, and 3 and 10 September 2026" resolves.
+\cs_new_protected:Npn \__lab_fill:Nn #1#2
+ { \seq_set_map_x:NNn #1 #1 { \int_compare:nTF { ##1 = 0 } {#2} {##1} } }
+\cs_new_protected:Npn \__lab_zeros:N #1
+ {
+  \int_zero:N \l__lab_cnt_int
+  \seq_map_inline:Nn #1 { \int_compare:nT { ##1 = 0 } { \int_incr:N \l__lab_cnt_int } }
+ }
+\cs_new_protected:Npn \__lab_push:nnn #1#2#3
+ {
+  \seq_put_right:Nx \l__lab_dd_seq {#1}
+  \seq_put_right:Nx \l__lab_dm_seq {#2}
+  \seq_put_right:Nx \l__lab_dy_seq {#3}
+  \seq_put_right:Nx \l__lab_dr_seq { \bool_if:NTF \l__lab_range_bool {1} {0} }
+  \bool_set_false:N \l__lab_range_bool
+ }
+\cs_new_protected:Npn \__lab_bad: { \bool_set_false:N \l__lab_ok_bool }
+\cs_new_protected:Npn \__lab_item:n #1
+ {
+  \regex_extract_once:nnNTF { \A(\d{1,2})\.(\d{1,2})\.(\d{4})\Z } {#1} \l__lab_parts_seq
+   {
+    \__lab_push:nnn { \seq_item:Nn \l__lab_parts_seq {2} } { \seq_item:Nn \l__lab_parts_seq {3} } { \seq_item:Nn \l__lab_parts_seq {4} }
+    \__lab_fill:Nn \l__lab_dm_seq { \seq_item:Nn \l__lab_parts_seq {3} }
+    \__lab_fill:Nn \l__lab_dy_seq { \seq_item:Nn \l__lab_parts_seq {4} }
+   }
+   {
+  \regex_extract_once:nnNTF { \A(\d{4})-(\d{1,2})-(\d{1,2})\Z } {#1} \l__lab_parts_seq
+   {
+    \__lab_push:nnn { \seq_item:Nn \l__lab_parts_seq {4} } { \seq_item:Nn \l__lab_parts_seq {3} } { \seq_item:Nn \l__lab_parts_seq {2} }
+    \__lab_fill:Nn \l__lab_dm_seq { \seq_item:Nn \l__lab_parts_seq {3} }
+    \__lab_fill:Nn \l__lab_dy_seq { \seq_item:Nn \l__lab_parts_seq {2} }
+   }
+   {
+  \regex_extract_once:nnNTF { \A(\d{1,2})-(\d{1,2})-(\d{4})\Z } {#1} \l__lab_parts_seq
+   {
+    \__lab_push:nnn { \seq_item:Nn \l__lab_parts_seq {2} } { \seq_item:Nn \l__lab_parts_seq {3} } { \seq_item:Nn \l__lab_parts_seq {4} }
+    \__lab_fill:Nn \l__lab_dm_seq { \seq_item:Nn \l__lab_parts_seq {3} }
+    \__lab_fill:Nn \l__lab_dy_seq { \seq_item:Nn \l__lab_parts_seq {4} }
+   }
+   {
+  \regex_extract_once:nnNTF { \A(\d{1,2})\.(\d{1,2})\Z } {#1} \l__lab_parts_seq
+   {
+    \__lab_push:nnn { \seq_item:Nn \l__lab_parts_seq {2} } { \seq_item:Nn \l__lab_parts_seq {3} } { 0 }
+    \__lab_fill:Nn \l__lab_dm_seq { \seq_item:Nn \l__lab_parts_seq {3} }
+   }
+   {
+  \regex_match:nnTF { \A\d{4}\Z } {#1}
+   {
+    \__lab_zeros:N \l__lab_dy_seq
+    \int_compare:nTF { \l__lab_cnt_int > 0 } { \__lab_fill:Nn \l__lab_dy_seq {#1} } { \__lab_bad: }
+   }
+   {
+  \regex_match:nnTF { \A\d{1,2}\Z } {#1}
+   { \__lab_push:nnn {#1} { 0 } { 0 } }
+   {
+  \regex_match:nnTF { \A-\Z } {#1}
+   {
+    \bool_if:NTF \l__lab_range_bool { \__lab_bad: }
+     {
+      \int_compare:nTF { \seq_count:N \l__lab_dd_seq = 0 } { \__lab_bad: } { \bool_set_true:N \l__lab_range_bool }
+     }
+   }
+   {
+    \__lab_zeros:N \l__lab_dm_seq
+    \int_compare:nTF { \l__lab_cnt_int > 0 } { \__lab_fill:Nn \l__lab_dm_seq { \__lab_month:n {#1} } } { \__lab_bad: }
+   }
+   } } } } } }
+ }
+\cs_new_protected:Npn \__lab_date_parse:N #1
+ {
+  \seq_clear:N \l__lab_dd_seq \seq_clear:N \l__lab_dm_seq
+  \seq_clear:N \l__lab_dy_seq \seq_clear:N \l__lab_dr_seq
+  \bool_set_true:N \l__lab_ok_bool
+  \bool_set_false:N \l__lab_range_bool
+  \tl_set:No \l__lab_a_tl {#1}
+  \tl_if_eq:NnTF \l__lab_a_tl { \today }
+   { \str_set:Nx \l__lab_a_str { \int_use:N \tex_day:D . \int_use:N \tex_month:D . \int_use:N \tex_year:D } }
+   { \str_set:Nx \l__lab_a_str { \tl_to_str:N \l__lab_a_tl } }
+  \sys_if_engine_pdftex:F { \regex_replace_all:nnN { \x{2013} } { - } \l__lab_a_str }
+  \regex_replace_all:nnN { (?i)(\d)(?:st|nd|rd|th)\b } { \1 } \l__lab_a_str
+  \regex_replace_all:NnN \c__lab_us_regex { \2\x{20}\1\x{20}\3 } \l__lab_a_str
+  \regex_match:NVF \c__lab_full_regex \l__lab_a_str { \__lab_bad: }
+  \bool_if:NT \l__lab_ok_bool
+   {
+    \regex_extract_all:NVN \c__lab_item_regex \l__lab_a_str \l__lab_items_seq
+    \seq_map_inline:Nn \l__lab_items_seq
+     { \bool_if:NT \l__lab_ok_bool { \__lab_item:n {##1} } }
+   }
+  \bool_if:NT \l__lab_ok_bool
+   {
+    \bool_if:NT \l__lab_range_bool { \__lab_bad: }
+    \int_compare:nF { \seq_count:N \l__lab_dd_seq > 0 } { \__lab_bad: }
+    \__lab_zeros:N \l__lab_dm_seq \int_compare:nT { \l__lab_cnt_int > 0 } { \__lab_bad: }
+    \__lab_zeros:N \l__lab_dy_seq \int_compare:nT { \l__lab_cnt_int > 0 } { \__lab_bad: }
+    \seq_map_inline:Nn \l__lab_dd_seq { \int_compare:nF { 1 <= ##1 <= 31 } { \__lab_bad: } }
+    \seq_map_inline:Nn \l__lab_dm_seq { \int_compare:nF { 1 <= ##1 <= 12 } { \__lab_bad: } }
+   }
+ }
+
+% -- building. A "group" is a run of dates sharing month and year; the month is
+% written after its last date, the year after the last date sharing it.
+\prg_new_conditional:Npnn \__lab_me:n #1 { p , T , F , TF }
+ {
+  \int_compare:nTF { #1 >= \l__lab_n_int } { \prg_return_true: }
+   {
+    \int_compare:nTF { \seq_item:Nn \l__lab_dm_seq {#1} = \seq_item:Nn \l__lab_dm_seq {#1+1} }
+     {
+      \int_compare:nTF { \seq_item:Nn \l__lab_dy_seq {#1} = \seq_item:Nn \l__lab_dy_seq {#1+1} }
+       { \prg_return_false: } { \prg_return_true: }
+     }
+     { \prg_return_true: }
+   }
+ }
+\prg_new_conditional:Npnn \__lab_ye:n #1 { p , T , F , TF }
+ {
+  \int_compare:nTF { #1 >= \l__lab_n_int } { \prg_return_true: }
+   {
+    \int_compare:nTF { \seq_item:Nn \l__lab_dy_seq {#1} = \seq_item:Nn \l__lab_dy_seq {#1+1} }
+     { \prg_return_false: } { \prg_return_true: }
+   }
+ }
+\cs_new:Npn \__lab_rec:nn #1#2
+ {
+  \str_if_eq:nnTF {#1} { long }
+   {
+    \__lab_ord:n { \seq_item:Nn \l__lab_dd_seq {#2} }
+    \__lab_me:nT {#2}
+     { ~ \clist_item:nn { January , February , March , April , May , June , July ,
+         August , September , October , November , December } { \seq_item:Nn \l__lab_dm_seq {#2} } }
+    \__lab_ye:nT {#2} { ~ \seq_item:Nn \l__lab_dy_seq {#2} }
+   }
+   {
+    \__lab_pad:n { \seq_item:Nn \l__lab_dd_seq {#2} }
+    \__lab_me:nT {#2} { . \__lab_pad:n { \seq_item:Nn \l__lab_dm_seq {#2} } }
+    \__lab_ye:nT {#2} { . \seq_item:Nn \l__lab_dy_seq {#2} }
+   }
+ }
+\cs_new:Npn \__lab_sep:n #1
+ {
+  \int_compare:nTF { \seq_item:Nn \l__lab_dr_seq {#1+1} = 1 }
+   { \exp_not:N \textendash }
+   {
+    \__lab_me:nTF {#1}
+     {
+      \int_compare:nTF { \seq_count:N \l__lab_gs_seq = 2 }
+       {
+        \bool_lazy_and:nnTF
+         { \int_compare_p:n { \seq_item:Nn \l__lab_gs_seq {1} = 1 } }
+         { \int_compare_p:n { \seq_item:Nn \l__lab_gs_seq {2} = 1 } }
+         { ~and~ } { ,~and~ }
+       }
+       {
+        \int_compare:nTF { \l__lab_g_int + 2 = \seq_count:N \l__lab_gs_seq }
+         { ,~and~ } { ,~ }
+       }
+     }
+     { \__lab_me:nTF {#1+1} { ~and~ } { ,~ } }
+   }
+ }
+\cs_new_protected:Npn \__lab_date_build:n #1
+ {
+  \tl_clear:N \l__lab_out_tl
+  \int_set:Nn \l__lab_n_int { \seq_count:N \l__lab_dd_seq }
+  \seq_clear:N \l__lab_gs_seq
+  \int_zero:N \l__lab_cnt_int
+  \int_step_inline:nn { \l__lab_n_int }
+   {
+    \int_incr:N \l__lab_cnt_int
+    \__lab_me:nT {##1}
+     {
+      \seq_put_right:Nx \l__lab_gs_seq { \int_use:N \l__lab_cnt_int }
+      \int_zero:N \l__lab_cnt_int
+     }
+   }
+  \int_zero:N \l__lab_g_int
+  \int_step_inline:nn { \l__lab_n_int }
+   {
+    \tl_put_right:Nx \l__lab_out_tl { \__lab_rec:nn {#1} {##1} }
+    \int_compare:nT { ##1 < \l__lab_n_int }
+     { \tl_put_right:Nx \l__lab_out_tl { \__lab_sep:n {##1} } }
+    \__lab_me:nT {##1} { \int_incr:N \l__lab_g_int }
+   }
+  \seq_set_split:NnV \l__lab_words_seq { ~ } \l__lab_out_tl
+ }
+\tl_new:N \l__lab_style_tl
+\cs_new_protected:Npn \__lab_date_prepare:nN #1#2
+ {
+  \tl_set:No \l__lab_b_tl {#2}
+  \tl_if_eq:NnTF \Lab@datenorm { false }
+   { \bool_set_false:N \l__lab_ok_bool }
+   { \__lab_date_parse:N #2 }
+  \bool_if:NTF \l__lab_ok_bool
+   {
+    \tl_set:Nn \l__lab_style_tl {#1}
+    \tl_if_eq:NnT \Lab@datenorm { long } { \tl_set:Nn \l__lab_style_tl { long } }
+    \tl_if_eq:NnT \Lab@datenorm { numeric } { \tl_set:Nn \l__lab_style_tl { num } }
+    \exp_args:NV \__lab_date_build:n \l__lab_style_tl
+   }
+   {
+    \tl_set_eq:NN \l__lab_out_tl \l__lab_b_tl
+    \seq_clear:N \l__lab_words_seq
+    \seq_put_right:NV \l__lab_words_seq \l__lab_b_tl
+   }
+ }
+\cs_new_protected:Npn \__lab_date_lines:nN #1#2
+ {
+  \__lab_date_prepare:nN {#1} #2
+  \dim_set:Nn \l__lab_limit_dim { \LabTBValueB - 0.3em }
+  \seq_clear:N \l__lab_lines_seq
+  \tl_clear:N \l__lab_line_tl
+  \bool_if:NTF \l__lab_ok_bool
+   {
+    \seq_map_inline:Nn \l__lab_words_seq
+     {
+      \tl_if_empty:NTF \l__lab_line_tl
+       { \tl_set:Nn \l__lab_line_tl {##1} }
+       {
+        \tl_set:Nx \l__lab_trial_tl { \exp_not:V \l__lab_line_tl \c_space_tl \exp_not:n {##1} }
+        \hbox_set:Nn \l_tmpa_box { \l__lab_trial_tl }
+        \dim_compare:nTF { \box_wd:N \l_tmpa_box > \l__lab_limit_dim }
+         {
+          \seq_put_right:NV \l__lab_lines_seq \l__lab_line_tl
+          \tl_set:Nn \l__lab_line_tl {##1}
+         }
+         { \tl_set_eq:NN \l__lab_line_tl \l__lab_trial_tl }
+       }
+     }
+    \seq_put_right:NV \l__lab_lines_seq \l__lab_line_tl
+   }
+   { \seq_put_right:NV \l__lab_lines_seq \l__lab_b_tl }
+ }
+% \Lab@dateprint{long|num}{\macro}   the date, typeset in running text
+% \Lab@datelines{long|num}{\macro}   the same, cut into lines that fit \LabTBValueB;
+%                                    read back with \Lab@dateline{n}, \Lab@datelinecount
+% (the first argument is the layout's default style; \labsetup{datenorm} may override it)
+\NewDocumentCommand{\Lab@dateprint}{mm}
+ { \group_begin: \__lab_date_prepare:nN {#1} #2 \tl_use:N \l__lab_out_tl \group_end: }
+\NewDocumentCommand{\Lab@datelines}{mm}{ \__lab_date_lines:nN {#1} #2 }
+\cs_new:Npn \Lab@datelinecount { \seq_count:N \l__lab_lines_seq }
+\cs_new:Npn \Lab@dateline #1 { \seq_item:Nn \l__lab_lines_seq {#1} }
+\ExplSyntaxOff
+
 \makeatletter
+% rows n..last of the wrapped date, in the date column
+\newcommand{\Lab@dateextra}[1]{%
+  \@tempcnta=#1\relax
+  \@whilenum\@tempcnta<\numexpr\Lab@datelinecount+1\relax\do{%
+    \vspace{2pt}\noindent\hspace*{\dimexpr\textwidth-\LabTBValueB\relax}%
+    \LabField{\LabTBValueB}{\Lab@dateline{\@tempcnta}}\par
+    \advance\@tempcnta\@ne}}
 \newcommand{\LabTitleBlock}{%
   \begingroup
   \setlength{\parindent}{0pt}\setlength{\parskip}{0pt}%
   \setlength{\LabTBValueA}{\dimexpr\textwidth-\LabTBLabelA-\LabTBGap
                            -\LabTBLabelB-\LabTBValueB\relax}%
+  % "Date Performed" is `performed:` when given, else `date:` (the form has no
+  % submission field; on the title page `date:` is the submission date).
+  \edef\Lab@tmp{\LabPerformed}\ifx\Lab@tmp\@empty
+    \Lab@datelines{num}{\@date}\else\Lab@datelines{num}{\LabPerformed}\fi
   \noindent
   \makebox[\LabTBLabelA][l]{Name:}%
   \LabField{\LabTBValueA}{\@author}%
   \hspace{\LabTBGap}%
   \makebox[\LabTBLabelB][l]{Date Performed:}%
-  \LabField{\LabTBValueB}{\@date}\par
+  \LabField{\LabTBValueB}{\Lab@dateline{1}}\par
+  % A date that does not fit the field continues below it. With no Group the
+  % continuation takes Group's slot on the Experiment row (so nothing moves);
+  % with a Group it goes on extra rows right under the date and the rest shifts.
+  \edef\Lab@tmp{\LabGroup}\ifnum\Lab@datelinecount>1
+    \ifx\Lab@tmp\@empty\else
+      \PackageWarning{nulabreport}{The date field wraps onto \Lab@datelinecount\space lines and Group is set, so the rows below move down}%
+      \Lab@dateextra{2}%
+    \fi
+  \fi
   \vspace{2pt}%
   \noindent
   \makebox[\LabTBLabelA][l]{Experiment No.}%
   \LabField{\LabTBExpW}{\hfil\LabExperiment\hfil}%
-  \edef\Lab@tmp{\LabGroup}\ifx\Lab@tmp\@empty\else
+  \ifx\Lab@tmp\@empty
+    \ifnum\Lab@datelinecount>1
+      \hspace{\dimexpr\LabTBValueA-\LabTBExpW+\LabTBGap+\LabTBLabelB\relax}%
+      \LabField{\LabTBValueB}{\Lab@dateline{2}}%
+    \fi
+  \else
     % pad back out to the same x as "Date Performed:" on the row above
     \hspace{\dimexpr\LabTBValueA-\LabTBExpW+\LabTBGap\relax}%
     \makebox[\LabTBLabelB][l]{Group:}%
     \LabField{\LabTBValueB}{\LabGroup}%
   \fi\par
+  \ifx\Lab@tmp\@empty\Lab@dateextra{3}\fi
   \vspace{2pt}%
   \noindent
   \makebox[\LabTBTitleL][l]{Title of Experiment:}%
@@ -1237,7 +1595,7 @@
   % LR4/prelab/prelab4.md), and a bare "-- 14 September 2026" with no name
   % would read as broken, not as "today."
   \edef\Lab@tmp{\@author}\ifx\Lab@tmp\@empty\else
-    \vspace{2pt}\noindent{\@author\ --\ \@date\par}%
+    \vspace{2pt}\noindent{\@author\ --\ \Lab@dateprint{num}{\@date}\par}%
   \fi
   \endgroup
   \vspace{\LabPrelabTitleSkip}%
@@ -1359,8 +1717,8 @@
   % \vfill (which absorbs the change) sits above all of it, not between.
   \vfill
   \LabIfSet{\LabUnknown}{\LabUnknownLabel: \LabUnknown\par}
-  \LabIfSet{\LabPerformed}{Performance Date: \LabPerformed\par}
-  \LabIfSet{\@date}{Submission Date: \@date\par}
+  \LabIfSet{\LabPerformed}{Performance Date: \Lab@dateprint{long}{\LabPerformed}\par}
+  \LabIfSet{\@date}{Submission Date: \Lab@dateprint{long}{\@date}\par}
   % Measured against the same reference PDF (pdfplumber, both on an A4/841.89pt
   % page): the reference's Submission Date baseline sits 67.1pt from the
   % bottom edge; ours, with the previous 0.4in reserve, sat 110.2pt from the
