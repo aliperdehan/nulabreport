@@ -95,6 +95,8 @@ local function paragraph(runs, props)
   props = props or {}
   local ppr = ""
   if props.keep_next then ppr = ppr .. "<w:keepNext/>" end
+  -- anchored to the foot of the text area (the cover's dates sit at the bottom of the page)
+  if props.bottom then ppr = ppr .. '<w:framePr w:w="9026" w:hSpace="0" w:wrap="around" w:vAnchor="margin" w:hAnchor="margin" w:xAlign="center" w:yAlign="bottom"/>' end
   if props.rule then
     ppr = ppr .. string.format('<w:pBdr><w:%s w:val="single" w:sz="4" w:space="1" w:color="auto"/></w:pBdr>', props.rule)
   end
@@ -192,13 +194,12 @@ local function cover(meta, preamble, helpers)
     add(xml(paragraph(run("Instructor in charge:", {bold = true}), {jc = "center", after = 6})))
     for name in instructor:gmatch("[^,]+") do add(xml(paragraph(run((name:gsub("^%s+", ""))), {jc = "center"}))) end
   end
-  add(xml(paragraph("", {before = 120})))
   if unknown ~= "" then
     local label = (unknown:find(",", 1, true) and "Unknowns" or "Unknown")
-    add(xml(paragraph(run(label .. ": " .. unknown), {jc = "center"})))
+    add(xml(paragraph(run(label .. ": " .. unknown), {jc = "center", bottom = true})))
   end
-  if performed ~= "" then add(xml(paragraph(run("Performance Date: " .. long_date(performed)), {jc = "center"}))) end
-  if submitted ~= "" then add(xml(paragraph(run("Submission Date: " .. long_date(submitted)), {jc = "center"}))) end
+  if performed ~= "" then add(xml(paragraph(run("Performance Date: " .. long_date(performed)), {jc = "center", bottom = true}))) end
+  if submitted ~= "" then add(xml(paragraph(run("Submission Date: " .. long_date(submitted)), {jc = "center", bottom = true}))) end
   add(xml('<w:p><w:r><w:br w:type="page"/></w:r></w:p>'))
   return blocks
 end
@@ -216,7 +217,7 @@ local function form(meta)
   end
   local function p(text, props) return paragraph(text == "" and "" or run(text, props), {}) end
   local function row(cells) return "<w:tr>" .. table.concat(cells) .. "</w:tr>" end
-  local widths = {900, 3700, 1913, 1900}
+  local widths = {2400, 2700, 1900, 2026}
   local rows = {
     row({cell(widths[1], p("Name:")), cell(widths[2], p(author), true), cell(widths[3], p("Date Performed:")),
          cell(widths[4], p(when), true)}),
@@ -225,7 +226,7 @@ local function form(meta)
   }
   local title_row = string.format('<w:tr><w:tc><w:tcPr><w:tcW w:w="%d" w:type="dxa"/><w:vAlign w:val="bottom"/></w:tcPr>%s</w:tc>' ..
     '<w:tc><w:tcPr><w:tcW w:w="%d" w:type="dxa"/><w:gridSpan w:val="3"/><w:tcBorders><w:bottom w:val="single" w:sz="4" w:space="0" w:color="auto"/></w:tcBorders><w:vAlign w:val="bottom"/></w:tcPr>%s</w:tc></w:tr>',
-    2000, p("Title of Experiment:"), widths[2] + widths[3] + widths[4] - 1100, p(meta_text(meta, "title")))
+    widths[1], p("Title of Experiment:"), widths[2] + widths[3] + widths[4], p(meta_text(meta, "title")))
   local grid = string.format('<w:tblGrid><w:gridCol w:w="%d"/><w:gridCol w:w="%d"/><w:gridCol w:w="%d"/><w:gridCol w:w="%d"/></w:tblGrid>',
     widths[1], widths[2], widths[3], widths[4])
   return {xml('<w:tbl><w:tblPr><w:tblW w:w="0" w:type="auto"/><w:tblLayout w:type="fixed"/></w:tblPr>', grid,
