@@ -15,18 +15,19 @@ styles:
   TableCaption: LRCaption
   Table: TableGrid
 # The template is the Word original's (brown raster logo, maroon page-number box). Every course but genchem
-# uses the black scheme in the PDF (vector logo, black box): the picture and the box's colours follow.
+# uses the black scheme in the PDF (vector logo, black box): the picture and the box's colours follow, and the
+# page number (black on maroon in the original) turns white. A key with markup in it is XML for XML.
 by-option:
   orgchem:
-    replace: {NULAB-KICKER: "Organic Chemistry Laboratory Report", "943734": "000000", "C0504D": "000000"}
+    replace: {NULAB-KICKER: "Organic Chemistry Laboratory Report", "943734": "000000", "C0504D": "000000", '<w:color w:val="000000"/></w:rPr><w:fldChar': '<w:color w:val="FFFFFF"/></w:rPr><w:fldChar', '<w:color w:val="000000"/></w:rPr><w:instrText>PAGE': '<w:color w:val="FFFFFF"/></w:rPr><w:instrText>PAGE', '<w:noProof/><w:color w:val="000000"/></w:rPr><w:t>1': '<w:noProof/><w:color w:val="FFFFFF"/></w:rPr><w:t>1'}
     media: {word/media/image1.png: nulabreport-logo-black.png}
   genchem:
     replace: {NULAB-KICKER: "General Chemistry Laboratory Report"}
   qca:
-    replace: {NULAB-KICKER: "Quantitative Chemical Analysis Laboratory Report", "943734": "000000", "C0504D": "000000"}
+    replace: {NULAB-KICKER: "Quantitative Chemical Analysis Laboratory Report", "943734": "000000", "C0504D": "000000", '<w:color w:val="000000"/></w:rPr><w:fldChar': '<w:color w:val="FFFFFF"/></w:rPr><w:fldChar', '<w:color w:val="000000"/></w:rPr><w:instrText>PAGE': '<w:color w:val="FFFFFF"/></w:rPr><w:instrText>PAGE', '<w:noProof/><w:color w:val="000000"/></w:rPr><w:t>1': '<w:noProof/><w:color w:val="FFFFFF"/></w:rPr><w:t>1'}
     media: {word/media/image1.png: nulabreport-logo-black.png}
   biochem:
-    replace: {NULAB-KICKER: "Biochemistry Laboratory Report", "943734": "000000", "C0504D": "000000"}
+    replace: {NULAB-KICKER: "Biochemistry Laboratory Report", "943734": "000000", "C0504D": "000000", '<w:color w:val="000000"/></w:rPr><w:fldChar': '<w:color w:val="FFFFFF"/></w:rPr><w:fldChar', '<w:color w:val="000000"/></w:rPr><w:instrText>PAGE': '<w:color w:val="FFFFFF"/></w:rPr><w:instrText>PAGE', '<w:noProof/><w:color w:val="000000"/></w:rPr><w:t>1': '<w:noProof/><w:color w:val="FFFFFF"/></w:rPr><w:t>1'}
     media: {word/media/image1.png: nulabreport-logo-black.png}
   titlepage:
     title-page: true

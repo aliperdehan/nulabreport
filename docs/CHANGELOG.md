@@ -17,6 +17,20 @@ check an install is not stale.
 
 ---
 
+## v1.27.2 — 2026-10-08
+
+Word output again (pdfmd v3.24.8): the tables and the page number.
+
+### Fixed
+
+- `nulabreport.lua` rewrote every Pandoc table into raw LaTeX whatever the output, which Word has no use for: the table was
+  drawn as a picture. The rewrite is for LaTeX only now (as `FixDisplaySpacing` already was); for Word the table stays a
+  table and `nulabreport-office.lua` styles it: booktabs rules with the caption above, or the grid with the caption below
+  (`tablestyle: grid`), bold header cells, a gap after it. The PDF is unchanged.
+- The page number of the black scheme (every course but genchem) was black on the black box: it is white.
+
+---
+
 ## v1.27.1 — 2026-10-08
 
 Word output, after reading the six reports page by page.

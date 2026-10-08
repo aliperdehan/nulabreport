@@ -100,7 +100,11 @@ local function paragraph(runs, props)
   if props.rule then
     ppr = ppr .. string.format('<w:pBdr><w:%s w:val="single" w:sz="4" w:space="1" w:color="auto"/></w:pBdr>', props.rule)
   end
-  ppr = ppr .. string.format('<w:spacing w:before="%d" w:after="%d"/>', (props.before or 0) * 20, (props.after or 0) * 20)
+  if props.height then   -- an empty paragraph of exactly this height (pt): a gap
+    ppr = ppr .. string.format('<w:spacing w:before="0" w:after="0" w:line="%d" w:lineRule="exact"/>', props.height * 20)
+  else
+    ppr = ppr .. string.format('<w:spacing w:before="%d" w:after="%d"/>', (props.before or 0) * 20, (props.after or 0) * 20)
+  end
   if props.indent then ppr = ppr .. string.format('<w:ind w:left="%d" w:right="%d"/>', props.indent, props.indent) end
   if props.jc then ppr = ppr .. string.format('<w:jc w:val="%s"/>', props.jc) end
   return "<w:p><w:pPr>" .. ppr .. "</w:pPr>" .. (type(runs) == "table" and table.concat(runs) or runs) .. "</w:p>"
@@ -284,6 +288,35 @@ local function caption_paragraphs(doc, helpers)
   })
 end
 
+-- A Pandoc table (nulabreport.lua leaves it alone for Word) as the PDF draws it: booktabs rules with the
+-- caption above (the default), or a full grid with the caption below (`tablestyle: grid`), headers in bold.
+local function table_blocks(doc)
+  local grid = pandoc.utils.stringify(doc.meta.tablestyle or "") == "grid"
+  return doc:walk({
+    Table = function(t)
+      if t.attr.attributes["custom-style"] then return nil end   -- an equation's own table
+      for _, row in ipairs(t.head.rows) do
+        for _, cell in ipairs(row.cells) do
+          for _, block in ipairs(cell.contents) do
+            if (block.t == "Plain" or block.t == "Para") and #block.content > 0 then
+              block.content = {pandoc.Strong(block.content)}
+            end
+          end
+        end
+      end
+      local gap = xml(paragraph("", {height = 6}))   -- LaTeX leaves room after a table
+      if not grid then
+        t.attr.attributes["custom-style"] = "PdfmdBooktabs"
+        return {t, gap}
+      end
+      local caption = t.caption.long
+      if #caption == 0 then return {t, gap} end
+      t.caption = pandoc.Caption({})
+      return {t, pandoc.Div(caption, pandoc.Attr("", {}, {{"custom-style", "Table Caption"}})), gap}
+    end,
+  })
+end
+
 local function tag(prefix)
   return function(args)
     return {pandoc.Strong({pandoc.Str("[" .. prefix .. "\u{00A0}" .. (args[1] or "") .. "]")})}
@@ -310,6 +343,7 @@ return {
     local options = package_options(preamble)
     local meta = doc.meta
     doc = caption_paragraphs(doc, helpers)
+    doc = table_blocks(doc)
     if not (options.latexheadings) then doc = house_headings(doc) end
     local front = {}
     if options.prelab then
