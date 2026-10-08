@@ -14,20 +14,41 @@ styles:
   ImageCaption: LRCaption
   TableCaption: LRCaption
   Table: TableGrid
-# The template is the Word original's (brown raster logo, maroon page-number box). Every course but genchem
-# uses the black scheme in the PDF (vector logo, black box): the picture and the box's colours follow, and the
-# page number (black on maroon in the original) turns white. A key with markup in it is XML for XML.
+# The template is the Word original's (brown raster logo, maroon page-number box) = scheme `word`. The PDF has three
+# colour schemes (\\LabScheme / \\labsetup{scheme=...} in the preamble): black (the default, and every course but
+# genchem), word (genchem's default), gold. `pick:` reads the same macros, so the Word file follows whatever the report's
+# PDF does: the course's default, overridden by the last \\LabScheme{...} or scheme=... of the preamble. A key with markup
+# in it is XML for XML (the page number is black on maroon in the original, white on the others).
 by-option:
   orgchem:
-    replace: {NULAB-KICKER: "Organic Chemistry Laboratory Report", "943734": "000000", "C0504D": "000000", '<w:color w:val="000000"/></w:rPr><w:fldChar': '<w:color w:val="FFFFFF"/></w:rPr><w:fldChar', '<w:color w:val="000000"/></w:rPr><w:instrText>PAGE': '<w:color w:val="FFFFFF"/></w:rPr><w:instrText>PAGE', '<w:noProof/><w:color w:val="000000"/></w:rPr><w:t>1': '<w:noProof/><w:color w:val="FFFFFF"/></w:rPr><w:t>1'}
-    media: {word/media/image1.png: nulabreport-logo-black.png}
+    replace: {NULAB-KICKER: "Organic Chemistry Laboratory Report"}
   genchem:
     replace: {NULAB-KICKER: "General Chemistry Laboratory Report"}
   qca:
-    replace: {NULAB-KICKER: "Quantitative Chemical Analysis Laboratory Report", "943734": "000000", "C0504D": "000000", '<w:color w:val="000000"/></w:rPr><w:fldChar': '<w:color w:val="FFFFFF"/></w:rPr><w:fldChar', '<w:color w:val="000000"/></w:rPr><w:instrText>PAGE': '<w:color w:val="FFFFFF"/></w:rPr><w:instrText>PAGE', '<w:noProof/><w:color w:val="000000"/></w:rPr><w:t>1': '<w:noProof/><w:color w:val="FFFFFF"/></w:rPr><w:t>1'}
-    media: {word/media/image1.png: nulabreport-logo-black.png}
+    replace: {NULAB-KICKER: "Quantitative Chemical Analysis Laboratory Report"}
   biochem:
-    replace: {NULAB-KICKER: "Biochemistry Laboratory Report", "943734": "000000", "C0504D": "000000", '<w:color w:val="000000"/></w:rPr><w:fldChar': '<w:color w:val="FFFFFF"/></w:rPr><w:fldChar', '<w:color w:val="000000"/></w:rPr><w:instrText>PAGE': '<w:color w:val="FFFFFF"/></w:rPr><w:instrText>PAGE', '<w:noProof/><w:color w:val="000000"/></w:rPr><w:t>1': '<w:noProof/><w:color w:val="FFFFFF"/></w:rPr><w:t>1'}
-    media: {word/media/image1.png: nulabreport-logo-black.png}
+    replace: {NULAB-KICKER: "Biochemistry Laboratory Report"}
   titlepage:
     title-page: true
+pick:
+  default: black
+  default-by-option: {genchem: word}
+  from-preamble: '\\LabScheme\s*\{(\w+)\}|\bscheme\s*=\s*(\w+)'
+  variants:
+    word: {}
+    black:
+      replace:
+        "943734": "000000"
+        "C0504D": "000000"
+        '<w:color w:val="000000"/></w:rPr><w:fldChar': '<w:color w:val="FFFFFF"/></w:rPr><w:fldChar'
+        '<w:color w:val="000000"/></w:rPr><w:instrText>PAGE': '<w:color w:val="FFFFFF"/></w:rPr><w:instrText>PAGE'
+        '<w:noProof/><w:color w:val="000000"/></w:rPr><w:t>1': '<w:noProof/><w:color w:val="FFFFFF"/></w:rPr><w:t>1'
+      media: {word/media/image1.png: nulabreport-logo-black.png}
+    gold:
+      replace:
+        "943734": "58574B"
+        "C0504D": "58574B"
+        '<w:color w:val="000000"/></w:rPr><w:fldChar': '<w:color w:val="FFFFFF"/></w:rPr><w:fldChar'
+        '<w:color w:val="000000"/></w:rPr><w:instrText>PAGE': '<w:color w:val="FFFFFF"/></w:rPr><w:instrText>PAGE'
+        '<w:noProof/><w:color w:val="000000"/></w:rPr><w:t>1': '<w:noProof/><w:color w:val="FFFFFF"/></w:rPr><w:t>1'
+      media: {word/media/image1.png: nulabreport-logo-gold.png}
