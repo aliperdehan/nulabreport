@@ -1,0 +1,15 @@
+# What pdfmd (>= 3.24.9) needs to know about this package. pdfmd finds this file beside nulabreport.sty
+# (or in a `pdfmd/` folder there) from the report's \usepackage{nulabreport}; nothing to set in a report.
+#
+# latex-keys: front-matter key -> the macro it fills. A report's `experiment: Titration of KHP` becomes
+# \renewcommand{\LabExperiment}{Titration of KHP} after the preamble, which sets the \newcommand defaults.
+latex-keys:
+  experiment: LabExperiment
+  group: LabGroup
+  # title-page fields (the `titlepage` layout); all optional
+  course: LabCourse
+  section: LabSection
+  instructor: LabInstructor
+  performed: LabPerformed
+  unknown: LabUnknown
+  unknowns: LabUnknown      # the same macro, whichever spelling reads right for a singular or plural value
