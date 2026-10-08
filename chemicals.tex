@@ -1247,3 +1247,105 @@
   hazards      = {Toxic if swallowed; skin sensitiser; suspected carcinogen; corrosive to metals (OSHA HazCom 2024, SDS)},
   source       = {pubchem-hydroxylamine-hydrochloride, crc97, sds-hydroxylamine-hydrochloride},
 }
+
+% ==============================================================================
+%  2026-10-08 addition -- methyl purple indicator solution. PubChem compound
+%  JSON (CID 22836353) and the Fisher/Acros SDS downloaded by hand.
+% ==============================================================================
+
+\DeclareChemical{methyl-purple}{
+  % Acid-base titration indicator, bought as an aqueous solution (Acros
+  % Methyl Purple Solution, Cat. Nos. AC612650000/-0010/-5000). No citing
+  % report confirmed as of 2026-10-08 (nothing in labreports/, info/ or
+  % nulabreport mentions it) -- ready if needed; fill in the report here once
+  % known. Three sources, field by field; the product is a MIXTURE, so most
+  % single-compound fields are genuinely empty:
+  %   - identity: pubchem-methyl-purple is CID 22836353, CAS 1340-02-9, a
+  %     registered dye complex (C67H62N8Na4O14S3; components methyl red,
+  %     CID 10303, and a triarylmethane sulfonate, CID 16888, with Na). The
+  %     SDS (sds-methyl-purple, rev. 20-Dec-2025, no. 6, Section 3) gives the
+  %     actual composition of the solution: water < 85%, isopropyl alcohol
+  %     (67-63-0) < 15%, C.I. Acid Blue 7 sodium salt (3486-30-4) 0.05%,
+  %     methyl red sodium salt (845-10-3) 0.04%. The SDS has no CAS of its own
+  %     for the product.
+  %   - mm: PubChem's 1391.4 is computed for the dye-complex record, not for
+  %     anything in the bottle; left as ---.
+  %   - mp, bp: PubChem has no experimental properties beyond a physical
+  %     description ("Available as aqueous indicator solution"); the SDS
+  %     (Section 9) gives "No data available" for the melting range and none
+  %     for the boiling range. Left as ---.
+  %   - density: the SDS, Section 9, "No data available < 1.0", i.e. only an
+  %     upper bound, taken as is. Consistent with a >= 85% water solution.
+  %   - solubility: not stated (SDS: "No information available"); the product
+  %     is itself an aqueous solution, which is what is written.
+  %   - flammability: the SDS, Sections 5 and 9: flash point 32.8 degC / 91
+  %     degF, method not stated; autoignition 398.8 degC; NFPA H/F/I 2/3/1.
+  %     This is the solution's, not isopropyl alcohol's.
+  %   - hazards: the sources differ, each under its own framework. PubChem
+  %     has no GHS section; its Hazards Summary and Toxicity say "may cause
+  %     skin irritation or allergic dermatitis" (skin sensitiser, MSDSonline).
+  %     The SDS, OSHA HazCom 2024 (Section 2): flammable liquid Cat. 3 (H226)
+  %     and serious eye irritation Cat. 2 (H319), Warning.
+  % crc97 was searched and does not help: it has no entry for methyl purple,
+  % Acid Blue 7 or the solution (its "Indicators for Acids and Bases" table,
+  % p. 8-88, lists methyl red, 4.4--6.2, red to yellow, but not methyl
+  % purple). Its 2-propanol row (No. 9167, p. 3-466: mp -87.91, bp 82.21,
+  % 0.7809 at 25 degC) and the methyl red row (No. 7777, mp 183) describe the
+  % pure components, not a < 15% IPA / 0.09% dye solution, so none of them
+  % is used here.
+  name         = Methyl purple (indicator solution),
+  mm           = ---,
+  mp           = ---,
+  bp           = ---,
+  density      = {$<1.0$},
+  solubility   = {aqueous solution},
+  flammability = {32.8\,\si{\celsius} flash point},
+  hazards      = {Flammable liquid and vapour; causes serious eye irritation
+                  (OSHA HazCom 2024, SDS); may cause skin irritation or
+                  allergic dermatitis (PubChem)},
+  source       = {pubchem-methyl-purple, sds-methyl-purple},
+}
+
+% ==============================================================================
+%  2026-10-08 addition -- sodium carbonate. PubChem compound JSON (CID 10340)
+%  and the Fisher SDS downloaded by hand; gaps checked against crc97.
+% ==============================================================================
+
+\DeclareChemical{sodium-carbonate}{
+  % Anhydrous, CAS 497-19-8. No citing report confirmed as of 2026-10-08
+  % (nothing in labreports/LR1-2, LR3, LR4-5 or ~/Downloads/LR6 mentions it)
+  % -- ready if needed; fill in the report here once known. Three sources,
+  % field by field (several-sources convention, as the khp entry):
+  %   - mm: pubchem-sodium-carbonate 105.988 (computed); crc97 105.989;
+  %     sds-sodium-carbonate 105.99. All agree.
+  %   - mp: the sources differ slightly. PubChem lists 856 (one record) and
+  %     851 (two); crc97 (Physical Constants of Inorganic Compounds, No.
+  %     2543, p. 4-85) 856; the SDS (Fisher S263-500, rev. 18-Dec-2025,
+  %     no. 10, Section 9) 854. 851--856 spans all of them.
+  %   - bp: PubChem: "Decomposes on heating by CO2 loss". crc97 has no bp.
+  %     The SDS gives 1600 degC at 760 mmHg but also a decomposition
+  %     temperature of 400 degC in the same section, so its 1600 is not
+  %     taken; "dec." follows PubChem.
+  %   - density: crc97 2.54 g/cm3 (no temperature stated); PubChem 2.54
+  %     (HSDB), 2.5 and 2.509 at 0 degC; the SDS 2.53. 2.54 is given.
+  %   - solubility: crc97 30.7 g/100 g H2O at 25 degC, identical to
+  %     PubChem's HSDB figure. The SDS gives 212 g/L at 20 degC, a different
+  %     temperature and unit rather than a contradiction. PubChem's other
+  %     entries (30 g/100 mL at 20 degC; 17 wt % at 20 degC) disagree with
+  %     each other; the crc97 figure is given. Insoluble in ethanol (crc97).
+  %   - flammability: PubChem has no flash point; the SDS gives "Not
+  %     applicable" (Section 9), "Not flammable", NFPA H/F/I 2/0/1.
+  %   - hazards: PubChem GHS and the SDS agree. PubChem: H319 (serious eye
+  %     irritation), Warning, 99.8% of 8784 reports; a minority add H318,
+  %     H332, H335, and 19 of 8784 report not classified. The SDS, OSHA
+  %     HazCom 2024 (Section 2): serious eye irritation Cat. 2, Warning.
+  name         = \ce{Na2CO3},
+  mm           = 105.99,
+  mp           = 851--856,
+  bp           = {dec.},
+  density      = 2.54,
+  solubility   = {30.7\,\si{\gram}/100\,\si{\gram} (25\,\si{\celsius})},
+  flammability = non-flammable,
+  hazards      = {Causes serious eye irritation},
+  source       = {pubchem-sodium-carbonate, crc97, sds-sodium-carbonate},
+}
