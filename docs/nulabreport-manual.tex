@@ -45,7 +45,7 @@
 
 \title{\textbf{\color{numaroon}nulabreport}\\[2pt]
   \large NU chemistry lab-report house style for pandoc + \LaTeX}
-\author{Version 1.26.4 --- 8 October 2026}
+\author{Version 1.27.5 --- 8 October 2026}
 \date{}
 
 \begin{document}
@@ -309,7 +309,7 @@ title page; the real current version is always whatever
 \toprule
 \textbf{Component} & \textbf{Version} & \textbf{Notes} \\
 \midrule \endhead
-\texttt{nulabreport.sty} & 1.26.4 & the version of record; bump it and add a
+\texttt{nulabreport.sty} & 1.27.5 & the version of record; bump it and add a
   \texttt{docs/CHANGELOG.md} entry in the same change \\
 \texttt{nulabreport.lua}, \texttt{update.py} & --- & no version of their own
   (the Lua header's used to be kept in step; nothing read it, so it was
@@ -332,7 +332,8 @@ bundled fonts & STIX Two Text + Math, Regular / Bold / Italic / BoldItalic &
   named here because every real build goes through it (never bare
   \texttt{pandoc}, see \S\ref{sec:building}), but its version and changelog live in that
   repo, not this one. Split-file reports (\S\ref{sec:parts}) need v3.16.0 or later,
-  the rebuild cache v3.17.0, the plot cache v3.18.0 \\
+  the rebuild cache v3.17.0, the plot cache v3.18.0, a Word or OpenDocument copy
+  (\S\ref{sec:word}) v3.24.14 \\
 \bottomrule
 \end{longtable}
 \end{center}
@@ -657,8 +658,8 @@ and the Group field disappears --- the Word template has no Group field either.
 \begin{note}
 \texttt{experiment} and \texttt{group} are not pandoc variables; pdfmd reads
 them from the front matter and translates them into \cs{renewcommand} lines for
-the preamble. If you run pandoc by hand instead of through pdfmd, pass them as a
-second header file.
+the preamble, as \texttt{nulabreport-pdfmd.yaml} (beside the \texttt{.sty}) tells it to.
+If you run pandoc by hand instead of through pdfmd, pass them as a second header file.
 \end{note}
 
 \subsection{Dates}\label{sec:dates}
@@ -2112,6 +2113,53 @@ pinned engine also means a genuine \texttt{lualatex} failure shows as an error
 instead of quietly producing a differently styled PDF. For one build with another
 engine, \texttt{pdfmd -e xelatex report.md}; to restore the fall-through, set
 \texttt{pdf-engine: tex}.
+
+\subsection{A Word or OpenDocument copy}\label{sec:word}
+
+When an instructor asks for a \texttt{.docx}, the same report builds to one; the PDF stays the primary output.
+
+\begin{code}
+pdfmd report.md -o report.docx          # Word
+pdfmd report.md -o report.odt           # OpenDocument
+pdfmd -e soffice report.md              # the Word file, as LibreOffice draws it, as a PDF
+\end{code}
+
+This needs \texttt{pdfmd} 3.24 or later, \texttt{pandoc}, and for the pictures \texttt{pdftocairo} (Poppler) and the same
+\texttt{lualatex} the PDF uses. Nothing is set in the report: pdfmd finds the support files beside
+\texttt{nulabreport.sty} (the \texttt{office/} folder and \texttt{nulabreport-pdfmd.yaml}) from
+\cs{usepackage}\texttt{\{nulabreport\}}.
+
+\paragraph{What you get.} The department's Word template (CHEM211L: logo header, page-number footer, its heading and caption
+styles) with the course's wording in the footer; the form or, with the \texttt{titlepage} option, the cover page; the house
+headings (``I.\ INTRODUCTION'', ``Purpose:'') and the \texttt{[pre-lab N]} / \texttt{[in-lab N]} tags. The colour scheme follows the
+PDF's: the course's default, overridden by \cs{LabScheme}\texttt{\{word\}}, \texttt{\{black\}} or \texttt{\{gold\}} (or
+\texttt{scheme=} in \cs{labsetup}) --- so a QCA report set to \texttt{word} keeps the maroon page-number box and the brown logo,
+as the genchem form does.
+
+\paragraph{What is native and editable.} Equations and reactions (with their numbers), \cs{ce} and \cs{si}/\cs{SI}/\cs{num} as
+text with real subscripts and units, cross-references (``Figure 2'', ``Equation (3)'' use the numbers LaTeX gave, read from a PDF build
+pdfmd does once and caches), captions, ordinary tables (booktabs rules with the caption above, or the full grid with the
+caption below under \texttt{tablestyle: grid}) and the \cs{chemicals} table, built from your own \texttt{chemicals.tex} with the
+PDF's column widths.
+
+\paragraph{What is a picture.} Whatever only \LaTeX{} can draw: tikz and chemfig schemes, \cs{irspectrum} and the other plot
+macros, math Word cannot convert. LaTeX draws each in \emph{your report's own preamble} (same fonts and macros as the PDF) and
+the page goes in as a vector picture with a 300 dpi fallback (Word 2016 and later draw the vector; LibreOffice the PNG).
+Pictures are cached, so a rebuild draws only what changed. A figure that will not compile is named in a warning and left out;
+\texttt{pdfmd -v} lists everything that was left.
+
+\begin{note}
+\textbf{Check it in Word.} The renders this was developed against are LibreOffice's, a good but not identical proxy: page breaks
+fall a little differently from the PDF (a few pages more or fewer), and a very long single-line equation can run past the margin
+in Word's equation editor, which cannot wrap. Read the file once before sending it; every table, equation and the chemicals table
+can be edited in Word itself.
+\end{note}
+
+\paragraph{Where it lives, and changing it.} \texttt{office/nulabreport-office.yaml} (which template styles the headings, text and
+captions take; the course wording by option; the colour variants) and \texttt{office/nulabreport-office.lua} (the cover, form,
+house headings, tags and the \cs{chemicals} recipe) are the package's own and ship with it; \texttt{nulabreport-pdfmd.yaml}
+holds the front-matter keys pdfmd turns into \cs{renewcommand} lines. A report can override any of the yaml's keys under
+\texttt{pdfmd-options: \{office: ...\}} in its \texttt{metadata.yaml}.
 
 % ============================================================================
 \section{Writing directly in \LaTeX}\label{sec:latex}
