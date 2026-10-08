@@ -130,6 +130,25 @@ local function readMeta(meta)
   if meta.tablestyle then
     table_style = pandoc.utils.stringify(meta.tablestyle)
   end
+  -- A partial build (`pdfmd report#results`, a part's path: pdfmd sets
+  -- `pdfmd-partial`) is for reading one section, so the cover -- the form
+  -- block, the title page or the prelab title block -- is dropped (v1.27.6).
+  -- Pandoc calls \maketitle only when the document has a title, and the style
+  -- uses \@title nowhere but inside those blocks, so the title is taken out
+  -- (kept as `title-meta` for the PDF properties). The author, date and
+  -- experiment keys stay for the running header. `partial-title: true` in the
+  -- front matter keeps the cover. (A \renewcommand{\maketitle} in
+  -- header-includes would not do: the -H files pdfmd passes replace them.)
+  local function flag(value)
+    return value ~= nil and pandoc.utils.stringify(value) == 'true'
+  end
+  if flag(meta['pdfmd-partial']) and not flag(meta['partial-title']) and meta.title then
+    if not meta['title-meta'] then
+      meta['title-meta'] = pandoc.MetaString(pandoc.utils.stringify(meta.title))
+    end
+    meta.title = nil
+    return meta
+  end
 end
 
 --- Render a list of blocks to a LaTeX string.
