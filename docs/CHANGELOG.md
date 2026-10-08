@@ -17,6 +17,17 @@ check an install is not stale.
 
 ---
 
+## v1.27.3 — 2026-10-08
+
+### Added
+
+- **`nulabreport-pdfmd.yaml`** beside the `.sty`: the front-matter keys of the report (`experiment`, `group`, `course`,
+  `section`, `instructor`, `performed`, `unknown`/`unknowns`) and the macros they fill (`\LabExperiment`, ...) are now this
+  package's own statement, read by pdfmd (>= 3.24.9), not a table inside pdfmd. pdfmd keeps its built-in copy for older
+  installs of the package; a report builds identically either way.
+
+---
+
 ## v1.27.2 — 2026-10-08
 
 Word output again (pdfmd v3.24.8): the tables and the page number.
