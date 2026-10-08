@@ -17,6 +17,17 @@ check an install is not stale.
 
 ---
 
+## v1.27.4 — 2026-10-08
+
+### Added
+
+- **The chemicals table is native in Word** (pdfmd >= 3.24.10): `nulabreport-office.lua` builds `\chemicals{...}{caption}` as an
+  editable table from the report's own library (the `\DeclareChemical` entries of the `chemicals.tex` its preamble
+  `\input`s): the PDF's column widths, bold header, per-call `key[form]` second lines, a merged m.p./b.p. cell for `mpbp`, a
+  repeating header row, the caption below. It was a picture. A grid table (`tablestyle: grid`) has the PDF's tight padding.
+
+---
+
 ## v1.27.3 — 2026-10-08
 
 ### Added

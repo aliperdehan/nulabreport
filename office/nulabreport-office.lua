@@ -288,14 +288,161 @@ local function caption_paragraphs(doc, helpers)
   })
 end
 
+---------------------------------------------------------------------------
+-- \chemicals{id, id[form]}{Caption}: the compound table, native and editable, from the same library the PDF uses
+-- (\DeclareChemical entries of chemicals.tex, \input by the preamble), the house widths and a grid.
+
+-- nulabreport.sty's column type Q is .150 .068 .066 .078 .082 .155 .120 .281 of the width LaTeX leaves for text
+-- (the text width less the cell padding and rules, about .886 of it); a Word column is that plus its own padding.
+-- Compound is .012 wider (Times is wider than the PDF's font and "Phenolphthalein" must fit), Hazards .012 narrower.
+local CHEM_WIDTHS = {}
+for i, fraction in ipairs({0.162, 0.068, 0.066, 0.078, 0.082, 0.155, 0.120, 0.269}) do
+  CHEM_WIDTHS[i] = fraction * 0.886 + 0.0133
+end
+local CHEM_HEADER = {{"Compound"}, {"MM,", "g/mol"}, {"m.p.,", "\u{00B0}C"}, {"b.p.,", "\u{00B0}C"},
+                     {"Dens-", "ity,", "g/mL"}, {"Solubility", "in water"}, {"Flamma-", "bility"}, {"Toxicity,", "Hazards"}}
+
+-- the top-level pieces of `text` between `separator` (commas outside braces and square brackets)
+local function split_top(text, separator, helpers)
+  local parts, depth, start = {}, 0, 1
+  local i = 1
+  while i <= #text do
+    local c = text:sub(i, i)
+    if c == "\\" then i = i + 1
+    elseif c == "{" or c == "[" then depth = depth + 1
+    elseif c == "}" or c == "]" then depth = depth - 1
+    elseif c == separator and depth == 0 then
+      parts[#parts + 1] = helpers.trim(text:sub(start, i - 1))
+      start = i + 1
+    end
+    i = i + 1
+  end
+  parts[#parts + 1] = helpers.trim(text:sub(start))
+  return parts
+end
+
+local function uncomment(text)
+  return (text:gsub("\n[ \t]*%%[^\n]*", "\n"):gsub("^[ \t]*%%[^\n]*\n", ""):gsub("([^\\])%%[^\n]*", "%1"))
+end
+
+local library
+local function chemical_library(helpers)
+  if library then return library end
+  library = {}
+  local seen = {}
+  local function scan(text, depth)
+    text = uncomment(text)
+    local position = 1
+    while true do
+      local at = text:find("\\DeclareChemical%s*{", position)
+      if not at then break end
+      local key, after = helpers.group(text, at)
+      local body, finished = helpers.group(text, after or 1)
+      if not key or not body then break end
+      local fields = {}
+      for _, item in ipairs(split_top(body, ",", helpers)) do
+        local name, value = item:match("^(%a+)%s*=%s*(.*)$")
+        if name then
+          local inner = value:match("^{(.*)}$")
+          fields[name] = helpers.trim(inner or value)
+        end
+      end
+      library[helpers.trim(key)] = fields
+      position = finished
+    end
+    if depth < 3 then
+      for name in text:gmatch("\\input%s*{([^}]+)}") do
+        if not seen[name] then
+          seen[name] = true
+          local content = helpers.read_file(name)
+          if content then scan(content, depth + 1) end
+        end
+      end
+    end
+  end
+  scan(helpers.preamble(), 0)
+  if next(library) == nil then
+    local content = helpers.read_file("chemicals")
+    if content then scan(content, 1) end
+  end
+  return library
+end
+
+local function chemicals_table(args, helpers)
+  local ids, caption = args[1], args[2]
+  if not ids or not caption then return nil end
+  local compounds = chemical_library(helpers)
+  if next(compounds) == nil then return nil end    -- no library found: the PDF's own table is drawn instead
+  local function cell(inlines, bold, span)
+    if bold then inlines = {pandoc.Strong(inlines)} end
+    return pandoc.Cell({pandoc.Div({pandoc.Para(inlines)}, pandoc.Attr("", {}, {{"custom-style", "PdfmdSmall"}}))},
+      pandoc.AlignDefault, 1, span or 1)
+  end
+  local function text_cell(tex, span)
+    local inlines = tex ~= "" and (helpers.inlines(tex) or {pandoc.Str(tex)}) or {}
+    return cell(inlines, false, span)
+  end
+  local head = {}
+  for _, lines in ipairs(CHEM_HEADER) do
+    local inlines = {}
+    for n, line in ipairs(lines) do
+      if n > 1 then inlines[#inlines + 1] = pandoc.LineBreak() end
+      inlines[#inlines + 1] = pandoc.Str(line)
+    end
+    head[#head + 1] = cell(inlines, true)
+  end
+  local rows = {}
+  for _, item in ipairs(split_top(ids, ",", helpers)) do
+    local key, form = item:match("^([^%[]+)%[(.*)%]$")
+    key = helpers.trim(key or item)
+    local entry = compounds[key]
+    if key ~= "" then
+      if not entry then
+        helpers.warn("unknown chemical `" .. key .. "' (declare it with \\DeclareChemical in chemicals.tex)")
+        local cells = {cell({pandoc.Strong({pandoc.Str("?? unknown chemical `" .. key .. "'")})}, false, 1)}
+        for _ = 2, 8 do cells[#cells + 1] = cell({}, false, 1) end
+        rows[#rows + 1] = pandoc.Row(cells)
+      else
+        local name = helpers.inlines(entry.name or key) or {pandoc.Str(entry.name or key)}
+        if form and form ~= "" then
+          name = {table.unpack(name)}
+          name[#name + 1] = pandoc.LineBreak()
+          for _, inline in ipairs(helpers.inlines(form) or {pandoc.Str(form)}) do name[#name + 1] = inline end
+        end
+        local cells = {cell(name, false), text_cell(entry.mm or "")}
+        if entry.mpbp and entry.mpbp ~= "" then
+          cells[#cells + 1] = text_cell(entry.mpbp, 2)
+        else
+          cells[#cells + 1] = text_cell(entry.mp or "")
+          cells[#cells + 1] = text_cell(entry.bp or "")
+        end
+        for _, field in ipairs({"density", "solubility", "flammability", "hazards"}) do
+          cells[#cells + 1] = text_cell(entry[field] or "")
+        end
+        rows[#rows + 1] = pandoc.Row(cells)
+      end
+    end
+  end
+  local label = caption:match("\\label%s*{([^}]*)}") or ""
+  local words = helpers.inlines((caption:gsub("\\label%s*{[^}]*}", ""))) or {pandoc.Str(caption)}
+  local specs = {}
+  for _, width in ipairs(CHEM_WIDTHS) do specs[#specs + 1] = {pandoc.AlignLeft, width} end
+  local tbl = pandoc.Table(pandoc.Caption({pandoc.Plain(words)}), specs, pandoc.TableHead({pandoc.Row(head)}),
+    {pandoc.TableBody(rows)}, pandoc.TableFoot({}), pandoc.Attr(label, {"lab-grid"}))
+  return {helpers.number_caption(tbl, "table") or tbl}
+end
+
 -- A Pandoc table (nulabreport.lua leaves it alone for Word) as the PDF draws it: booktabs rules with the
 -- caption above (the default), or a full grid with the caption below (`tablestyle: grid`), headers in bold.
 local function table_blocks(doc)
   local grid = pandoc.utils.stringify(doc.meta.tablestyle or "") == "grid"
   return doc:walk({
     Table = function(t)
-      if t.attr.attributes["custom-style"] then return nil end   -- an equation's own table
+      local chemicals = t.classes:includes("lab-grid")            -- the chemicals table is always a grid
+      if t.attr.attributes["custom-style"] and not chemicals then return nil end   -- an equation's own table
+      local ruled = grid or chemicals
       for _, row in ipairs(t.head.rows) do
+        if chemicals then break end
         for _, cell in ipairs(row.cells) do
           for _, block in ipairs(cell.contents) do
             if (block.t == "Plain" or block.t == "Para") and #block.content > 0 then
@@ -305,10 +452,11 @@ local function table_blocks(doc)
         end
       end
       local gap = xml(paragraph("", {height = 6}))   -- LaTeX leaves room after a table
-      if not grid then
+      if not ruled then
         t.attr.attributes["custom-style"] = "PdfmdBooktabs"
         return {t, gap}
       end
+      t.attr.attributes["custom-style"] = "PdfmdGrid"            -- ruled all round, tight padding
       local caption = t.caption.long
       if #caption == 0 then return {t, gap} end
       t.caption = pandoc.Caption({})
@@ -333,6 +481,7 @@ return {
   name = "nulabreport",
   ignore = {"LabCaptionSkip", "vspace", "FloatBarrier", "clearpage"},
   commands = {
+    chemicals = function(args, raw, helpers) return chemicals_table(args, helpers) end,
     prelab = tag("pre-lab"),
     inlab = tag("in-lab"),
     LabCaptionBegin = marker("lab-caption-begin"),
