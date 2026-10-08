@@ -369,6 +369,9 @@ local function table_grid(tbl, ncols, caption_latex)
 end
 
 function Table(tbl)
+  -- LaTeX only: the rewrite below is raw LaTeX, which Word/HTML/Typst writers drop (the table with it).
+  -- For those the table stays a Pandoc table: pdfmd turns it into a native, editable one (nulabreport-office.lua)
+  if not (FORMAT and FORMAT:match('latex')) then return nil end
   local ncols = #tbl.colspecs
   if ncols == 0 then return nil end
 
