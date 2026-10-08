@@ -25,6 +25,7 @@ bibliography: nulab.bib
 link-citations: true
 tablestyle: grid
 pdfmd-options:
+  parts: auto
   # Pinned to lualatex (v1.23.0; was the `tex` family, whose chain is
   # lualatex -> xelatex -> pdflatex). Under xelatex the variable STIX Two Text
   # that macOS ships has no Bold/BoldItalic face wired up, so headings and
