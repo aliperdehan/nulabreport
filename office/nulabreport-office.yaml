@@ -1,0 +1,27 @@
+# What pdfmd (>= 3.24) does with a nulabreport report built to .docx/.odt: the department's Word template
+# is the reference document, its own style names are used for pdfmd's headings, text and captions, and the
+# footer carries the course's wording. nulabreport-office.lua adds the cover or form, the house headings
+# and the [pre-lab N] tags. Any key can be overridden in a report's own `pdfmd-options: {office: ...}`.
+reference-doc: nulabreport-reference.dotx
+profile: nulabreport-office.lua
+styles:
+  Heading1: LRH1
+  Heading2: LRH2
+  Heading3: LRH3
+  BodyText: LRNormal
+  FirstParagraph: LRNormal
+  Compact: Normal
+  ImageCaption: LRCaption
+  TableCaption: LRCaption
+  Table: TableGrid
+by-option:
+  orgchem:
+    replace: {NULAB-KICKER: "Organic Chemistry Laboratory Report"}
+  genchem:
+    replace: {NULAB-KICKER: "General Chemistry Laboratory Report"}
+  qca:
+    replace: {NULAB-KICKER: "Quantitative Chemical Analysis Laboratory Report"}
+  biochem:
+    replace: {NULAB-KICKER: "Biochemistry Laboratory Report"}
+  titlepage:
+    title-page: true
