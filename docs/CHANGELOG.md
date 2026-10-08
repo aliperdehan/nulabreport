@@ -17,6 +17,17 @@ check an install is not stale.
 
 ---
 
+## v1.27.5 — 2026-10-08
+
+### Fixed
+
+- The Word file's colour scheme follows the PDF's instead of "every course but genchem is black": `nulabreport-office.yaml` reads
+  the same `\LabScheme{...}` / `scheme=...` of the preamble (pdfmd >= 3.24.14, `pick:`), so a QCA report set to
+  `\LabScheme{word}` keeps the maroon box and the brown logo, and `gold` has its olive box and gold logo
+  (`office/nulabreport-logo-gold.png`).
+
+---
+
 ## v1.27.4 — 2026-10-08
 
 ### Added
