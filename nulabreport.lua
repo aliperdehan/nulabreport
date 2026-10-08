@@ -454,6 +454,9 @@ end
 -- `\par` in vertical mode is a documented no-op, so this costs nothing on
 -- the sides where it turns out not to be needed.
 function FixDisplaySpacing(el)
+  -- LaTeX only: for a Word/HTML/Typst build the wrapper would be raw LaTeX the writer drops, and the
+  -- display equation with it (found building a report to .docx, v1.27.0)
+  if not (FORMAT and FORMAT:match('latex')) then return nil end
   if #el.content ~= 1 then return nil end
   local c = el.content[1]
 

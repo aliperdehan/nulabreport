@@ -17,6 +17,30 @@ check an install is not stale.
 
 ---
 
+## v1.27.0 — 2026-10-08
+
+A report built to Word (`pdfmd report.md -o report.docx`, pdfmd v3.24+): the department's template, house
+headings, cover or form and the report's own figures, equations and tables, for when an instructor asks for a
+`.docx`. The PDF stays the primary output; nothing in the LaTeX side changed.
+
+### Added
+
+- **`office/`**: `nulabreport-office.yaml` (which of the template's styles pdfmd's headings, text and captions
+  take; the course's footer wording per option `orgchem`/`genchem`/`qca`/`biochem`; a page of its own for the
+  `titlepage` cover), `nulabreport-reference.dotx` (the CHEM211L departmental template: logo header, page-number
+  footer, heading and caption styles) and `nulabreport-office.lua` (the cover or the Name / Date Performed form
+  from the front matter and `\LabCourse`/`\LabInstructor`, the house headings "I.  INTRODUCTION" and "Purpose:",
+  `[pre-lab N]`/`[in-lab N]`, the Figure/Table caption paragraphs). pdfmd finds them beside the `.sty`; no
+  setting in a report. Equations, `\ce`, `\si`, references, figures and the chemicals table come from pdfmd itself
+  (native Word where possible, otherwise a vector picture LaTeX draws in the report's own preamble).
+
+### Fixed
+
+- `nulabreport.lua`'s `FixDisplaySpacing` ran for every output format and turned a display equation into a raw
+  LaTeX block, which a Word (or HTML) writer drops: the equation vanished. It now acts for LaTeX only.
+
+---
+
 ## v1.26.4 — 2026-10-08
 
 Dates, found comparing the two CHEM220L LR2 reports (title-page and plain).
