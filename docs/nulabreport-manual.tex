@@ -45,7 +45,7 @@
 
 \title{\textbf{\color{numaroon}nulabreport}\\[2pt]
   \large NU chemistry lab-report house style for pandoc + \LaTeX}
-\author{Version 1.27.5 --- 8 October 2026}
+\author{Version 1.27.6 --- 8 October 2026}
 \date{}
 
 \begin{document}
@@ -309,7 +309,7 @@ title page; the real current version is always whatever
 \toprule
 \textbf{Component} & \textbf{Version} & \textbf{Notes} \\
 \midrule \endhead
-\texttt{nulabreport.sty} & 1.27.5 & the version of record; bump it and add a
+\texttt{nulabreport.sty} & 1.27.6 & the version of record; bump it and add a
   \texttt{docs/CHANGELOG.md} entry in the same change \\
 \texttt{nulabreport.lua}, \texttt{update.py} & --- & no version of their own
   (the Lua header's used to be kept in step; nothing read it, so it was
@@ -1967,8 +1967,12 @@ at its own level (the house style does not number subsections, so nothing reads
 (or 3) does this cut for you.
 
 \textbf{What a partial build is, and is not.} It is a quick look at the part you
-are writing; it is not the report. It keeps the title page and every setting, but:
+are writing; it is not the report. It keeps every setting, but:
 \begin{itemize}
+  \item it has no cover: the form block, the title page or the prelab title block
+    is left out, so the page starts at the part itself (\texttt{partial-title: true}
+    in the front matter brings it back); the running header, footer and the PDF's
+    title are unchanged;
   \item a reference into a part that was left out prints as \texttt{??}, and
     figure and table numbers start again from the first one in the build;
     the true numbers exist only in the full build;

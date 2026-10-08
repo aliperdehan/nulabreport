@@ -6,18 +6,33 @@
 #  actually broken before. Run it after setup-sandbox.sh, and again after ANY
 #  change to nulabreport.sty or nulabreport.lua.
 #
-#      bash dependencies/smoke-test.sh
+#      bash dependencies/smoke-test.sh            everything; the slow sections run side by side
+#      bash dependencies/smoke-test.sh --quick    skip the slow ones (parts mode, templates and
+#                                                 snippets, plot cache): about 3 minutes
+#      bash dependencies/smoke-test.sh --serial   everything, one section after another
 #
-#  Exit status is 0 only if every check passes.
+#  Exit status is 0 only if every check passes. --quick is for the edit loop; the full run is the
+#  one that must pass before anything is shown or pushed.
 # =============================================================================
 set -uo pipefail
+
+MODE=parallel
+for arg in "$@"; do
+  case "$arg" in
+    --quick)  MODE=quick ;;
+    --serial) MODE=serial ;;
+    -h|--help) sed -n '2,16p' "$0"; exit 0 ;;
+    *) echo "unknown option: $arg (try --quick or --serial)" >&2; exit 2 ;;
+  esac
+done
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT
 FAILED=0
 pass() { printf '  ok   %s\n' "$1"; }
-fail() { printf '  FAIL %s\n' "$1"; FAILED=1; }
+# (a failure in a background section cannot set FAILED here, so it is written to a file as well)
+fail() { printf '  FAIL %s\n' "$1"; FAILED=1; echo "$1" >> "$WORK/failures"; }
 
 cd "$WORK"
 cp "$HERE"/{nulabreport.sty,nulabreport.lua,nu-labreport.csl,chemicals.tex,nulab.bib,metadata.yaml,preamble.tex} .
@@ -54,6 +69,197 @@ fi
 
 # pdfmd normally generates this from the front matter's experiment:/group: keys.
 printf '\\renewcommand{\\LabExperiment}{9}\n\\renewcommand{\\LabGroup}{1}\n' > hdr.tex
+
+if command -v pdfmd >/dev/null; then SPDFMD=(pdfmd)
+elif [ -f "$HOME/dev/python-projects/pdfmd.py" ]; then SPDFMD=(python3 "$HOME/dev/python-projects/pdfmd.py")
+else SPDFMD=(); fi
+FONT_FAMILIES="$(fc-list : family 2>/dev/null)"
+
+# ---- the three slow sections (about 10 of the 14 minutes) -----------------------
+# Each lives in its own folder under $WORK and shares nothing with the rest, so by default they run
+# in the background from the start, side by side with the fast sections, and their output is
+# printed where the section belongs. --serial runs them one after another in place (the old
+# behaviour, for debugging); --quick leaves them out (about 3 minutes: the loop for editing
+# nulabreport.sty / nulabreport.lua; run the full test before showing anything).
+section_parts() {
+echo
+echo "== split-file reports (v1.25.2) =="
+# A report cut into parts/ must build to exactly what the same text builds to as
+# one file; a part built on its own must come out, under its own name, without
+# touching the full PDF; and a mistyped section name must fail, not build the
+# wrong thing. Needs pdfmd >= 3.16.0 (parts mode); skipped, not failed, without it.
+if [ ${#SPDFMD[@]} -eq 0 ] || ! command -v pdftotext >/dev/null; then
+  echo "  skip (needs pdfmd and pdftotext)"
+elif ! "${SPDFMD[@]}" --help 2>&1 | grep -q -- "--list-parts"; then
+  echo "  skip (this pdfmd predates parts mode; needs >= 3.16.0)"
+else
+  SP="$WORK/split"; mkdir -p "$SP"
+  cp -RL "$HERE"/examples/tex/split-report-demo/. "$SP"/
+  cp "$HERE"/chemicals.tex "$SP"/ 2>/dev/null
+  rm -rf "$SP"/backup "$SP"/parts/backup
+  if ! fc-list 2>/dev/null | grep -qi "STIX Two Math"; then
+    sed -i.bak 's/^mainfont:.*/mainfont: "TeX Gyre Termes"/' "$SP/metadata.yaml" && rm -f "$SP/metadata.yaml.bak"
+    printf '\\labsetup{mathfont=TeX Gyre Termes Math}\n' >> "$SP/preamble.tex"
+  fi
+  ( cd "$SP"
+    "${SPDFMD[@]}" report > full.log 2>&1 && [ -f report.pdf ] && cp report.pdf full.pdf
+    # the same text as one file: scaffold, then every part in order, in a copy
+    # of the folder with no parts/ (beside one, mono.md would be a scaffold too)
+    rm -rf mono && mkdir mono && cp -RL . mono/ 2>/dev/null; rm -rf mono/mono mono/parts mono/backup
+    { cat report.md; find parts -name "*.md" | sort | while read -r f; do cat "$f"; echo; done; } > mono/report.md
+    ( cd mono && "${SPDFMD[@]}" report > ../mono.log 2>&1 && cp report.pdf ../mono.pdf ) )
+  if [ -f "$SP/full.pdf" ]; then
+    pass "parts mode: the full report builds"
+    pdftotext "$SP/full.pdf" "$SP/full.txt"
+    grep -q "(Table 1, Results)" "$SP/full.txt" && ! grep -q "??" "$SP/full.txt" \
+      && pass "parts mode: references across parts resolve in the full build" \
+      || fail "parts mode: a cross-part reference is unresolved in the full build"
+    if [ -f "$SP/mono.pdf" ]; then
+      pdftotext "$SP/mono.pdf" "$SP/mono.txt"
+      diff -q "$SP/full.txt" "$SP/mono.txt" >/dev/null \
+        && pass "parts mode: text identical to the same report written as one file" \
+        || fail "parts mode: differs from the single-file build (diff $SP/full.txt $SP/mono.txt)"
+    else fail "parts mode: the single-file comparison build failed"; sed -n '1,8p' "$SP/mono.log"; fi
+    before="$(cksum < "$SP/report.pdf")"
+    ( cd "$SP" && "${SPDFMD[@]}" 'report#discussion' > part.log 2>&1 )
+    if [ -f "$SP/report.discussion.pdf" ]; then
+      pass "parts mode: report#discussion builds report.discussion.pdf"
+      [ "$before" = "$(cksum < "$SP/report.pdf")" ] \
+        && pass "parts mode: a partial build leaves report.pdf alone" \
+        || fail "parts mode: a partial build overwrote report.pdf"
+      pdftotext "$SP/report.discussion.pdf" - | grep -q "??" \
+        && pass "parts mode: references to left-out parts print as ??, as documented" \
+        || fail "parts mode: expected ?? for references into parts that were left out"
+      # v1.27.6: a part has no cover (form block / title page); the full report keeps its own
+      pdftotext -l 1 "$SP/report.pdf" - | grep -q "Experiment No" \
+        && ! pdftotext -l 1 "$SP/report.discussion.pdf" - | grep -q "Experiment No" \
+        && pass "parts mode: a partial build has no cover, the full report does" \
+        || fail "parts mode: the cover is missing from the full report or still on the partial build"
+    else fail "parts mode: report#discussion did not build"; sed -n '1,8p' "$SP/part.log"; fi
+    # a+b builds both, named in report order whatever order you typed; a bare
+    # \input line (no {=latex} fence) works from inside a folder part
+    ( cd "$SP" && "${SPDFMD[@]}" 'report#appendix+workup' > plus.log 2>&1 )
+    [ -f "$SP/report.workup+appendix.pdf" ] \
+      && pass "parts mode: report#appendix+workup builds both, named in report order" \
+      || { fail "parts mode: report#appendix+workup did not build report.workup+appendix.pdf"; sed -n '1,8p' "$SP/plus.log"; }
+    ( cd "$SP" && "${SPDFMD[@]}" 'report#procedure' > proc.log 2>&1 )
+    if [ -f "$SP/report.procedure.pdf" ]; then
+      pdftotext "$SP/report.procedure.pdf" "$SP/proc.txt"
+      grep -q "pulled in with a bare" "$SP/proc.txt" && grep -q "Figure 1 is defined" "$SP/proc.txt" \
+        && pass "parts mode: a bare \\input from a part is typeset, and a folder part resolves its own references" \
+        || fail "parts mode: the bare \\input figure or its reference is missing from report.procedure.pdf"
+    else fail "parts mode: report#procedure (a folder) did not build"; sed -n '1,8p' "$SP/proc.log"; fi
+    ( cd "$SP" && rm -f report.discussion.pdf && "${SPDFMD[@]}" parts/40-discussion.md > path.log 2>&1 )
+    [ -f "$SP/report.discussion.pdf" ] \
+      && pass "parts mode: naming a part's own path builds it too" \
+      || fail "parts mode: building by a part's path failed"
+    ( cd "$SP" && "${SPDFMD[@]}" report --section no-such-part > bad.log 2>&1 ) \
+      && fail "parts mode: an unknown --section built something" \
+      || pass "parts mode: an unknown --section is an error"
+    # the cache (pdfmd >= 3.17.0): same text, one pass when warm, no ?? and the
+    # right section numbers in a part built alone. Its own cache folder, so the
+    # test never touches (or depends on) the user's.
+    if "${SPDFMD[@]}" --help 2>&1 | grep -q -- "--no-cache"; then
+      export XDG_CACHE_HOME="$WORK/xdg-cache"
+      ( cd "$SP" && rm -f report.pdf && "${SPDFMD[@]}" report --cache > c1.log 2>&1 \
+          && "${SPDFMD[@]}" report --cache -v > c2.log 2>&1 )
+      if [ -f "$SP/report.pdf" ]; then
+        pdftotext "$SP/report.pdf" "$SP/cache.txt"
+        diff -q "$SP/full.txt" "$SP/cache.txt" >/dev/null \
+          && pass "cache: the cached build's text is identical to the Pandoc-run build" \
+          || fail "cache: text differs from the Pandoc-run build (diff $SP/full.txt $SP/cache.txt)"
+        grep -q "1 pass(es)" "$SP/c2.log" \
+          && pass "cache: an unchanged document settles in one engine pass" \
+          || fail "cache: the second build needed more than one pass"
+      else fail "cache: --cache build failed"; sed -n '1,8p' "$SP/c1.log"; fi
+      ( cd "$SP" && "${SPDFMD[@]}" 'report#discussion' --cache > c3.log 2>&1 )
+      if [ -f "$SP/report.discussion.pdf" ]; then
+        pdftotext "$SP/report.discussion.pdf" "$SP/cache-part.txt"
+        ! grep -q "??" "$SP/cache-part.txt" && grep -q "(Table 1, Results)" "$SP/cache-part.txt" \
+          && pass "cache: a part built alone resolves references into parts left out" \
+          || fail "cache: ?? or a missing number in the partial build"
+        grep -q "V. DISCUSSION" "$SP/cache-part.txt" \
+          && pass "cache: a part built alone keeps its section number from the full build" \
+          || fail "cache: the partial build renumbered the section"
+      else fail "cache: the partial --cache build failed"; sed -n '1,8p' "$SP/c3.log"; fi
+      unset XDG_CACHE_HOME
+    else echo "  skip (cache checks need pdfmd >= 3.17.0)"; fi
+  else fail "parts mode: the full report did not build"; sed -n '1,12p' "$SP/full.log"; fi
+fi
+}
+
+section_templates() {
+echo
+echo "== templates and snippets (v1.25.3) =="
+# new-report.sh must make a folder that builds, in each course and each variant;
+# every snippet must still compile. Skipped without pdfmd >= 3.16.0 and pdftotext.
+if [ ${#SPDFMD[@]} -eq 0 ] || ! command -v pdftotext >/dev/null \
+   || ! "${SPDFMD[@]}" --help 2>&1 | grep -q -- "--list-parts"; then
+  echo "  skip (needs pdfmd >= 3.16.0 and pdftotext)"
+elif ! grep -qi "STIX Two Math" <<< "$FONT_FAMILIES"; then
+  echo "  skip (the templates use the real house fonts, which this machine lacks)"
+else
+  TP="$WORK/tpl"; mkdir -p "$TP"
+  for combo in "CHEM212L dummy" "CHEM212L empty" "CHEM220L dummy" "CHEM220L empty"; do
+    set -- $combo
+    D="$TP/$1-$2"
+    if bash "$HERE/templates/new-report.sh" "$1" "$2" "$D" > "$D.log" 2>&1; then
+      ( cd "$D" && "${SPDFMD[@]}" report > build.log 2>&1 )
+      if [ -f "$D/report.pdf" ] && ! pdftotext "$D/report.pdf" - | grep -q "??"; then
+        pass "template $1 $2 builds from new-report.sh"
+      else fail "template $1 $2 did not build cleanly"; sed -n '1,8p' "$D/build.log"; fi
+    else fail "new-report.sh $1 $2 failed"; sed -n '1,5p' "$D.log"; fi
+  done
+  if bash "$HERE/templates/snippets/check.sh" "$TP/snippets" > "$TP/snippets.log" 2>&1
+  then pass "every snippet builds ($(tail -1 "$TP/snippets.log" | sed 's/ (.*//'))"
+  else fail "a snippet no longer builds"; tail -8 "$TP/snippets.log"; fi
+fi
+}
+
+section_plotcache() {
+echo
+echo "== plot cache (v1.26.0) =="
+# Whole plot pictures stored as PDFs and reused: the cached build must give the
+# same words (to 0.05 bp) and the same pages as pictures as the uncached one, a
+# CSV edit must show, and plots that differ only in colour must not share an
+# entry. Needs pdfmd >= 3.18.0, LuaLaTeX, the house fonts and pdftotext; it
+# builds the snippets' report several times, so it takes a few minutes.
+if [ ${#SPDFMD[@]} -eq 0 ] || ! command -v pdftotext >/dev/null || ! command -v pdftoppm >/dev/null \
+   || ! "${SPDFMD[@]}" --help 2>&1 | grep -q -- "--cache-plots"; then
+  echo "  skip (needs pdfmd >= 3.18.0, pdftotext and pdftoppm)"
+elif ! grep -qi "STIX Two Math" <<< "$FONT_FAMILIES"; then
+  echo "  skip (this machine lacks the house fonts)"
+else
+  PC="$WORK/plotcache"
+  if bash "$HERE/templates/snippets/check.sh" "$PC" > "$PC.log" 2>&1 \
+     && python3 "$HERE/dependencies/plot_cache_check.py" "$PC/r" "${SPDFMD[@]}" > "$PC.out" 2>&1
+  then cat "$PC.out"; pass "the plot cache gives the same document, and notices changed data"
+  else cat "$PC.out" 2>/dev/null; fail "the plot cache check failed (see above; log $PC.log)"; fi
+fi
+}
+
+SLOW_PIDS=()
+start_slow() {      # start_slow NAME FUNCTION
+  if [ "$MODE" = parallel ]; then
+    ( "$2" ) > "$WORK/slow-$1.out" 2>&1 &
+    SLOW_PIDS+=("$1:$!")
+  fi
+}
+finish_slow() {     # finish_slow NAME FUNCTION: at the section's place in the report
+  case "$MODE" in
+    quick)    echo; echo "== $1 =="; echo "  skip (--quick)" ;;
+    serial)   "$2" ;;
+    parallel) for entry in "${SLOW_PIDS[@]}"; do
+                if [ "${entry%%:*}" = "$1" ]; then wait "${entry#*:}"; cat "$WORK/slow-$1.out"; fi
+              done ;;
+  esac
+}
+
+if [ "$MODE" = parallel ]; then
+  start_slow "split-file reports" section_parts
+  start_slow "templates and snippets" section_templates
+  start_slow "plot cache" section_plotcache
+fi
 
 echo "== build =="
 for engine in lualatex xelatex pdflatex; do
@@ -658,156 +864,15 @@ sys.exit(1 if bad else 0)
 PY
 PYSTATUS3=$?
 
-echo
-echo "== split-file reports (v1.25.2) =="
-# A report cut into parts/ must build to exactly what the same text builds to as
-# one file; a part built on its own must come out, under its own name, without
-# touching the full PDF; and a mistyped section name must fail, not build the
-# wrong thing. Needs pdfmd >= 3.16.0 (parts mode); skipped, not failed, without it.
-if command -v pdfmd >/dev/null; then SPDFMD=(pdfmd)
-elif [ -f "$HOME/dev/python-projects/pdfmd.py" ]; then SPDFMD=(python3 "$HOME/dev/python-projects/pdfmd.py")
-else SPDFMD=(); fi
-if [ ${#SPDFMD[@]} -eq 0 ] || ! command -v pdftotext >/dev/null; then
-  echo "  skip (needs pdfmd and pdftotext)"
-elif ! "${SPDFMD[@]}" --help 2>&1 | grep -q -- "--list-parts"; then
-  echo "  skip (this pdfmd predates parts mode; needs >= 3.16.0)"
-else
-  SP="$WORK/split"; mkdir -p "$SP"
-  cp -RL "$HERE"/examples/tex/split-report-demo/. "$SP"/
-  cp "$HERE"/chemicals.tex "$SP"/ 2>/dev/null
-  rm -rf "$SP"/backup "$SP"/parts/backup
-  if ! fc-list 2>/dev/null | grep -qi "STIX Two Math"; then
-    sed -i.bak 's/^mainfont:.*/mainfont: "TeX Gyre Termes"/' "$SP/metadata.yaml" && rm -f "$SP/metadata.yaml.bak"
-    printf '\\labsetup{mathfont=TeX Gyre Termes Math}\n' >> "$SP/preamble.tex"
-  fi
-  ( cd "$SP"
-    "${SPDFMD[@]}" report > full.log 2>&1 && [ -f report.pdf ] && cp report.pdf full.pdf
-    # the same text as one file: scaffold, then every part in order, in a copy
-    # of the folder with no parts/ (beside one, mono.md would be a scaffold too)
-    rm -rf mono && mkdir mono && cp -RL . mono/ 2>/dev/null; rm -rf mono/mono mono/parts mono/backup
-    { cat report.md; find parts -name "*.md" | sort | while read -r f; do cat "$f"; echo; done; } > mono/report.md
-    ( cd mono && "${SPDFMD[@]}" report > ../mono.log 2>&1 && cp report.pdf ../mono.pdf ) )
-  if [ -f "$SP/full.pdf" ]; then
-    pass "parts mode: the full report builds"
-    pdftotext "$SP/full.pdf" "$SP/full.txt"
-    grep -q "(Table 1, Results)" "$SP/full.txt" && ! grep -q "??" "$SP/full.txt" \
-      && pass "parts mode: references across parts resolve in the full build" \
-      || fail "parts mode: a cross-part reference is unresolved in the full build"
-    if [ -f "$SP/mono.pdf" ]; then
-      pdftotext "$SP/mono.pdf" "$SP/mono.txt"
-      diff -q "$SP/full.txt" "$SP/mono.txt" >/dev/null \
-        && pass "parts mode: text identical to the same report written as one file" \
-        || fail "parts mode: differs from the single-file build (diff $SP/full.txt $SP/mono.txt)"
-    else fail "parts mode: the single-file comparison build failed"; sed -n '1,8p' "$SP/mono.log"; fi
-    before="$(cksum < "$SP/report.pdf")"
-    ( cd "$SP" && "${SPDFMD[@]}" 'report#discussion' > part.log 2>&1 )
-    if [ -f "$SP/report.discussion.pdf" ]; then
-      pass "parts mode: report#discussion builds report.discussion.pdf"
-      [ "$before" = "$(cksum < "$SP/report.pdf")" ] \
-        && pass "parts mode: a partial build leaves report.pdf alone" \
-        || fail "parts mode: a partial build overwrote report.pdf"
-      pdftotext "$SP/report.discussion.pdf" - | grep -q "??" \
-        && pass "parts mode: references to left-out parts print as ??, as documented" \
-        || fail "parts mode: expected ?? for references into parts that were left out"
-    else fail "parts mode: report#discussion did not build"; sed -n '1,8p' "$SP/part.log"; fi
-    # a+b builds both, named in report order whatever order you typed; a bare
-    # \input line (no {=latex} fence) works from inside a folder part
-    ( cd "$SP" && "${SPDFMD[@]}" 'report#appendix+workup' > plus.log 2>&1 )
-    [ -f "$SP/report.workup+appendix.pdf" ] \
-      && pass "parts mode: report#appendix+workup builds both, named in report order" \
-      || { fail "parts mode: report#appendix+workup did not build report.workup+appendix.pdf"; sed -n '1,8p' "$SP/plus.log"; }
-    ( cd "$SP" && "${SPDFMD[@]}" 'report#procedure' > proc.log 2>&1 )
-    if [ -f "$SP/report.procedure.pdf" ]; then
-      pdftotext "$SP/report.procedure.pdf" "$SP/proc.txt"
-      grep -q "pulled in with a bare" "$SP/proc.txt" && grep -q "Figure 1 is defined" "$SP/proc.txt" \
-        && pass "parts mode: a bare \\input from a part is typeset, and a folder part resolves its own references" \
-        || fail "parts mode: the bare \\input figure or its reference is missing from report.procedure.pdf"
-    else fail "parts mode: report#procedure (a folder) did not build"; sed -n '1,8p' "$SP/proc.log"; fi
-    ( cd "$SP" && rm -f report.discussion.pdf && "${SPDFMD[@]}" parts/40-discussion.md > path.log 2>&1 )
-    [ -f "$SP/report.discussion.pdf" ] \
-      && pass "parts mode: naming a part's own path builds it too" \
-      || fail "parts mode: building by a part's path failed"
-    ( cd "$SP" && "${SPDFMD[@]}" report --section no-such-part > bad.log 2>&1 ) \
-      && fail "parts mode: an unknown --section built something" \
-      || pass "parts mode: an unknown --section is an error"
-    # the cache (pdfmd >= 3.17.0): same text, one pass when warm, no ?? and the
-    # right section numbers in a part built alone. Its own cache folder, so the
-    # test never touches (or depends on) the user's.
-    if "${SPDFMD[@]}" --help 2>&1 | grep -q -- "--no-cache"; then
-      export XDG_CACHE_HOME="$WORK/xdg-cache"
-      ( cd "$SP" && rm -f report.pdf && "${SPDFMD[@]}" report --cache > c1.log 2>&1 \
-          && "${SPDFMD[@]}" report --cache -v > c2.log 2>&1 )
-      if [ -f "$SP/report.pdf" ]; then
-        pdftotext "$SP/report.pdf" "$SP/cache.txt"
-        diff -q "$SP/full.txt" "$SP/cache.txt" >/dev/null \
-          && pass "cache: the cached build's text is identical to the Pandoc-run build" \
-          || fail "cache: text differs from the Pandoc-run build (diff $SP/full.txt $SP/cache.txt)"
-        grep -q "1 pass(es)" "$SP/c2.log" \
-          && pass "cache: an unchanged document settles in one engine pass" \
-          || fail "cache: the second build needed more than one pass"
-      else fail "cache: --cache build failed"; sed -n '1,8p' "$SP/c1.log"; fi
-      ( cd "$SP" && "${SPDFMD[@]}" 'report#discussion' --cache > c3.log 2>&1 )
-      if [ -f "$SP/report.discussion.pdf" ]; then
-        pdftotext "$SP/report.discussion.pdf" "$SP/cache-part.txt"
-        ! grep -q "??" "$SP/cache-part.txt" && grep -q "(Table 1, Results)" "$SP/cache-part.txt" \
-          && pass "cache: a part built alone resolves references into parts left out" \
-          || fail "cache: ?? or a missing number in the partial build"
-        grep -q "V. DISCUSSION" "$SP/cache-part.txt" \
-          && pass "cache: a part built alone keeps its section number from the full build" \
-          || fail "cache: the partial build renumbered the section"
-      else fail "cache: the partial --cache build failed"; sed -n '1,8p' "$SP/c3.log"; fi
-      unset XDG_CACHE_HOME
-    else echo "  skip (cache checks need pdfmd >= 3.17.0)"; fi
-  else fail "parts mode: the full report did not build"; sed -n '1,12p' "$SP/full.log"; fi
-fi
+finish_slow 'split-file reports' section_parts
+
+finish_slow 'templates and snippets' section_templates
+
+finish_slow 'plot cache' section_plotcache
 
 echo
-echo "== templates and snippets (v1.25.3) =="
-# new-report.sh must make a folder that builds, in each course and each variant;
-# every snippet must still compile. Skipped without pdfmd >= 3.16.0 and pdftotext.
-if [ ${#SPDFMD[@]} -eq 0 ] || ! command -v pdftotext >/dev/null \
-   || ! "${SPDFMD[@]}" --help 2>&1 | grep -q -- "--list-parts"; then
-  echo "  skip (needs pdfmd >= 3.16.0 and pdftotext)"
-elif ! grep -qi "STIX Two Math" <<< "$FONT_FAMILIES"; then
-  echo "  skip (the templates use the real house fonts, which this machine lacks)"
-else
-  TP="$WORK/tpl"; mkdir -p "$TP"
-  for combo in "CHEM212L dummy" "CHEM212L empty" "CHEM220L dummy" "CHEM220L empty"; do
-    set -- $combo
-    D="$TP/$1-$2"
-    if bash "$HERE/templates/new-report.sh" "$1" "$2" "$D" > "$D.log" 2>&1; then
-      ( cd "$D" && "${SPDFMD[@]}" report > build.log 2>&1 )
-      if [ -f "$D/report.pdf" ] && ! pdftotext "$D/report.pdf" - | grep -q "??"; then
-        pass "template $1 $2 builds from new-report.sh"
-      else fail "template $1 $2 did not build cleanly"; sed -n '1,8p' "$D/build.log"; fi
-    else fail "new-report.sh $1 $2 failed"; sed -n '1,5p' "$D.log"; fi
-  done
-  if bash "$HERE/templates/snippets/check.sh" "$TP/snippets" > "$TP/snippets.log" 2>&1
-  then pass "every snippet builds ($(tail -1 "$TP/snippets.log" | sed 's/ (.*//'))"
-  else fail "a snippet no longer builds"; tail -8 "$TP/snippets.log"; fi
-fi
-
-echo
-echo "== plot cache (v1.26.0) =="
-# Whole plot pictures stored as PDFs and reused: the cached build must give the
-# same words (to 0.05 bp) and the same pages as pictures as the uncached one, a
-# CSV edit must show, and plots that differ only in colour must not share an
-# entry. Needs pdfmd >= 3.18.0, LuaLaTeX, the house fonts and pdftotext; it
-# builds the snippets' report several times, so it takes a few minutes.
-if [ ${#SPDFMD[@]} -eq 0 ] || ! command -v pdftotext >/dev/null || ! command -v pdftoppm >/dev/null \
-   || ! "${SPDFMD[@]}" --help 2>&1 | grep -q -- "--cache-plots"; then
-  echo "  skip (needs pdfmd >= 3.18.0, pdftotext and pdftoppm)"
-elif ! grep -qi "STIX Two Math" <<< "$FONT_FAMILIES"; then
-  echo "  skip (this machine lacks the house fonts)"
-else
-  PC="$WORK/plotcache"
-  if bash "$HERE/templates/snippets/check.sh" "$PC" > "$PC.log" 2>&1 \
-     && python3 "$HERE/dependencies/plot_cache_check.py" "$PC/r" "${SPDFMD[@]}" > "$PC.out" 2>&1
-  then cat "$PC.out"; pass "the plot cache gives the same document, and notices changed data"
-  else cat "$PC.out" 2>/dev/null; fail "the plot cache check failed (see above; log $PC.log)"; fi
-fi
-
-echo
+[ -s "$WORK/failures" ] && FAILED=1
+echo "($MODE run, ${SECONDS}s)"
 if [ $FAILED -eq 0 ] && [ $PYSTATUS -eq 0 ] && [ $PYSTATUS2 -eq 0 ] && [ $PYSTATUS3 -eq 0 ]; then
   echo "All checks passed."
   exit 0

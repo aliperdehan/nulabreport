@@ -17,6 +17,24 @@ check an install is not stale.
 
 ---
 
+## v1.27.6 — 2026-10-08
+
+### Changed
+
+- A partial build (`pdfmd report#results`, `pdfmd parts/45-results.md`) no longer draws the cover — the form block,
+  the title page or the prelab title block — so the page starts at the part. `nulabreport.lua` takes `title` out of
+  the metadata when pdfmd marks the build `pdfmd-partial` (Pandoc calls `\maketitle` only when there is a title; the
+  style uses `\@title` nowhere else) and keeps it as `title-meta` for the PDF properties. `partial-title: true` in
+  the front matter keeps the cover; a full build is unchanged. (A `\renewcommand{\maketitle}` through
+  `header-includes` was tried first and does not work: the `-H` files pdfmd passes replace that key.)
+- Manual §4.21 says so; the smoke test checks that a part has no cover and the full report still has one.
+- The smoke test is faster (was 14.4 minutes, all sections in sequence): `--quick` skips the three slow sections
+  (parts mode, templates and snippets, the plot cache) for the edit loop, and in a full run those three run in the
+  background side by side with the rest; `--serial` restores the old order. A failure in a background section is
+  recorded in a file, since it cannot set the parent's flag.
+
+---
+
 ## v1.27.5 — 2026-10-08
 
 ### Fixed

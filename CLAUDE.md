@@ -77,8 +77,14 @@ is authoritative and this is under active development.
 ```bash
 bash dependencies/setup-sandbox.sh     # first time in a fresh container
 # ... edit nulabreport.sty / nulabreport.lua ...
-bash dependencies/smoke-test.sh        # must pass before you show the author anything
+bash dependencies/smoke-test.sh --quick   # the edit loop: about 3 minutes
+bash dependencies/smoke-test.sh           # everything; must pass before you show the author anything
 ```
+
+The full run was 14 minutes when every section ran one after another; the three slow ones (parts mode,
+templates and snippets, the plot cache) now run side by side, and `--quick` leaves them out. `--serial` is the old
+one-after-another order, for debugging. Run the full test as a harness-managed background job and never edit
+`smoke-test.sh` while it runs (bash reads a script as it goes).
 
 The smoke test builds `dependencies/LR_sample.md` with all three engines and checks the
 things that have actually broken before: landscape pages are genuinely wide and
