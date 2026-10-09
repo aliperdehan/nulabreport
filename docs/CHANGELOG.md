@@ -17,6 +17,21 @@ check an install is not stale.
 
 ---
 
+## v1.27.7 — 2026-10-09
+
+### Fixed
+
+- The Word/OpenDocument route (`office/nulabreport-office.lua`): the form block (Name / Date Performed /
+  Experiment No. / Title of Experiment) now has the grid of the LaTeX one — the Experiment No. rule is as short as
+  there (it had taken the whole column), the Name rule stops before a gap, and "Date Performed:" sits after it; the
+  title label spans the first two columns like its wider box in `\LabTitleBlock`, and the experiment number is
+  centred on its rule.
+- A partial build (`pdfmd report#results`) has no cover in a Word file either (the form, the title page), as in the
+  PDF since v1.27.6; `partial-title: true` brings it back. Together with pdfmd 3.24.21 this makes
+  `pdfmd -e soffice report#results` work.
+
+---
+
 ## v1.27.6 — 2026-10-08
 
 ### Changed

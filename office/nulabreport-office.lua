@@ -214,27 +214,32 @@ local function form(meta)
   local performed = meta_text(meta, "performed")
   local when = numeric_date(performed ~= "" and performed or meta_text(meta, "date"))
   local group = meta_text(meta, "group")
-  local function cell(width, content, underline)
+  local function cell(width, content, underline, span)
     local borders = underline and '<w:tcBorders><w:bottom w:val="single" w:sz="4" w:space="0" w:color="auto"/></w:tcBorders>' or ""
-    return string.format('<w:tc><w:tcPr><w:tcW w:w="%d" w:type="dxa"/>%s<w:vAlign w:val="bottom"/></w:tcPr>%s</w:tc>',
-      width, borders, content)
+    return string.format('<w:tc><w:tcPr><w:tcW w:w="%d" w:type="dxa"/>%s%s<w:vAlign w:val="bottom"/></w:tcPr>%s</w:tc>',
+      width, span and string.format('<w:gridSpan w:val="%d"/>', span) or "", borders, content)
   end
-  local function p(text, props) return paragraph(text == "" and "" or run(text, props), {}) end
+  local function p(text, props, ppr) return paragraph(text == "" and "" or run(text, props), ppr or {}) end
   local function row(cells) return "<w:tr>" .. table.concat(cells) .. "</w:tr>" end
-  local widths = {2400, 2700, 1900, 2026}
+  -- the grid of the LaTeX form (nulabreport.sty, \LabTitleBlock): label | Experiment No. value | rest of the
+  -- Name value | gap | "Date Performed:" | its value. The Experiment number's rule is as short as there, the
+  -- Name and Title rules as long, and the title label spans the first two columns like its wider box.
+  local widths = {1829, 691, 2261, 893, 1915, 1440}
+  local name_value = widths[2] + widths[3]
   local rows = {
-    row({cell(widths[1], p("Name:")), cell(widths[2], p(author), true), cell(widths[3], p("Date Performed:")),
-         cell(widths[4], p(when), true)}),
-    row({cell(widths[1], p("Experiment No.")), cell(widths[2], p(meta_text(meta, "experiment")), true),
-         cell(widths[3], p(group ~= "" and "Group:" or "")), cell(widths[4], p(group), group ~= "")}),
+    row({cell(widths[1], p("Name:")), cell(name_value, p(author), true, 2), cell(widths[4], p("")),
+         cell(widths[5], p("Date Performed:")), cell(widths[6], p(when), true)}),
+    row({cell(widths[1], p("Experiment No.")), cell(widths[2], p(meta_text(meta, "experiment"), nil, {jc = "center"}), true),
+         cell(widths[3], p("")), cell(widths[4], p("")),
+         cell(widths[5], p(group ~= "" and "Group:" or "")), cell(widths[6], p(group), group ~= "")}),
+    row({cell(widths[1] + widths[2], p("Title of Experiment:"), false, 2),
+         cell(widths[3] + widths[4] + widths[5] + widths[6], p(meta_text(meta, "title")), true, 4)}),
   }
-  local title_row = string.format('<w:tr><w:tc><w:tcPr><w:tcW w:w="%d" w:type="dxa"/><w:vAlign w:val="bottom"/></w:tcPr>%s</w:tc>' ..
-    '<w:tc><w:tcPr><w:tcW w:w="%d" w:type="dxa"/><w:gridSpan w:val="3"/><w:tcBorders><w:bottom w:val="single" w:sz="4" w:space="0" w:color="auto"/></w:tcBorders><w:vAlign w:val="bottom"/></w:tcPr>%s</w:tc></w:tr>',
-    widths[1], p("Title of Experiment:"), widths[2] + widths[3] + widths[4], p(meta_text(meta, "title")))
-  local grid = string.format('<w:tblGrid><w:gridCol w:w="%d"/><w:gridCol w:w="%d"/><w:gridCol w:w="%d"/><w:gridCol w:w="%d"/></w:tblGrid>',
-    widths[1], widths[2], widths[3], widths[4])
+  local grid = "<w:tblGrid>"
+  for _, width in ipairs(widths) do grid = grid .. string.format('<w:gridCol w:w="%d"/>', width) end
+  grid = grid .. "</w:tblGrid>"
   return {xml('<w:tbl><w:tblPr><w:tblW w:w="0" w:type="auto"/><w:tblLayout w:type="fixed"/></w:tblPr>', grid,
-    table.concat(rows), title_row, "</w:tbl>"), xml(paragraph("", {after = 6}))}
+    table.concat(rows), "</w:tbl>"), xml(paragraph("", {after = 6}))}
 end
 
 ---------------------------------------------------------------------------
@@ -495,7 +500,11 @@ return {
     doc = table_blocks(doc)
     if not (options.latexheadings) then doc = house_headings(doc) end
     local front = {}
-    if options.prelab then
+    -- a partial build (`report#results`) has no cover, as in the PDF: `partial-title: true` brings it back
+    local partial = meta_text(meta, "pdfmd-partial") == "true" and meta_text(meta, "partial-title") ~= "true"
+    if partial then
+      for _, key in ipairs({"title", "author", "date"}) do doc.meta[key] = nil end
+    elseif options.prelab then
       front = {}
     elseif options.titlepage then
       front = cover(meta, preamble, helpers)
