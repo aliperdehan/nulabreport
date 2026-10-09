@@ -17,6 +17,20 @@ check an install is not stale.
 
 ---
 
+## v1.27.8 — 2026-10-09
+
+### Changed
+
+- `metadata.yaml` (the pdfmd settings every report finds): the build record and the source now live beside the
+  report instead of inside it.
+  - `stamp: {store: file}` (pdfmd 3.25.8+): the BUILD NOTES block is no longer written into `report.md`; compiles,
+    restores and notes go to `.backups/report.hst`. `pdfmd report --history` lists them; an older report's block is
+    moved once with `pdfmd report --history-to-file`.
+  - `attach-source: true` with `strip-comments: false` (pdfmd 3.25.13+): every report PDF carries its merged source
+    (Markdown, metadata, preamble, the bibliography entries it cites, `tables/*.csv`) with comments and the YAML
+    files' own text, so `pdfmd --restore report.pdf` writes back a folder that is byte-identical to the original
+    apart from the photographs/spectra, which a plain attach does not store (`bundle: true` would).
+
 ## v1.27.7 — 2026-10-09
 
 ### Fixed

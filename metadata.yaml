@@ -92,9 +92,25 @@ pdfmd-options:
   # instead of overwriting the one live line -- switch this file's own copy
   # to mode: replace (or pass --stamp-mode replace on the command line) if
   # that log gets too long to be useful.
+  #
+  # store: file (pdfmd v3.25.8+) moves the whole BUILD NOTES block out of the
+  # report and into .backups/report.hst, a plain text history file beside the
+  # snapshots: the report's own text is no longer edited by a build, and every
+  # compile, restore and note stays in one place (`pdfmd report --history`).
+  # `pdfmd report --history-to-file` moves an older report's block there once;
+  # `--history-to-notes` brings it back.
   stamp:
     packages: [nulabreport]
     mode: history
+    store: file
+  # The PDF carries its own source (pdfmd v3.22.1+): the report merged into one
+  # Markdown file with the metadata, preamble, bibliography entries it cites
+  # and its tables/*.csv inside, so `pdfmd --restore report.pdf` writes the
+  # folder back. strip-comments: false makes that a full copy -- comments and
+  # the YAML files' own text included (pdfmd v3.25.13+). Not a --bundle: the
+  # photographs and spectra stay out (that is what makes it small).
+  attach-source: true
+  strip-comments: false
   # Source snapshots (pdfmd v3.9.0+): after every successful compile, the
   # report's .md is copied into .backups/ beside it. Skipped when nothing
   # changed since the newest snapshot (older hand-made ones count too, in
