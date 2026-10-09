@@ -90,7 +90,7 @@ echo "== split-file reports (v1.25.2) =="
 # wrong thing. Needs pdfmd >= 3.16.0 (parts mode); skipped, not failed, without it.
 if [ ${#SPDFMD[@]} -eq 0 ] || ! command -v pdftotext >/dev/null; then
   echo "  skip (needs pdfmd and pdftotext)"
-elif ! "${SPDFMD[@]}" --help 2>&1 | grep -q -- "--list-parts"; then
+elif ! "${SPDFMD[@]}" --help all 2>&1 | grep -q -- "--list-parts"; then
   echo "  skip (this pdfmd predates parts mode; needs >= 3.16.0)"
 else
   SP="$WORK/split"; mkdir -p "$SP"
@@ -159,7 +159,7 @@ else
     # the cache (pdfmd >= 3.17.0): same text, one pass when warm, no ?? and the
     # right section numbers in a part built alone. Its own cache folder, so the
     # test never touches (or depends on) the user's.
-    if "${SPDFMD[@]}" --help 2>&1 | grep -q -- "--no-cache"; then
+    if "${SPDFMD[@]}" --help all 2>&1 | grep -q -- "--no-cache"; then
       export XDG_CACHE_HOME="$WORK/xdg-cache"
       ( cd "$SP" && rm -f report.pdf && "${SPDFMD[@]}" report --cache > c1.log 2>&1 \
           && "${SPDFMD[@]}" report --cache -v > c2.log 2>&1 )
@@ -194,7 +194,7 @@ echo "== templates and snippets (v1.25.3) =="
 # new-report.sh must make a folder that builds, in each course and each variant;
 # every snippet must still compile. Skipped without pdfmd >= 3.16.0 and pdftotext.
 if [ ${#SPDFMD[@]} -eq 0 ] || ! command -v pdftotext >/dev/null \
-   || ! "${SPDFMD[@]}" --help 2>&1 | grep -q -- "--list-parts"; then
+   || ! "${SPDFMD[@]}" --help all 2>&1 | grep -q -- "--list-parts"; then
   echo "  skip (needs pdfmd >= 3.16.0 and pdftotext)"
 elif ! grep -qi "STIX Two Math" <<< "$FONT_FAMILIES"; then
   echo "  skip (the templates use the real house fonts, which this machine lacks)"
@@ -225,7 +225,7 @@ echo "== plot cache (v1.26.0) =="
 # entry. Needs pdfmd >= 3.18.0, LuaLaTeX, the house fonts and pdftotext; it
 # builds the snippets' report several times, so it takes a few minutes.
 if [ ${#SPDFMD[@]} -eq 0 ] || ! command -v pdftotext >/dev/null || ! command -v pdftoppm >/dev/null \
-   || ! "${SPDFMD[@]}" --help 2>&1 | grep -q -- "--cache-plots"; then
+   || ! "${SPDFMD[@]}" --help all 2>&1 | grep -q -- "--cache-plots"; then
   echo "  skip (needs pdfmd >= 3.18.0, pdftotext and pdftoppm)"
 elif ! grep -qi "STIX Two Math" <<< "$FONT_FAMILIES"; then
   echo "  skip (this machine lacks the house fonts)"
