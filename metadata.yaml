@@ -1,8 +1,8 @@
 # Shared pandoc metadata for NU chemistry lab reports.
 #
-# Copy this one file into a course folder. Everything else — the house style,
-# the reference style, the compound library, the shared bibliography — is
-# installed once and found automatically.
+# Copy or symlink this one file into a course folder. Everything else — the
+# house style, the reference style, the compound library, the shared
+# bibliography — is installed once and found automatically.
 
 documentclass: article
 fontsize: 12pt
