@@ -63,6 +63,10 @@ pdfmd-options:
   # lualatex rather than the `tex` family since v1.23.0: see metadata.yaml
   # (xelatex has no STIX Two Text Bold on macOS).
   pdf-engine: lualatex
+  # The rebuild cache, and the numbers of a section built alone (`pdfmd prelab#<section>`): see
+  # metadata.yaml (v1.27.10).
+  cache: {aux: true}
+  seed-labels: draft
   # No stamp override needed as of pdfmd v3.7.0 (2026-09-21): PDF-metadata
   # stamping used to collide with an external --metadata-file's own
   # header-includes (this file's, specifically) and silently drop it

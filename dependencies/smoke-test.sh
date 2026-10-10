@@ -29,10 +29,24 @@ done
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT
+# v1.27.10: metadata.yaml turns pdfmd's rebuild cache on, so every build here would use it: keep it in $WORK,
+# never the user's ~/.cache/pdfmd
+export XDG_CACHE_HOME="$WORK/xdg-cache"
+# One date for the whole run (v1.27.10): reports print \today, and a run that crossed midnight compared a build
+# dated the 10th with one dated the 11th. TeX reads SOURCE_DATE_EPOCH for \today only with FORCE_SOURCE_DATE=1.
+export SOURCE_DATE_EPOCH="${SOURCE_DATE_EPOCH:-$(date +%s)}" FORCE_SOURCE_DATE=1
 FAILED=0
 pass() { printf '  ok   %s\n' "$1"; }
 # (a failure in a background section cannot set FAILED here, so it is written to a file as well)
 fail() { printf '  FAIL %s\n' "$1"; FAILED=1; echo "$1" >> "$WORK/failures"; }
+# need_py SECTION MODULE...: a FAIL line that names what python3 lacks, rather than a traceback that drops the
+# section's checks without one (v1.27.10: a Homebrew upgrade took numpy away from `python3`)
+need_py() {
+  local missing
+  missing="$(python3 -c 'import importlib.util, sys; print(" ".join(m for m in sys.argv[1:] if importlib.util.find_spec(m) is None))' "${@:2}" 2>/dev/null)" \
+    || missing="(python3 did not run)"
+  [ -z "$missing" ] || fail "$1: $(command -v python3) has no $missing, so its checks did not run"
+}
 
 cd "$WORK"
 cp "$HERE"/{nulabreport.sty,nulabreport.lua,nu-labreport.csl,chemicals.tex,nulab.bib,metadata.yaml,preamble.tex} .
@@ -74,6 +88,9 @@ if command -v pdfmd >/dev/null; then SPDFMD=(pdfmd)
 elif [ -f "$HOME/dev/python-projects/pdfmd.py" ]; then SPDFMD=(python3 "$HOME/dev/python-projects/pdfmd.py")
 else SPDFMD=(); fi
 FONT_FAMILIES="$(fc-list : family 2>/dev/null)"
+# the reference builds below are plain ones, the cache off (pdfmd >= 3.17.0 has the switch)
+NOCACHE=()
+if [ ${#SPDFMD[@]} -gt 0 ] && "${SPDFMD[@]}" --help all 2>&1 | grep -q -- "--no-cache"; then NOCACHE=(--no-cache); fi
 
 # ---- the three slow sections (about 10 of the 14 minutes) -----------------------
 # Each lives in its own folder under $WORK and shares nothing with the rest, so by default they run
@@ -102,12 +119,12 @@ else
     printf '\\labsetup{mathfont=TeX Gyre Termes Math}\n' >> "$SP/preamble.tex"
   fi
   ( cd "$SP"
-    "${SPDFMD[@]}" report > full.log 2>&1 && [ -f report.pdf ] && cp report.pdf full.pdf
+    "${SPDFMD[@]}" report "${NOCACHE[@]}" > full.log 2>&1 && [ -f report.pdf ] && cp report.pdf full.pdf
     # the same text as one file: scaffold, then every part in order, in a copy
     # of the folder with no parts/ (beside one, mono.md would be a scaffold too)
     rm -rf mono && mkdir mono && cp -RL . mono/ 2>/dev/null; rm -rf mono/mono mono/parts mono/backup
     { cat report.md; find parts -name "*.md" | sort | while read -r f; do cat "$f"; echo; done; } > mono/report.md
-    ( cd mono && "${SPDFMD[@]}" report > ../mono.log 2>&1 && cp report.pdf ../mono.pdf ) )
+    ( cd mono && "${SPDFMD[@]}" report "${NOCACHE[@]}" > ../mono.log 2>&1 && cp report.pdf ../mono.pdf ) )
   if [ -f "$SP/full.pdf" ]; then
     pass "parts mode: the full report builds"
     pdftotext "$SP/full.pdf" "$SP/full.txt"
@@ -127,9 +144,22 @@ else
       [ "$before" = "$(cksum < "$SP/report.pdf")" ] \
         && pass "parts mode: a partial build leaves report.pdf alone" \
         || fail "parts mode: a partial build overwrote report.pdf"
-      pdftotext "$SP/report.discussion.pdf" - | grep -q "??" \
-        && pass "parts mode: references to left-out parts print as ??, as documented" \
-        || fail "parts mode: expected ?? for references into parts that were left out"
+      # v1.27.10: metadata.yaml says `seed-labels: draft` (pdfmd >= 3.26.0): a part built alone prints the full
+      # report's numbers for references into parts left out; `--seed-labels off` brings the ?? back
+      pdftotext "$SP/report.discussion.pdf" "$SP/part.txt"
+      if "${SPDFMD[@]}" --help all 2>&1 | grep -q -- "--seed-labels"; then
+        ! grep -q "??" "$SP/part.txt" && grep -q "(Table 1, Results)" "$SP/part.txt" \
+          && pass "parts mode: a part built alone prints the full report's numbers for the parts left out" \
+          || fail "parts mode: ?? or a wrong number in report#discussion for a reference into a part left out"
+        ( cd "$SP" && "${SPDFMD[@]}" 'report#discussion' --seed-labels off > off.log 2>&1 )
+        pdftotext "$SP/report.discussion.pdf" - | grep -q "??" \
+          && pass "parts mode: --seed-labels off prints references into parts left out as ??" \
+          || fail "parts mode: expected ?? with --seed-labels off"
+      else
+        grep -q "??" "$SP/part.txt" \
+          && pass "parts mode: references to left-out parts print as ?? (pdfmd < 3.26.0)" \
+          || fail "parts mode: expected ?? for references into parts that were left out"
+      fi
       # v1.27.6: a part has no cover (form block / title page); the full report keeps its own
       pdftotext -l 1 "$SP/report.pdf" - | grep -q "Experiment No" \
         && ! pdftotext -l 1 "$SP/report.discussion.pdf" - | grep -q "Experiment No" \
@@ -160,7 +190,7 @@ else
     # right section numbers in a part built alone. Its own cache folder, so the
     # test never touches (or depends on) the user's.
     if "${SPDFMD[@]}" --help all 2>&1 | grep -q -- "--no-cache"; then
-      export XDG_CACHE_HOME="$WORK/xdg-cache"
+      export XDG_CACHE_HOME="$WORK/xdg-cache-checks"      # a cold cache of its own
       ( cd "$SP" && rm -f report.pdf && "${SPDFMD[@]}" report --cache > c1.log 2>&1 \
           && "${SPDFMD[@]}" report --cache -v > c2.log 2>&1 )
       if [ -f "$SP/report.pdf" ]; then
@@ -182,7 +212,7 @@ else
           && pass "cache: a part built alone keeps its section number from the full build" \
           || fail "cache: the partial build renumbered the section"
       else fail "cache: the partial --cache build failed"; sed -n '1,8p' "$SP/c3.log"; fi
-      unset XDG_CACHE_HOME
+      export XDG_CACHE_HOME="$WORK/xdg-cache"
     else echo "  skip (cache checks need pdfmd >= 3.17.0)"; fi
   else fail "parts mode: the full report did not build"; sed -n '1,12p' "$SP/full.log"; fi
 fi
@@ -605,6 +635,7 @@ done
 
 echo
 echo "== check =="
+need_py check pypdf PIL numpy
 python3 - <<'PY'
 import sys, warnings, subprocess
 warnings.filterwarnings("ignore")
@@ -707,6 +738,7 @@ PYSTATUS=$?
 
 echo
 echo "== v1.5+ feature checks =="
+need_py "v1.5+ feature checks" pypdf
 python3 - <<'PY'
 import sys, warnings, subprocess
 warnings.filterwarnings("ignore")
@@ -806,6 +838,7 @@ for d in ir-overlay-demo ir-spectrum-demo; do
   lualatex -interaction=nonstopmode -halt-on-error "$d.tex" > "$d.txt" 2>&1 \
     && pass "$d builds" || { fail "$d builds"; grep -m3 '^!' "$d.txt"; }
 done
+need_py "overlay mode and colour keys" pypdf
 python3 - <<'PY'
 import sys, warnings
 warnings.filterwarnings("ignore")

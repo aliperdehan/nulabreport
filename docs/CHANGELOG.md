@@ -17,6 +17,48 @@ check an install is not stale.
 
 ---
 
+## v1.27.10 — 2026-10-10
+
+### Changed
+
+- **A part built alone (`pdfmd report#discussion`) prints the full report's numbers for the parts it leaves out.**
+  `metadata.yaml`, `genchem-metadata.yaml` and `prelab-metadata.yaml` set `pdfmd-options: {seed-labels: draft}`
+  (pdfmd 3.26.0+). pdfmd then has LaTeX run once over the whole report without writing a PDF and takes the numbers
+  from that pass. Without it, pdfmd counted them from the source text, which cannot see what the package numbers in its
+  own macros (`\chemicals`, the plots, schemes in `\input` files). Checked on copies of LR3, LR4-5 and the
+  split-report demo against that LaTeX pass (pdfmd 3.27.19):
+  - a reference to the Chemicals table printed "Section 3";
+  - LR3's own tables came out as 1-5 instead of 2-6, its equations one too low;
+  - LR4-5 had "(Figure 1a, Equation (5))" for "(Figure 2a, Table 3)";
+  - the demo's Discussion had "(Section 4, Results)" for "(Table 1, Results)".
+
+  The pass costs part of a build: on LR4-5 the Discussion took 82 s instead of 35 s, against 135 s for the whole report
+  (pdfmd 3.27.22). `--seed-labels off` skips it for one build, and
+  references into other parts then print as `??`.
+- **The rebuild cache is on**: `cache: {aux: true}` in the same three files, at the author's request. An unchanged
+  report is typeset in one engine pass instead of two or three. `pdfmd --no-cache` skips it for one build. The plot
+  cache (`plots: true`) stays off unless set.
+- Manual: "What a partial build is" and "Faster rebuilds: the cache" describe both. The timing paragraph no longer
+  quotes seconds that the pass changes. The troubleshooting entry for `??` in a part is rewritten, and a new one covers
+  a wrong number (a copied `metadata.yaml` without the line). The manual PDF is not rebuilt.
+- Split-report demo: the scaffold's comment, the Discussion and the Workup no longer say a part built alone prints
+  `??`.
+
+### Tests
+
+- `smoke-test.sh`:
+  - The partial build of the demo's Discussion must print "(Table 1, Results)" and no `??`. Before, it expected `??`,
+    which failed since pdfmd 3.26.0.
+  - `--seed-labels off` must bring the `??` back. With a pdfmd older than 3.26.0, the old `??` check runs instead.
+  - Every build uses a cache folder inside the test's own work folder (`XDG_CACHE_HOME`), now that `metadata.yaml`
+    turns the cache on. The cache checks still get a cold folder of their own.
+  - The two reference builds (the full report and the one-file copy) run with `--no-cache` when pdfmd has it.
+  - One date for the whole run (`SOURCE_DATE_EPOCH` with `FORCE_SOURCE_DATE=1`). The demo prints `\today`, and a run
+    that crossed midnight failed "the cached build's text is identical" by the date alone.
+  - Each Python section first checks that `python3` has what it imports (`need_py`), and says so in a FAIL line.
+    When a Homebrew upgrade left `python3` without numpy, the "check" section printed a traceback and dropped 11
+    checks with no FAIL line.
+
 ## v1.27.9 — 2026-10-10
 
 ### Changed

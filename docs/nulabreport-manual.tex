@@ -45,7 +45,7 @@
 
 \title{\textbf{\color{numaroon}nulabreport}\\[2pt]
   \large NU chemistry lab-report house style for pandoc + \LaTeX}
-\author{Version 1.27.9 --- 10 October 2026}
+\author{Version 1.27.10 --- 10 October 2026}
 \date{}
 
 \begin{document}
@@ -309,7 +309,7 @@ title page; the real current version is always whatever
 \toprule
 \textbf{Component} & \textbf{Version} & \textbf{Notes} \\
 \midrule \endhead
-\texttt{nulabreport.sty} & 1.27.9 & the version of record; bump it and add a
+\texttt{nulabreport.sty} & 1.27.10 & the version of record; bump it and add a
   \texttt{docs/CHANGELOG.md} entry in the same change \\
 \texttt{nulabreport.lua}, \texttt{update.py} & --- & no version of their own
   (the Lua header's used to be kept in step; nothing read it, so it was
@@ -1973,32 +1973,34 @@ are writing; it is not the report. It keeps every setting, but:
     is left out, so the page starts at the part itself (\texttt{partial-title: true}
     in the front matter brings it back); the running header, footer and the PDF's
     title are unchanged;
-  \item a reference into a part that was left out prints as \texttt{??}, and
-    figure and table numbers start again from the first one in the build;
-    the true numbers exist only in the full build;
+  \item a reference into a part that was left out prints its real number, and the
+    part's own sections, figures, tables and equations go on from the parts before
+    it. Before typesetting the part, \texttt{pdfmd} has \LaTeX{} run once over the
+    whole report without writing a PDF, and takes the numbers from that pass
+    (\texttt{seed-labels: draft} in the shipped \texttt{metadata.yaml}, v1.27.10;
+    pdfmd 3.26 or later). \texttt{pdfmd report\#discussion -{}-seed-labels off} skips
+    the pass for a quicker look: references into other parts then print as
+    \texttt{??}, and the numbers start again at 1;
   \item text moved to the Appendix (\S\ref{sec:moved}) is placed at the end
     when the Appendix part is not in the build, instead of stopping it;
   \item it never overwrites \texttt{report.pdf}, and writes no BUILD NOTES stamp.
 \end{itemize}
-On the LR4--5 report (29 pages, 30 IR plots), measured on the author's Mac: the
-whole report takes about 80~s; any one part takes at least about 10~s however short,
-which is \LaTeX{} loading the package and fonts; the Discussion (11 pages) took
-25~s and the Appendix (7 pages of spectra) 30~s. So the saving is real but
-bounded by what the part itself plots.
+A part still pays for \LaTeX{} loading the package and fonts, and for the pass
+over the whole report that gives it the other parts' numbers, so the saving is
+real but bounded: it is largest for a part that plots little in a report whose
+other parts plot a lot.
 
 \textbf{Faster rebuilds: the cache.} Pandoc normally typesets a report two or three
 times and throws everything away, so the first pass cannot know any number and
-prints \texttt{??}. With \texttt{pdfmd -{}-cache} (or \texttt{cache: \{aux: true\}}
-under \texttt{pdfmd-options:}; the shipped \texttt{metadata.yaml} has the line
-commented out) \texttt{pdfmd} instead keeps \LaTeX{}'s \texttt{.aux} files between
-builds, in \texttt{\textasciitilde/.cache/pdfmd}, and reruns the engine only while its log
-asks for it, as \texttt{latexmk} does. In parts mode it also feeds a part built
-alone from the last full build: references into parts left out resolve, and the
-section, figure, table and equation counters start where that part started in the
-full report, so \texttt{report\#discussion+appendix} reads ``V.\ Discussion'' and
-``VIII.\ Appendix'', not ``I.'' and ``II.''. Those numbers are the last full
-build's, so they are stale if you have since added or moved a figure or table
-elsewhere; \texttt{pdfmd} says so.
+prints \texttt{??}. With the cache (\texttt{cache: \{aux: true\}} under
+\texttt{pdfmd-options:}, on in the shipped \texttt{metadata.yaml} since v1.27.10;
+\texttt{pdfmd -{}-cache} for one build of a report whose metadata does not ask for it)
+\texttt{pdfmd} instead keeps \LaTeX{}'s \texttt{.aux} files between builds, in
+\texttt{\textasciitilde/.cache/pdfmd}, and reruns the engine only while its log asks for
+it, as \texttt{latexmk} does. A part built alone could also take the other parts'
+numbers from the last full build's \texttt{.aux} (\texttt{-{}-seed-labels aux}: no
+extra pass, but stale if you have since added or moved a figure or table elsewhere);
+the shipped \texttt{seed-labels: draft} pass is exact and needs no full build first.
 
 \begin{note}
 \textbf{What the cache is, and what it is not.} It never skips a build and never
@@ -2021,9 +2023,8 @@ here hashes the report to decide whether to rebuild.
     cache. A failed build also wipes that report's \LaTeX{} files and retries once.
   \item \textbf{When working on the package itself} (a change to
     \texttt{nulabreport.sty} or the Lua filter, or checking that a fix really fixed
-    something), build with \texttt{-{}-no-cache}: it is the way the author's
-    reports have always been built, so what you see is what a clean build gives. The
-    smoke test uses its own cache folder and never touches yours.
+    something), build with \texttt{-{}-no-cache}, so what you see is what a clean
+    build gives. The smoke test uses its own cache folder and never touches yours.
 \end{itemize}
 \end{note}
 
@@ -2908,8 +2909,17 @@ pdfmd's output). A copy of the package's file needs the line added;
 a link already has it.
 
 \textbf{A part builds with \texttt{??} where a table or equation number belongs.}
-It is a partial build: the label lives in a part that was left out
-(\S\ref{sec:parts}). Build the whole report for the real numbers.
+A part built alone takes the numbers of the parts left out from one pass over the
+whole report (\S\ref{sec:parts}). \texttt{??} there means the pass did not run
+(\texttt{-{}-seed-labels off}, or a pdfmd older than 3.26) or the label is in a file
+the report does not use. Build the whole report to check.
+
+\textbf{A part built alone shows a wrong table, figure or equation number.} The
+report's \texttt{metadata.yaml} is a copy older than v1.27.10, without
+\texttt{seed-labels: draft} under \texttt{pdfmd-options:}. pdfmd then counts the
+numbers from the source text, which cannot see what the package's own macros number
+(\cs{chemicals}, plots, schemes in \cs{input} files): a table can come out as
+``Section~3''. Add the line, or link the package's file instead of copying it.
 
 \textbf{Section headings lost their Roman numerals.} pandoc sets
 \texttt{secnumdepth} to $-\infty$ in its own preamble; the package puts it back.

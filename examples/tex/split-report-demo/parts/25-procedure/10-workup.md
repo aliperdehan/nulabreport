@@ -1,3 +1,3 @@
 ## Workup
 
-Figure \ref{fig:input-demo} is defined in the file above. Built alone, this file prints a pair of question marks; built with its folder, or in the full report, it resolves.
+Figure \ref{fig:input-demo} is defined in the file above. Built alone, this file still prints its number: pdfmd takes it from one pass over the whole report (`seed-labels: draft` in metadata.yaml).

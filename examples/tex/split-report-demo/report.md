@@ -15,9 +15,10 @@ group: 0
          pdfmd report#discussion          one part (report.discussion.pdf)
          pdfmd report#discussion+appendix  several (a+b, in report order)
 
-     A part built on its own cannot see the others: a reference to a table in
-     a part left out prints as ??. Build the whole report for the real
-     numbers. -->
+     A part built on its own still prints the full report's numbers for the
+     parts it leaves out: pdfmd first runs LaTeX once over the whole report
+     (`seed-labels: draft`, in metadata.yaml). `--seed-labels off` skips that
+     pass: references into other parts then print as ??. -->
 
 <!-- ============================================================
      BUILD NOTES
