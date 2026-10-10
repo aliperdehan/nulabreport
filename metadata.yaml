@@ -111,6 +111,14 @@ pdfmd-options:
   # photographs and spectra stay out (that is what makes it small).
   attach-source: true
   strip-comments: false
+  # Tables read from CSV files (`::: {.csv file="tables/x.csv"}`, pdfmd
+  # v3.27.2+): up to 30 rows and 10 columns before the table is cut (pdfmd's
+  # own default is 10 x 7). A cut table keeps its first and last rows and
+  # columns with an ellipsis between them and says so under it (v3.27.4+); a
+  # block's own rows= / cols= still win. Older pdfmd ignores this.
+  csv:
+    rows: 30
+    cols: 10
   # Source snapshots (pdfmd v3.9.0+): after every successful compile, the
   # report's .md is copied into .backups/ beside it. Skipped when nothing
   # changed since the newest snapshot (older hand-made ones count too, in

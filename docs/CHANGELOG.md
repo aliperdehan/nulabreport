@@ -17,6 +17,15 @@ check an install is not stale.
 
 ---
 
+## v1.27.9 — 2026-10-10
+
+### Changed
+
+- `metadata.yaml`: CSV tables (`::: {.csv file=...}`) show up to 30 rows and 10 columns before they are cut, instead of
+  pdfmd's 10 x 7 (`pdfmd-options: {csv: {rows: 30, cols: 10}}`, pdfmd 3.27.2+; older pdfmd ignores it). With pdfmd
+  3.27.4+ a cut table keeps its first and last rows and columns, with an ellipsis between them, and the note under it
+  says how many it shows. A block's own `rows=`/`cols=` still win.
+
 ## v1.27.8 — 2026-10-09
 
 ### Changed
