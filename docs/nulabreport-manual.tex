@@ -45,7 +45,7 @@
 
 \title{\textbf{\color{numaroon}nulabreport}\\[2pt]
   \large NU chemistry lab-report house style for pandoc + \LaTeX}
-\author{Version 1.28.2 --- 11 October 2026}
+\author{Version 1.28.3 --- 12 October 2026}
 \date{}
 
 \begin{document}
@@ -309,7 +309,7 @@ title page; the real current version is always whatever
 \toprule
 \textbf{Component} & \textbf{Version} & \textbf{Notes} \\
 \midrule \endhead
-\texttt{nulabreport.sty} & 1.28.2 & the version of record; bump it and add a
+\texttt{nulabreport.sty} & 1.28.3 & the version of record; bump it and add a
   \texttt{docs/CHANGELOG.md} entry in the same change \\
 \texttt{nulabreport.lua}, \texttt{update.py} & --- & no version of their own
   (the Lua header's used to be kept in step; nothing read it, so it was
@@ -2763,7 +2763,8 @@ from the report's folder:
 \begin{code}
 python3 spectrum_digitize.py nmr img/Fig22-4.png --show-rulers --overlay check/rulers.png
 python3 spectrum_digitize.py nmr img/Fig22-4.png --x-ticks 10:-1 \
-    --inset 7.8:-0.1 --inset 6.5:-0.1 --solvent 7.26 --mhz 500 --protons 10 \
+    --inset 7.8:-0.1 --inset 6.5:-0.1 --solvent 7.26 --solvent-style none \
+    --mhz 500 --protons 10 \
     --out csv/H1_X.csv --tex-out nmr/H1_X.tex --caption "..." \
     --multiplets-out csv/H1_X_mult.csv --overlay check/H1_X.png
 \end{code}
@@ -2801,9 +2802,15 @@ Validated on every Palleros MS, \textsuperscript{13}C and \textsuperscript{1}H
 figure in the CHEM212L reports: all printed $m/z$ found; the
 \textsuperscript{13}C lines within 0.11\,ppm of the hand read-outs, an inset
 within 0.02; on Fig.~22.4 the five \textsuperscript{1}H integrals within
-0.01\,H of the hand read-out and both $J$ within 0.1\,Hz. Two figures are not
-read cleanly: Fig.~21.9 draws its integrals through its insets, and Fig.~15.3
-keeps a small impurity integral near 7.0\,ppm in its trace. The method, every
+0.01\,H of the hand read-out and both $J$ within 0.1\,Hz. An integral the
+finders cannot pair (dashed, running off the top, or drawn over an inset, as
+Fig.~21.9 draws three) is still taken out of the trace when it floats over
+the spectrum (v1.28.3). Limits: on Fig.~21.9 short integral pieces between
+close lines remain and one integral reads wrong (its end lies in an inset);
+where an integral climbs straight up over a line (Fig.~21.18's 8.04) the
+line's height cannot be read, and it is drawn only up to where the integral
+joins it. The book does not mark every solvent line (Fig.~22.4's is
+unmarked): match it with \texttt{--solvent-style none}. The method, every
 figure's arguments and these limits are in the module docstring;
 \texttt{examples/tex/spectra-demo/make.sh} is a worked set.
 

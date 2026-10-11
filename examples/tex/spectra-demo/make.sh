@@ -56,8 +56,9 @@ nmr C13_BENZHYDROL Palleros_Fig21-7_13C-NMR_benzhydrol.png \
 
 # Palleros Fig. 22.4 -- 1H, 500 MHz: two insets (the second needs a shorter
 # ruler than the default --ruler-frac; the tool looks again by itself), five
-# integrals, J from the insets, integrals as H of C10H10O2.
+# integrals, J from the insets, integrals as H of C10H10O2. The book leaves
+# its CHCl3 line (7.27) unmarked: --solvent-style none.
 nmr H1_METHYL_CINNAMATE Palleros_Fig22-4_1H-NMR_methyl-trans-cinnamate.png \
   'Methyl \textit{trans}-cinnamate, \textsuperscript{1}H, 500~MHz, as the book lays it out; one label per multiplet, with its integral (\texttt{--label-integrals}).' \
-  --x-ticks 10:-1 --inset 7.8:-0.1 --inset 6.5:-0.1 --solvent 7.26 --decimals 2 \
+  --x-ticks 10:-1 --inset 7.8:-0.1 --inset 6.5:-0.1 --solvent 7.26 --solvent-style none --decimals 2 \
   --mhz 500 --protons 10 --label-integrals --multiplets-out csv/H1_METHYL_CINNAMATE_mult.csv

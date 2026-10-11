@@ -29,3 +29,5 @@ What to look for:
 - Fig. 22.4 (1H): two insets in place, five integral curves measured and
   taken out of the trace, labels with their integrals, and the multiplet
   table (`csv/H1_METHYL_CINNAMATE_mult.csv`) against LR6's hand read-out.
+  Its CHCl3 line (7.27) is left unmarked, as the book leaves it
+  (`--solvent-style none`; the book marks some solvent lines and not others).

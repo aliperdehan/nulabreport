@@ -297,11 +297,21 @@ python3 spectrum_digitize.py ms  img.png --x-ticks 40:20 --y-ticks 0:10 \
   measured and removed from the trace; stepped curves are split at their
   plateaus (not at a doublet's: 0.04 ppm / 20 Hz with `--mhz`); multiplets
   come from the inset covering them; `--protons N` gives integrals as H.
-  Validated on the nine ¹H figures (docstring sec. 4): 7 of 9 pass every
-  check. Known limits: Fig. 21.9 draws its integrals through its insets
-  (they trace as blocks; =CH integral wrong), Fig. 15.3 leaves a small
-  impurity integral near 7.0 ppm in the trace. Removing curves inside insets
-  was tried and took real lines out of other figures' insets: don't.
+  Validated on the nine ¹H figures (docstring sec. 4): 9 of 9 pass the redraw
+  check since v1.28.3. An integral the finders cannot pair is dropped by
+  `drop_floating` (thin, wider than a line, floating over the spectrum,
+  never falling left to right); this cleared Fig. 21.9's insets and Fig.
+  15.3's 7.07-6.90 bar. Running the integral finders inside insets was tried
+  and took real lines out of other figures' insets: don't. An inset whose
+  pen reads > 2x the main's (an integral over most of it) takes the
+  commonest single-run length instead. Limits: Fig. 21.9's =CH integral
+  wrong (its end is in an inset box); a line an integral climbs straight up
+  over (Fig. 21.18's 8.04) has an unreadable height. Putting the climbed
+  stretch back was tried and stretched one line of Fig. 22.4's 6.45 doublet
+  to its integral's top: don't.
+- Solvent: ¹H looks within 0.04 ppm, not under an integral. The book marks
+  some solvent lines and not others (21.15, 15.3 marked; 22.4, 21.3 not), and
+  height does not tell them apart: `--solvent-style none` per figure.
 - Labels: `--label-style follow` (default) or `top`, `--pitch` 3.8 mm,
   `--solvent-style arrow|label|none`, `--label-integrals` ('7.71 (1H)').
 - Clipped lines are read just below the cut and flagged `*`. The evidence is
