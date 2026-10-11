@@ -1,0 +1,94 @@
+% spectra-demo.tex
+%
+% tools/spectrum_digitize.py end to end, with the real package: a Palleros
+% mass spectrum and three 13C spectra, each as the ORIGINAL image, what the
+% tool FOUND on it, and the \labplot[kind=ms|nmr] drawing of its CSV.
+% Regenerate the CSVs and peak lists with `bash make.sh` (see README.md),
+% paste the lists from check/*.list, then build like any other demo:
+%   lualatex spectra-demo.tex
+\documentclass[12pt]{article}
+\usepackage[a4paper,margin=1.5cm]{geometry}
+\usepackage[orgchem]{nulabreport}
+
+\labsetup{furniture=false}
+
+\begin{document}
+
+\noindent\textbf{Palleros Fig.~22.12a: EI mass spectrum of methyl \textit{trans}-cinnamate. \texttt{spectrum\_digitize.py ms}; the labels are the $m/z$ printed on the figure.}\par\smallskip
+\noindent
+\begin{minipage}[t]{0.49\linewidth}\centering
+  \includegraphics[width=\linewidth,height=5.2cm,keepaspectratio]{img/Palleros_Fig22-12a_MS_methyl-trans-cinnamate.png}\\[2pt]
+  {\footnotesize Original image}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.49\linewidth}\centering
+  \includegraphics[width=\linewidth,height=5.2cm,keepaspectratio]{check/MS_METHYL_CINNAMATE_overlay.png}\\[2pt]
+  {\footnotesize What the tool found (ticks blue, trace red, peaks green)}
+\end{minipage}
+
+\labplot[kind=ms]
+  {csv/MS_METHYL_CINNAMATE.csv}
+  {51/74.0/78.0/,63/20.8/24.8/,77/97.1/101.1/,91/14.9/18.9/,103/100.2/104.2/,131/91.5/95.5/,162/36.4/40.4/}
+  {Methyl \textit{trans}-cinnamate, EI-MS; digitized from Palleros Fig.~22.12a (\texttt{kind=ms}).}
+\clearpage
+
+\noindent\textbf{Palleros Fig.~22.5: \textsuperscript{13}C NMR of methyl \textit{trans}-cinnamate (CDCl\textsubscript{3}). \texttt{spectrum\_digitize.py nmr}.}\par\smallskip
+\noindent
+\begin{minipage}[t]{0.49\linewidth}\centering
+  \includegraphics[width=\linewidth,height=3.2cm,keepaspectratio]{img/Palleros_Fig22-5_13C-NMR_methyl-trans-cinnamate.png}\\[2pt]
+  {\footnotesize Original image}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.49\linewidth}\centering
+  \includegraphics[width=\linewidth,height=3.2cm,keepaspectratio]{check/C13_METHYL_CINNAMATE_overlay.png}\\[2pt]
+  {\footnotesize What the tool found (ticks blue, trace red, peaks green)}
+\end{minipage}
+
+\labplot[kind=nmr, ymax=120]
+  {csv/C13_METHYL_CINNAMATE.csv}
+  {167.6/11.3/15.3/167.60/15.3/,145.0/47.6/51.6/145.00/51.6/,134.6/15.8/102.0/139.36/106/,130.5/58.8/102.0/133.73/106/,129.1/100.0/102.0/128.10/106/,128.3/92.1/102.0/122.47/106/,118.0/14.9/102.0/116.84/106/,52.0/37.1/41.1/52.00/41.1/,77.5/14.3//71.58/22.3/solvent}
+  {The default labels (\texttt{--label-style follow}): each just above its own line; the crowded group fanned at its own height. The solvent is marked as the book marks it.}
+
+\labplot[kind=nmr, ymax=124]
+  {csv/C13_METHYL_CINNAMATE.csv}
+  {167.6/11.3/104.0/167.60/110/,145.0/47.6/104.0/145.00/110/,134.6/15.8/104.0/139.36/110/,130.5/58.8/104.0/133.73/110/,129.1/100.0/104.0/128.10/110/,128.3/92.1/104.0/122.47/110/,118.0/14.9/104.0/116.84/110/,52.0/37.1/104.0/52.00/110/,77.5/14.3//71.58/22.3/solvent}
+  {The same data with \texttt{--label-style top}: every label on one level, as a spectrometer prints them.}
+\clearpage
+
+\noindent\textbf{Palleros Fig.~21.10: \textsuperscript{13}C NMR of \textit{trans}-cinnamyl alcohol, with an expansion inset (138--126~ppm) on its own ruler. The inset becomes a second plot.}\par\smallskip
+\noindent
+\begin{minipage}[t]{0.49\linewidth}\centering
+  \includegraphics[width=\linewidth,height=5.6cm,keepaspectratio]{img/Palleros_Fig21-10_13C-NMR_trans-cinnamyl-alcohol.png}\\[2pt]
+  {\footnotesize Original image}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.49\linewidth}\centering
+  \includegraphics[width=\linewidth,height=5.6cm,keepaspectratio]{check/C13_CINNAMYL_ALCOHOL_overlay.png}\\[2pt]
+  {\footnotesize What the tool found (ticks blue, trace red, peaks green)}
+\end{minipage}
+
+\labplot[kind=nmr, ymax=120]
+  {csv/C13_CINNAMYL_ALCOHOL.csv}
+  {137.13/24.3/102.0/141.87/106/,131.07/43.7/102.0/136.14/106/,129.00/100.0/102.0/130.40/106/,127.97/53.4/102.0/124.67/106/,126.85/97.3/102.0/118.94/106/,63.53/53.3/57.3/63.53/57.3/,77.81/12.4//83.85/20.4/solvent}
+  {\textit{trans}-Cinnamyl alcohol, full range (\texttt{csv/C13\_CINNAMYL\_ALCOHOL.csv}).}
+
+\labplot[kind=nmr, ymax=120]
+  {csv/C13_CINNAMYL_ALCOHOL_inset1.csv}
+  {137.07/23.7/27.7/137.07/27.7/,131.02/43.4/47.4/131.02/47.4/,128.97/46.5/102.0/129.09/106/,128.86/100.0/102.0/128.74/106/,127.85/53.0/57.0/127.85/57/,126.78/97.5/101.5/126.78/101.5/}
+  {The expansion, 138--126~ppm (\texttt{\_inset1.csv}, \texttt{\_inset1.list}): the 128.97/128.86 pair the full range shows as one line.}
+\clearpage
+
+\noindent\textbf{Palleros Fig.~21.7: \textsuperscript{13}C NMR of benzhydrol. The solvent stands 0.9~ppm from the CH--OH line, so its mark moves aside; the two tallest lines run off the top of the figure and are read just below the cut.}\par\smallskip
+\noindent
+\begin{minipage}[t]{0.49\linewidth}\centering
+  \includegraphics[width=\linewidth,height=3.6cm,keepaspectratio]{img/Palleros_Fig21-7_13C-NMR_benzhydrol.png}\\[2pt]
+  {\footnotesize Original image}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.49\linewidth}\centering
+  \includegraphics[width=\linewidth,height=3.6cm,keepaspectratio]{check/C13_BENZHYDROL_overlay.png}\\[2pt]
+  {\footnotesize What the tool found (ticks blue, trace red, peaks green)}
+\end{minipage}
+
+\labplot[kind=nmr, ymax=120]
+  {csv/C13_BENZHYDROL.csv}
+  {144.1/12.3/16.3/144.10/16.3/,128.6/100.0/102.0/133.65/106/,127.8/53.5/102.0/127.73/106/,126.8/100.0/102.0/121.82/106/,76.5/20.8/42.5/76.50/42.5/,77.4/38.5//61.84/46.5/solvent}
+  {Benzhydrol; digitized from Palleros Fig.~21.7. The line at 0~ppm is TMS, left unlabelled.}
+
+\end{document}

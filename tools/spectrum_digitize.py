@@ -186,17 +186,41 @@ marks as solvent the peaks within --solvent-window (default 0.5 ppm for 13C,
 0.05 for 1H) of the line nearest PPM -- centred on the line the figure shows,
 not on PPM, because figures are offset (Fig. 21.10 prints CDCl3 at 77.5-77.8)
 and a window wide enough for that around 77.16 also took benzhydrol's CH-OH
-line at 76.2 (Fig. 21.7) as solvent. Solvent lines stay in the peak table, are
-left out of the labels, and their offset from PPM is printed (REPORTED, never
+line at 76.2 (Fig. 21.7) as solvent. Solvent lines stay in the peak table, get
+one mark (below) instead of shift labels, and their offset from PPM is printed (REPORTED, never
 applied: the read-out notes found TMS/CDCl3 off by up to 0.7 ppm on some
 figures).
 
 Labels (the `fan` style of nulabreport.sty's nmr kind): every non-solvent
-main-axis peak, spread along the top at a 3.3 mm pitch (a rotated \\scriptsize
-label) for a --plot-width cm axis (13.5: \\labplot), groups centred on their
-lines, all at one level 10 % above the tallest line; printed as
-x/apex_y/knee_y/label_x/label_y/ with the ymax the call needs. --list-out
-writes the options and the list to a file.
+main-axis peak gets a rotated \\scriptsize label. Labels closer than --pitch
+(default 3.8 mm: the label is 9 pt = 3.2 mm across, and at 3.3 mm, the first
+release's pitch, a fanned group read as crowded in review) on a --plot-width cm
+axis (13.5: \\labplot) are pushed apart as a group, centred on their lines.
+--label-style:
+    follow (default since v1.28.1, asked for in review "like the IR labels"):
+           each group at its own height, 4 % above the highest point of the
+           trace under its lines and labels; a lone line's label stands
+           straight over it, a group's leaders rise to a knee 2 % above the
+           cluster and slant out to labels 4 % higher.
+    top    (v1.28.0): all labels on one level 10 % above the tallest line,
+           as a spectrometer prints them.
+Printed as x/apex_y/knee_y/label_x/label_y/text with the ymax the call needs
+(the highest label's foot + 14 %); --list-out writes the options and the list
+to a file.
+
+The solvent is marked once, at the centre of its lines (the review of v1.28.0
+found the mark missing: the book prints "solvent" with an arrow).
+--solvent-style:
+    arrow  (default) the book's own mark: the text (--solvent-label, default
+           "solvent"; CDCl$_3$ works) upright over an arrow to the line's top.
+           The entry's knee_y is empty, which the package draws as a callout.
+           Its place is the first of 4-12 mm right of the line, then left,
+           where the text clears the trace and every other label and leader;
+           else lifted over them (Fig. 21.7: benzhydrol's CH-OH line at 76.5
+           stands 0.9 ppm from the solvent's, and the first try sat on its
+           label).
+    label  a rotated label like the others, fanned with them.
+    none   no mark (the line is still drawn and kept in the peak table).
 
 --tms (default 0) does the same for the reference line: a TMS line within
 0.5 ppm (13C; 0.05 on a 1H axis) of the line nearest 0 is kept in the table,
@@ -237,8 +261,14 @@ reports (LR1-2, LR4-5, LR6):
                                         +0.32, +0.37
         Fig. 21.16 printed labels       19.85 -> 19.84, 19.22 -> 19.24
     On clipped lines the figure has no apex to read; the hand read-outs took
-    the flat top, this tool the line below the cut. Which is nearer the
-    instrument's value the figure cannot say.
+    the flat top, this tool the line below the cut. The figure cannot say
+    which is right, so it was checked against published benzophenone shifts
+    (CDCl3, an RSC supporting-information file found by web search,
+    2026-10-11: 196.7, 137.5, 132.4, 130.0, 128.2). The tool's unclipped
+    lines read 196.9, 137.7, 132.5, i.e. the figure runs ~+0.1-0.2 high (its
+    solvent too: 77.27 for 77.16). Its clipped lines read 130.1 and 128.3,
+    the same offset; the flat-top read-outs were 129.7 and 128.1, 0.3 and
+    0.1 under. So: below the cut, kept, and flagged '*' in the table.
     Figs. 21.19, 21.22, 15.4 have no read-out on file.
 
 Needs numpy and Pillow; imports ir_digitize.py (same folder) for the shared
@@ -1013,23 +1043,28 @@ def nmr_peaks(pts, tops, mask, region_top, args, pen=3):
     return out, base, noise, minh
 
 
-def fan_labels(peaks, left, right, width_cm, nd, pitch_mm=3.3):
-    """Spread rotated labels along the top of an NMR plot, as a spectrometer
-    prints them. peaks: (ppm, apex %), any order; left/right: the axis ends
-    in ppm (left the larger). Each label wants to sit over its own line; labels
-    closer than pitch_mm (a \\scriptsize rotated label, 7 pt + 2 x 1 pt
-    inner sep = 9 pt = 3.2 mm) are pushed apart as a group, centred on their
-    lines, and kept inside the axis. width_cm is the plot's width (\\labplot's
-    14.5 cm picture is ~13.5 cm of axis). -> (x, apex_y, knee_y, label_x,
-    label_y) per peak, label_x in ppm. All labels share one level, above the
-    tallest line; the leader rises from the line to the knee, then runs
-    straight to its label."""
+def fan_labels(peaks, left, right, width_cm, pitch_mm=3.8, mode="top", trace=None, gap=4.0):
+    """Spread rotated labels over the lines of an NMR plot. peaks: (ppm,
+    apex %, text), any order; left/right: the axis ends in ppm (left the
+    larger). Each label wants to sit over its own line; labels closer than
+    pitch_mm (a \\scriptsize rotated label, 7 pt + 2 x 1 pt inner sep = 9 pt
+    = 3.2 mm) are pushed apart as a group, centred on their lines, and kept
+    inside the axis. width_cm is the plot's width (\\labplot's 14.5 cm picture
+    is ~13.5 cm of axis). -> (x, apex_y, knee_y, label_x, label_y, text) per
+    peak, label_x in ppm.
+    mode "top": every label on one level 10 % above the tallest line, as a
+    spectrometer prints them; the leader rises from the line to a knee 4 %
+    above the tallest line, then runs straight to its label.
+    mode "follow": each group at its own height, like the IR and GC labels:
+    gap % above the highest point of the trace (trace: (ppm, %) pairs) under
+    the group's lines and labels, so a lone line's label stands just over it
+    (a straight leader) and a fanned group's knee clears the whole cluster."""
     if not peaks:
         return []
     span = left - right
     mm = width_cm * 10 / span                  # mm per ppm
     pk = sorted(peaks, key=lambda p: -p[0])     # left to right on the page
-    want = [(left - x) * mm for x, _ in pk]      # mm from the left end
+    want = [(left - p[0]) * mm for p in pk]      # mm from the left end
     groups = [[i] for i in range(len(pk))]
 
     def place(g):
@@ -1050,14 +1085,71 @@ def fan_labels(peaks, left, right, width_cm, nd, pitch_mm=3.3):
     for g in groups:
         for i, u in zip(g, place(g)):
             pos[i] = u
-    top = max(a for _, a in pk)
-    label_y = round(top + 10)
-    knee_y = top + 4
-    out = []
-    for i, (x, a) in enumerate(pk):
-        lx = left - pos[i] / mm
-        out.append((x, a, max(knee_y, a + 2), lx, label_y))
+    out = [None] * len(pk)
+    if mode == "top":
+        top = max(p[1] for p in pk)
+        label_y = round(top + 10)
+        for i, (x, a, t) in enumerate(pk):
+            out[i] = (x, a, max(top + 4, a + 2), left - pos[i] / mm, label_y, t)
+        return out
+    tr = np.array(trace if trace else [(p[0], p[1]) for p in pk], dtype=float)
+    for g in groups:
+        ends = [pos[i] for i in g] + [want[i] for i in g]
+        hi_ppm = left - (min(ends) - pitch_mm / 2) / mm
+        lo_ppm = left - (max(ends) + pitch_mm / 2) / mm
+        under = tr[(tr[:, 0] >= lo_ppm) & (tr[:, 0] <= hi_ppm), 1]
+        clear = max([pk[i][1] for i in g] + list(under))
+        if len(g) == 1:
+            # straight up: the knee sits on the label's foot
+            ly = round(clear + gap, 1)
+            knee = ly
+        else:
+            # room for the bend: leaders rise to the knee, then slant out
+            knee = round(clear + gap / 2, 1)
+            ly = round(knee + 4, 1)
+        for i in g:
+            x, a, t = pk[i]
+            out[i] = (x, a, max(knee, a + 1), left - pos[i] / mm, ly, t)
     return out
+
+
+def callout(x, a, left, right, width_cm, text, trace, labels=(), pitch_mm=3.8, gap=4.0, rise=8.0,
+            char_mm=1.4, label_len=12.0):
+    """The book's own solvent mark: the text upright, with an arrow from below
+    it to the line's top. The tail stands beside the line, rise % above its
+    top, raised further until the text (char_mm per \\scriptsize character,
+    centred on the tail) clears the trace by gap %. The side and distance are
+    the first of 4, 6, ... 12 mm to the right of the line, then the same to
+    the left, where the text misses every other label (labels: fan_labels'
+    entries; a rotated label is pitch_mm wide and ~label_len % tall); if none
+    does, the nearest place on the right, lifted over the labels in the way
+    (Fig. 21.7: benzhydrol's 76.5 line stands 0.9 ppm from the solvent's).
+    -> (x, a, None, tail_x, tail_y, text): knee None is written empty, which
+    \\Lab@fanpeak draws as a callout."""
+    mm = width_cm * 10 / (left - right)
+    half = (len(text) * char_mm / 2 + 1) / mm  # ppm either side of the tail
+    tr = np.array(trace, dtype=float)
+    boxes = [(lx - pitch_mm / 2 / mm, lx + pitch_mm / 2 / mm, ly, ly + label_len) for _, _, _, lx, ly, _ in labels]
+    # and each leader's rise, which in the `top` style crosses most of the plot
+    boxes += [(px - 0.5 / mm, px + 0.5 / mm, pa, ky) for px, pa, ky, _, _, _ in labels if ky is not None]
+
+    def at(tx):
+        under = tr[(tr[:, 0] >= min(tx - half, x)) & (tr[:, 0] <= max(tx + half, x)), 1]
+        ty = max(a + rise, (under.max() if len(under) else 0) + gap)
+        hit = [b for b in boxes if b[0] < tx + half and b[1] > tx - half and b[2] < ty + 6 and b[3] > ty]
+        return ty, hit
+    tries = [x - d / mm for d in (4, 6, 8, 10, 12)] + [x + d / mm for d in (4, 6, 8, 10, 12)]
+    tries = [t for t in tries if right <= t - half and t + half <= left]
+    for tx in tries:
+        ty, hit = at(tx)
+        if not hit:
+            return (x, a, None, tx, round(ty, 1), text)
+    tx = tries[0] if tries else x
+    ty, hit = at(tx)
+    while hit:
+        ty = max(b[3] for b in hit) + gap
+        hit = [b for b in boxes if b[0] < tx + half and b[1] > tx - half and b[2] < ty + 6 and b[3] > ty]
+    return (x, a, None, tx, round(ty, 1), text)
 
 
 def cmd_nmr(args):
@@ -1227,23 +1319,56 @@ def cmd_nmr(args):
                 status = 2
         print(f"  check: {ok}/{len(want)} within {args.check_px:g} px")
 
+    def entry(e):
+        x, ay, ky, lx, ly, t = e
+        return f"{x:.{nd}f}/{ay:.1f}/{'' if ky is None else f'{ky:.1f}'}/{lx:.2f}/{ly:g}/{t}"
+
+    # One peak list per axis: an inset is drawn as a \\labplot of its own (its
+    # CSV is NAME_inset1.csv, its list NAME_inset1.list), labelled the same way.
+    for ax in axes:
+        pts_, base_ = ax["pts"], ax["base"]
+        hm = max(base_ - min(p[1], p[2]) for p in pts_)
+        shifts = [ax["a"] * p[0] + ax["b"] for p in pts_]
+        # the trace as (ppm, % of the plot's 100), what a label must clear
+        trace = [(ax["a"] * c + ax["b"], 100 * (base_ - min(e, x)) / hm) for c, e, x in pts_]
+        on = [p for p in allpeaks if p["axis"] == ax["name"]]
+        lab = sorted((p for p in on if not p["solvent"] and not p["ref"]), key=lambda p: -p["ppm"])
+        entries = [(float(f"{p['ppm']:.{nd}f}"), 100 * p["hpx"] / hm, "") for p in lab]
+        sv = [p for p in on if p["solvent"]]
+        arrow = None
+        if sv and args.solvent_style != "none":
+            # one mark for the whole multiplet, at its centre and its tallest line
+            sx = round(float(np.mean([p["ppm"] for p in sv])), nd)
+            sa = max(100 * p["hpx"] / hm for p in sv)
+            if args.solvent_style == "label":
+                entries.append((sx, sa, args.solvent_label))
+            else:
+                arrow = (sx, sa)
+        fan = fan_labels(entries, max(shifts), min(shifts), args.plot_width, pitch_mm=args.pitch,
+                         mode=args.label_style, trace=trace)
+        if arrow:
+            fan.append(callout(*arrow, max(shifts), min(shifts), args.plot_width, args.solvent_label, trace,
+                               labels=fan, pitch_mm=args.pitch))
+        ymax = None
+        if fan:
+            # ymax: the highest label's foot plus a rotated label's length (~11 %);
+            # a callout's upright text needs less (~5 %)
+            ymax = round(max(e[4] + (5 if e[2] is None else 14) for e in fan))
+            print(f"  \\labplot peak list, {ax['name']} (fan: x/apex_y/knee_y/label_x/label_y/text; "
+                  f"labels '{args.label_style}', pass ymax={ymax:g}):")
+            print("    " + ",".join(entry(e) for e in fan))
+        if args.list_out:
+            path = args.list_out
+            if ax["name"] != "main":
+                root, ext = os.path.splitext(args.list_out)
+                path = f"{root}_{ax['name']}{ext}"
+            with open(path, "w", encoding="utf-8") as f:
+                f.write(f"ymax={ymax:g}\n" if fan else "\n")
+                f.write(",".join(entry(e) for e in fan) + "\n")
     main_ax = axes[0]
     pts = main_ax["pts"]
     base = main_ax["base"]
     hmax = max(base - min(p[1], p[2]) for p in pts)
-    shifts = [main_ax["a"] * p[0] + main_ax["b"] for p in pts]
-    lab = sorted((p for p in allpeaks if p["axis"] == "main" and not p["solvent"] and not p["ref"]),
-                 key=lambda p: -p["ppm"])
-    fan = fan_labels([(p["ppm"], 100 * p["hpx"] / hmax) for p in lab], max(shifts), min(shifts),
-                     args.plot_width, nd)
-    if fan:
-        print(f"  \\labplot peak list, main axis (fan: x/apex_y/knee_y/label_x/label_y/text; "
-              f"labels at {fan[0][4]:g} %, pass ymax={fan[0][4] + 14:g}):")
-        print("    " + ",".join(f"{x:.{nd}f}/{ay:.1f}/{ky:.1f}/{lx:.2f}/{ly:g}/" for x, ay, ky, lx, ly in fan))
-    if args.list_out:
-        with open(args.list_out, "w", encoding="utf-8") as f:
-            f.write(f"ymax={fan[0][4] + 14:g}\n" if fan else "\n")
-            f.write(",".join(f"{x:.{nd}f}/{ay:.1f}/{ky:.1f}/{lx:.2f}/{ly:g}/" for x, ay, ky, lx, ly in fan) + "\n")
 
     if args.out:
         with open(args.out, "w", encoding="utf-8") as f:
@@ -1330,6 +1455,15 @@ def main():
     p.add_argument("--decimals", type=int, default=1)
     p.add_argument("--plot-width", type=float, default=13.5,
                    help="width of the plot's axis in cm, for spreading the labels (default 13.5: \\labplot)")
+    p.add_argument("--label-style", choices=["follow", "top"], default="follow",
+                   help="follow: each label (or fanned group) just above its own lines; "
+                        "top: all on one level above the tallest line")
+    p.add_argument("--pitch", type=float, default=3.8,
+                   help="closest two labels may stand, mm (default 3.8: a rotated \\scriptsize label is 3.2)")
+    p.add_argument("--solvent-style", choices=["arrow", "label", "none"], default="arrow",
+                   help="how the solvent line is marked: arrow (the book's own, upright text and an "
+                        "arrow), label (a rotated label like the others), none")
+    p.add_argument("--solvent-label", default="solvent", help="text of the solvent mark (e.g. CDCl$_3$)")
     p.set_defaults(func=cmd_nmr)
     args = ap.parse_args()
     try:

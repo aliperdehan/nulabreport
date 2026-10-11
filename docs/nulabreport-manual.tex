@@ -45,7 +45,7 @@
 
 \title{\textbf{\color{numaroon}nulabreport}\\[2pt]
   \large NU chemistry lab-report house style for pandoc + \LaTeX}
-\author{Version 1.27.11 --- 11 October 2026}
+\author{Version 1.28.1 --- 11 October 2026}
 \date{}
 
 \begin{document}
@@ -309,7 +309,7 @@ title page; the real current version is always whatever
 \toprule
 \textbf{Component} & \textbf{Version} & \textbf{Notes} \\
 \midrule \endhead
-\texttt{nulabreport.sty} & 1.27.11 & the version of record; bump it and add a
+\texttt{nulabreport.sty} & 1.28.1 & the version of record; bump it and add a
   \texttt{docs/CHANGELOG.md} entry in the same change \\
 \texttt{nulabreport.lua}, \texttt{update.py} & --- & no version of their own
   (the Lua header's used to be kept in step; nothing read it, so it was
@@ -320,7 +320,7 @@ title page; the real current version is always whatever
   \texttt{prelab-metadata.yaml}, \texttt{preamble.tex} & --- & no independent
   version number; tracked entirely through \texttt{docs/CHANGELOG.md} dated
   entries (a compound addition, a bib fix, a metadata key) \\
-\texttt{tools/*.py} (ten scripts) & --- & no semver either; each script's own
+\texttt{tools/*.py} (fourteen scripts) & --- & no semver either; each script's own
   module docstring is its standing documentation, and
   \texttt{docs/CHANGELOG.md} entries record when a script's behaviour changed
   --- see the Tools section \\
@@ -1284,7 +1284,9 @@ labels are sized for the panel rather than a full-size plot.
 \cs{irspectrum} and \cs{chromatogram} are two faces of one mechanism. A
 \emph{plot kind} bundles what is specific to one type of data: the CSV's
 column names, the axis defaults, and whether peak labels hang below troughs
-(\texttt{trough}, IR) or sit above apexes (\texttt{apex}, chromatograms).
+(\texttt{trough}, IR), sit above apexes (\texttt{apex}, chromatograms and mass
+spectra) or are spread over closely spaced lines on bent leaders (\texttt{fan},
+NMR).
 Everything else --- placement (\texttt{[H]}, \texttt{[t]},
 \texttt{[none]}), captions, stacking and automatic panel heights --- is
 shared. A new kind of data is one line in a report's preamble:
@@ -1305,7 +1307,8 @@ It can then be used through the generic macros:
 \render[0.85]{plotkind-uvvis}{A newly defined kind (\texttt{uvvis}) drawn with the same macro; only the axis defaults and
   labelling rule came from the kind definition.}
 
-The built-in kinds are \texttt{ir}, \texttt{gc} and \texttt{titration}.
+The built-in kinds are \texttt{ir}, \texttt{gc}, \texttt{titration}, \texttt{ms}
+and \texttt{nmr} (the last two in \S\ref{sec:msnmr}).
 \cs{irspectrum}, \cs{irspectrumstack}, \cs{irspectrumcompare},
 \cs{chromatogram} and \cs{chromatogramstack} are thin wrappers over
 \cs{labplot}/\cs{labstack}; the IR ones render pixel-identically to v1.18.
@@ -1334,12 +1337,60 @@ third kind gets no wrapper macro of its own, only a fourth one on top of
 \begin{note}
 \textbf{No real report has defined its own custom kind yet.} Every real
 IR/GC/titration figure scanned across every course goes through
-\cs{irspectrum*}/\cs{chromatogram*}/bare \cs{labplot} with one of the three
+\cs{irspectrum*}/\cs{chromatogram*}/bare \cs{labplot} with one of the
 \emph{built-in} kinds --- \texttt{examples/tex/plot-kind-demo.tex} is a complete,
 standalone worked example of defining and using a genuinely new one
 (\texttt{uvvis}, not shipped with the package) for when a real report needs
-a kind these three don't cover.
+a kind the built-in ones don't cover.
 \end{note}
+
+\subsection{Mass and NMR spectra: \texttt{kind=ms}, \texttt{kind=nmr}}\label{sec:msnmr}
+
+Every CHEM212L report interprets the literature mass and NMR spectra the
+Palleros manual prints for its experiment. Since v1.28.0 they can be drawn from
+data instead of pasted in as pictures: \texttt{tools/spectrum\_digitize.py}
+(\S\ref{sec:specdigitize}) reads the book's figure and writes the CSV and the
+peak list, ready to paste.
+
+\begin{code}
+\labplot[kind=ms]{csv/MS_X.csv}
+  {51/74.0/78.0/,77/97.1/101.1/,103/100.2/104.2/}
+  {Mass spectrum of X (Palleros Fig. 22.12a).}
+\labplot[kind=nmr, ymax=120]{csv/C13_X.csv}
+  {167.6/11.3/15.3/167.60/15.3/,129.1/100.0/102.0/128.10/106/,
+   77.5/14.3//71.58/22.3/solvent}
+  {\textsuperscript{13}C NMR of X (Palleros Fig. 22.5).}
+\end{code}
+
+\texttt{ms} reads \texttt{mz,intensity} (one row per stick, relative abundance
+in \%) and draws each row as a stick from zero; its labels are the
+\texttt{apex} style, the $m/z$ alone. \texttt{nmr} reads
+\texttt{shift,intensity}, runs $\delta$ from right to left and has no $y$ axis:
+only relative heights mean anything in a digitized figure.
+
+\render[0.85]{spectra-ms}{\texttt{kind=ms}: Palleros Fig.~22.12a, digitized.}
+
+NMR lines stand a fraction of a millimetre apart (methyl cinnamate's 130.5,
+129.1 and 128.3\,ppm are 1.6\,mm apart on the axis), so \texttt{nmr} uses the
+third label style, \texttt{fan}. One entry is
+\texttt{x/\allowbreak apex\_y/\allowbreak knee\_y/\allowbreak label\_x/\allowbreak label\_y/\allowbreak text}: a leader rises from the line
+to the knee, then runs to the rotated label at
+(\texttt{label\_x}, \texttt{label\_y}); empty text prints $x$. An entry with an
+empty \texttt{knee\_y} is a \emph{callout} instead: upright text over an arrow to
+the line, the way the book marks its solvent. As with the other styles, every
+position is decided by the script, never by the package, so a label can be
+moved by editing its numbers. The script offers two layouts
+(\texttt{--label-style}): \texttt{follow}, the default, puts each label just
+above its own line and fans a crowded group at that group's height;
+\texttt{top} puts every label on one level, as a spectrometer prints them.
+
+\render[0.85]{spectra-nmr-follow}{\texttt{kind=nmr} with the default \texttt{follow} labels and the solvent callout.}
+\render[0.85]{spectra-nmr-top}{The same data with \texttt{--label-style top}.}
+
+An expansion inset (a zoomed box inside the book's figure) is calibrated on
+its own ruler and drawn as a second \cs{labplot} beneath the first, from its
+own \texttt{*\_inset1.csv} and peak list. \texttt{examples/spectra-demo.pdf} shows
+all of this on four real figures.
 
 \subsection{\cs{irspectrumpage}, \cs{labstackpage}, \cs{chromatogrampage}}\label{sec:stackpages}
 
@@ -2480,7 +2531,7 @@ comment beside it updated, rather than overridden per report.
 % ============================================================================
 \section{Tools}\label{sec:tools}
 
-Eleven standalone scripts in \texttt{tools/} turn a raw instrument export into
+Fourteen standalone scripts in \texttt{tools/} turn a raw instrument export into
 the CSV that \cs{irspectrum}, \cs{chromatogram} and \cs{labplot} read. None of
 them are part of building a PDF --- run them once per instrument file, ahead
 of writing the report. Each script's own module docstring is its full
@@ -2669,6 +2720,46 @@ cumulative, so pass it the bands the report discusses, not thirty.
 \texttt{examples/digitize-demo.pdf} shows both modes end to end: the original
 image, the traced curve drawn back on it, an enlarged detail, and the
 \cs{irspectrum} plot.
+
+\subsection{\texttt{spectrum\_digitize.py} --- a mass or NMR spectrum published only as an image}\label{sec:specdigitize}
+
+For the Palleros MS and \textsuperscript{13}C figures (the clean PNGs that
+\texttt{palleros\_figs.py} writes, below):
+
+\begin{code}
+python3 spectrum_digitize.py ms  img/Fig22-12a.png --x-ticks 51:1 --y-ticks 0:20 \
+    --labels 51,63,77,91,103,131,162 --check 51,63,77,91,103,131,162 \
+    --out csv/MS_X.csv --list-out check/MS_X.list --overlay check/MS_X.png
+python3 spectrum_digitize.py nmr img/Fig22-5.png --x-ticks 200:-20 --solvent 77.16 \
+    [--inset 138:-2] [--label-style follow|top] [--solvent-style arrow|label|none] \
+    --out csv/C13_X.csv --peaks-out csv/C13_X_peaks.csv --list-out check/C13_X.list \
+    --overlay check/C13_X.png [--check "167.5,145.0,..."]
+\end{code}
+
+Both calibrate from the tick marks, never from the printed numbers: you give
+the value of the first \emph{major} tick from the left and the step between
+majors (\texttt{FIRST:STEP}), and the overlay prints the value it gave each
+major tick, so a wrong guess shows at once. A first tick without a printed
+label is the usual trap: three of the \textsuperscript{13}C figures start at
+180 or 160, not 200. \texttt{--list-out} writes the peak list for
+\cs{labplot}, with the options it needs (\texttt{ymax=}) on its first line; an
+inset gets its own CSV and list. \texttt{--check} compares the peaks with
+values read or printed elsewhere (exit 2 on a miss); look at the overlay as
+well.
+
+\textbf{MS}: the sticks are aligned to whole $m/z$, fused sticks are split,
+and a label touching a stick is told apart from a neighbouring stick.
+\textbf{NMR}: the ruler is followed through the scan's bends and breaks, each
+line is read at its foot (tall lines lean), the solvent and TMS lines are
+flagged and their offsets printed, never applied. A line that runs off the top
+of the book's figure is read just below the cut and flagged \texttt{*}; checked
+against published benzophenone shifts, that reading lands within the figure's
+own offset where the flat top was 0.1--0.3\,ppm low. Validated on every Palleros
+MS/\textsuperscript{13}C figure in the CHEM212L reports: all printed $m/z$
+found; the \textsuperscript{13}C lines within 0.11\,ppm of the hand
+read-outs, an inset within 0.02. The method and every figure's arguments are in
+the module docstring; \texttt{examples/tex/spectra-demo/make.sh} is a worked
+set.
 
 \subsection{\texttt{palleros\_figs.py} --- figures out of the Palleros PDF}
 

@@ -67,6 +67,7 @@ JOBS=(
   "split-report-demo|markdown|split-report-demo|report.md|split-report-demo"
   "tools-walkthrough|latex|tools-walkthrough|irspectrum-demo.tex|tools-walkthrough"
   "digitize-demo|latex|digitize-demo|digitize-demo.tex|digitize-demo"
+  "spectra-demo|latex|spectra-demo|spectra-demo.tex|spectra-demo"
 )
 
 if [ "$LIST" = 1 ]; then
