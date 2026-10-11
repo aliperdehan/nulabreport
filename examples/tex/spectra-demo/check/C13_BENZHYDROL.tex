@@ -1,0 +1,5 @@
+% spectrum_digitize.py nmr img/Palleros_Fig21-7_13C-NMR_benzhydrol.png --x-ticks 200:-20 --solvent 77.16 --out csv/C13_BENZHYDROL.csv --peaks-out csv/C13_BENZHYDROL_peaks.csv --list-out check/C13_BENZHYDROL.list --overlay check/C13_BENZHYDROL_overlay.png --tex-out check/C13_BENZHYDROL.tex --caption 'Benzhydrol, \textsuperscript{13}C; the line at 0~ppm is TMS, left unlabelled.'
+\labplot[kind=nmr, ymax=120]
+  {csv/C13_BENZHYDROL.csv}
+  {144.1/12.3/16.3/144.10/16.3/,128.6/100.0/102.0/133.65/106/,127.8/53.5/102.0/127.73/106/,126.8/100.0/102.0/121.82/106/,76.5/20.8/42.5/76.50/42.5/,77.4/38.5//61.84/46.5/solvent}
+  {Benzhydrol, \textsuperscript{13}C; the line at 0~ppm is TMS, left unlabelled.}

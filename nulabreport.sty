@@ -12,7 +12,7 @@
 %  Manual: texdoc nulabreport  (or docs/nulabreport-manual.pdf in this package)
 % ==============================================================================
 \NeedsTeXFormat{LaTeX2e}
-\ProvidesPackage{nulabreport}[2026/10/11 v1.28.1 NU chemistry lab-report house style]
+\ProvidesPackage{nulabreport}[2026/10/11 v1.28.2 NU chemistry lab-report house style]
 
 % ---------------------------------------------------------------------------
 %  Course options. Each one only picks the right-hand half of the footer
@@ -3353,12 +3353,16 @@
     trace~color    .tl_set:N    = \l__nulab_plot_tcol_tl ,
     label~color    .tl_set:N    = \l__nulab_plot_lcol_tl ,
     overlay~colors .clist_set:N = \l__nulab_plot_ovcols_clist ,
+    % v1.28.2: inset={...}, repeatable, \labplot only (see \Lab@insets below)
+    inset          .code:n      = \tl_put_right:Nn \l__nulab_plot_insets_tl { {#1} } ,
   }
+\tl_new:N \l__nulab_plot_insets_tl
 \cs_new_protected:Npn \Lab@plotsplit #1 #2
   {
     \tl_clear:N \l__nulab_plot_kind_tl
     \tl_clear:N \l__nulab_plot_tcol_tl
     \tl_clear:N \l__nulab_plot_lcol_tl
+    \tl_clear:N \l__nulab_plot_insets_tl
     \clist_set:Nn \l__nulab_plot_ovcols_clist { black , nuirred }
     \keys_set_known:nnN { nulab/plot } {#1} \l__nulab_plot_rest_tl
     \tl_if_blank:VT \l__nulab_plot_kind_tl
@@ -3412,6 +3416,84 @@
         { \exp_not:V \l__nulab_panel_rest_tl }
       }
   }
+% Insets (v1.28.2): an expansion drawn INSIDE a \labplot, where the book's
+% figure has it (an NMR figure's zoomed boxes). Each `inset={...}` key of the
+% call is one inset:
+%     inset={csv=file.csv, box={left,bottom,right,top}, peaks={...},
+%            options={xmin=..., xmax=..., ymin=..., ymax=..., xtick={...}}}
+% box: the corners of the inset's plot rectangle in the MAIN axis' own
+% coordinates (x as the main axis reads it, so 8.8,...,5.0,... on a reversed
+% ppm axis), which spectrum_digitize.py takes from the figure; options: the
+% inset axis' own pgfplots keys (its x and y range). The inset is a second
+% axis of the same kind, laid on the plot rectangle the box spans (scale
+% only axis), with no x label and \scriptsize tick labels; peaks as the
+% kind's labels. The corners are written into the main axis as literal
+% numbers (pgfplots replays an axis' coordinates at \end{axis}, after a
+% macro holding them may have moved on), with a catcode-12 colon: under
+% \ExplSyntaxOn `:` is a letter and TikZ does not see `axis cs:` in it
+% ("Unknown function `axis'"). The inset axes are drawn after the main one.
+% \labplot only: a \labstack given inset= warns (\Lab@labstack@i).
+\tl_new:N \l__nulab_in_csv_tl
+\tl_new:N \l__nulab_in_peaks_tl
+\tl_new:N \l__nulab_in_box_tl
+\tl_new:N \l__nulab_in_opts_tl
+\clist_new:N \l__nulab_in_box_clist
+\int_new:N \l__nulab_in_int
+\tl_new:N \Lab@inmarks
+\tl_new:N \Lab@inaxes
+\keys_define:nn { nulab/inset }
+  {
+    csv     .tl_set:N = \l__nulab_in_csv_tl ,
+    peaks   .tl_set:N = \l__nulab_in_peaks_tl ,
+    box     .tl_set:N = \l__nulab_in_box_tl ,
+    options .tl_set:N = \l__nulab_in_opts_tl ,
+  }
+% \Lab@insets@build{kind}: \Lab@inmarks (the corner coordinates, for inside
+% the main axis) and \Lab@inaxes (the inset axes, for after it) from the
+% call's inset= keys; both empty without any, so a plot without insets is
+% drawn exactly as before.
+\cs_new_protected:Npn \Lab@insets@build #1
+  {
+    \tl_clear:N \Lab@inmarks
+    \tl_clear:N \Lab@inaxes
+    \int_zero:N \l__nulab_in_int
+    \tl_map_inline:Nn \l__nulab_plot_insets_tl
+      {
+        \int_incr:N \l__nulab_in_int
+        \tl_clear:N \l__nulab_in_csv_tl
+        \tl_clear:N \l__nulab_in_peaks_tl
+        \tl_clear:N \l__nulab_in_box_tl
+        \tl_clear:N \l__nulab_in_opts_tl
+        \keys_set:nn { nulab/inset } {##1}
+        \clist_set:NV \l__nulab_in_box_clist \l__nulab_in_box_tl
+        \int_compare:nNnTF { \clist_count:N \l__nulab_in_box_clist } = { 4 }
+          {
+            \tl_put_right:Nx \Lab@inmarks
+              {
+                \exp_not:N \coordinate ( Lab@in \int_use:N \l__nulab_in_int sw ) ~ at ~
+                  ( axis~cs \c_colon_str \clist_item:Nn \l__nulab_in_box_clist { 1 } ,
+                             \clist_item:Nn \l__nulab_in_box_clist { 2 } ) ;
+                \exp_not:N \coordinate ( Lab@in \int_use:N \l__nulab_in_int ne ) ~ at ~
+                  ( axis~cs \c_colon_str \clist_item:Nn \l__nulab_in_box_clist { 3 } ,
+                             \clist_item:Nn \l__nulab_in_box_clist { 4 } ) ;
+              }
+            \tl_put_right:Nx \Lab@inaxes
+              {
+                \exp_not:N \Lab@insetaxis { #1 } { \int_use:N \l__nulab_in_int }
+                  { \exp_not:V \l__nulab_in_csv_tl }
+                  { \exp_not:V \l__nulab_in_opts_tl }
+                  { \exp_not:V \l__nulab_in_peaks_tl }
+              }
+          }
+          { \msg_error:nnx { nulabreport } { inset-box } { \int_use:N \l__nulab_in_int } }
+      }
+  }
+\msg_new:nnn { nulabreport } { inset-box }
+  { inset ~ #1 ~ needs ~ box={left,bottom,right,top} ~ (four ~ numbers, ~ the ~ main ~ axis' ~
+    coordinates); ~ it ~ is ~ left ~ out. }
+\msg_new:nnn { nulabreport } { inset-stack }
+  { inset= ~ is ~ for ~ \token_to_str:N \labplot \c_space_tl only; ~ a ~
+    \token_to_str:N \labstack \c_space_tl ignores ~ it. }
 % \Lab@pickcolors{default trace colour}{labels follow the trace? true|false}
 % sets \Lab@tc, \Lab@tickcol and \Lab@labkeys for the panel about to be drawn.
 %   trace  = the panel's `trace color`, else the default passed in;
@@ -3489,6 +3571,7 @@
 % round, every CSV point on the line. Troughs read too deep otherwise.
 \newcommand{\Lab@plotbody}[4]{%
   \Lab@pickstd@single
+  \Lab@insets@build{#1}%
   \begin{tikzpicture}
     \begin{axis}[
       width=14.5cm, height=9.5cm,
@@ -3498,8 +3581,30 @@
     ]
     \addplot[color=\Lab@tc, line join=round] table[nulab kind #1 table,col sep=comma] {#3};
     \csname Lab@kind@#1@peaks\endcsname{#4}
+    \Lab@inmarks
     \end{axis}
+    \Lab@inaxes
   \end{tikzpicture}%
+}
+% Internal: one inset axis (v1.28.2). #1 kind, #2 its number (the corner
+% coordinates Lab@in<n>sw/ne set in the main axis), #3 csv, #4 its own
+% pgfplots keys, #5 peaks. scale only axis: the plot rectangle, not the tick
+% labels under it, fills the box; south west is that rectangle's corner.
+\newcommand{\Lab@insetaxis}[5]{%
+  \pgfpointdiff{\pgfpointanchor{Lab@in#2sw}{center}}{\pgfpointanchor{Lab@in#2ne}{center}}%
+  \pgfgetlastxy{\Lab@inw}{\Lab@inh}%
+  \begin{axis}[
+    at={(Lab@in#2sw)}, anchor=south west, scale only axis,
+    width=\Lab@inw, height=\Lab@inh,
+    nulab kind #1,
+    every axis plot/.append style={line width=0.5pt},
+    xlabel={}, enlarge x limits=false, enlarge y limits=false,
+    tick label style={font=\scriptsize},
+    #4,
+  ]
+  \addplot[color=\Lab@tc, line join=round] table[nulab kind #1 table,col sep=comma] {#3};
+  \csname Lab@kind@#1@peaks\endcsname{#5}
+  \end{axis}%
 }
 % Internal: [none] -> non-floating, anything else -> a float with that
 % placement. The line breaks (spaces) around #2 reproduce exactly what
@@ -3853,7 +3958,12 @@
 \newcommand{\Lab@labstack}[5]{%
   \Lab@plotsplit{#1}{\Lab@labstack@i{#2}{#3}{#4}{#5}}}
 \newcommand{\Lab@labstack@i}[6]{%
+  \Lab@stack@noinsets
   \Lab@placeplot{#1}{\Lab@stackselect{#2}{#5}{#6}{#3}}{#4}}
+\ExplSyntaxOn
+\cs_new_protected:Npn \Lab@stack@noinsets
+  { \tl_if_empty:NF \l__nulab_plot_insets_tl { \msg_warning:nn { nulabreport } { inset-stack } } }
+\ExplSyntaxOff
 % mode: `stack` (the default, and what every call before v1.25.0 meant) or
 % `overlay` (one shared axis, see \Lab@overlaybody).
 \newcommand{\Lab@stackselect}[4]{%
@@ -4452,8 +4562,8 @@
       local t = s:gsub(string.char(92, 37, 37), ''):gsub(string.char(92, 35), '')
       if t:find(string.char(37), 1, true) or t:find(string.char(35), 1, true)
       then tex.sprint('skip') else tex.sprint(md5.sumhexa(s)) end}}
-  % The plot macros also read three variables the CALL's own keys set before
-  % they run (trace color, label color, overlay colors: \Lab@plotsplit). They
+  % The plot macros also read four variables the CALL's own keys set before
+  % they run (trace color, label color, overlay colors, insets: \Lab@plotsplit). They
   % are part of the key, and the standalone job sets them from the request.
   \ExplSyntaxOn
   \cs_new:Npn \Lab@pc@state
@@ -4461,6 +4571,8 @@
       \exp_not:N \tl_set:Nn \exp_not:N \l__nulab_plot_tcol_tl { \exp_not:V \l__nulab_plot_tcol_tl }
       \exp_not:N \tl_set:Nn \exp_not:N \l__nulab_plot_lcol_tl { \exp_not:V \l__nulab_plot_lcol_tl }
       \exp_not:N \clist_set:Nn \exp_not:N \l__nulab_plot_ovcols_clist { \exp_not:V \l__nulab_plot_ovcols_clist }
+      % v1.28.2: the insets are drawn by \Lab@plotbody too
+      \exp_not:N \tl_set:Nn \exp_not:N \l__nulab_plot_insets_tl { \exp_not:V \l__nulab_plot_insets_tl }
     }
   \ExplSyntaxOff
   % #1 the public macro (recorded), #2 the original it replaced, #3 its

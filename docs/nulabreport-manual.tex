@@ -45,7 +45,7 @@
 
 \title{\textbf{\color{numaroon}nulabreport}\\[2pt]
   \large NU chemistry lab-report house style for pandoc + \LaTeX}
-\author{Version 1.28.1 --- 11 October 2026}
+\author{Version 1.28.2 --- 11 October 2026}
 \date{}
 
 \begin{document}
@@ -309,7 +309,7 @@ title page; the real current version is always whatever
 \toprule
 \textbf{Component} & \textbf{Version} & \textbf{Notes} \\
 \midrule \endhead
-\texttt{nulabreport.sty} & 1.28.1 & the version of record; bump it and add a
+\texttt{nulabreport.sty} & 1.28.2 & the version of record; bump it and add a
   \texttt{docs/CHANGELOG.md} entry in the same change \\
 \texttt{nulabreport.lua}, \texttt{update.py} & --- & no version of their own
   (the Lua header's used to be kept in step; nothing read it, so it was
@@ -1387,10 +1387,43 @@ above its own line and fans a crowded group at that group's height;
 \render[0.85]{spectra-nmr-follow}{\texttt{kind=nmr} with the default \texttt{follow} labels and the solvent callout.}
 \render[0.85]{spectra-nmr-top}{The same data with \texttt{--label-style top}.}
 
-An expansion inset (a zoomed box inside the book's figure) is calibrated on
-its own ruler and drawn as a second \cs{labplot} beneath the first, from its
-own \texttt{*\_inset1.csv} and peak list. \texttt{examples/spectra-demo.pdf} shows
-all of this on four real figures.
+\paragraph{Insets, as the book draws them (v1.28.2).} An expansion (a zoomed
+box inside the book's figure) is drawn inside the plot by the key
+\texttt{inset=\{...\}}, once per inset:
+
+\begin{code}
+\labplot[kind=nmr, scale only axis, width=13.5cm, height=9.95cm, ymin=-2, ymax=144,
+  enlarge y limits=false,
+  inset={csv=csv/X_inset1.csv,
+    box={8.8323,83.42,5.0535,140.72},
+    peaks={7.71/57.5/61.5/7.71/61.5/,...},
+    options={xmin=7.2557, xmax=7.8442, ymin=-12.68, ymax=184, xtick={7.8,7.7,7.6}}}]
+  {csv/X.csv}{3.82/100.0/104.0/3.82/104/}{Caption.}
+\end{code}
+
+\texttt{box} is the corners of the inset's plot rectangle, \texttt{left,bottom,right,top},
+in the \emph{main} axis' own units; \texttt{options} are the inset axis' own
+pgfplots keys. The inset is a second axis of the same kind, laid on that
+rectangle, with \cs{scriptsize} tick labels and its own peak labels. Nobody
+types these numbers: \texttt{spectrum\_digitize.py nmr --tex-out} writes the
+whole call from where the inset sits in the book's figure, at the figure's own
+proportions, and the report \cs{input}s it (in markdown, inside a
+\texttt{\{=latex\}} fence). \texttt{--inset-layout separate} draws each inset as a
+plot of its own instead. \texttt{inset=} is for \cs{labplot}; a \cs{labstack}
+ignores it, with a warning.
+
+\render[0.85]{spectra-inset}{\texttt{kind=nmr} with its expansion inside the plot, where the book has it: Palleros Fig.~21.10.}
+
+\textsuperscript{1}H spectra (v1.28.2) are read the same way. The integral curves the
+book draws over each multiplet are found, measured and taken out of the trace;
+a multiplet's lines are read from the inset that covers it, and with
+\texttt{--mhz} and \texttt{--protons} the tool gives its multiplicity, $J$ and
+integral in H (\texttt{--multiplets-out}, and in the label with
+\texttt{--label-integrals}).
+
+\render[0.85]{spectra-h1}{\textsuperscript{1}H, Palleros Fig.~22.4, in the book's layout, with \texttt{--label-integrals}.}
+
+\texttt{examples/spectra-demo.pdf} shows all of this on five real figures.
 
 \subsection{\cs{irspectrumpage}, \cs{labstackpage}, \cs{chromatogrampage}}\label{sec:stackpages}
 
@@ -2723,43 +2756,56 @@ image, the traced curve drawn back on it, an enlarged detail, and the
 
 \subsection{\texttt{spectrum\_digitize.py} --- a mass or NMR spectrum published only as an image}\label{sec:specdigitize}
 
-For the Palleros MS and \textsuperscript{13}C figures (the clean PNGs that
-\texttt{palleros\_figs.py} writes, below):
+For the Palleros MS, \textsuperscript{13}C and \textsuperscript{1}H figures (the
+clean PNGs that \texttt{palleros\_figs.py} writes, below). For an NMR figure,
+from the report's folder:
 
 \begin{code}
-python3 spectrum_digitize.py ms  img/Fig22-12a.png --x-ticks 51:1 --y-ticks 0:20 \
-    --labels 51,63,77,91,103,131,162 --check 51,63,77,91,103,131,162 \
-    --out csv/MS_X.csv --list-out check/MS_X.list --overlay check/MS_X.png
-python3 spectrum_digitize.py nmr img/Fig22-5.png --x-ticks 200:-20 --solvent 77.16 \
-    [--inset 138:-2] [--label-style follow|top] [--solvent-style arrow|label|none] \
-    --out csv/C13_X.csv --peaks-out csv/C13_X_peaks.csv --list-out check/C13_X.list \
-    --overlay check/C13_X.png [--check "167.5,145.0,..."]
+python3 spectrum_digitize.py nmr img/Fig22-4.png --show-rulers --overlay check/rulers.png
+python3 spectrum_digitize.py nmr img/Fig22-4.png --x-ticks 10:-1 \
+    --inset 7.8:-0.1 --inset 6.5:-0.1 --solvent 7.26 --mhz 500 --protons 10 \
+    --out csv/H1_X.csv --tex-out nmr/H1_X.tex --caption "..." \
+    --multiplets-out csv/H1_X_mult.csv --overlay check/H1_X.png
 \end{code}
 
-Both calibrate from the tick marks, never from the printed numbers: you give
-the value of the first \emph{major} tick from the left and the step between
-majors (\texttt{FIRST:STEP}), and the overlay prints the value it gave each
-major tick, so a wrong guess shows at once. A first tick without a printed
-label is the usual trap: three of the \textsuperscript{13}C figures start at
-180 or 160, not 200. \texttt{--list-out} writes the peak list for
-\cs{labplot}, with the options it needs (\texttt{ymax=}) on its first line; an
-inset gets its own CSV and list. \texttt{--check} compares the peaks with
-values read or printed elsewhere (exit 2 on a miss); look at the overlay as
-well.
+then, in the report, \texttt{\textbackslash input\{nmr/H1\_X.tex\}} inside a
+\texttt{\{=latex\}} fence. For a mass spectrum, \texttt{ms} with
+\texttt{--y-ticks} and \texttt{--list-out}, and its list pasted into
+\cs{labplot}\texttt{[kind=ms]} (\S\ref{sec:msnmr}).
+
+Both calibrate from the tick marks, never from the printed numbers. The first
+call lists the rulers it finds, numbered, and draws them; each takes
+\texttt{FIRST:STEP}, the value of its first \emph{major} tick from the left
+(printed or not) and the step between majors: \texttt{--x-ticks} for the main
+one, then one \texttt{--inset} per inset in the order listed. A
+\texttt{CHECK} line says when the first major tick has no number under it,
+the usual trap (three of the \textsuperscript{13}C figures start at 180 or
+160, Fig.~22.4's main axis at 10). The overlay prints the value given to each
+major tick. \texttt{--check} compares the peaks with values read or printed
+elsewhere (exit 2 on a miss).
 
 \textbf{MS}: the sticks are aligned to whole $m/z$, fused sticks are split,
 and a label touching a stick is told apart from a neighbouring stick.
 \textbf{NMR}: the ruler is followed through the scan's bends and breaks, each
 line is read at its foot (tall lines lean), the solvent and TMS lines are
 flagged and their offsets printed, never applied. A line that runs off the top
-of the book's figure is read just below the cut and flagged \texttt{*}; checked
-against published benzophenone shifts, that reading lands within the figure's
-own offset where the flat top was 0.1--0.3\,ppm low. Validated on every Palleros
-MS/\textsuperscript{13}C figure in the CHEM212L reports: all printed $m/z$
-found; the \textsuperscript{13}C lines within 0.11\,ppm of the hand
-read-outs, an inset within 0.02. The method and every figure's arguments are in
-the module docstring; \texttt{examples/tex/spectra-demo/make.sh} is a worked
-set.
+of the book's figure is read just below the cut and flagged \texttt{*}; the
+one published set this could be checked against (benzophenone in DMSO-d$_6$,
+not the figure's CDCl$_3$) agrees with that reading rather than the flat top,
+which is weak evidence. \textbf{\textsuperscript{1}H}: the integral curves ---
+flat-ended, S-shaped, arcs, or floating free of the trace --- are measured and
+removed; a curve rising in steps is split at its plateaus, but not between a
+doublet's halves (0.04\,ppm, or 20\,Hz with \texttt{--mhz}).
+
+Validated on every Palleros MS, \textsuperscript{13}C and \textsuperscript{1}H
+figure in the CHEM212L reports: all printed $m/z$ found; the
+\textsuperscript{13}C lines within 0.11\,ppm of the hand read-outs, an inset
+within 0.02; on Fig.~22.4 the five \textsuperscript{1}H integrals within
+0.01\,H of the hand read-out and both $J$ within 0.1\,Hz. Two figures are not
+read cleanly: Fig.~21.9 draws its integrals through its insets, and Fig.~15.3
+keeps a small impurity integral near 7.0\,ppm in its trace. The method, every
+figure's arguments and these limits are in the module docstring;
+\texttt{examples/tex/spectra-demo/make.sh} is a worked set.
 
 \subsection{\texttt{palleros\_figs.py} --- figures out of the Palleros PDF}
 

@@ -1,0 +1,19 @@
+% spectrum_digitize.py nmr img/Palleros_Fig22-4_1H-NMR_methyl-trans-cinnamate.png --x-ticks 10:-1 --inset 7.8:-0.1 --inset 6.5:-0.1 --solvent 7.26 --decimals 2 --mhz 500 --protons 10 --label-integrals --multiplets-out csv/H1_METHYL_CINNAMATE_mult.csv --out csv/H1_METHYL_CINNAMATE.csv --peaks-out csv/H1_METHYL_CINNAMATE_peaks.csv --list-out check/H1_METHYL_CINNAMATE.list --overlay check/H1_METHYL_CINNAMATE_overlay.png --tex-out check/H1_METHYL_CINNAMATE.tex --caption 'Methyl \textit{trans}-cinnamate, \textsuperscript{1}H, 500~MHz, as the book lays it out; one label per multiplet, with its integral (\texttt{--label-integrals}).'
+\labplot[kind=nmr,
+  scale only axis,
+  width=13.5cm,
+  height=10.77cm,
+  ymin=-2,
+  ymax=156,
+  enlarge y limits=false,
+  inset={csv=csv/H1_METHYL_CINNAMATE_inset1.csv,
+    box={8.8323,83.42,5.0535,153.25},
+    peaks={7.71/57.5/70.9/7.71/70.9/7.71 (1H),7.52/52.1/65.5/7.52/65.5/7.52 (2H),7.38/100.0/113.4/7.38/113.4/7.38 (3H),7.27/4.5//7.34/209.8/solvent},
+    options={xmin=7.2557, xmax=7.8442, ymin=-12.68, ymax=227, xtick={7.8,7.7,7.6,7.5,7.4,7.3}}},
+  inset={csv=csv/H1_METHYL_CINNAMATE_inset2.csv,
+    box={6.0365,19.08,4.5889,74.25},
+    peaks={6.45/100.0/115.4/6.45/115.4/6.45 (1H)},
+    options={xmin=6.3463, xmax=6.5697, ymin=-14.84, ymax=202, xtick={6.5,6.4}}}]
+  {csv/H1_METHYL_CINNAMATE.csv}
+  {3.82/100.0/103.9/3.82/103.9/3.82 (3H)}
+  {Methyl \textit{trans}-cinnamate, \textsuperscript{1}H, 500~MHz, as the book lays it out; one label per multiplet, with its integral (\texttt{--label-integrals}).}

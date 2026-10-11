@@ -269,45 +269,50 @@ python3 ir_digitize.py convert img/X.jpg --name X --out csv/X.csv \
 
 ## `spectrum_digitize.py` — MS or NMR spectrum published only as an image → CSV
 
-For the Palleros MS and ¹³C figures every CHEM212L report interprets (first
-release v1.28.0, 2026-10-11). Draw the output with `\labplot[kind=ms]` or
-`\labplot[kind=nmr, ymax=...]` (the `ymax` is line 1 of `--list-out`).
+For the Palleros MS, ¹³C and ¹H figures every CHEM212L report interprets
+(v1.28.0 MS/¹³C, v1.28.1 labels, v1.28.2 ¹H and the book's layout). NMR: let
+it write the whole `\labplot` call (`--tex-out`) and `\input` it; MS: paste
+`--list-out`'s list into `\labplot[kind=ms]`.
 
 ```
+python3 spectrum_digitize.py nmr img.png --show-rulers --overlay rulers.png
+python3 spectrum_digitize.py nmr img.png --x-ticks 10:-1 --inset 7.8:-0.1 --inset 6.5:-0.1 \
+    --solvent 7.26 --mhz 500 --protons 10 [--label-integrals] \
+    --out csv/X.csv --tex-out nmr/X.tex --multiplets-out csv/X_mult.csv --overlay check/X.png
 python3 spectrum_digitize.py ms  img.png --x-ticks 40:20 --y-ticks 0:10 \
-    --out X.csv --peaks-out X_peaks.csv --list-out X.list --overlay check.png
-python3 spectrum_digitize.py nmr img.png --x-ticks 200:-20 [--inset 138:-2] \
-    --solvent 77.16 [--tms 0] --out X.csv --peaks-out X_peaks.csv \
-    --list-out X.list --overlay check.png [--check "167.5,145.0,..."]
+    --out X.csv --list-out X.list --overlay check.png
 ```
 
-- `FIRST:STEP` is the value of the first *major* tick from the left and the
-  step between majors, typed from the figure. The ticks are never OCR'd; look
-  at `--overlay`, which prints the value it gave each major tick. A first tick
-  without a printed label is the common trap (three ¹³C figures start at 180
-  or 160, not 200; in Fig. 22.12a the '50' mark is the y axis itself, so the
-  first tick found is 51).
-- Calibration residual above 0.25 of a step warns, above 0.4 refuses.
-- NMR labels (v1.28.1, after the author's review): `--label-style follow`
-  (default; each label just above its own line, a crowded group fanned at its
-  own height) or `top` (all on one level); `--pitch` (default 3.8 mm; 3.3 read
-  as crowded). The solvent gets one mark at its multiplet's centre:
-  `--solvent-style arrow` (default, the book's upright text and arrow, written
-  as an entry with an empty knee_y) or `label`/`none`; `--solvent-label`.
-- An expansion inset gets its own CSV and peak list (`NAME_inset1.*`) and is
-  drawn as a second `\labplot` under the main one (the author's choice over
-  `\labstack` panels or a box inside the axes, which is not built).
-- Clipped lines (run off the top of the book's figure) are read just below
-  the cut and flagged `*`; checked against published benzophenone shifts,
-  that beats the flat top (docstring sec. 5).
-- Validation, the per-figure arguments and every heuristic's reason (fused
-  sticks, floating labels, bent tall NMR lines read at the foot) are in the
-  module docstring, secs. 1-5. `examples/tex/spectra-demo/make.sh` is a worked
-  set; the smoke test runs two of its figures.
-- Building anything against the branch before it is merged: the author's
-  `TEXMFHOME` points at the main checkout, so pass `TEXMFHOME` pointing at a
-  tree that holds this checkout's `nulabreport.sty`, or the build loads the
-  installed version ("Unknown plot kind `nmr'").
+- `FIRST:STEP` is the first *major* tick's value (printed or not) and the
+  step between majors; never OCR'd. A CHECK line says when the first major has
+  no number under it (the trap behind four wrong scales). Look at `--overlay`.
+- `--show-rulers` numbers the rulers; `--inset` values go in that order
+  (rows top to bottom, each row left to right). Too few inset rulers found:
+  the tool retries with shorter rulers, then with 2-tick ones (warned).
+- Default `--inset-layout figure`: insets drawn inside the plot where the
+  book has them, via the package's `inset={csv, box, peaks, options}` key
+  (v1.28.2); `separate` gives one `\labplot` per inset. The call is written
+  with the `--out` path as given: run from the report folder.
+- ¹H: integral curves (hook-and-flat, S-curve, arc, floating) are found,
+  measured and removed from the trace; stepped curves are split at their
+  plateaus (not at a doublet's: 0.04 ppm / 20 Hz with `--mhz`); multiplets
+  come from the inset covering them; `--protons N` gives integrals as H.
+  Validated on the nine ¹H figures (docstring sec. 4): 7 of 9 pass every
+  check. Known limits: Fig. 21.9 draws its integrals through its insets
+  (they trace as blocks; =CH integral wrong), Fig. 15.3 leaves a small
+  impurity integral near 7.0 ppm in the trace. Removing curves inside insets
+  was tried and took real lines out of other figures' insets: don't.
+- Labels: `--label-style follow` (default) or `top`, `--pitch` 3.8 mm,
+  `--solvent-style arrow|label|none`, `--label-integrals` ('7.71 (1H)').
+- Clipped lines are read just below the cut and flagged `*`. The evidence is
+  one DMSO-d6 benzophenone set (Xu et al., Molecules 2023, 28, 3031); the
+  CDCl3 RSC values cited in v1.28.1 were never read (404). Docstring sec. 5.
+- Changing `nmr_peaks`/the trace code: re-run the nine ¹³C figures and
+  compare their `.list` files (only camphor's merged 43.3/43.1 line moved,
+  43.31 → 43.36, in v1.28.2), and the ¹H set's `--multiplets-out`.
+- Building against the branch before it is merged: pass `TEXMFHOME` at a tree
+  holding this checkout's `nulabreport.sty`, or the installed one loads
+  ("Unknown plot kind `nmr'").
 
 ## `absorptivity_to_absorbance.py` — QUANT-IR absorptivity → true Absorbance
 

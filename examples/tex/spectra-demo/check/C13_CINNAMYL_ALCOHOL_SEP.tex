@@ -1,0 +1,9 @@
+% spectrum_digitize.py nmr img/Palleros_Fig21-10_13C-NMR_trans-cinnamyl-alcohol.png --x-ticks 200:-20 --inset 138:-2 --solvent 77.16 --decimals 1 --inset-layout separate --out csv/C13_CINNAMYL_ALCOHOL_SEP.csv --peaks-out csv/C13_CINNAMYL_ALCOHOL_SEP_peaks.csv --list-out check/C13_CINNAMYL_ALCOHOL_SEP.list --overlay check/C13_CINNAMYL_ALCOHOL_SEP_overlay.png --tex-out check/C13_CINNAMYL_ALCOHOL_SEP.tex --caption '\textit{trans}-Cinnamyl alcohol, \textsuperscript{13}C, with \texttt{--inset-layout separate}: the main plot \ldots'
+\labplot[kind=nmr, ymax=120]
+  {csv/C13_CINNAMYL_ALCOHOL_SEP.csv}
+  {137.1/24.3/102.0/141.89/106/,131.1/43.7/102.0/136.15/106/,129.0/100.0/102.0/130.42/106/,128.0/53.4/102.0/124.69/106/,126.9/97.3/102.0/118.95/106/,63.5/53.3/57.3/63.50/57.3/,77.8/12.4//83.84/20.4/solvent}
+  {\textit{trans}-Cinnamyl alcohol, \textsuperscript{13}C, with \texttt{--inset-layout separate}: the main plot \ldots}
+\labplot[kind=nmr, height=6cm, ymax=122]
+  {csv/C13_CINNAMYL_ALCOHOL_SEP_inset1.csv}
+  {137.07/23.7/27.7/137.07/27.7/,131.02/43.4/47.4/131.02/47.4/,128.97/46.6/102.0/129.09/106/,128.86/100.0/102.0/128.74/106/,127.85/53.1/57.1/127.85/57.1/,126.78/97.5/101.5/126.78/101.5/}
+  {Expansion 1, 138.098--125.845 ppm.}
