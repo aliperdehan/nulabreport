@@ -45,7 +45,7 @@
 
 \title{\textbf{\color{numaroon}nulabreport}\\[2pt]
   \large NU chemistry lab-report house style for pandoc + \LaTeX}
-\author{Version 1.27.10 --- 10 October 2026}
+\author{Version 1.27.11 --- 11 October 2026}
 \date{}
 
 \begin{document}
@@ -309,7 +309,7 @@ title page; the real current version is always whatever
 \toprule
 \textbf{Component} & \textbf{Version} & \textbf{Notes} \\
 \midrule \endhead
-\texttt{nulabreport.sty} & 1.27.10 & the version of record; bump it and add a
+\texttt{nulabreport.sty} & 1.27.11 & the version of record; bump it and add a
   \texttt{docs/CHANGELOG.md} entry in the same change \\
 \texttt{nulabreport.lua}, \texttt{update.py} & --- & no version of their own
   (the Lua header's used to be kept in step; nothing read it, so it was
@@ -332,7 +332,7 @@ bundled fonts & STIX Two Text + Math, Regular / Bold / Italic / BoldItalic &
   named here because every real build goes through it (never bare
   \texttt{pandoc}, see \S\ref{sec:building}), but its version and changelog live in that
   repo, not this one. Split-file reports (\S\ref{sec:parts}) need v3.16.0 or later,
-  the rebuild cache v3.17.0, the plot cache v3.18.0, a Word or OpenDocument copy
+  the rebuild cache v3.17.0, the plot cache v3.18.0 (v3.27.28 for a part to use the whole report's plots and for the safeguards of \S\ref{sec:parts}), a Word or OpenDocument copy
   (\S\ref{sec:word}) v3.24.14 \\
 \bottomrule
 \end{longtable}
@@ -2029,26 +2029,33 @@ here hashes the report to decide whether to rebuild.
 \end{note}
 
 \textbf{The plot cache.} Plots dominate the time that is left. With
-\texttt{cache: \{aux: true, plots: true\}} (or \texttt{-{}-cache-plots}) each whole
+\texttt{cache: \{aux: true, plots: true\}} (on in the shipped \texttt{metadata.yaml} since
+v1.27.11; \texttt{-{}-cache-plots} for one build otherwise) each whole
 plot picture (\cs{irspectrum}, \cs{irspectrumpage}, stacks, overlays, \cs{chromatogram},
 \cs{labplot}) is stored as a PDF after the build that first draws it, and the next
 build includes that file, at the picture's own width, height and depth, instead of drawing
-it again; the build that first draws them also spends some time storing them (36~s on
-LR4--5, four at a time). A picture not stored yet, or whose storage failed, is simply drawn as always.
+it again. A part built alone (\texttt{pdfmd report\#discussion}) uses the plots the whole
+report stored, unless its preamble differs from the report's (Pandoc writes the citation
+commands only for a part that cites): then it stores its own the first time. The build that first draws them also spends some time storing them (four at a
+time). A picture not stored yet, or whose storage failed, is simply drawn as always.
 On LR4--5 (29 pages, a dozen plots, one \cs{irspectrumpage} of which is retried at several
-heights while the page is fitted): 80~s plain, 28~s with the cross-reference cache, 15~s with
-both. Every word of the result sits where it sat in the uncached build (to 0.05~pt); only the
+heights while the page is fitted; \texttt{pdfmd} 3.27.28): 98~s with no cache, 55~s with the
+cross-reference cache, 30--45~s with both, and about 140~s for the build that first stores
+the plots, after a change to the package. Every word of the result sits where it sat in the uncached build (to 0.05~pt); only the
 anti-aliasing of the thin axis lines differs when the two are rasterised.
 
 It is built so that it cannot quietly go stale:
 \begin{itemize}
-  \item The stored plots live in a folder named by a hash of \texttt{nulabreport.sty}, the
-    report's whole preamble (fonts, \texttt{preamble.tex}, every setting) and the
-    \LaTeX{} engine's version. Change any of them and the next build uses a fresh folder
-    (old ones are pruned); change back and the old plots are found again.
+  \item The stored plots live in the report's own cache folder, in a folder named by a hash
+    of \texttt{nulabreport.sty}, the report's whole preamble (fonts, \texttt{preamble.tex},
+    every setting), the \LaTeX{} engine's version and \TeX{} Live's package database (which
+    every \texttt{tlmgr update} rewrites). Change any of them and the next build uses a fresh
+    folder (the report's older ones are pruned); change back and the old plots are found again.
   \item Each stored plot remembers the files its job actually read (\LaTeX{}'s own
-    record of them, not a guess from the argument names) and is dropped before the next
-    build if one has changed or gone: edit a CSV and exactly the plots that use it are
+    record of them, not a guess from the argument names), in the report's folders and in your
+    own \TeX{} tree (\texttt{\textasciitilde/Library/texmf}: the package's vendored chemfig, its
+    \texttt{chemicals.tex}), with the SHA-1 of each file's contents, and is dropped before the
+    next build if one has changed or gone: edit a CSV and exactly the plots that use it are
     redrawn.
   \item A plot's key covers its call, its arguments, the page geometry and font size it
     was drawn at, and the colours set by the call's own keys

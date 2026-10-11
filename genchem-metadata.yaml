@@ -26,8 +26,8 @@ link-citations: true
 tablestyle: grid
 pdfmd-options:
   parts: auto
-  # The rebuild cache and the numbers of a part built alone: see metadata.yaml (v1.27.10).
-  cache: {aux: true}
+  # The rebuild and plot caches (v1.27.10, v1.27.11) and the numbers of a part built alone: see metadata.yaml.
+  cache: {aux: true, plots: true}
   seed-labels: draft
   # Pinned to lualatex (v1.23.0; was the `tex` family, whose chain is
   # lualatex -> xelatex -> pdflatex). Under xelatex the variable STIX Two Text
