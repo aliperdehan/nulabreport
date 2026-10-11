@@ -17,6 +17,35 @@ check an install is not stale.
 
 ---
 
+## v1.27.11 — 2026-10-11
+
+### Changed
+
+- **The plot cache is on**: `cache: {aux: true, plots: true}` in `metadata.yaml`, `genchem-metadata.yaml` and
+  `prelab-metadata.yaml`, at the author's request. Each plot is stored as a PDF and included instead of being drawn
+  again for as long as everything it was drawn from is unchanged, each checked before every build:
+  - the package;
+  - the preamble;
+  - the engine;
+  - TeX Live's packages;
+  - the SHA-1 of every file the plot read (its CSV, the package's own files in `~/Library/texmf`).
+
+  `pdfmd --no-cache` skips both caches for one build. The safeguards came with pdfmd 3.27.28, made for this change
+  after checks on copies of LR4-5 and LR3. Before it:
+  - building three other documents threw a report's plots away;
+  - a part built alone drew its plots again;
+  - a `tlmgr update` or a change to the vendored chemfig kept the old plots.
+
+  An older pdfmd still builds correctly with this setting, with those gaps.
+
+  LR4-5 with pdfmd 3.27.28:
+  - every word of the cached build sits where it does in the uncached one (0 of 12315 words moved by more than 0.05
+    bp), and the pages differ as pictures only by anti-aliasing;
+  - 98 s with no cache, 55 s with the `.aux` files, 30-45 s with both;
+  - the first build after a package change draws every plot again: about 140 s, once.
+- `metadata.yaml`'s cache comment and the manual's "The plot cache" paragraph say so; the manual's numbers are the
+  ones above.
+
 ## v1.27.10 — 2026-10-10
 
 ### Changed

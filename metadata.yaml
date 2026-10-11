@@ -62,18 +62,23 @@ pdfmd-options:
   # in parts".
   parts: auto
   # Rebuild cache (pdfmd v3.17.0+), ON since v1.27.10 (`pdfmd --no-cache`
-  # skips it for one build): LaTeX's .aux files are kept between builds in
-  # ~/.cache/pdfmd, so an unchanged report is typeset in ONE engine pass
-  # instead of two or three (LR4-5: 80 s -> 28 s, identical text). It never
-  # skips a build: pandoc and LaTeX still process the whole report from the
-  # current text, package and filter every time, so a change to any of them
-  # shows in the very next build. Safe to delete the folder
+  # skips both caches for one build): LaTeX's .aux files are kept between
+  # builds in ~/.cache/pdfmd, so an unchanged report is typeset in ONE engine
+  # pass instead of two or three. It never skips a build: pandoc and LaTeX
+  # still process the whole report from the current text, package and filter
+  # every time, so a change to any of them shows in the very next build.
+  # Plot cache (`plots: true`, pdfmd v3.27.28+ for the safeguards below), ON
+  # since v1.27.11: each plot is also stored as a PDF and included instead of
+  # being drawn again (in a part built alone too), for as long as everything
+  # it was drawn from is unchanged: the package, the preamble, the engine,
+  # TeX Live's packages, and every file the plot read (its CSV, the package's
+  # own files), each checked by its SHA-1 before every build. A change to any
+  # of them draws the plot again. LR4-5: 98 s with no cache, 55 s with the
+  # .aux files, 30-45 s with both; the first build after a package change
+  # draws every plot again (about 140 s). Safe to delete the folder
   # (`pdfmd report --clear-cache`); a failed build retries from clean.
-  # `cache: {aux: true, plots: true}` also stores each plot as a PDF
-  # (nulabreport >= 1.26.0), reused until the package, the preamble, the
-  # engine or the plot's data file changes.
   # See the manual, "Writing a report in parts".
-  cache: {aux: true}
+  cache: {aux: true, plots: true}
   # The numbers a part built alone (`pdfmd report#discussion`) shows for the
   # parts left out (pdfmd v3.26.0+). `draft` has LaTeX run once over the whole
   # report without writing a PDF and takes them from that pass, so they are
