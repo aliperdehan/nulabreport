@@ -12,7 +12,7 @@
 %  Manual: texdoc nulabreport  (or docs/nulabreport-manual.pdf in this package)
 % ==============================================================================
 \NeedsTeXFormat{LaTeX2e}
-\ProvidesPackage{nulabreport}[2026/10/11 v1.27.11 NU chemistry lab-report house style]
+\ProvidesPackage{nulabreport}[2026/10/11 v1.28.0 NU chemistry lab-report house style]
 
 % ---------------------------------------------------------------------------
 %  Course options. Each one only picks the right-hand half of the footer
@@ -3156,8 +3156,42 @@
     \expandafter\Lab@apexpeaklist@i
   \fi
 }
+% Fanned labels (v1.28.0) -- the third label style, for NMR, where lines
+% stand a fraction of a millimetre apart (methyl cinnamate's 130.5, 129.1,
+% 128.3 ppm are 1.6 mm apart on a 14.5 cm, 200 ppm axis; even a rotated
+% label is 2.6 mm across). The labels are spread along the top, as a
+% spectrometer prints them, each joined to its line by a leader that rises
+% from the line, bends at the knee, and runs to the label. One entry:
+%     x/apex_y/knee_y/label_x/label_y/text
+% Everything except the drawing is decided by the script that found the
+% peaks (spectrum_digitize.py nmr), never here -- the same division of
+% labour as the other two styles. Empty text: x itself.
+\newcommand{\Lab@fanpeak}[6]{%
+  \expanded{\noexpand\draw[\Lab@tickcol, thin]}
+    ([yshift=1.5pt]axis cs:#1,#2) -- (axis cs:#1,#3) -- (axis cs:#4,#5);
+  \expanded{\noexpand\node[rotate=90, anchor=west, font=\noexpand\scriptsize,
+        inner sep=1pt, \Lab@labkeys]}
+    at (axis cs:#4,#5) {\ifblank{#6}{#1}{#6}};
+}
+% Same hand-rolled ungrouped recursion as \Lab@irpeaklist (see the comment
+% above it for why neither \foreach nor \pgfplotsforeachungrouped will do).
+\def\Lab@fanpeaklist#1{%
+  \def\Lab@fanpeaklist@chk{#1}%
+  \ifx\Lab@fanpeaklist@chk\@empty
+  \else
+    \Lab@fanpeaklist@i#1,\relax/\relax/\relax/\relax/\relax/\relax,%
+  \fi
+}
+\def\Lab@fanpeaklist@i#1/#2/#3/#4/#5/#6,{%
+  \ifx\relax#1%
+  \else
+    \Lab@fanpeak{#1}{#2}{#3}{#4}{#5}{#6}%
+    \expandafter\Lab@fanpeaklist@i
+  \fi
+}
 \let\Lab@peaks@trough\Lab@irpeaklist
 \let\Lab@peaks@apex\Lab@apexpeaklist
+\let\Lab@peaks@fan\Lab@fanpeaklist
 
 % ---------------------------------------------------------------------------
 % Plot kinds (v1.19.0). Everything \irspectrum/\irspectrumstack used to
@@ -3168,10 +3202,12 @@
 % universal? not only ir specific". A new kind of data (UV-Vis, HPLC, ...)
 % is one \labdefineplotkind line, in a report's preamble or here:
 %
-%   \labdefineplotkind{name}{x column}{y column}{trough|apex}{axis keys}
+%   \labdefineplotkind{name}{x column}{y column}{trough|apex|fan}{axis keys}
 %
 % `trough`: x/label_y lists, rotated labels hanging below (IR, %T).
-% `apex`:   x/apex_y/label_y/name lists, labels above (chromatograms).
+% `apex`:   x/apex_y/label_y/name lists, labels above (chromatograms, MS).
+% `fan`:    x/apex_y/knee_y/label_x/label_y/text lists, rotated labels
+%           spread along the top on bent leaders (NMR; v1.28.0).
 % Axis keys are ordinary pgfplots keys; a call's own options come after
 % them, so any default is overridable per figure.
 % ---------------------------------------------------------------------------
@@ -3250,6 +3286,37 @@
   axis lines=box, tick align=outside,
   enlarge x limits=false, ymin=0, ymax=14,
 }
+% ms (v1.28.0): a stick mass spectrum, spectrum_digitize.py ms's CSV
+% (mz,intensity: one row per stick, relative abundance in %). The sticks are
+% the kind's own business: `ycomb` on every plot of the axis draws each row
+% as a line from 0 up to its value, so the shared drawing code (\Lab@plotbody,
+% the stacks) is untouched. Labels: the `apex` style, m/z alone (empty name).
+% ymin=0 fixed: a stick stands on the axis.
+\labdefineplotkind{ms}{mz}{intensity}{apex}{%
+  every axis plot post/.append style={ycomb, line cap=butt},
+  xlabel={\textit{m/z}}, ylabel={Relative abundance / \%},
+  axis lines=box, tick align=outside,
+  ymin=0, enlarge y limits={upper=0.10},
+  enlarge x limits=0.03,
+  minor x tick num=1,
+  clip mode=individual,
+}
+% nmr (v1.28.0): a 1H or 13C spectrum, spectrum_digitize.py nmr's CSV
+% (shift,intensity; intensity in % of the trace's tallest point -- only
+% relative heights mean anything in a digitized NMR figure, so there is no y
+% axis, as on the spectrometer's own plots). Shift runs right to left.
+% Labels: the `fan` style (\Lab@fanpeak). clip mode=individual for the same
+% reason as gc: a label near xmin/xmax must not be cut at the frame.
+\labdefineplotkind{nmr}{shift}{intensity}{fan}{%
+  x dir=reverse,
+  xlabel={$\delta$ / ppm},
+  axis x line*=bottom, axis y line=none, ytick=\empty,
+  tick align=outside,
+  enlarge x limits=false,
+  enlarge y limits={upper=0.05,lower=0.01},
+  minor x tick num=1,
+  clip mode=individual,
+}
 
 % Split `kind=` (alias `technique=`, what \chromatogram documents) out of a
 % call's option list; everything else passes through to pgfplots verbatim.
@@ -3301,7 +3368,7 @@
     (ir, ~ gc, ~ or ~ one ~ made ~ with ~ \token_to_str:N \labdefineplotkind). }
 \msg_new:nnn { nulabreport } { plot-unknown-kind }
   { Unknown ~ plot ~ kind ~ `#1'. ~ Define ~ it ~ first: ~
-    \token_to_str:N \labdefineplotkind {#1}{x ~ column}{y ~ column}{trough|apex}{axis ~ keys}. }
+    \token_to_str:N \labdefineplotkind {#1}{x ~ column}{y ~ column}{trough|apex|fan}{axis ~ keys}. }
 
 % Per-panel colours (v1.25.0): the same two keys, taken out of ONE panel's
 % option list ( \labpanel{csv}{panel options}{peaks} ), so a stack panel or

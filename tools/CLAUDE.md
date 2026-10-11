@@ -267,6 +267,31 @@ python3 ir_digitize.py convert img/X.jpg --name X --out csv/X.csv \
   recipe in prose is `LR6/palleros/HOWTO.md`; the record of crop boxes is
   `LR6/palleros/figures.tsv`.
 
+## `spectrum_digitize.py` — MS or NMR spectrum published only as an image → CSV
+
+For the Palleros MS and ¹³C figures every CHEM212L report interprets (first
+release v1.28.0, 2026-10-11). Draw the output with `\labplot[kind=ms]` or
+`\labplot[kind=nmr, ymax=...]` (the `ymax` is line 1 of `--list-out`).
+
+```
+python3 spectrum_digitize.py ms  img.png --x-ticks 40:20 --y-ticks 0:10 \
+    --out X.csv --peaks-out X_peaks.csv --list-out X.list --overlay check.png
+python3 spectrum_digitize.py nmr img.png --x-ticks 200:-20 [--inset 138:-2] \
+    --solvent 77.16 [--tms 0] --out X.csv --peaks-out X_peaks.csv \
+    --list-out X.list --overlay check.png [--check "167.5,145.0,..."]
+```
+
+- `FIRST:STEP` is the value of the first *major* tick from the left and the
+  step between majors, typed from the figure. The ticks are never OCR'd; look
+  at `--overlay`, which prints the value it gave each major tick. A first tick
+  without a printed label is the common trap (three ¹³C figures start at 180
+  or 160, not 200; in Fig. 22.12a the '50' mark is the y axis itself, so the
+  first tick found is 51).
+- Calibration residual above 0.25 of a step warns, above 0.4 refuses.
+- Validation, the per-figure arguments and every heuristic's reason (fused
+  sticks, floating labels, bent tall NMR lines read at the foot, clipped
+  lines read just below the cut) are in the module docstring, secs. 1-5.
+
 ## `absorptivity_to_absorbance.py` — QUANT-IR absorptivity → true Absorbance
 
 NIST QUANT-IR gas-phase `.jdx` files (e.g. MTBE `1634-04-4-IR.jdx`,

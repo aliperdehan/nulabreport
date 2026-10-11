@@ -17,6 +17,49 @@ check an install is not stale.
 
 ---
 
+## v1.28.0 — 2026-10-11
+
+### Added
+
+- **Two plot kinds, `ms` and `nmr`**, so the literature mass and NMR spectra that every CHEM212L report so far has
+  pasted in as Palleros PNGs (LR1-2, LR4-5, LR6) can be drawn by the package from data, like IR and GC:
+  - `\labplot[kind=ms]{csv}{peaks}{caption}` draws a stick spectrum (`mz,intensity`, relative abundance in %),
+    with `ycomb` on every plot of the axis, so `\Lab@plotbody` and the stacks are unchanged. Labels use the `apex`
+    style, with the m/z alone.
+  - `\labplot[kind=nmr, ymax=...]{csv}{peaks}{caption}` draws a reversed δ axis with no y axis (`shift,intensity`;
+    only relative heights mean anything in a digitized figure).
+- **A third label style, `fan`** (`\labdefineplotkind{...}{trough|apex|fan}{...}`). NMR lines stand a fraction of a
+  millimetre apart (methyl cinnamate's 130.5, 129.1 and 128.3 ppm are 1.6 mm apart on the printed axis), so the
+  labels are spread along the top, as a spectrometer prints them. Each label is joined to its line by a leader that
+  bends at a knee. One entry is `x/apex_y/knee_y/label_x/label_y/text`. Every position is decided by the script that
+  found the peaks, as with the other two styles. The `plot-unknown-kind` error names it.
+- **`tools/spectrum_digitize.py`** (`ms`, `nmr`) reads a spectrum published only as a picture and writes the CSV, a
+  peak table and the ready-to-paste peak list:
+  - calibration from the tick marks (a fitted grid, values given as `FIRST:STEP`, never read by OCR);
+  - MS: integer-m/z alignment, fused sticks split, labels touching a stick told apart from neighbours;
+  - NMR: rulers followed through the scan's bends and breaks, expansion insets on their own ruler, solvent and TMS
+    lines flagged.
+
+  Its docstring holds the method, the provenance of every figure and the validation:
+  - MS Figs. 15.5 and 22.12a: 7/7 printed m/z labels found.
+  - ¹³C Figs. 22.5 and 21.13: 8/8 lines within 0.11 ppm of the hand read-outs.
+  - Fig. 21.10's inset: 6/6 within 0.02 ppm.
+  - Fig. 21.16's printed 19.85/19.22 read as 19.84/19.24.
+
+### Verified
+
+- Five existing demos (IR single and overlay, chromatogram, plot kinds, stack pages) render pixel-identical to
+  v1.27.11.
+- Full smoke test: 94 ok, 0 failed.
+
+### Not yet
+
+- The manual's Tools section and kinds documentation, an `examples/` demo and smoke-test checks for the new kinds
+  follow in the next patch, with the solvent annotation and a height-following label option the author asked for
+  in review. ¹H spectra come after that.
+
+---
+
 ## v1.27.11 — 2026-10-11
 
 ### Changed
