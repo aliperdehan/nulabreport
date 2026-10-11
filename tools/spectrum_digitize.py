@@ -5,9 +5,26 @@ picture -> CSV for \\labplot, plus a peak table.
     python3 spectrum_digitize.py ms  IMAGE --x-ticks FIRST:STEP --y-ticks FIRST:STEP \\
         --out NAME.csv [--peaks-out NAME_peaks.csv] [--list-out NAME.list] \\
         [--check "51,63,77,..."] [--labels N | --labels "51,77,..."] [--overlay check.png]
+    python3 spectrum_digitize.py nmr IMAGE --show-rulers --overlay rulers.png
     python3 spectrum_digitize.py nmr IMAGE --x-ticks FIRST:STEP [--inset FIRST:STEP ...] \\
-        --out NAME.csv [--peaks-out NAME_peaks.csv] [--list-out NAME.list] \\
-        [--check "167.5,145.0,..."] [--solvent 77.16] [--overlay check.png]
+        --out NAME.csv --tex-out NAME.tex [--caption "..."] [--solvent 77.16] \\
+        [--mhz 500 --protons 10 [--label-integrals]] [--inset-layout figure|separate] \\
+        [--peaks-out NAME_peaks.csv] [--multiplets-out NAME_mult.csv] [--list-out NAME.list] \\
+        [--check "167.5,145.0,..."] [--overlay check.png]
+
+QUICK START (NMR), from the report's folder:
+  1. --show-rulers --overlay rulers.png: the rulers found, numbered; the
+     main one takes --x-ticks, inset n the n-th --inset.
+  2. For each ruler type FIRST:STEP: the value of its first MAJOR (long)
+     tick from the left, printed or not, and the step between majors. A
+     CHECK line tells you when the first major has no number under it.
+  3. Run with --out and --tex-out; look at --overlay (the value given to
+     each major tick is printed on it); then in the report
+         ```{=latex}
+         \\input{nmr/NAME.tex}
+         ```
+     1H: add --mhz (the spectrometer's, for J) and --protons (the H count,
+     for integrals as H); --multiplets-out writes the multiplet table.
 
 Self-contained, like this folder's other tools: what a future session needs to
 reproduce a conversion is in this docstring, not in a report's notes or in chat.
@@ -37,8 +54,12 @@ read-out from the figure's own axes and writes:
     --list-out   the \\labplot peak list, ready to paste (ms: the `apex`
                  form x/apex_y/label_y/name; nmr: the `fan` form, line 1 the
                  ymax it needs); it is printed as well.
+    --tex-out    nmr: the whole \\labplot call, insets included, to \\input
+                 (sec. 6); nothing to paste.
+    --multiplets-out  1H: centre, range, multiplicity, J, integral, lines.
 Draw them with \\labplot[kind=ms]{csv}{list}{caption} or
-\\labplot[kind=nmr, ymax=...]{csv}{list}{caption} (nulabreport v1.28.0+).
+\\labplot[kind=nmr, ymax=...]{csv}{list}{caption} (nulabreport v1.28.0+; the
+inset= key that --tex-out uses, v1.28.2+).
 
 Input: the clean 1-bit crops palleros_figs.py writes (black ink on white).
 Other figures work if they have the same anatomy (below).
@@ -234,6 +255,94 @@ read-out is good to) is a miss.
 Resolution is the image's: a 13C main ruler of 200 ppm over ~2400 px is
 ~0.08 ppm per px; two lines closer than ~3 px (0.25 ppm) merge.
 
+1H (v1.28.2). A 1H figure draws an integral curve over each multiplet, and
+the curve runs up the multiplet's own lines, so the main axis is read in steps
+(integrals are looked for only on a main axis under 30 ppm: a 13C figure has
+none, and Fig. 21.16's label bracket was taken for one):
+  - find_integrals(): the hook-and-flat style (Figs. 22.4, 21.6, 21.12): thin
+    horizontal strokes above the baseline (6 pens clear of it) are hooks
+    (free left end) and flats (free right end); a flat pairs with the
+    nearest unused hook to its left, at least 15 px lower (an S-curve's top
+    curl is a "flat" and a "hook" 5 px apart), that ink joins it to. A thin
+    horizontal stroke between them is a plateau: one integral per step.
+  - find_curve_integrals(): the rest -- smooth S-curves (Figs. 21.18, 21.21),
+    arcs (21.15), integrals that do not touch the trace (21.6's OH: loose
+    pieces 15 px+ each way, thin, rising to the right join the search).
+    stroke_ends() finds free ends (one arc of ink on a 6-px ring); a lower end
+    leaves right/up (-30..80 deg), an upper one left/down (150..262; a line's
+    apex leaves at ~270). From each lower end, ink_reach() searches up and
+    40 px down; the HIGHEST upper end it reaches is the other end (a line's
+    apex beside the curve can look like one), and the way back is the curve.
+    A path both straight (< 6 % off its chord) and slanted (< 70 deg) is a
+    drawn line, not an integral (Fig. 15.3's "solvent" arrow). An upper end
+    left over (its lower end runs into a line: 21.15's arcs) is followed down
+    row by row until it widens past two pens.
+  - split_plateaus(): a curve that rises in steps is one integral per step
+    (21.15's three methyl singlets in one curve; 21.12's aromatic 2.3 | 4.2,
+    as the hand read-out split it). Between steps the curve is gentle, not
+    level (~1 row a column against 70+); a gentle run of 5+ columns with steep
+    ones both sides is a plateau. Not a split if the steps' rises are under
+    0.04 ppm apart, or under 20 Hz with --mhz (a doublet's halves: Fig. 21.9's
+    PhCH= at 250 MHz rests 20 px between its lines); steps under 15 px merge.
+  - strip_integrals(): all of them out of the trace (the path +- pen/2 + 2,
+    8 px round a curve's ends, and the slivers left inside its box); a line's
+    top above an integral's flat is kept.
+  - multiplets(): integrals over the same lines once (the larger); a TMS or
+    solvent integral dropped; the lines under each rise (+- 8 px, lines under
+    8 % of the group's tallest are noise) are one multiplet, from an inset that
+    holds all its main-axis lines (lines just outside that continue its own
+    spacing join, unless inside another group's window), else the main axis;
+    two clipped "lines" a few px apart are one flat top. 2-4 evenly spaced
+    lines (J 2-20 Hz) are d/t/q, one s, none "br s" (Fig. 21.18's COOH), else
+    m. Integrals as H with --protons, else relative to the smallest.
+  - The 1H solvent: within 0.02 ppm and never under an integral (Fig. 21.6's
+    para-H lines at 7.29/7.31 were taken for CHCl3).
+The noise and baseline are read from the FLAT columns only (an inset filled by
+one multiplet put the median of all columns half way up its lines).
+
+Validated 2026-10-11 on copies of the nine Palleros 1H figures in the CHEM212L
+reports, against the hand read-outs on file (step px; hand in brackets):
+    Fig. 22.4 (LR6, 500 MHz)  7.71 d J 15.8 Hz 268 [268], 7.53-7.51 m 566 [567],
+        7.39-7.37 m 807 [808], 6.45 d J 16.0 276 [277], 3.82 s 864 [864]: as H
+        of 10, 0.96/2.04/2.90/0.99/3.11 [0.96/2.04/2.90/0.99/3.10].
+    Fig. 21.6 (500 MHz)  aromatic 654 + 168 = 822 [818, split by area 8.3 : 1.7
+        -- here by its plateau, 8.05 : 2.07 H], CH 72 [74], OH 80 [80].
+    Fig. 21.12 (500 MHz)  CHO 134, vinyl 141 [138 per H]; aromatic 312 | 597
+        [2.3 | 4.2 H at 138 = 317 | 580].
+    Fig. 21.9 (250 MHz)  aromatic 788 + 338 = 1126 [1116.5], PhCH= 213 d J 15.4
+        [216.8, 16.3], CH2 432 [430.2], OH 278 [287]; =CH reads 394 [225.8]: wrong.
+        Its integrals are drawn THROUGH its aromatic and vinyl insets, which
+        trace as solid blocks: a known limit (removing curves inside insets
+        was tried and took real lines out of other figures' insets).
+    No read-out on file: 21.3 (no integrals), 21.15 (methyls 3.24/3.02/3.30 H,
+        each CH 0.9-1.1 H, one 1.80 group at 0.46), 21.18 (COOH 1.66 : ArH
+        4.34, the figure's own), 21.21 (four ArH 0.91-1.01, NH2 2.13), 15.3
+        (NH 0.86, ArH 1.71/1.86, CH2 2.07, CH3 3.14/3.09; a 0.27 H group at 1.97
+        on two impurity bumps).
+    Redraw check: 7 of 9 pass; 21.9 (above) and 15.3 (a small integral over
+    impurity lines near 7.0 ppm left in the trace) do not.
+
+Rulers (--show-rulers numbers them; --inset FIRST:STEP in that order: rows of
+insets top to bottom, each row left to right):
+  - Two insets side by side are two rulers even where the gap between them is
+    bridged like a scan break: at every gap of 12 px+ the ruler is cut where
+    the ticks either side differ in spacing (> 10 %) or phase (> 0.3), and,
+    above the main ruler, at any gap of 20 px+ (Fig. 21.15's 1.95 and 1.85
+    insets share one grid, 28 px apart).
+  - A ruler needs 5 regular ticks (Fig. 21.9's insets carry 5). If fewer
+    inset rulers than --inset are found, the tool looks again with shorter
+    rulers (--ruler-frac down to 0.05: Fig. 22.4's second inset is 14 % of
+    the width) and then with as few as 2 ticks (Fig. 21.9's CH2 inset has only
+    its 4.4 and 4.3), warning that a 2-tick ruler cannot be checked.
+  - label_guard(): CHECK when a ruler's first major tick has no number printed
+    under it -- the trap behind four wrong scales (Figs. 21.19, 21.22, 15.4,
+    and 22.4's main axis start at an unlabelled 180/160/10).
+
+The drawn trace (--out) is the centreline of near-vertical strokes (hthin():
+horizontal runs up to 2 pen + 2 px kept as their middle pixel), so a line
+does not come out as a filled block when an inset is drawn full width; peaks
+are still read from the unthinned ink (the 13C peak lists did not change).
+
 ===============================================================================
 5. VERIFICATION printed every run, and what it was validated against
 ===============================================================================
@@ -262,14 +371,44 @@ reports (LR1-2, LR4-5, LR6):
         Fig. 21.16 printed labels       19.85 -> 19.84, 19.22 -> 19.24
     On clipped lines the figure has no apex to read; the hand read-outs took
     the flat top, this tool the line below the cut. The figure cannot say
-    which is right, so it was checked against published benzophenone shifts
-    (CDCl3, an RSC supporting-information file found by web search,
-    2026-10-11: 196.7, 137.5, 132.4, 130.0, 128.2). The tool's unclipped
-    lines read 196.9, 137.7, 132.5, i.e. the figure runs ~+0.1-0.2 high (its
-    solvent too: 77.27 for 77.16). Its clipped lines read 130.1 and 128.3,
-    the same offset; the flat-top read-outs were 129.7 and 128.1, 0.3 and
-    0.1 under. So: below the cut, kept, and flagged '*' in the table.
+    which is right, so it was checked against published benzophenone shifts:
+    Xu et al., Molecules 2023, 28, 3031, compound 4f (open access, read
+    2026-10-11: https://mdpi-res.com/d_attachment/molecules/molecules-28-03031/
+    article_deploy/molecules-28-03031.pdf): 13C (101 MHz, DMSO-d6) 196.6,
+    137.4, 132.3, 129.9, 128.1. DMSO-d6, not the figure's CDCl3, so this is
+    weak evidence; two RSC supporting-information files that a web search
+    said give CDCl3 values (196.7, 137.5, 132.4, 130.0, 128.2) returned 404
+    and were NOT read. Against Xu: the tool's unclipped lines read 196.9,
+    137.7, 132.5, i.e. the figure runs ~0.2-0.3 high; its clipped lines read
+    130.1 and 128.3, the same offset; the flat-top read-outs, 129.7 and
+    128.1, are 0.4 and 0.2 under where that offset puts them. So: below the
+    cut, kept, and flagged '*' in the table.
     Figs. 21.19, 21.22, 15.4 have no read-out on file.
+
+===============================================================================
+6. THE BOOK'S LAYOUT: --tex-out and --inset-layout (v1.28.2)
+===============================================================================
+--tex-out writes the whole \\labplot call. --inset-layout figure (the
+default, at the author's request) draws each inset INSIDE the plot where the
+book has it, with nulabreport's inset={csv, box, peaks, options} key:
+  - box: the inset ruler's ends, mapped through the MAIN calibration, and its
+    bottom on the inset's ruler line, top as high as its own labels need, in
+    the main axis' units (ppm across, % of the main axis' tallest line up);
+  - options: its own x range (its ruler's ends), y range (ymin puts its
+    ruler where the book has it), xtick (its calibrated majors);
+  - the plot keeps the figure's proportions: the main axis is --plot-width cm
+    wide (scale only axis) and as tall as the same px-to-cm scale makes it,
+    capped at 18 cm, so every axis shares one mm scale and label sizes,
+    gaps and rises (fan_labels/callout `unit`) are set per axis in mm;
+  - a line or multiplet an inset shows is labelled in the inset only; main
+    labels clear each inset box and the ~5 mm of tick labels under it, or,
+    if a rotated one would not fit under it, go upright just over their line,
+    or beside its top on a short arrow (Fig. 21.10's 63.5), or over the inset.
+  - label length follows its text (1.4 mm a character + 1 mm): '7.38 (3H)'
+    (--label-integrals) is twice a bare number.
+--inset-layout separate: the main plot and one \\labplot per inset.
+CSV paths in the call are written as given to --out: run from the report's
+folder with paths relative to it. The first line of the file is the command.
 
 Needs numpy and Pillow; imports ir_digitize.py (same folder) for the shared
 image helpers.
@@ -509,6 +648,8 @@ def fmt(v, nd):
 # MS
 # ---------------------------------------------------------------------------
 def cmd_ms(args):
+    if not args.x_ticks:
+        raise CalibrationError("ms needs --x-ticks FIRST:STEP")
     report = []
     grey = np.array(Image.open(args.image).convert("L"))
     grey = deskew_by_xaxis(grey, report)
@@ -829,7 +970,7 @@ def level_by_ruler(grey, report):
 
 
 def find_rulers(d, args, report):
-    """Long horizontal lines with >= 8 regular ticks below -> list of dicts,
+    """Long horizontal lines with >= 5 regular ticks below -> list of dicts,
     bottom (main) first. Each ruler's top edge is followed column by
     column, because the scan is not flat: after the
     figure is levelled on the main ruler, Fig. 21.10's inset ruler still
@@ -849,6 +990,7 @@ def find_rulers(d, args, report):
         else:
             bands.append([top, bot, lo, hi])
     out = []
+    main_top = max((b_[0] for b_ in bands), default=0)
     for top, bot, lo, hi in bands:
         # Follow the line's top edge column by column from the middle of its
         # longest run, both ways: the edge may move a row per column (a bow or
@@ -915,21 +1057,59 @@ def find_rulers(d, args, report):
             while r + n < h and n < 60 and d[r + n, x]:
                 n += 1
             lens[i] = n
-        ticks = find_ticks(lens, L, maxw=args.tick_width)
-        if len(ticks) < 8:
-            continue
-        sp = np.diff([t[0] for t in ticks])
-        m = np.median(sp)
-        if np.mean(np.abs(sp - m) < 0.2 * m) < 0.6:
-            continue
-        if any(abs(o["top"] - edge.min()) <= 4 and o["lo"] <= H and L <= o["hi"] for o in out):
-            continue
-        out.append(dict(top=int(edge.min()), bot=int(edge.max()) + thick - 1, lo=int(L), hi=int(H),
-                        ticks=ticks, thick=thick))
-        if edge.max() - edge.min() >= 2:
-            report.append(f"  ruler at rows {edge.min()}-{edge.max()}: not level after levelling "
-                          f"({edge[-1] - edge[0]:+d} px end to end, {edge.max() - edge.min()} px high); "
-                          f"followed column by column")
+        ticks_all = find_ticks(lens, L, maxw=args.tick_width)
+        # Two expansions side by side are two rulers, though the gap between
+        # them is bridged like a scan break (Fig. 21.15 has three in a row,
+        # 20-40 px apart). A scan break keeps ONE tick grid across the gap;
+        # two rulers each have their own. So at every gap of 12 px or more,
+        # cut where the ticks on the two sides differ in spacing (> 10 %) or
+        # are out of phase (> 0.3 of a spacing).
+        cuts = [L]
+        for (_, g0), (g1, _) in zip(segs[:-1], segs[1:]):
+            if g1 - g0 < 12:
+                continue
+            # the right side runs to the next gap of 12 px or more (a 1-3 px
+            # scan break inside it is not an end)
+            nxt = min([q1 for (_, q0), (q1, _) in zip(segs[:-1], segs[1:]) if q1 > g1 and q1 - q0 >= 12]
+                      + [H + 1])
+            left = [t[0] for t in ticks_all if cuts[-1] <= t[0] <= g0]
+            right = [t[0] for t in ticks_all if g1 <= t[0] < nxt]
+            if len(left) < 4 or len(right) < 4:
+                continue
+            sl, sr = np.median(np.diff(left)), np.median(np.diff(right))
+            ph = (right[0] - left[-1]) / sl
+            # or, above the main ruler (whose scan breaks reach 60 px), at a
+            # gap of 20 px or more: Fig. 21.15's 1.95 and 1.85 insets share one
+            # grid, 28 px apart
+            if abs(sl - sr) > 0.1 * min(sl, sr) or abs(ph - round(ph)) > 0.3 or \
+                    (g1 - g0 >= 20 and top < main_top - 20):
+                cuts.append((g0 + g1) // 2)
+        cuts.append(H + 1)
+        for p0, p1 in zip(cuts[:-1], cuts[1:]):
+            on = [x for x in edge_of if p0 <= x < p1]
+            if not on:
+                continue
+            pL, pH = min(on), max(on)
+            if pH - pL < args.ruler_frac * w:
+                continue
+            ticks = [t for t in ticks_all if pL <= t[0] <= pH]
+            # 5: Fig. 21.9's inset rulers carry two long and three short ticks;
+            # 2 only when asked for (cmd_nmr's retry: more --inset than rulers)
+            if len(ticks) < getattr(args, "min_ticks", 5):
+                continue
+            sp = np.diff([t[0] for t in ticks])
+            m = np.median(sp)
+            if np.mean(np.abs(sp - m) < 0.2 * m) < 0.6:
+                continue
+            pe = edge[(span >= pL) & (span <= pH)]
+            if any(abs(o["top"] - pe.min()) <= 4 and o["lo"] <= pH and pL <= o["hi"] for o in out):
+                continue
+            out.append(dict(top=int(pe.min()), bot=int(pe.max()) + thick - 1, lo=int(pL), hi=int(pH),
+                            ticks=ticks, thick=thick))
+            if pe.max() - pe.min() >= 2:
+                report.append(f"  ruler at rows {pe.min()}-{pe.max()}: not level after levelling "
+                              f"({pe[-1] - pe[0]:+d} px end to end, {pe.max() - pe.min()} px high); "
+                              f"followed column by column")
     out.sort(key=lambda r: -r["bot"])
     return out
 
@@ -959,6 +1139,25 @@ def envelope_trace(mask):
         pts.append((int(c), a_, z))
         prev = z
     return pts, pen, dict(zip(cols.tolist(), tops.tolist()))
+
+
+def hthin(mask, pen):
+    """Each horizontal run of ink no wider than 2 pen + 2 px kept as its middle
+    pixel: a near-vertical stroke becomes its centreline, and so does a sharp
+    line whose up and down strokes have fused into one 5-6 px bar (Fig.
+    22.4's second inset), while the baseline (long runs) is untouched. For the DRAWN trace only: a column's whole ink
+    extent is drawn, so a 3-px pen standing on a steep side gives three
+    columns of full height, which a plot that enlarges the figure 3-4 times
+    (an expansion inset drawn full width: Fig. 22.4's second inset) shows as
+    a filled block. Peaks are read from the unthinned ink."""
+    out = np.zeros_like(mask)
+    for r in np.nonzero(mask.any(1))[0]:
+        for a, b in _runs(np.nonzero(mask[r])[0]):
+            if b - a + 1 <= 2 * pen + 2:
+                out[r, (a + b) // 2] = True
+            else:
+                out[r, a:b + 1] = True
+    return out
 
 
 def follow_down(mask, c, r0, r1, pen):
@@ -994,9 +1193,23 @@ def nmr_peaks(pts, tops, mask, region_top, args, pen=3):
     -> peaks (col, apex_row, height_px, clipped), baseline row, noise px."""
     cols = np.array([p[0] for p in pts])
     topr = np.array([min(p[1], p[2]) for p in pts])
+    # Baseline and noise from the FLAT columns only (ink no taller than two
+    # pens): an inset filled by one multiplet (Fig. 21.6's spans 60 % of its
+    # width) put the median of all columns half way up the lines, and its
+    # spread read 37 px of "noise", so no line under 222 px counted and 3 of
+    # its ~10 lines were found. Too few flat columns: the bottom edges.
+    # (The bottom edges alone sit 1-2 px low on a noisy baseline, which let
+    # four noise bumps through on Fig. 21.13.)
     mid = np.array([(p[1] + p[2]) / 2 for p in pts])
-    base = float(np.median(mid))
-    noise = 1.4826 * float(np.median(np.abs(topr - np.median(topr))))
+    bot = np.array([max(p[1], p[2]) for p in pts])
+    isflat = (bot - topr) <= 2 * pen
+    if isflat.sum() >= 20:
+        base = float(np.median(mid[isflat]))
+        flat = topr[isflat]
+    else:
+        base = float(np.median(bot))
+        flat = topr
+    noise = 1.4826 * float(np.median(np.abs(flat - np.median(flat))))
     minh = args.min_height if args.min_height else max(8.0, 6 * noise)
     hgt = base - topr
     out = []
@@ -1043,7 +1256,7 @@ def nmr_peaks(pts, tops, mask, region_top, args, pen=3):
     return out, base, noise, minh
 
 
-def fan_labels(peaks, left, right, width_cm, pitch_mm=3.8, mode="top", trace=None, gap=4.0):
+def fan_labels(peaks, left, right, width_cm, pitch_mm=3.8, mode="top", trace=None, gap=4.0, unit=1.0):
     """Spread rotated labels over the lines of an NMR plot. peaks: (ppm,
     apex %, text), any order; left/right: the axis ends in ppm (left the
     larger). Each label wants to sit over its own line; labels closer than
@@ -1058,7 +1271,11 @@ def fan_labels(peaks, left, right, width_cm, pitch_mm=3.8, mode="top", trace=Non
     mode "follow": each group at its own height, like the IR and GC labels:
     gap % above the highest point of the trace (trace: (ppm, %) pairs) under
     the group's lines and labels, so a lone line's label stands just over it
-    (a straight leader) and a fanned group's knee clears the whole cluster."""
+    (a straight leader) and a fanned group's knee clears the whole cluster.
+    unit scales every height in % (gaps, rises): 1 for a full \\labplot,
+    where 1 % is ~0.67 mm; an inset drawn inside one is shorter, so the same
+    millimetres are more of its %."""
+    gap = gap * unit
     if not peaks:
         return []
     span = left - right
@@ -1088,9 +1305,9 @@ def fan_labels(peaks, left, right, width_cm, pitch_mm=3.8, mode="top", trace=Non
     out = [None] * len(pk)
     if mode == "top":
         top = max(p[1] for p in pk)
-        label_y = round(top + 10)
+        label_y = round(top + 10 * unit)
         for i, (x, a, t) in enumerate(pk):
-            out[i] = (x, a, max(top + 4, a + 2), left - pos[i] / mm, label_y, t)
+            out[i] = (x, a, max(top + 4 * unit, a + 2 * unit), left - pos[i] / mm, label_y, t)
         return out
     tr = np.array(trace if trace else [(p[0], p[1]) for p in pk], dtype=float)
     for g in groups:
@@ -1106,7 +1323,7 @@ def fan_labels(peaks, left, right, width_cm, pitch_mm=3.8, mode="top", trace=Non
         else:
             # room for the bend: leaders rise to the knee, then slant out
             knee = round(clear + gap / 2, 1)
-            ly = round(knee + 4, 1)
+            ly = round(knee + 4 * unit, 1)
         for i in g:
             x, a, t = pk[i]
             out[i] = (x, a, max(knee, a + 1), left - pos[i] / mm, ly, t)
@@ -1114,7 +1331,7 @@ def fan_labels(peaks, left, right, width_cm, pitch_mm=3.8, mode="top", trace=Non
 
 
 def callout(x, a, left, right, width_cm, text, trace, labels=(), pitch_mm=3.8, gap=4.0, rise=8.0,
-            char_mm=1.4, label_len=12.0):
+            char_mm=1.4, label_len=12.0, unit=1.0, obstacles=()):
     """The book's own solvent mark: the text upright, with an arrow from below
     it to the line's top. The tail stands beside the line, rise % above its
     top, raised further until the text (char_mm per \\scriptsize character,
@@ -1126,12 +1343,22 @@ def callout(x, a, left, right, width_cm, text, trace, labels=(), pitch_mm=3.8, g
     (Fig. 21.7: benzhydrol's 76.5 line stands 0.9 ppm from the solvent's).
     -> (x, a, None, tail_x, tail_y, text): knee None is written empty, which
     \\Lab@fanpeak draws as a callout."""
+    gap, rise, label_len = gap * unit, rise * unit, label_len * unit
     mm = width_cm * 10 / (left - right)
     half = (len(text) * char_mm / 2 + 1) / mm  # ppm either side of the tail
     tr = np.array(trace, dtype=float)
-    boxes = [(lx - pitch_mm / 2 / mm, lx + pitch_mm / 2 / mm, ly, ly + label_len) for _, _, _, lx, ly, _ in labels]
+    # a rotated label is as long as its text (char_mm a character, + 1 mm);
+    # label_len (a 4-character number, in %) gives the % per mm
+    pct_mm = label_len / 6.6
+
+    def llen(x_, t_):
+        return (len(t_ or f"{x_:g}") * char_mm + 1) * pct_mm
+    boxes = [(lx - pitch_mm / 2 / mm, lx + pitch_mm / 2 / mm, ly, ly + llen(x_, t_)) for x_, _, _, lx, ly, t_ in labels]
     # and each leader's rise, which in the `top` style crosses most of the plot
     boxes += [(px - 0.5 / mm, px + 0.5 / mm, pa, ky) for px, pa, ky, _, _, _ in labels if ky is not None]
+    # an upright label (a callout itself) and any inset box
+    boxes += [(lx - 3 / mm, lx + 3 / mm, ly, ly + label_len / 2) for _, _, ky, lx, ly, _ in labels if ky is None]
+    boxes += [(o[0], o[1], o[2], o[3]) for o in obstacles]
 
     def at(tx):
         under = tr[(tr[:, 0] >= min(tx - half, x)) & (tr[:, 0] <= max(tx + half, x)), 1]
@@ -1152,6 +1379,594 @@ def callout(x, a, left, right, width_cm, text, trace, labels=(), pitch_mm=3.8, g
     return (x, a, None, tx, round(ty, 1), text)
 
 
+def find_integrals(m, pen=3, k=5, min_gap=1):
+    """The integral curves a 1H figure draws over its multiplets: each a thin
+    stroke that starts at a hook on the left (a short horizontal stub, free at
+    its left end), rises through the multiplet and ends in a flat to the right
+    (free at its right end). A thin horizontal stroke is ink with an
+    (2k+1)-px horizontal run through it and none pen+2 rows above or below;
+    above the baseline band only (the baseline itself is one). Each flat is
+    paired with the nearest unused hook to its left that sits lower and ends
+    within 80 px of it. -> [(hook, flat)], each a dict x0, x1 (columns), r
+    (the stroke's mean row), px (its pixels). The step, hook r - flat r, is the
+    integral; on Fig. 22.4 the steps read 267.7, 566.4, 806.9, 276.2, 863.5 px
+    against the hand read-out's 268, 567, 808, 277, 864."""
+    h, w = m.shape
+    cols = np.nonzero(m.any(0))[0]
+    if not len(cols):
+        return []
+    base = int(np.median([np.nonzero(m[:, c])[0].max() for c in cols]))
+    run = m.copy()
+    for d in range(1, k + 1):
+        run[:, :-d] &= m[:, d:]
+    H = np.zeros_like(m)
+    for d in range(0, k + 1):
+        H[:, d:] |= run[:, :w - d]
+    H &= m
+    H &= ~np.roll(m, pen + 2, axis=0) | ~np.roll(m, -(pen + 2), axis=0)
+    # 6 pens above the baseline: a stub between two lines 11 px above it
+    # (Fig. 21.21) was taken for a hook and paired with another curve's top
+    H[max(base - 6 * pen, 0):, :] = False
+    segs = []
+    for rr, cc in components(H):
+        if cc.max() - cc.min() < 8:
+            continue
+        x0, x1, r = int(cc.min()), int(cc.max()), float(np.mean(rr))
+        rows = slice(max(int(r) - pen - 1, 0), int(r) + pen + 2)
+        lfree = not m[rows, max(x0 - 4, 0):max(x0 - 1, 0)].any()
+        rfree = not m[rows, x1 + 2:x1 + 5].any()
+        segs.append(dict(x0=x0, x1=x1, r=r, lfree=lfree, rfree=rfree, px=(rr, cc)))
+    hooks = [g for g in segs if g["lfree"] and not g["rfree"]]
+    flats = [g for g in segs if g["rfree"]]
+    out = []
+    used = set()
+    for f in sorted(flats, key=lambda g: g["x0"]):
+        # at least 15 px of step: an S-curve's top curl is a flat and a "hook"
+        # 5 px apart (Fig. 21.18), which then hid the curve's real end
+        cand = [i for i, g in enumerate(hooks) if i not in used and g["r"] > f["r"] + 15
+                and g["x1"] <= f["x0"] + 5 and f["x0"] - g["x1"] <= 80]
+        # nearest first, and only if ink joins the hook to the flat
+        for i in sorted(cand, key=lambda i: -hooks[i]["x1"]):
+            g = hooks[i]
+            reach = ink_reach(m, (g["r"], g["x0"]), (int(f["r"]) - 6, int(g["r"]) + 6, g["x0"] - 6, f["x1"] + 6))
+            if any((int(round(f["r"])) + dy_, f["x1"] - dx_) in reach for dy_ in range(-3, 4) for dx_ in range(0, 4)):
+                used.add(i)
+                # a thin horizontal stroke between them, 10 px clear of both,
+                # is a plateau the curve rests on between two steps (Fig.
+                # 21.12's aromatic, 2.3 | 4.2 H): one integral per step
+                mids = sorted((q for q in segs if q is not g and q is not f and g["x1"] - 2 <= q["x0"]
+                               and q["x1"] <= f["x0"] + 2 and f["r"] + 10 < q["r"] < g["r"] - 10),
+                              key=lambda q: -q["r"])
+                chain = [g] + mids + [f]
+                # a plateau closer than min_gap columns to the last kept one
+                # (a doublet's shoulder) is not a split
+                keep = [chain[0]]
+                for q in chain[1:-1]:
+                    if q["x0"] - keep[-1]["x1"] >= min_gap:
+                        keep.append(q)
+                keep.append(chain[-1])
+                for lo_, hi_ in zip(keep[:-1], keep[1:]):
+                    out.append((lo_, hi_))
+                break
+    return out
+
+
+def stroke_ends(m, top, bottom, ring=6):
+    """Free ends of thin strokes in rows top..bottom: ink pixels whose ring of
+    24 samples at radius `ring` meets ink in ONE arc of at most 8 samples (a
+    stroke passing through meets two arcs, a junction three). Neighbouring
+    end pixels are one end. -> [(row, col, angle)], angle (degrees, y up) the
+    direction the stroke leaves the end in: an integral's lower end leaves to
+    the right or up, its upper end to the left or down, a line's apex
+    straight down."""
+    h, w = m.shape
+    ang = np.linspace(0, 2 * np.pi, 24, endpoint=False)
+    dy = np.round(-ring * np.sin(ang)).astype(int)
+    dx = np.round(ring * np.cos(ang)).astype(int)
+    sub = m.copy()
+    sub[:max(top, 0)] = False
+    sub[bottom:] = False
+    ys, xs = np.nonzero(sub)
+    if not len(ys):
+        return []
+    # padded, not cut: Fig. 21.18's 8.0 ppm integral ends at the top edge
+    pad = np.zeros((h + 2 * ring, w + 2 * ring), bool)
+    pad[ring:ring + h, ring:ring + w] = m
+    samp = np.stack([pad[ys + ring + a, xs + ring + b] for a, b in zip(dy, dx)], axis=1)
+    rises = (samp & ~np.roll(samp, 1, axis=1)).sum(1)
+    cnt = samp.sum(1)
+    sel = (rises == 1) & (cnt <= 8)
+    endm = np.zeros_like(m)
+    endm[ys[sel], xs[sel]] = True
+    dirs = {}
+    for y, x, s in zip(ys[sel], xs[sel], samp[sel]):
+        dirs[(y, x)] = np.arctan2(np.sin(ang[s]).mean(), np.cos(ang[s]).mean())
+    out = []
+    for rr, cc in components(endm):
+        a = np.array([dirs[(r_, c_)] for r_, c_ in zip(rr, cc)])
+        deg = np.degrees(np.arctan2(np.sin(a).mean(), np.cos(a).mean())) % 360
+        out.append((float(rr.mean()), float(cc.mean()), float(deg)))
+    return out
+
+
+def ink_reach(m, a, box):
+    """8-connected ink reachable from point a (row, col) inside box (r0, r1,
+    c0, c1). -> dict pixel -> previous pixel (a breadth-first tree, so the
+    way back from any pixel is a shortest ink path), or {}."""
+    r0, r1, c0, c1 = box
+    r0, c0 = max(r0, 0), max(c0, 0)
+    r1, c1 = min(r1, m.shape[0] - 1), min(c1, m.shape[1] - 1)
+    sub = m[r0:r1 + 1, c0:c1 + 1]
+    ys, xs = np.nonzero(sub)
+    if not len(ys):
+        return {}
+    k = np.argmin((ys - (a[0] - r0)) ** 2 + (xs - (a[1] - c0)) ** 2)
+    s = (int(ys[k]) + r0, int(xs[k]) + c0)
+    prev = {s: None}
+    q = [s]
+    i = 0
+    while i < len(q):
+        y, x = q[i]
+        i += 1
+        for dy_ in (-1, 0, 1):
+            for dx_ in (-1, 0, 1):
+                n = (y + dy_, x + dx_)
+                if r0 <= n[0] <= r1 and c0 <= n[1] <= c1 and n not in prev and m[n]:
+                    prev[n] = (y, x)
+                    q.append(n)
+    return prev
+
+
+def split_plateaus(path, min_run=5, steep=8, min_step=15, min_gap=1):
+    """One integral curve that rises in steps (Fig. 21.15's three methyl
+    singlets, 0.94/0.88/0.81 ppm, in one curve; Fig. 21.12's aromatic, which
+    the hand read-out split "at the plateau between the two steps") -> its
+    steps. Between steps the curve is not level but gentle: Fig. 21.15's
+    climbs ~1 row per column there, against 70+ in a step. A column is steep
+    when its own ink spans, or its top moves from the last column's by, more
+    than `steep` rows; a run of at least min_run gentle columns with steep
+    ones on both sides, and at least min_step px of rise on each side, is a
+    plateau; the step boundary is its middle row. Plateaus whose steps' rise
+    centres are less than min_gap columns apart are not splits (the caller
+    sets min_gap from 0.04 ppm, or 20 Hz with --mhz: a doublet's two halves
+    are not two signals). path: (row, col) from the low end to the high end.
+    -> [(low row, high row, first col, last col)], low to high, or None."""
+    cols = sorted({c for _, c in path})
+    if len(cols) < 3 * min_run:
+        return None
+    rmin = {c: min(r for r, c2 in path if c2 == c) for c in cols}
+    rmax = {c: max(r for r, c2 in path if c2 == c) for c in cols}
+    st = [rmax[c] - rmin[c] > steep or (k and abs(rmin[c] - rmin[cols[k - 1]]) > steep)
+          for k, c in enumerate(cols)]
+    lo_r, hi_r = path[0][0], path[-1][0]
+    plats, k = [], 0
+    while k < len(cols):
+        if st[k]:
+            k += 1
+            continue
+        j = k
+        while j < len(cols) and not st[j]:
+            j += 1
+        if j - k >= min_run and any(st[:k]) and any(st[j:]):
+            row = float(np.mean([rmin[c] for c in cols[k:j]]))
+            if lo_r - row >= min_step and row - hi_r >= min_step:
+                plats.append((row, cols[k], cols[j - 1]))
+        k = j
+    if not plats:
+        return None
+    bounds = [(lo_r, path[0][1])] + [(r_, (a_ + b_) // 2) for r_, a_, b_ in plats] + [(hi_r, path[-1][1])]
+    steps = [(r0, r1, c0, c1) for (r0, c0), (r1, c1) in zip(bounds[:-1], bounds[1:])]
+    # steps whose rises are closer than min_gap columns are one signal
+    centres = []
+    for r0, r1, c0, c1 in steps:
+        mid = (r0 + r1) / 2
+        cs = [c for r, c in path if min(c0, c1) <= c <= max(c0, c1) and abs(r - mid) <= 0.25 * (r0 - r1)]
+        centres.append(np.mean(cs) if cs else (c0 + c1) / 2)
+    merged = [list(steps[0])]
+    for (r0, r1, c0, c1), cprev, cnow in zip(steps[1:], centres[:-1], centres[1:]):
+        if abs(cnow - cprev) < min_gap:
+            merged[-1][1], merged[-1][3] = r1, c1
+        else:
+            merged.append([r0, r1, c0, c1])
+    # and a step under min_step px is part of its neighbour
+    k = 0
+    while len(merged) > 1 and k < len(merged):
+        if merged[k][0] - merged[k][1] < min_step:
+            if k + 1 < len(merged):
+                merged[k + 1][0], merged[k + 1][2] = merged[k][0], merged[k][2]
+            else:
+                merged[k - 1][1], merged[k - 1][3] = merged[k][1], merged[k][3]
+            del merged[k]
+        else:
+            k += 1
+    return [tuple(x) for x in merged] if len(merged) > 1 else None
+
+
+def min_gap_cols(ppm_px, mhz):
+    """Columns two steps of one integral curve must be apart to be two
+    signals: 0.04 ppm, or 20 Hz if the spectrometer frequency is known (a
+    doublet's halves are a J apart, and 1H J is under 20 Hz)."""
+    if not ppm_px:
+        return 1
+    g = 0.04
+    if mhz:
+        g = max(g, 20.0 / mhz)
+    return g / ppm_px
+
+
+def straight(path, frac=0.06, steep=70):
+    """A drawn line, not an integral: the path never leaves the straight line
+    between its ends by more than frac of its length AND that line slants,
+    under `steep` degrees from the horizontal. Fig. 15.3's "solvent" arrow:
+    4.9 % and 61 deg. Straightness alone would not do: a narrow integral is
+    nearly straight too (Fig. 21.21's aromatics, 1.3-4.6 %), but steep
+    (85-88 deg); a flat one (Fig. 21.6's OH, 38 deg) curves (11.6 %)."""
+    (r0, c0), (r1, c1) = path[0], path[-1]
+    L = np.hypot(r1 - r0, c1 - c0)
+    if L < 1:
+        return True
+    pr = np.array(path, float)
+    dev = np.abs((c1 - c0) * (pr[:, 0] - r0) - (r1 - r0) * (pr[:, 1] - c0)) / L
+    ang = np.degrees(np.arctan2(abs(r1 - r0), abs(c1 - c0)))
+    return dev.max() < frac * L and ang < steep
+
+
+def find_curve_integrals(m, pen, known, base, min_gap=1):
+    """The integrals find_integrals() cannot see: smooth S-shaped curves with
+    no flat ends (Figs. 21.18, 21.21) or arcs (21.15). Each is a thin stroke
+    between two free ends (stroke_ends), the lower one leaving to the right
+    or up (-30..80 deg), the upper one to the left or down (150..262 deg),
+    above the baseline band. From each lower end the ink it reaches is
+    searched (ink_reach: up to it, and right by 30 % of the width); the
+    HIGHEST unused upper end in it, right of and 8 px above the lower end, is
+    its other end, and the way back through the search is the curve (a
+    shortest ink path: the lines it crosses run down out of the box, and
+    where it rides a line the line is no shorter). Ends inside an integral
+    already found are ignored.
+    -> [(hook, flat)] in find_integrals' form: hook x1 / flat x0 = the
+    columns where the curve has risen 3 % and 97 % of its step (the
+    multiplet under it), hook x0 / flat x1 its ends, r = the end's row; flat["path"] = the curve's
+    pixels, for strip_integrals."""
+    h, w = m.shape
+    ends = stroke_ends(m, 0, int(base - 4 * pen))
+
+    def claimed(r_, c_):
+        return any(hk["x0"] - 12 <= c_ <= fl["x1"] + 12 and fl["r"] - 12 <= r_ <= hk["r"] + 12
+                   for hk, fl in known)
+    lows = sorted([e for e in ends if (-30 <= ((e[2] + 180) % 360) - 180 <= 80) and not claimed(e[0], e[1])],
+                  key=lambda e: e[1])
+    # 262, not 250: a narrow S's top can leave nearly straight down (Fig.
+    # 21.21's first aromatic integral, 259 deg); a line's apex is ~270
+    highs = [e for e in ends if 150 <= e[2] <= 262 and not claimed(e[0], e[1])]
+    used = set()
+    out = []
+
+    def add(hook, flat):
+        # a curve that rises in steps is one integral per step
+        path_ = flat["path"]
+        if path_ and path_[0][0] < path_[-1][0]:
+            path_ = path_[::-1]
+        st = split_plateaus(path_, min_gap=min_gap)
+        if not st:
+            out.append((hook, flat))
+            return
+        for r0, r1, c0, c1 in st:
+            sub = [(r_, c_) for r_, c_ in path_ if min(c0, c1) <= c_ <= max(c0, c1)]
+            xs = [c_ for r_, c_ in sub if r1 + 0.03 * (r0 - r1) <= r_ <= r0 - 0.03 * (r0 - r1)] or [c0, c1]
+            out.append((dict(x0=min(c0, c1), x1=min(xs), r=float(r0), px=hook["px"]),
+                        dict(x0=max(xs), x1=max(c0, c1), r=float(r1), px=flat["px"], path=sub)))
+    for lo in lows:
+        # everything the curve reaches, from its lower end up and to the right;
+        # its upper end is the HIGHEST upper end in that set (a line's apex
+        # beside the curve can look like one too: Fig. 21.6's at row 519)
+        # down to 40 px below the lower end (Fig. 15.3's 7.38 integral first
+        # slants 30 px down into its lines), clear of the baseline band
+        reach = ink_reach(m, (lo[0], lo[1]), (0, int(min(lo[0] + 40, base - 4 * pen)), int(lo[1]) - 6,
+                                              int(lo[1] + 0.3 * w)))
+        cand = []
+        for i, e in enumerate(highs):
+            if i in used or e[1] <= lo[1] + 3 or e[0] >= lo[0] - 8:
+                continue
+            near = [p_ for p_ in ((int(round(e[0])) + dy_, int(round(e[1])) + dx_)
+                                  for dy_ in range(-3, 4) for dx_ in range(-3, 4)) if p_ in reach]
+            if near:
+                cand.append((e[0], i, e, near[0]))
+        if not cand:
+            continue
+        _, i, hi, p_ = min(cand)
+        used.add(i)
+        path = []
+        while p_ is not None:
+            path.append(p_)
+            p_ = reach[p_]
+        path = path[::-1]
+        if straight(path):
+            used.discard(i)
+            continue
+        step = lo[0] - hi[0]
+        # the multiplet under it: where the curve has risen 3 % and 97 % of its
+        # step (10-90 % cut Fig. 21.6's para lines, the last 17 % of the rise)
+        x10 = next((c_ for r_, c_ in path if lo[0] - r_ >= 0.03 * step), int(lo[1]))
+        x90 = next((c_ for r_, c_ in path if lo[0] - r_ >= 0.97 * step), int(hi[1]))
+        a_, b_ = sorted((x10, x90))
+        hook = dict(x0=int(lo[1]), x1=a_, r=lo[0], px=(np.array([], int), np.array([], int)))
+        flat = dict(x0=b_, x1=int(hi[1]), r=hi[0], px=(np.array([], int), np.array([], int)), path=path)
+        add(hook, flat)
+    # An upper end left over is a curve whose lower end runs into a line
+    # instead of ending free (Fig. 21.15's arcs at 1.95 and 1.83 ppm). Follow
+    # it down from the top, row by row, keeping to the ink nearest the row
+    # above, until it widens past two pens (it has met a line, or turned
+    # into a hook) or stops; that row is its lower end. Only if it falls at
+    # least 15 px and ends left of its top (an integral rises to the right).
+    for i, hi in enumerate(highs):
+        if i in used:
+            continue
+        r, c = int(round(hi[0])), int(round(hi[1]))
+        path, x, start = [], c, r
+        while r < base - 4 * pen:
+            lo_c = max(x - 6, 0)
+            row = np.nonzero(m[r, lo_c:x + 7])[0]
+            if not len(row):
+                break
+            j = lo_c + int(row[np.argmin(np.abs(row + lo_c - x))])
+            a_, b_ = j, j
+            while a_ > 0 and m[r, a_ - 1]:
+                a_ -= 1
+            while b_ < w - 1 and m[r, b_ + 1]:
+                b_ += 1
+            if b_ - a_ + 1 > 2 * pen + 2 and r - start > 12:
+                break
+            x = j
+            path.append((r, x))
+            r += 1
+        if len(path) < 15 or path[-1][1] >= c - 2 or straight(path):
+            continue
+        used.add(i)
+        lo_r = path[-1][0]
+        step = lo_r - hi[0]
+        x10 = next((c_ for r_, c_ in reversed(path) if lo_r - r_ >= 0.03 * step), path[-1][1])
+        x90 = next((c_ for r_, c_ in reversed(path) if lo_r - r_ >= 0.97 * step), c)
+        a_, b_ = sorted((x10, x90))
+        hook = dict(x0=path[-1][1], x1=a_, r=float(lo_r), px=(np.array([], int), np.array([], int)))
+        flat = dict(x0=b_, x1=c, r=hi[0], px=(np.array([], int), np.array([], int)), path=path)
+        add(hook, flat)
+    return out
+
+
+def strip_integrals(m, ints, pen=3):
+    """Remove the integral strokes from the trace mask, so their rises are not
+    read as lines. The hook and the flat go with pen rows either side; the
+    rise is followed from the flat's left end down to the hook's row, row by
+    row, keeping to the ink nearest the previous row's (the rise runs up the
+    multiplet's own lines: Fig. 22.4's 7.38 integral rides its tallest line
+    for 170 px), and pen/2 + 2 px either side of it are cleared. A line hidden
+    under the rise loses that stretch, not its apex unless the apex is under
+    the rise too. What the clearing leaves of a slanted rise (1-px slivers up
+    to 100 px tall on Fig. 22.4) is dropped: any piece inside an integral's
+    columns and rows that does not reach down to the baseline band (a line
+    always does), and specks under 12 px anywhere. A piece rising above the
+    integral's flat is a line's top, cut off where the rise ran along it
+    (Fig. 22.4's 3.82 singlet), and is kept."""
+    m = m.copy()
+    halfw = pen // 2 + 2
+    cols = np.nonzero(m.any(0))[0]
+    base = int(np.median([np.nonzero(m[:, c])[0].max() for c in cols]))
+    for hook, flat in ints:
+        if "path" in flat:
+            # a curve integral: clear around the ink path itself, and 8 px
+            # round its two ends (an end is the middle of the end pixels, and
+            # the stroke's tip beyond it was left as a 15-px stub on Fig. 21.21)
+            for r_, c_ in flat["path"]:
+                m[max(r_ - halfw, 0):r_ + halfw + 1, max(c_ - halfw, 0):c_ + halfw + 1] = False
+            if flat["path"]:
+                for r_, c_ in (flat["path"][0], flat["path"][-1]):
+                    m[max(r_ - 8, 0):r_ + 9, max(c_ - 8, 0):c_ + 9] = False
+            continue
+        for g in (hook, flat):
+            rr, cc = g["px"]
+            for dr in range(-pen, pen + 1):
+                m[np.clip(rr + dr, 0, m.shape[0] - 1), cc] = False
+        x = flat["x0"]
+        for r in range(int(round(flat["r"])) - pen, int(round(hook["r"])) + pen + 1):
+            lo = max(x - 6, 0)
+            row = np.nonzero(m[r, lo:x + 7])[0]
+            if len(row):
+                x = lo + int(row[np.argmin(np.abs(row + lo - x))])
+            m[r, max(x - halfw, 0):x + halfw + 1] = False
+    boxes = [(hook["x0"] - 10, flat["x1"] + 10, flat["r"] - pen - 8) for hook, flat in ints]
+    for rr, cc in components(m):
+        inside = any(a <= cc.min() and cc.max() <= b and rr.min() >= top for a, b, top in boxes)
+        if len(rr) < 12 or (inside and rr.max() < base - 3 * pen):
+            m[rr, cc] = False
+    return m
+
+
+def multiplets(axes, allpeaks, args):
+    """Group the lines of a 1H spectrum by the integrals over them: the lines
+    under one integral's rise (main-axis lines within 8 px of its columns) are
+    one multiplet. Its lines are read from an inset that covers them when
+    there is one (finer: one that holds all the multiplet's main-axis lines),
+    else from the main axis. Centre = middle of the outermost lines; 2-4
+    evenly spaced lines (spacings within 30 %, J 2-20 Hz) are d,
+    t, q with J = mean spacing x --mhz; one line s; anything else m. The
+    integral is the step in px, given as H when --protons (the molecule's
+    total) is set, else relative to the smallest step."""
+    main = axes[0]
+    out = []
+    # Two integrals over the same lines are one found twice (Fig. 21.15's
+    # 1.36 ppm group: by its free ends and again by following its top down):
+    # where the multiplet windows overlap by more than half, keep the larger.
+    ints = []
+    for hk, fl in sorted(main.get("integrals", []), key=lambda hf: -(hf[0]["r"] - hf[1]["r"])):
+        a0, a1 = hk["x1"] - 8, fl["x0"] + 8
+        if any(min(a1, b1) - max(a0, b0) > 0.5 * min(a1 - a0, b1 - b0) for b0, b1, _, _ in ints):
+            continue
+        ints.append((a0, a1, hk, fl))
+    wins = [sorted(main["a"] * np.array([a0, a1]) + main["b"]) for a0, a1, _, _ in ints]
+    for c0, c1, hook, flat in sorted(ints, key=lambda t: t[0]):
+        own_win = sorted(main["a"] * np.array([c0, c1]) + main["b"])
+        others = [w_ for w_ in wins if not np.allclose(w_, own_win)]
+        # lines under 8 % of the group's tallest are noise beside it (Fig.
+        # 15.3's 1-3 % bumps beside the 2.15 singlet moved its centre to 2.04);
+        # TMS and solvent lines are no multiplet
+        if any(p["axis"] == "main" and c0 <= p["col"] <= c1 and (p["ref"] or p["solvent"])
+               and p["hpx"] >= 0.5 * max([q["hpx"] for q in allpeaks if q["axis"] == "main"
+                                          and c0 <= q["col"] <= c1] + [1])
+               for p in allpeaks):
+            continue        # the integral of TMS or the solvent
+        mp = [p for p in allpeaks if p["axis"] == "main" and c0 <= p["col"] <= c1
+              and not p["solvent"] and not p["ref"]]
+        if mp:
+            top_ = max(p["hpx"] for p in mp)
+            mp = [p for p in mp if p["hpx"] >= 0.08 * top_]
+        if not mp:
+            # no line stands out under it: a broad signal (Fig. 21.18's COOH
+            # at 13.2). Its centre is where the integral is half way up.
+            cm = (hook["x1"] + flat["x0"]) / 2
+            x = main["a"] * cm + main["b"]
+            out.append(dict(centre=x, hi=x, lo=x, lines=[], src="main", mult="br s", J=None,
+                            step=hook["r"] - flat["r"],
+                            main=[dict(ppm=x, hpx=max(1.0, float(np.interp(cm, [p[0] for p in main["pts"]],
+                                                                           [main["base"] - min(p[1], p[2])
+                                                                            for p in main["pts"]]))),
+                                       axis="main")]))
+            continue
+        # the window: the rise's columns +- 8 px (an integral rises across its
+        # whole multiplet), widened to every main-axis line found in it
+        lo, hi = sorted(main["a"] * np.array([c0, c1]) + main["b"])
+        lo, hi = min([lo] + [p["ppm"] for p in mp]), max([hi] + [p["ppm"] for p in mp])
+        tol = 0.0
+        src, lines = "main", mp
+        for ax in axes[1:]:
+            alo, ahi = sorted(ax["a"] * np.array([ax["ruler"]["lo"], ax["ruler"]["hi"]]) + ax["b"])
+            # an inset that holds every main-axis line of the multiplet (the
+            # window itself may run past the inset's edge: Fig. 21.6)
+            if all(alo <= p["ppm"] <= ahi for p in mp):
+                inl = sorted((p for p in allpeaks if p["axis"] == ax["name"] and not p["solvent"]
+                              and not p["ref"]), key=lambda p: p["ppm"])
+                il = [p for p in inl if lo - tol <= p["ppm"] <= hi + tol]
+                if il:
+                    # lines just outside the window that continue the group's
+                    # own spacing (Fig. 15.3's 1.38 of the 1.41 triplet)
+                    sp_ = max(np.diff([p["ppm"] for p in il]).max() if len(il) > 1 else 0.0, 0.012)
+                    grow = True
+                    while grow:
+                        grow = False
+                        for p in inl:
+                            if p not in il and min(abs(p["ppm"] - q["ppm"]) for q in il) <= 1.3 * sp_ \
+                                    and not any(w_[0] <= p["ppm"] <= w_[1] for w_ in others):
+                                il.append(p)
+                                grow = True
+                    top_ = max(p["hpx"] for p in il)
+                    il = [p for p in il if p["hpx"] >= 0.08 * top_]
+                    src, lines = ax["name"], il
+                break
+        # two clipped "lines" a few px apart are one flat-topped line cut by
+        # the inset's frame (Fig. 15.3's 2.15 singlet read as 2.13/2.12)
+        lines = sorted(lines, key=lambda p: -p["ppm"])
+        merged_ = []
+        for p in lines:
+            if merged_ and p["clipped"] and merged_[-1]["clipped"] and \
+                    abs(merged_[-1]["ppm"] - p["ppm"]) <= 0.02 * (hi - lo + 1e-9) + 0.015:
+                merged_[-1] = dict(merged_[-1], ppm=(merged_[-1]["ppm"] + p["ppm"]) / 2)
+            else:
+                merged_.append(p)
+        lines = merged_
+        sh = sorted((p["ppm"] for p in lines), reverse=True)
+        sp = np.diff(sh[::-1]) if len(sh) > 1 else np.array([])
+        if len(sh) == 1:
+            mult, J = "s", None
+        elif len(sh) <= 4 and sp.max() <= 1.3 * sp.min() and \
+                (not args.mhz or 2 <= float(np.mean(sp)) * args.mhz <= 20):
+            mult, J = "dtq"[len(sh) - 2], (float(np.mean(sp)) * args.mhz if args.mhz else None)
+        else:
+            mult, J = "m", None
+        out.append(dict(centre=(sh[0] + sh[-1]) / 2, hi=sh[0], lo=sh[-1], lines=sh, src=src, mult=mult, J=J,
+                        step=hook["r"] - flat["r"], main=mp))
+    if out:
+        steps = [m_["step"] for m_ in out]
+        for m_ in out:
+            m_["int"] = (m_["step"] / sum(steps) * args.protons) if args.protons else m_["step"] / min(steps)
+    return out
+
+
+def label_guard(d, ruler, maj, spec, what, band, report):
+    """The trap that cost four figures a wrong scale: FIRST:STEP names the
+    first MAJOR tick, printed label or not, and the first major is often
+    unlabelled (Figs. 21.19, 21.22, 15.4 begin at 180/160; Fig. 22.4's main
+    axis at 10). Without reading the numbers: is there ink under each major
+    tick, in the label band below the ruler? If the first major has none and
+    the second has, say what the first printed number must then read: the
+    tool cannot tell which the FIRST typed was meant to be."""
+    if len(maj) < 2:
+        return
+    sp = abs(maj[1][0] - maj[0][0])
+    r0 = ruler["bot"] + max(t[1] for t in ruler["ticks"]) + 2
+    r1 = min(ruler["bot"] + band, d.shape[0])
+    has = []
+    for x, _ in maj:
+        c0, c1 = int(max(x - 0.3 * sp, 0)), int(min(x + 0.3 * sp, d.shape[1]))
+        has.append(int(d[r0:r1, c0:c1].sum()) >= 15)
+    if not has[0] and has[1]:
+        first, step = parse_fs(spec, what)
+        report.append(f"  CHECK {what}: its first major tick has no number printed under it. With "
+                      f"{first:g}:{step:g} that tick is {first:g}, so the first PRINTED number (under "
+                      f"the next major) must read {first + step:g}. If it reads {first:g}, use "
+                      f"{first - step:g}:{step:g}.")
+
+
+def write_tex(args, axes, layout, entry, mults, nd):
+    """--tex-out: the whole \\labplot call, ready to \\input (in a report's
+    markdown: inside a ```{=latex} fence). Layout `figure` (default): one
+    \\labplot, each inset drawn inside it where the book has it (its inset=
+    key: box in the main axis' units, its own x range, y range and major
+    ticks), at the figure's own proportions: the main axis is --plot-width cm
+    wide (scale only axis) and as tall as the same px-to-cm scale makes it,
+    capped at 18 cm. Layout `separate`: the main plot, then one \\labplot per
+    inset. CSV paths are written as given to --out: run from the report's
+    folder with paths relative to it."""
+    import shlex
+    main = axes[0]
+    W = args.plot_width
+    root, ext = os.path.splitext(args.out)
+    # the default names the image, its _ % & # $ escaped (Palleros_Fig22-4_...)
+    fn = os.path.basename(args.image)
+    for ch in "\\_%&#$":
+        fn = fn.replace(ch, "\\" + ch if ch != "\\" else "/")
+    cap = args.caption or f"Digitized from \\texttt{{{fn}}}."
+
+    def lst(ax):
+        nd_ = nd if ax["name"] == "main" else nd + (0 if mults else 1)
+        return ",".join(entry(e, nd_) for e in ax["fan"])
+    out = [f"% spectrum_digitize.py {' '.join(shlex.quote(a) for a in sys.argv[1:])}"]
+    if layout:
+        mcols = main["cols"][1] - main["cols"][0]
+        ymin = -2
+        H = min(W * (main["ymax"] - ymin) / 100 * main["hm"] / mcols, 18.0)
+        opts = ["kind=nmr", "scale only axis", f"width={W:g}cm", f"height={H:.2f}cm",
+                f"ymin={ymin}", f"ymax={main['ymax']:g}", "enlarge y limits=false"]
+        for ax in axes[1:]:
+            xt = ",".join(f"{v:g}" for _, v in ax["maj"])
+            opts.append(
+                f"inset={{csv={root}_{ax['name']}{ext},\n"
+                f"    box={{{ax['box_x'][0]:.4f},{ax['box_bottom']:.2f},{ax['box_x'][1]:.4f},{ax['box_top']:.2f}}},\n"
+                f"    peaks={{{lst(ax)}}},\n"
+                f"    options={{xmin={ax['xrange'][0]:.4f}, xmax={ax['xrange'][1]:.4f}, "
+                f"ymin={ax['ymin']:.2f}, ymax={ax['ymax']:g}, xtick={{{xt}}}}}}}")
+        out.append("\\labplot[" + ",\n  ".join(opts) + "]")
+        out.append(f"  {{{args.out}}}\n  {{{lst(main)}}}\n  {{{cap}}}")
+    else:
+        out.append(f"\\labplot[kind=nmr, ymax={main['ymax']:g}]\n  {{{args.out}}}\n  {{{lst(main)}}}\n  {{{cap}}}")
+        for k, ax in enumerate(axes[1:], 1):
+            out.append(f"\\labplot[kind=nmr, height=6cm, ymax={ax['ymax']:g}]\n  {{{root}_{ax['name']}{ext}}}\n"
+                       f"  {{{lst(ax)}}}\n  {{Expansion {k}, "
+                       f"{ax['xrange'][1]:g}--{ax['xrange'][0]:g} ppm.}}")
+    with open(args.tex_out, "w", encoding="utf-8") as f:
+        f.write("\n".join(out) + "\n")
+    print(f"  \\labplot call ({'insets inside, as in the figure' if layout else 'insets as separate plots'}) "
+          f"-> {args.tex_out}")
+
+
 def cmd_nmr(args):
     report = []
     grey = np.array(Image.open(args.image).convert("L"))
@@ -1161,21 +1976,70 @@ def cmd_nmr(args):
     rulers = find_rulers(d, args, report)
     if not rulers:
         raise CalibrationError("no ppm ruler found (a long line with >= 8 regular ticks below it)")
+    # fewer inset rulers than --inset: an expansion's ruler can be short (Fig.
+    # 22.4's second is 14 % of the width); look again for shorter ones
+    frac0 = args.ruler_frac
+    while len(rulers) - 1 < len(args.inset or []) and args.ruler_frac > 0.05:
+        args.ruler_frac = round(args.ruler_frac - 0.025, 3)
+        rulers = find_rulers(d, args, []) or rulers
+    if len(rulers) - 1 < len(args.inset or []):
+        # last: a ruler with as few as two ticks (Fig. 21.9's CH2 inset has
+        # only its 4.4 and 4.3 marks); two ticks with given values calibrate
+        # exactly, so nothing checks them -- look at the overlay
+        args.min_ticks = 2
+        rulers = find_rulers(d, args, []) or rulers
+        report.append("  WARNING: rulers with only 2-4 ticks accepted (more --inset than rulers found); "
+                      "a 2-tick ruler's calibration cannot be checked -- look at the overlay")
+    if args.ruler_frac != frac0:
+        report.append(f"  (looked again for shorter rulers: --ruler-frac {args.ruler_frac:g}, "
+                      f"{len(rulers) - 1} inset ruler(s))")
     main = rulers[0]
     insets = rulers[1:]
     report.append(f"rulers: main rows {main['top']}-{main['bot']} cols {main['lo']}-{main['hi']}; "
                   f"{len(insets)} inset(s)" + "".join(f"; inset rows {r['top']}-{r['bot']} cols {r['lo']}-{r['hi']}"
                                                      for r in insets))
+    if len(insets) < len(args.inset or []):
+        report.append(f"  WARNING: {len(args.inset)} --inset given but only {len(insets)} inset ruler(s) found; "
+                      f"an inset ruler shorter than --ruler-frac ({args.ruler_frac:g} of the width) is not "
+                      f"looked at (Fig. 22.4's second inset needs 0.1)")
     if len(insets) > len(args.inset or []):
         report.append(f"  WARNING: {len(insets)} inset ruler(s) found but {len(args.inset or [])} --inset given; "
                       f"the uncalibrated ones are skipped (top to bottom order)")
+    # reading order: rows of insets top to bottom (rulers within 5 % of the
+    # height are one row), each row left to right
+    ins_sorted = sorted(insets, key=lambda r: (round(r["bot"] / (0.05 * h)), r["lo"]))
+    if args.show_rulers or not args.x_ticks:
+        # which ruler is which: the order --inset is read in
+        print(f"spectrum_digitize nmr: {os.path.basename(args.image)}")
+        for line in report:
+            print(line)
+        print("  rulers, in the order --x-ticks and then --inset are read (top of the ruler line, "
+              "% of the height; columns, % of the width; ticks found):")
+        for k, r in enumerate([main] + ins_sorted):
+            name = "main (--x-ticks)" if k == 0 else f"inset {k} (--inset no. {k})"
+            print(f"    {name}: row {100 * r['top'] / h:.0f} %, columns {100 * r['lo'] / w:.0f}-"
+                  f"{100 * r['hi'] / w:.0f} %, {len(r['ticks'])} ticks")
+        if args.overlay:
+            im = Image.fromarray(grey).convert("RGB")
+            dr = ImageDraw.Draw(im)
+            fnt = _font(max(28, w // 50))
+            for k, r in enumerate([main] + ins_sorted):
+                col = (230, 0, 0) if k == 0 else (0, 90, 255)
+                dr.line([(r["lo"], r["bot"] + 4), (r["hi"], r["bot"] + 4)], fill=col, width=6)
+                dr.text((r["lo"], r["bot"] + 10), "main" if k == 0 else f"inset {k}", fill=col, font=fnt)
+            im.save(args.overlay)
+            print(f"  numbered rulers drawn on {args.overlay}")
+        if not args.x_ticks:
+            print("  give --x-ticks FIRST:STEP (and --inset FIRST:STEP per inset, in this order) to read it")
+        return 0
     axes = []
     a, b, maj, res = calibrate(main["ticks"], args.x_ticks, "main ruler (ppm)", report)
+    label_guard(d, main, maj, args.x_ticks, "main ruler", args.label_band, report)
     axes.append(dict(name="main", ruler=main, a=a, b=b, maj=maj))
-    ins_sorted = sorted(insets, key=lambda r: r["bot"])  # top to bottom
     for k, r in enumerate(ins_sorted):
         if args.inset and k < len(args.inset):
             a, b, maj, res = calibrate(r["ticks"], args.inset[k], f"inset {k + 1} ruler (ppm)", report)
+            label_guard(d, r, maj, args.inset[k], f"inset {k + 1} ruler", args.label_band, report)
             axes.append(dict(name=f"inset{k + 1}", ruler=r, a=a, b=b, maj=maj))
 
     # trace regions
@@ -1194,8 +2058,7 @@ def cmd_nmr(args):
         if not comps:
             raise CalibrationError(f"{ax['name']}: no trace ink above the ruler")
         # The trace is the biggest blob (the baseline noise joins it into one).
-        # Other blobs join it only when they sit within 8 rows of it in the
-        # same columns: the top of a thin peak the scan broke off (Fig. 21.16's
+        # Other blobs join it only when they sit within 8 rows and 4 columns of it: the top of a thin peak the scan broke off (Fig. 21.16's
         # 9.3 ppm line is in two pieces). Label leader lines stand further off
         # (Fig. 21.16's '19.22' leader ends 180 px above its peak) and text,
         # arrows and specks are not over the trace at all.
@@ -1210,8 +2073,11 @@ def cmd_nmr(args):
             for _ in range(8):
                 near_[:-1] |= near_[1:]
                 near_[1:] |= near_[:-1]
-            near_[:, 1:] |= near_[:, :-1].copy()
-            near_[:, :-1] |= near_[:, 1:].copy()
+            # and 4 columns sideways: Fig. 21.6's baseline has a 2-px scan
+            # break at column 797 that cut the trace in two
+            for _ in range(4):
+                near_[:, 1:] |= near_[:, :-1].copy()
+                near_[:, :-1] |= near_[:, 1:].copy()
             left = []
             for rr, cc in rest:
                 if near_[rr, cc].any():
@@ -1222,6 +2088,7 @@ def cmd_nmr(args):
             rest = left
         ax["mask"] = keep
         ax["top_lim"] = top_lim
+        ax["floating"] = rest
 
     print(f"spectrum_digitize nmr: {os.path.basename(args.image)}")
     for line in report:
@@ -1232,16 +2099,60 @@ def cmd_nmr(args):
         pts, pen, tops = envelope_trace(ax["mask"])
         if not pts:
             raise CalibrationError(f"{ax['name']}: empty trace")
+        # main axis only: an expansion inset of a 1H figure carries no
+        # integrals of its own, and in one the finders take pieces of the
+        # inset's own lines for curves (tried: Figs. 21.3, 21.6, 21.15 lost
+        # real lines). A figure whose integrals run THROUGH its insets (Fig.
+        # 21.9) is not read cleanly there: a known limit.
+        # and 1H only (an axis under 30 ppm): a 13C figure has none, and on
+        # Fig. 21.16 the label bracket of 19.85/19.22 was taken for one
+        mg = min_gap_cols(abs(ax["a"]), args.mhz)
+        span_ = abs(ax["a"]) * (ax["ruler"]["hi"] - ax["ruler"]["lo"])
+        look = not args.no_integrals and ax["name"] == "main" and span_ < 30
+        ax["integrals"] = find_integrals(ax["mask"], pen, min_gap=mg) if look else []
+        if look:
+            cols_ = np.nonzero(ax["mask"].any(0))[0]
+            base_ = float(np.median([np.nonzero(ax["mask"][:, c])[0].max() for c in cols_]))
+            # An integral need not touch the trace: Fig. 21.6's OH integral
+            # floats above its broad line. Loose pieces shaped like one -- at
+            # least 15 px each way, thin (no more ink than 1.5 pens along its
+            # width + height), rising to the right (rows fall as columns grow,
+            # correlation < -0.6) -- join the search, not the trace.
+            union = ax["mask"].copy()
+            for rr, cc in ax.get("floating", []):
+                wd, ht = cc.max() - cc.min(), rr.max() - rr.min()
+                if wd >= 15 and ht >= 15 and len(rr) <= 1.5 * pen * (wd + ht) and \
+                        np.corrcoef(cc, rr)[0, 1] < -0.6:
+                    union[rr, cc] = True
+            ax["integrals"] += find_curve_integrals(union, pen, ax["integrals"], base_, min_gap=mg)
+            ax["integrals"].sort(key=lambda hf: hf[0]["x1"])
+        before = ax["mask"]
+        if ax["integrals"]:
+            ax["mask"] = strip_integrals(ax["mask"], ax["integrals"], pen)
+            pts, pen, tops = envelope_trace(ax["mask"])
+            print(f"  {ax['name']}: {len(ax['integrals'])} integral curve(s) found and taken out of the trace: "
+                  + ", ".join(f"{ax['a'] * h_['x1'] + ax['b']:.2f}-{ax['a'] * f_['x0'] + ax['b']:.2f} ppm "
+                              f"({h_['r'] - f_['r']:.0f} px)" for h_, f_ in ax["integrals"]))
         rd = redraw(pts, ax["mask"].shape)
         reach = 1 + int(np.ceil((pen - 1) / 2))
         tr = ax["mask"]
         recall = (tr & dilate(rd, reach)).sum() / max(tr.sum(), 1)
-        prec = (rd & dilate(tr, reach)).sum() / max(rd.sum(), 1)
+        # precision against the ink before the integrals came out (where a rise
+        # ran along a line, the line is drawn whole and the figure has ink
+        # there), widened 6 px sideways: a tall line leaning a few columns
+        # (Fig. 21.21's TMS, 10 px over 770) is drawn as each column's whole
+        # extent, a 0.05-ppm wedge the check counted as 12 % of the trace
+        side = before.copy()
+        for _ in range(6):
+            side[:, 1:] |= before[:, :-1]
+            side[:, :-1] |= before[:, 1:]
+            before = side.copy()
+        prec = (rd & dilate(side, reach)).sum() / max(rd.sum(), 1)
         ok = recall >= 0.98 and prec >= 0.98
         if not ok:
             status = 2
         peaks, base, noise, minh = nmr_peaks(pts, tops, tr, max(ax["top_lim"], 0), args, pen)
-        ax.update(pts=pts, base=base, peaks=peaks)
+        ax.update(pts=pts, base=base, peaks=peaks, draw=envelope_trace(hthin(ax["mask"], pen))[0])
         span = ax["a"] * np.array([ax["ruler"]["lo"], ax["ruler"]["hi"]]) + ax["b"]
         print(f"  {ax['name']}: {span[0]:.2f} -> {span[1]:.2f} ppm, {abs(ax['a']):.4f} ppm/px; trace "
               f"{len(pts)} columns, pen {pen} px, baseline row {base:.0f}, noise {noise:.1f} px, "
@@ -1257,10 +2168,17 @@ def cmd_nmr(args):
         # width (the figure's own offset: Fig. 21.10 prints CDCl3 at 77.5-77.8),
         # not on --solvent itself: centred on 77.16 a window wide enough for
         # that also took benzhydrol's CH-OH line at 76.2 (Fig. 21.7) as solvent.
-        win = args.solvent_window if args.solvent_window is not None else (0.5 if args.solvent > 20 else 0.05)
-        near = [p for p in allpeaks if abs(p["ppm"] - args.solvent) <= 2 * win]
+        h1 = args.solvent <= 20
+        win = args.solvent_window if args.solvent_window is not None else (0.02 if h1 else 0.5)
+        # 1H: within the window itself, not twice it, and never a line under an
+        # integral: Fig. 21.6's para-H lines at 7.29/7.31 were taken for CHCl3
+        # (residual CHCl3 is a small lone line, Fig. 22.4's at 7.27)
+        spans = [sorted(axes[0]["a"] * np.array([hk["x0"], fl["x1"]]) + axes[0]["b"])
+                 for hk, fl in axes[0].get("integrals", [])] if h1 else []
+        cands = [p for p in allpeaks if not any(lo_ <= p["ppm"] <= hi_ for lo_, hi_ in spans)]
+        near = [p for p in cands if abs(p["ppm"] - args.solvent) <= (1 if h1 else 2) * win]
         cen0 = min(near, key=lambda p: abs(p["ppm"] - args.solvent))["ppm"] if near else args.solvent
-        sv = [p for p in allpeaks if abs(p["ppm"] - cen0) <= win]
+        sv = [p for p in cands if abs(p["ppm"] - cen0) <= win]
         for p in sv:
             p["solvent"] = True
         if sv:
@@ -1319,44 +2237,168 @@ def cmd_nmr(args):
                 status = 2
         print(f"  check: {ok}/{len(want)} within {args.check_px:g} px")
 
-    def entry(e):
-        x, ay, ky, lx, ly, t = e
-        return f"{x:.{nd}f}/{ay:.1f}/{'' if ky is None else f'{ky:.1f}'}/{lx:.2f}/{ly:g}/{t}"
+    mults = multiplets(axes, allpeaks, args)
+    if mults:
+        unit = "H" if args.protons else "rel."
+        print(f"  multiplets (one per integral; lines from the inset that covers them, else the main axis):")
+        for m_ in mults:
+            j = f", J = {m_['J']:.1f} Hz" if m_["J"] is not None else ""
+            print(f"    {m_['centre']:.{nd}f}  {m_['mult']}{j}  {m_['int']:.2f} {unit}  "
+                  f"({m_['hi']:.{nd + 1}f}-{m_['lo']:.{nd + 1}f}, {len(m_['lines'])} line(s) on {m_['src']}; "
+                  f"step {m_['step']:.1f} px)")
+        if args.multiplets_out:
+            with open(args.multiplets_out, "w", encoding="utf-8") as f:
+                f.write("centre,from,to,multiplicity,J_Hz,integral,step_px,lines,source\n")
+                for m_ in mults:
+                    f.write(f"{m_['centre']:.{nd + 1}f},{m_['hi']:.{nd + 1}f},{m_['lo']:.{nd + 1}f},{m_['mult']},"
+                            f"{'' if m_['J'] is None else f'{m_[chr(74)]:.1f}'},{m_['int']:.2f},{m_['step']:.1f},"
+                            f"{' '.join(f'{v:.{nd + 1}f}' for v in m_['lines'])},{m_['src']}\n")
 
-    # One peak list per axis: an inset is drawn as a \\labplot of its own (its
-    # CSV is NAME_inset1.csv, its list NAME_inset1.list), labelled the same way.
+    def entry(e, nd_=None):
+        x, ay, ky, lx, ly, t = e
+        n_ = nd if nd_ is None else nd_
+        return f"{x:.{n_}f}/{ay:.1f}/{'' if ky is None else f'{ky:.1f}'}/{lx:.2f}/{ly:g}/{t}"
+
+    def htext(m_):
+        if not args.label_integrals:
+            return ""
+        v = m_["int"]
+        return (f"{m_['centre']:.{nd}f} ({v:.0f}H)" if args.protons else f"{m_['centre']:.{nd}f} ({v:.1f})")
+
+    # Geometry of every axis: its trace in % of its own tallest line, its
+    # range in ppm, and (an inset) where it sits in the figure.
+    W = args.plot_width
+    main = axes[0]
     for ax in axes:
         pts_, base_ = ax["pts"], ax["base"]
-        hm = max(base_ - min(p[1], p[2]) for p in pts_)
-        shifts = [ax["a"] * p[0] + ax["b"] for p in pts_]
-        # the trace as (ppm, % of the plot's 100), what a label must clear
-        trace = [(ax["a"] * c + ax["b"], 100 * (base_ - min(e, x)) / hm) for c, e, x in pts_]
+        ax["hm"] = max(base_ - min(p[1], p[2]) for p in pts_)
+        ax["shifts"] = [ax["a"] * p[0] + ax["b"] for p in pts_]
+        ax["trace"] = [(ax["a"] * c + ax["b"], 100 * (base_ - min(e, x)) / ax["hm"]) for c, e, x in pts_]
+        ax["range"] = (min(ax["shifts"]), max(ax["shifts"]))
+        ax["cols"] = (min(p[0] for p in pts_), max(p[0] for p in pts_))
+    layout = args.inset_layout == "figure" and len(axes) > 1
+    mcols = main["cols"][1] - main["cols"][0]
+    for ax in axes[1:]:
+        r = ax["ruler"]
+        # the inset's plot rectangle: from its ruler's ends, bottom on its
+        # ruler line, in the main axis' units (ppm across, % of the main
+        # axis' tallest line up); its own y axis starts at the ruler, below
+        # its baseline, so the trace sits in the box where it sits in the book
+        ax["box_x"] = (main["a"] * r["lo"] + main["b"], main["a"] * r["hi"] + main["b"])
+        ax["box_bottom"] = 100 * (main["base"] - r["top"]) / main["hm"]
+        ax["ymin"] = -100 * (r["top"] - ax["base"]) / ax["hm"]
+        ax["xrange"] = tuple(sorted(ax["a"] * np.array([r["lo"], r["hi"]]) + ax["b"]))
+        ax["width_cm"] = W * (r["hi"] - r["lo"]) / mcols if layout else W
+
+    def covered(x):
+        return layout and any(a_[0] - 1e-9 <= x <= a_[1] + 1e-9 for a_ in (ax_["xrange"] for ax_ in axes[1:]))
+
+    def labels_for(ax, extra_trace=(), obstacles=()):
+        hm = ax["hm"]
+        nd_ax = nd if ax["name"] == "main" or mults else nd + 1
+        # 1 % of this axis in mm, against a full \\labplot's ~0.67: in the
+        # figure layout the book's own px-to-mm scale holds for every axis
+        unit = (100 / hm) * (mcols / (W * 10)) / 1.5 if layout else 1.0
+
+        def lpct(x_, t_):
+            # a rotated label's length in % of this axis: 1.4 mm a character
+            # + 1 mm (a 4-character number is the old fixed 12 %; '7.38 (3H)'
+            # is twice that, and the solvent mark sat on it)
+            return (len(t_ or f"{x_:.{nd_ax}f}") * 1.4 + 1) * 1.5 * unit
         on = [p for p in allpeaks if p["axis"] == ax["name"]]
-        lab = sorted((p for p in on if not p["solvent"] and not p["ref"]), key=lambda p: -p["ppm"])
-        entries = [(float(f"{p['ppm']:.{nd}f}"), 100 * p["hpx"] / hm, "") for p in lab]
+        lines = sorted((p for p in on if not p["solvent"] and not p["ref"]), key=lambda p: -p["ppm"])
+        if mults:
+            # 1H: one label per multiplet -- on the main axis unless an inset
+            # shows it (layout), in an inset for the multiplets inside it
+            if ax["name"] == "main":
+                ms = [m_ for m_ in mults if not covered(m_["centre"])]
+            else:
+                ms = [m_ for m_ in mults if ax["xrange"][0] <= m_["centre"] <= ax["xrange"][1]]
+            entries = []
+            for m_ in ms:
+                own = [p for p in on if m_["lo"] - 0.02 <= p["ppm"] <= m_["hi"] + 0.02] or m_["main"]
+                src = own if own else m_["main"]
+                ap = max(100 * p["hpx"] / (hm if p["axis"] == ax["name"] else main["hm"]) for p in src)
+                entries.append((float(f"{m_['centre']:.{nd}f}"), ap, htext(m_)))
+        else:
+            entries = [(float(f"{p['ppm']:.{nd_ax}f}"), 100 * p["hpx"] / hm, "") for p in lines
+                       if ax["name"] != "main" or not covered(p["ppm"])]
         sv = [p for p in on if p["solvent"]]
         arrow = None
-        if sv and args.solvent_style != "none":
-            # one mark for the whole multiplet, at its centre and its tallest line
+        if sv and args.solvent_style != "none" and not (ax["name"] == "main" and covered(np.mean([p["ppm"] for p in sv]))):
             sx = round(float(np.mean([p["ppm"] for p in sv])), nd)
             sa = max(100 * p["hpx"] / hm for p in sv)
             if args.solvent_style == "label":
                 entries.append((sx, sa, args.solvent_label))
             else:
                 arrow = (sx, sa)
-        fan = fan_labels(entries, max(shifts), min(shifts), args.plot_width, pitch_mm=args.pitch,
-                         mode=args.label_style, trace=trace)
+        trace = list(ax["trace"]) + list(extra_trace)
+        lo_, hi_ = ax["range"] if ax["name"] == "main" or not layout else ax["xrange"]
+        fan = fan_labels(entries, hi_, lo_, ax["width_cm"] if ax["name"] != "main" else W,
+                         pitch_mm=args.pitch, mode=args.label_style, trace=trace, unit=unit)
+        if obstacles:
+            # A label that would run into an inset (Fig. 21.10's 63.5 line
+            # stands under its inset's tick labels): upright just over its
+            # line if that fits under the inset (an upright number is ~3 mm,
+            # a rotated one ~7), else lifted over the inset.
+            mm_ = (ax["range"][1] - ax["range"][0]) / (W * 10)
+            U, g_ = 4 * unit, 1.5 * unit      # 1 % ~ 0.67 mm x unit
+            tr_ = np.array(ax["trace"])
+            for k, (x, a, ky, lx, ly, t) in enumerate(fan):
+                L = lpct(x, t)
+                hit = [o for o in obstacles if o[0] - 2 * mm_ <= lx <= o[1] + 2 * mm_ and ly < o[3] and ly + L > o[2]]
+                if not hit:
+                    continue
+                lo_ob = min(o[2] for o in hit)
+                txt = t or f"{x:.{nd_ax}f}"
+                if a + g_ + U <= lo_ob and lx == x:
+                    fan[k] = (x, a, None, x, round(a + g_, 1), txt)
+                    continue
+                # no room over it: beside its top, the number on a short arrow
+                # (Fig. 21.10's 63.5 nearly touches its inset's tick labels)
+                half = (len(txt) * 1.4 / 2 + 0.5) * mm_
+                for side in (-1, 1):
+                    tx = x + side * (2.5 + len(txt) * 0.7) * mm_
+                    ty = a - 6 * unit
+                    under = tr_[(tr_[:, 0] >= tx - half) & (tr_[:, 0] <= tx + half), 1]
+                    if lx == x and ty > 2 and ty + U <= lo_ob and (not len(under) or under.max() < ty - unit):
+                        fan[k] = (x, a, None, round(tx, 4), round(ty, 1), txt)
+                        break
+                else:
+                    top_ = max(o[3] for o in hit) + 4 * unit
+                    fan[k] = (x, a, max(ky, top_ - 4 * unit) if ky is not None else ky, lx, round(top_, 1), t)
         if arrow:
-            fan.append(callout(*arrow, max(shifts), min(shifts), args.plot_width, args.solvent_label, trace,
-                               labels=fan, pitch_mm=args.pitch))
-        ymax = None
+            fan.append(callout(*arrow, hi_, lo_, ax["width_cm"] if ax["name"] != "main" else W,
+                               args.solvent_label, trace, labels=fan, pitch_mm=args.pitch, unit=unit,
+                               obstacles=obstacles))
+        ymax = round(max(e[4] + (5 * unit if e[2] is None else lpct(e[0], e[5]) + 2 * unit) for e in fan)) \
+            if fan else round(100 + 10 * unit)
+        return fan, ymax
+
+    # insets first: their boxes are obstacles for the main axis' labels
+    for ax in axes[1:]:
+        ax["fan"], ax["ymax"] = labels_for(ax)
+        r = ax["ruler"]
+        top_row = r["top"] - (ax["ymax"] - ax["ymin"]) / 100 * ax["hm"]
+        ax["box_top"] = 100 * (main["base"] - top_row) / main["hm"]
+    obst = []
+    if layout:
+        for ax in axes[1:]:
+            # the box, and the tick labels drawn under it: a tick and a
+            # \\scriptsize number, ~5 mm (the book's own label band, ~3.9 mm,
+            # let Fig. 21.10's 63.5 sit on the inset's '132')
+            band = 5 * (100 / main["hm"]) * (mcols / (W * 10))
+            obst.append((min(ax["box_x"]), max(ax["box_x"]), ax["box_bottom"] - band, ax["box_top"] + 2))
+    main["fan"], main["ymax"] = labels_for(main, obstacles=obst)
+    if layout:
+        main["ymax"] = max(main["ymax"], round(max(ax["box_top"] for ax in axes[1:]) + 3))
+    for ax in axes:
+        fan, ymax = ax["fan"], ax["ymax"]
+        nd_ = nd if ax["name"] == "main" else nd + (0 if mults else 1)
         if fan:
-            # ymax: the highest label's foot plus a rotated label's length (~11 %);
-            # a callout's upright text needs less (~5 %)
-            ymax = round(max(e[4] + (5 if e[2] is None else 14) for e in fan))
             print(f"  \\labplot peak list, {ax['name']} (fan: x/apex_y/knee_y/label_x/label_y/text; "
                   f"labels '{args.label_style}', pass ymax={ymax:g}):")
-            print("    " + ",".join(entry(e) for e in fan))
+            print("    " + ",".join(entry(e, nd_) for e in fan))
         if args.list_out:
             path = args.list_out
             if ax["name"] != "main":
@@ -1364,7 +2406,9 @@ def cmd_nmr(args):
                 path = f"{root}_{ax['name']}{ext}"
             with open(path, "w", encoding="utf-8") as f:
                 f.write(f"ymax={ymax:g}\n" if fan else "\n")
-                f.write(",".join(entry(e) for e in fan) + "\n")
+                f.write(",".join(entry(e, nd_) for e in fan) + "\n")
+    if args.tex_out:
+        write_tex(args, axes, layout, entry, mults, nd)
     main_ax = axes[0]
     pts = main_ax["pts"]
     base = main_ax["base"]
@@ -1373,7 +2417,7 @@ def cmd_nmr(args):
     if args.out:
         with open(args.out, "w", encoding="utf-8") as f:
             f.write("shift,intensity\n")
-            for c, e, x in pts:
+            for c, e, x in main_ax["draw"]:
                 for r in ((e, x) if e != x else (e,)):
                     f.write(f"{main_ax['a'] * c + main_ax['b']:.4f},{100 * (base - r) / hmax:.2f}\n")
         for ax in axes[1:]:
@@ -1383,7 +2427,7 @@ def cmd_nmr(args):
             hm = max(bx - min(p[1], p[2]) for p in ax["pts"])
             with open(path, "w", encoding="utf-8") as f:
                 f.write("shift,intensity\n")
-                for c, e, x in ax["pts"]:
+                for c, e, x in ax["draw"]:
                     for r in ((e, x) if e != x else (e,)):
                         f.write(f"{ax['a'] * c + ax['b']:.4f},{100 * (bx - r) / hm:.2f}\n")
             print(f"  {ax['name']} trace -> {path}")
@@ -1419,7 +2463,8 @@ def main():
     sub = ap.add_subparsers(dest="command", required=True)
     common = argparse.ArgumentParser(add_help=False)
     common.add_argument("image")
-    common.add_argument("--x-ticks", required=True, help="FIRST:STEP of the major x ticks, left to right")
+    common.add_argument("--x-ticks", help="FIRST:STEP of the major x ticks, left to right (nmr: leave it "
+                                           "out, or --show-rulers, to see the rulers first)")
     common.add_argument("--out", help="CSV for \\labplot")
     common.add_argument("--peaks-out", help="peak table CSV")
     common.add_argument("--check", help="comma list of values printed on / read off the figure")
@@ -1439,7 +2484,11 @@ def main():
     p.add_argument("--max-gap", type=int, default=14, help="longest scan gap bridged in a stick (rows)")
     p.set_defaults(func=cmd_ms)
     p = sub.add_parser("nmr", parents=[common], help="NMR trace on a ppm ruler")
-    p.add_argument("--inset", action="append", help="FIRST:STEP for an inset ruler (repeat, top to bottom)")
+    p.add_argument("--inset", action="append",
+                   help="FIRST:STEP for an inset ruler (repeat, in --show-rulers' order: top to bottom)")
+    p.add_argument("--show-rulers", action="store_true",
+                   help="list the rulers found, numbered in the order --inset is read, draw them on "
+                        "--overlay, and stop")
     p.add_argument("--solvent", type=float, help="solvent shift, e.g. 77.16 (13C CDCl3) or 7.26 (1H)")
     p.add_argument("--solvent-window", type=float,
                    help="ppm either side of the solvent line (default 0.5 for 13C, 0.05 for 1H)")
@@ -1464,6 +2513,19 @@ def main():
                    help="how the solvent line is marked: arrow (the book's own, upright text and an "
                         "arrow), label (a rotated label like the others), none")
     p.add_argument("--solvent-label", default="solvent", help="text of the solvent mark (e.g. CDCl$_3$)")
+    p.add_argument("--inset-layout", choices=["figure", "separate"], default="figure",
+                   help="figure (default): insets drawn inside the plot where the book has them; "
+                        "separate: each inset its own plot under the main one")
+    p.add_argument("--tex-out", help="write the whole \\labplot call (insets included) to this file, "
+                                     "to \\input; needs --out")
+    p.add_argument("--caption", help="caption for --tex-out (default: 'Digitized from IMAGE.')")
+    p.add_argument("--label-integrals", action="store_true",
+                   help="1H: a multiplet's label carries its integral, e.g. '7.71 (1H)' (H with --protons)")
+    p.add_argument("--no-integrals", action="store_true",
+                   help="do not look for integral curves (1H figures draw them over the multiplets)")
+    p.add_argument("--mhz", type=float, help="spectrometer frequency, for J in Hz (Palleros: 500 or 250)")
+    p.add_argument("--protons", type=float, help="the molecule's H count: integrals as H (else relative)")
+    p.add_argument("--multiplets-out", help="CSV of the multiplets (1H, one per integral)")
     p.set_defaults(func=cmd_nmr)
     args = ap.parse_args()
     try:

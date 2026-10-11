@@ -17,6 +17,89 @@ check an install is not stale.
 
 ---
 
+## v1.28.2 — 2026-10-11
+
+The author asked for ¹H on every Palleros figure, an optional integral in the labels, and the book's own layout: the
+zoomed insets drawn inside the plot, as the default.
+
+### Added
+
+- **`inset={...}` on `\labplot`** draws an expansion inside the plot:
+  `inset={csv=..., box={left,bottom,right,top}, peaks={...}, options={...}}`, repeatable.
+  - `box` gives the corners of the inset's plot rectangle in the main axis' own units.
+  - `options` holds the inset axis' own pgfplots keys.
+  - The inset is a second axis of the same kind, sized with `scale only axis` to fill the box, with `\scriptsize`
+    tick labels and its own peak labels.
+  - The corners are written into the main axis as literal numbers, with a catcode-12 colon (under `\ExplSyntaxOn`,
+    `:` is a letter and TikZ did not see `axis cs:`).
+  - The insets are part of the plot cache's key (`\Lab@pc@state`).
+  - A `\labstack` given `inset=` ignores it, with a warning.
+  - Without `inset=`, every existing demo renders pixel-identical to v1.28.1: 34 pages of IR, overlay,
+    chromatogram, plot-kind, stack-page, IR-digitize and spectra demos.
+- **`spectrum_digitize.py nmr --tex-out`** writes the whole `\labplot` call, which the report `\input`s, so nothing
+  is pasted by hand. Insets go where the book has them by default (`--inset-layout figure`).
+  - Each box is mapped from the figure through the main calibration.
+  - The plot keeps the figure's proportions, so every axis shares one mm scale.
+  - A line an inset shows is labelled only in the inset.
+  - Main labels clear the inset boxes. If one doesn't fit, it goes upright over its line, then beside its top on a
+    short arrow, then over the inset.
+  - Label lengths follow their text.
+  - `--inset-layout separate` gives the v1.28.1 form instead.
+- **¹H**: integral curves are found, measured and taken out of the trace.
+  - Found: the hook-and-flat kind; S-curves, arcs and curves that float free of the trace (by their free ends and
+    the ink between them); and stepped curves, split at their plateaus but not between a doublet's halves.
+  - Each multiplet's lines come from the inset that covers it.
+  - `--mhz` gives J; `--protons` gives integrals in H.
+  - `--multiplets-out` writes centre, range, multiplicity, J, integral and lines.
+  - `--label-integrals` labels a multiplet as e.g. `7.71 (1H)`.
+- **Rulers**:
+  - `--show-rulers` lists and numbers the rulers, which sets the order of the `--inset` values: rows top to
+    bottom, left to right.
+  - Insets side by side are split into separate rulers.
+  - When fewer inset rulers are found than `--inset` values given, the tool retries with shorter rulers, then with
+    2-tick ones, and warns.
+  - A `CHECK` line appears when a ruler's first major tick has no printed number, the trap behind four wrong scales
+    so far.
+- `examples/spectra-demo` writes and `\input`s every NMR call. It adds ¹H Fig. 22.4 in the book's layout, and
+  Fig. 21.10 in both layouts.
+- The manual covers `inset=` and ¹H, with two new crops. Smoke-test checks added:
+  - Fig. 22.4's integrals against LR6's hand read-out;
+  - the generated call builds, with both insets drawn;
+  - `inset=` on a stack warns.
+
+### Changed
+
+- **The drawn trace is the centreline of steep strokes.** A line in an enlarged inset was coming out as a filled
+  block. The ¹³C peak lists are unchanged.
+- **Baseline and noise come from flat columns only.** An inset filled by one multiplet read 3 of its ~10 lines.
+  The ¹³C lists are unchanged except camphor's merged 43.3/43.1 line, 43.31 → 43.36.
+- **The ¹H solvent match is tighter:** 0.02 ppm, never under an integral.
+
+### Validated
+
+On the nine Palleros ¹H figures, against the hand read-outs on file:
+- **Fig. 22.4:** the integrals read 0.96/2.04/2.90/0.99/3.11 H against 0.96/2.04/2.90/0.99/3.10, with both J within
+  0.1 Hz.
+- **Fig. 21.6:** steps of 822/72/80 px against 818/74/80.
+- **Fig. 21.12:** the aromatic split 312 | 597 px, against the hand's 2.3 | 4.2 H.
+
+Seven of the nine pass every check. Known limits:
+- Fig. 21.9 draws its integrals through its insets, and its =CH integral is wrong.
+- Fig. 15.3 keeps a small impurity integral near 7.0 ppm in its trace.
+
+The full list is in the tool's docstring, sec. 4.
+
+### Corrected
+
+- **v1.28.1's clipped-line evidence was never read.** It cited "published benzophenone shifts (CDCl₃: 196.7, 137.5,
+  132.4, 130.0, 128.2), from an RSC supporting-information file". Those values came from a web search's summary, and
+  both RSC files return 404. The one source actually read is Xu et al., *Molecules* 2023, 28, 3031, compound 4f:
+  196.6, 137.4, 132.3, 129.9, 128.1, in DMSO-d₆ rather than CDCl₃. It still favours reading below the cut (the
+  tool's clipped lines carry the figure's own +0.2 ppm offset), but it is weak evidence. The manual, docstring and
+  tools guide now say so.
+
+---
+
 ## v1.28.1 — 2026-10-11
 
 The author's review of v1.28.0: the MS drawing was right; the ¹³C labels were good but crowded; the solvent mark the

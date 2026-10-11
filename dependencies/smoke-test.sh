@@ -544,6 +544,30 @@ if python3 "$SD" nmr "$SDI/Palleros_Fig22-5_13C-NMR_methyl-trans-cinnamate.png" 
    && grep -q '/solvent$' sd-nmr.list
 then pass "spectrum_digitize nmr: Fig. 22.5's 8 lines within 3 px of the read-out, solvent marked"
 else fail "spectrum_digitize nmr on Fig. 22.5"; tail -5 sd-nmr.txt; fi
+# 1H and the book's layout (v1.28.2): Fig. 22.4's five integrals as H against
+# LR6's hand read-out (0.96, 2.04, 2.90, 0.99, 3.10), and the \labplot call it
+# writes (--tex-out, insets inside the plot via inset=) must build and print
+# both insets' tick labels.
+if python3 "$SD" nmr "$SDI/Palleros_Fig22-4_1H-NMR_methyl-trans-cinnamate.png" --x-ticks 10:-1 \
+     --inset 7.8:-0.1 --inset 6.5:-0.1 --solvent 7.26 --decimals 2 --mhz 500 --protons 10 \
+     --out sd-h1.csv --multiplets-out sd-h1-mult.csv --tex-out sd-h1.tex > sd-h1.txt 2>&1
+then
+  got=$(python3 -c 'import csv,sys; print(" ".join(r["integral"] for r in csv.DictReader(open(sys.argv[1]))))' sd-h1-mult.csv)
+  if [ "$got" = "0.96 2.04 2.90 0.99 3.11" ]
+  then pass "spectrum_digitize 1H: Fig. 22.4's integrals $got H (hand 0.96 2.04 2.90 0.99 3.10)"
+  else fail "spectrum_digitize 1H: Fig. 22.4's integrals read '$got'"; fi
+  printf '\\documentclass{article}\\usepackage[orgchem]{nulabreport}\\labsetup{furniture=false}\\begin{document}\\input{sd-h1.tex}\\end{document}\n' > sd-h1-doc.tex
+  if lualatex -interaction=nonstopmode -halt-on-error sd-h1-doc.tex > sd-h1-doc.txt 2>&1; then
+    t=$(pdftotext -layout sd-h1-doc.pdf - | tr '\n' ' ')
+    case "$t" in *"7.8"*"7.3"*"6.5"*"6.4"*|*"6.5"*"6.4"*"7.8"*"7.3"*) pass "--tex-out call builds; both insets drawn inside the plot (their tick labels print)" ;;
+                 *) fail "--tex-out call: inset tick labels missing: $t" ;; esac
+  else fail "--tex-out call (inset=) failed to build"; grep -A3 '^!' sd-h1-doc.txt | head -8; fi
+else fail "spectrum_digitize 1H on Fig. 22.4 (exit $?)"; tail -5 sd-h1.txt; fi
+# inset= on a stack is ignored, with a warning
+printf '\\documentclass{article}\\usepackage[orgchem]{nulabreport}\\labsetup{furniture=false}\\begin{document}\\labstack[kind=nmr, inset={csv=spec-nmr.csv, box={1,2,3,4}}]{\\labpanel{spec-nmr.csv}{}{}}{S.}\\end{document}\n' > sd-stack.tex
+if lualatex -interaction=nonstopmode sd-stack.tex > sd-stack.txt 2>&1 && grep -q "inset= is for" sd-stack.log
+then pass "inset= on a \\labstack warns and is ignored"
+else fail "inset= on a \\labstack: no warning"; fi
 
 # A report whose LAST block is `# References` (v1.26.3). citeproc, which runs
 # ahead of the Lua filter, marks a trailing heading `unnumbered`, so the heading
