@@ -12,7 +12,7 @@
 %  Manual: texdoc nulabreport  (or docs/nulabreport-manual.pdf in this package)
 % ==============================================================================
 \NeedsTeXFormat{LaTeX2e}
-\ProvidesPackage{nulabreport}[2026/10/11 v1.28.0 NU chemistry lab-report house style]
+\ProvidesPackage{nulabreport}[2026/10/11 v1.28.1 NU chemistry lab-report house style]
 
 % ---------------------------------------------------------------------------
 %  Course options. Each one only picks the right-hand half of the footer
@@ -3166,12 +3166,24 @@
 % Everything except the drawing is decided by the script that found the
 % peaks (spectrum_digitize.py nmr), never here -- the same division of
 % labour as the other two styles. Empty text: x itself.
+% Empty knee_y (v1.28.1): a callout instead, as the book marks its solvent
+% line ("solvent" with an arrow): an arrow from (label_x, label_y) to the
+% line's top and the text upright, centred above the arrow's tail, so it
+% reads the same whichever side of the line the script put it.
 \newcommand{\Lab@fanpeak}[6]{%
-  \expanded{\noexpand\draw[\Lab@tickcol, thin]}
-    ([yshift=1.5pt]axis cs:#1,#2) -- (axis cs:#1,#3) -- (axis cs:#4,#5);
-  \expanded{\noexpand\node[rotate=90, anchor=west, font=\noexpand\scriptsize,
-        inner sep=1pt, \Lab@labkeys]}
-    at (axis cs:#4,#5) {\ifblank{#6}{#1}{#6}};
+  \ifblank{#3}{%
+    \expanded{\noexpand\draw[\Lab@tickcol, thin, ->]}
+      (axis cs:#4,#5) -- ([yshift=1.5pt]axis cs:#1,#2);
+    \expanded{\noexpand\node[anchor=south, font=\noexpand\scriptsize,
+          inner sep=1pt, \Lab@labkeys]}
+      at (axis cs:#4,#5) {\ifblank{#6}{#1}{#6}};
+  }{%
+    \expanded{\noexpand\draw[\Lab@tickcol, thin]}
+      ([yshift=1.5pt]axis cs:#1,#2) -- (axis cs:#1,#3) -- (axis cs:#4,#5);
+    \expanded{\noexpand\node[rotate=90, anchor=west, font=\noexpand\scriptsize,
+          inner sep=1pt, \Lab@labkeys]}
+      at (axis cs:#4,#5) {\ifblank{#6}{#1}{#6}};
+  }%
 }
 % Same hand-rolled ungrouped recursion as \Lab@irpeaklist (see the comment
 % above it for why neither \foreach nor \pgfplotsforeachungrouped will do).

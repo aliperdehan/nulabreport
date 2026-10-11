@@ -479,6 +479,72 @@ TEXEOF
   else fail "date form probe $variant failed to build"; sed -n '1,12p' "df-$variant.txt"; fi
 done
 
+# MS and NMR plot kinds (v1.28.0, labels v1.28.1). Two sticks, and three lines
+# plus a solvent line drawn with every form of the `fan` label: a straight
+# label over its line, two fanned on bent leaders, and a callout (empty knee)
+# for the solvent. pdftotext must read every label, and the reversed delta
+# axis must read high to low, left to right.
+cat > spec.tex << 'TEXEOF'
+\begin{filecontents*}[overwrite]{spec-ms.csv}
+mz,intensity
+77,60
+105,100
+\end{filecontents*}
+\begin{filecontents*}[overwrite]{spec-nmr.csv}
+shift,intensity
+200,0
+150.2,0
+150,40
+149.8,0
+129.3,0
+129.1,100
+128.9,0
+128.5,0
+128.3,90
+128.1,0
+77.4,0
+77.2,30
+77.0,0
+0,0
+\end{filecontents*}
+\documentclass{article}
+\usepackage[orgchem]{nulabreport}
+\labsetup{furniture=false}
+\begin{document}
+\labplot[kind=ms]{spec-ms.csv}{77/60/64/,105/100/104/}{MS probe.}
+\labplot[kind=nmr, ymax=120]{spec-nmr.csv}
+  {150.0/40/44/150.00/44/,129.1/100/102/132.00/106/,128.3/90/102/125.00/106/,77.2/30//60.00/38/solvent}
+  {NMR probe.}
+\end{document}
+TEXEOF
+if lualatex -interaction=nonstopmode -halt-on-error spec.tex > spec.txt 2>&1; then
+  t=$(pdftotext -layout spec.pdf - | tr '\n' ' ')
+  ok=1
+  for want in 77 105 150.0 129.1 128.3 solvent; do
+    case "$t" in *"$want"*) ;; *) ok=0; fail "ms/nmr kinds: label '$want' not in the PDF" ;; esac
+  done
+  [ $ok -eq 1 ] && pass "ms/nmr kinds build; sticks, fanned, straight and callout labels all print"
+  if pdftotext -layout spec.pdf - | grep -Eq '^ *200( +[0-9]+)+ +0 *$'
+  then pass "nmr kind: delta axis runs high to low, left to right"
+  else fail "nmr kind: delta axis not reversed ($(pdftotext -layout spec.pdf - | grep -E '(^| )200( |$)' | head -1 | tr -s ' '))"
+  fi
+else fail "ms/nmr kinds probe failed to build"; grep -A3 '^!' spec.txt | head -12; fi
+
+# spectrum_digitize.py on two of the spectra demo's real figures: calibration,
+# the m/z labels printed on the MS figure, the hand read-out of the 13C one
+# (exit 0 = every check passed; the arguments are examples/tex/spectra-demo/make.sh's)
+need_py spectrum_digitize PIL numpy
+SD="$HERE/tools/spectrum_digitize.py"; SDI="$HERE/examples/tex/spectra-demo/img"
+if python3 "$SD" ms "$SDI/Palleros_Fig22-12a_MS_methyl-trans-cinnamate.png" --x-ticks 51:1 --y-ticks 0:20 \
+     --check 51,63,77,91,103,131,162 --labels 51,63,77,91,103,131,162 --out sd-ms.csv > sd-ms.txt 2>&1
+then pass "spectrum_digitize ms: Fig. 22.12a calibrates, its 7 printed m/z found"
+else fail "spectrum_digitize ms on Fig. 22.12a (exit $?)"; tail -5 sd-ms.txt; fi
+if python3 "$SD" nmr "$SDI/Palleros_Fig22-5_13C-NMR_methyl-trans-cinnamate.png" --x-ticks 200:-20 --solvent 77.16 \
+     --check "167.5,145.0,134.6,130.6,129.1,128.3,117.9,51.9" --out sd-nmr.csv --list-out sd-nmr.list > sd-nmr.txt 2>&1 \
+   && grep -q '/solvent$' sd-nmr.list
+then pass "spectrum_digitize nmr: Fig. 22.5's 8 lines within 3 px of the read-out, solvent marked"
+else fail "spectrum_digitize nmr on Fig. 22.5"; tail -5 sd-nmr.txt; fi
+
 # A report whose LAST block is `# References` (v1.26.3). citeproc, which runs
 # ahead of the Lua filter, marks a trailing heading `unnumbered`, so the heading
 # printed as "REFERENCES" on the first build and "II. REFERENCES" once anything

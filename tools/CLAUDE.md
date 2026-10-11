@@ -288,9 +288,26 @@ python3 spectrum_digitize.py nmr img.png --x-ticks 200:-20 [--inset 138:-2] \
   or 160, not 200; in Fig. 22.12a the '50' mark is the y axis itself, so the
   first tick found is 51).
 - Calibration residual above 0.25 of a step warns, above 0.4 refuses.
+- NMR labels (v1.28.1, after the author's review): `--label-style follow`
+  (default; each label just above its own line, a crowded group fanned at its
+  own height) or `top` (all on one level); `--pitch` (default 3.8 mm; 3.3 read
+  as crowded). The solvent gets one mark at its multiplet's centre:
+  `--solvent-style arrow` (default, the book's upright text and arrow, written
+  as an entry with an empty knee_y) or `label`/`none`; `--solvent-label`.
+- An expansion inset gets its own CSV and peak list (`NAME_inset1.*`) and is
+  drawn as a second `\labplot` under the main one (the author's choice over
+  `\labstack` panels or a box inside the axes, which is not built).
+- Clipped lines (run off the top of the book's figure) are read just below
+  the cut and flagged `*`; checked against published benzophenone shifts,
+  that beats the flat top (docstring sec. 5).
 - Validation, the per-figure arguments and every heuristic's reason (fused
-  sticks, floating labels, bent tall NMR lines read at the foot, clipped
-  lines read just below the cut) are in the module docstring, secs. 1-5.
+  sticks, floating labels, bent tall NMR lines read at the foot) are in the
+  module docstring, secs. 1-5. `examples/tex/spectra-demo/make.sh` is a worked
+  set; the smoke test runs two of its figures.
+- Building anything against the branch before it is merged: the author's
+  `TEXMFHOME` points at the main checkout, so pass `TEXMFHOME` pointing at a
+  tree that holds this checkout's `nulabreport.sty`, or the build loads the
+  installed version ("Unknown plot kind `nmr'").
 
 ## `absorptivity_to_absorbance.py` — QUANT-IR absorptivity → true Absorbance
 

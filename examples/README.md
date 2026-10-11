@@ -67,8 +67,9 @@ Sources are named in the table below relative to `tex/`.
 | `split-report-demo/` (built to `split-report-demo.pdf`) | **A report in parts** (pdfmd v3.16.0): a front-matter-only `report.md` plus `parts/`, switched on by the shared `metadata.yaml`'s `parts: auto`; a `\ref`/`\cref` that crosses files, a `.moved` block, an `\input{tex/...}` written root-relative from inside a part. Try `pdfmd report#discussion` in that folder |
 | `tools-walkthrough/` (built to `tools-walkthrough.pdf`) | A real, runnable `tools/jdx_tool.py` → CSV → `\irspectrum` pipeline on a small honest synthetic JCAMP-DX fixture |
 | `digitize-demo/` (built to `digitize-demo.pdf`) | **`ir_digitize.py --palleros` and `--omnic`** (v1.26.2): four real spectra (two Palleros figures, two OMNIC screenshots), each as original image / traced curve drawn back on it / enlarged detail / `\irspectrum` plot. `bash make.sh` in that folder regenerates the CSVs; the images are copies of the book's figures and of the instructor's screenshots (lossless .bmp → .png) |
+| `spectra-demo/` (built to `spectra-demo.pdf`) | **`spectrum_digitize.py ms`/`nmr` and the `ms`/`nmr` plot kinds** (v1.28.1): four real Palleros figures (an EI mass spectrum; three 13C spectra), each as original image / what the tool found on it / `\labplot` drawing. Shows both NMR label styles (`follow`, `top`), the solvent callout, and an expansion inset drawn as a second plot. `bash make.sh` in that folder regenerates the CSVs and peak lists |
 
-All synthetic data (the GC and titration CSVs, the JCAMP-DX fixture; not `digitize-demo/`, which is real) is
+All synthetic data (the GC and titration CSVs, the JCAMP-DX fixture; not `digitize-demo/` or `spectra-demo/`, which are real) is
 clearly marked as such in each file's own header comment — none of it is
 real instrument output, and none of it is presented as if it were. Real
 instrument data is what `tools/` is for; see `docs/nulabreport-manual.tex`'s

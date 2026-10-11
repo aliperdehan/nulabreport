@@ -17,6 +17,54 @@ check an install is not stale.
 
 ---
 
+## v1.28.1 — 2026-10-11
+
+The author's review of v1.28.0: the MS drawing was right; the ¹³C labels were good but crowded; the solvent mark the
+book prints ("solvent" with an arrow) was missing; and labels should be able to sit at their peaks' own heights, as
+the IR labels do.
+
+### Added
+
+- **Callout entries in the `fan` label style.** An entry with an empty `knee_y`
+  (`x/apex_y//label_x/label_y/text`) draws upright text centred over an arrow to the line's top, the way the book
+  marks its solvent. Entries with a knee are unchanged.
+- **`spectrum_digitize.py nmr` label options:**
+  - `--label-style follow` (new default) places each label just above its own line, 4 % over the trace beneath it,
+    and fans a crowded group at that group's height.
+  - `--label-style top` keeps v1.28.0's single row.
+  - `--pitch` sets the closest two labels may stand; the default is now 3.8 mm (3.3 read as crowded).
+- **The solvent mark** goes once at the centre of the solvent's lines:
+  - `--solvent-style arrow` (default) is the book's callout. It is placed 4–12 mm to either side of the line, where
+    its text clears the trace and every other label and leader. Fig. 21.7 needed this: benzhydrol's CH–OH line
+    stands 0.9 ppm from the solvent, and the first placement sat on its label.
+  - `label` gives a rotated label like the rest; `none` gives no mark.
+  - `--solvent-label` sets the text (e.g. `CDCl$_3$`).
+- **An expansion inset gets its own peak list** (`NAME_inset1.list`, beside its `NAME_inset1.csv`), so it can be
+  drawn as a labelled second `\labplot` under the main one. This is the author's choice over `\labstack` panels or
+  a box inside the axes (not built).
+- **Documentation:**
+  - Manual: a new subsection "Mass and NMR spectra" and a Tools subsection for `spectrum_digitize.py`, with three
+    rendered crops (`docs/figures/make_figures.py`). The script count is corrected to fourteen.
+  - `examples/spectra-demo.pdf` (`examples/tex/spectra-demo/`): four real Palleros figures, each shown as the
+    original, what the tool found on it, and the drawing. It covers both label styles, the callout and an inset.
+    `make.sh` holds every argument.
+- **Smoke test:**
+  - a probe that draws `kind=ms` and `kind=nmr` with straight, fanned and callout labels, reads every label back,
+    and checks that the δ axis runs high to low;
+  - `spectrum_digitize.py` on two of the demo's figures (7/7 printed m/z; 8/8 lines of a hand read-out, with the
+    solvent marked).
+
+### Decided
+
+- **Clipped lines** (a line that runs off the top of the book's figure) are read just below the cut, as before.
+  Checked against published benzophenone shifts (CDCl₃: 196.7, 137.5, 132.4, 130.0, 128.2, from an RSC
+  supporting-information file):
+  - the figure's unclipped lines read about 0.1–0.2 ppm high;
+  - the tool's clipped readings (130.1, 128.3) show the same offset;
+  - the flat-top hand readings (129.7, 128.1) were 0.1–0.3 ppm low.
+
+---
+
 ## v1.28.0 — 2026-10-11
 
 ### Added
