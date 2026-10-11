@@ -242,6 +242,12 @@ found the mark missing: the book prints "solvent" with an arrow).
            label).
     label  a rotated label like the others, fanned with them.
     none   no mark (the line is still drawn and kept in the peak table).
+The book does not mark every solvent line, and nothing in the picture says
+which it marks: it marks Fig. 21.15's (2 % of the tallest line) and 15.3's
+(9 %) and leaves 22.4's (1 %) and 21.3's (2 %) alone. Match the figure with
+--solvent-style none (v1.28.3; the 22.4 demo had a mark the book has not).
+1H: the line nearest --solvent within 0.04 ppm, not under an integral (Fig.
+15.3's reads 7.28 and was missed at 0.02).
 
 --tms (default 0) does the same for the reference line: a TMS line within
 0.5 ppm (13C; 0.05 on a 1H axis) of the line nearest 0 is kept in the table,
@@ -311,16 +317,24 @@ reports, against the hand read-outs on file (step px; hand in brackets):
         [2.3 | 4.2 H at 138 = 317 | 580].
     Fig. 21.9 (250 MHz)  aromatic 788 + 338 = 1126 [1116.5], PhCH= 213 d J 15.4
         [216.8, 16.3], CH2 432 [430.2], OH 278 [287]; =CH reads 394 [225.8]: wrong.
-        Its integrals are drawn THROUGH its aromatic and vinyl insets, which
-        trace as solid blocks: a known limit (removing curves inside insets
-        was tried and took real lines out of other figures' insets).
+        Its integrals are drawn THROUGH its aromatic and vinyl insets; v1.28.2
+        traced them there as solid bars, v1.28.3 drops them (drop_floating:
+        thin pieces floating over the spectrum that only rise). Short pieces
+        wedged between two close lines still show; the =CH integral's top
+        end lies inside the vinyl inset's box, hence its wrong 394.
     No read-out on file: 21.3 (no integrals), 21.15 (methyls 3.24/3.02/3.30 H,
         each CH 0.9-1.1 H, one 1.80 group at 0.46), 21.18 (COOH 1.66 : ArH
         4.34, the figure's own), 21.21 (four ArH 0.91-1.01, NH2 2.13), 15.3
         (NH 0.86, ArH 1.71/1.86, CH2 2.07, CH3 3.14/3.09; a 0.27 H group at 1.97
         on two impurity bumps).
-    Redraw check: 7 of 9 pass; 21.9 (above) and 15.3 (a small integral over
-    impurity lines near 7.0 ppm left in the trace) do not.
+    Redraw check: 9 of 9 pass since v1.28.3 (v1.28.2: 7; 21.9, above, and
+    15.3, a dashed piece of its 6.83 integral between 7.07 and 6.90 ppm drawn
+    as a bar, failed).
+    Fig. 21.18's 8.04 line is drawn no taller than its TMS: the book's
+    integral climbs straight up over the line from 20 % to 90 % of the
+    height, and the line's top cannot be told from the integral's stroke (a
+    try that put the stretch back stretched one line of Fig. 22.4's 6.45
+    doublet to its integral's top). Its height is unknown, not small.
 
 Rulers (--show-rulers numbers them; --inset FIRST:STEP in that order: rows of
 insets top to bottom, each row left to right):
@@ -1781,6 +1795,69 @@ def strip_integrals(m, ints, pen=3):
     return m
 
 
+def drop_floating(m, pen):
+    """Take out integral curves the finders did not pair: in each column the
+    lowest ink, and ink stacked on it with gaps of at most 2 pens + 2 px, is
+    the spectrum; ink above a wider gap floats. A floating piece is taken
+    out when it is wider than 2 pens + 4 px or lies flatter than it stands
+    tall (a line's top the scan or the integral strip broke off is narrow
+    and upright, and stays), is a thin stroke, AND never falls, left to
+    right, by more than 3 pens + 2 px (an integral rises, with a wobble: Fig.
+    15.3's dips 10 px; the top of a broad line that an integral passes under
+    rises and falls by its height, and stays). Why: a dashed integral, one
+    running off the top of the figure
+    (Fig. 15.3's 6.83, between 7.07 and 6.90 ppm), and the integrals drawn
+    over Fig. 21.9's expansion insets were traced, and a column's whole ink
+    extent is the trace there, so each was drawn as a solid bar from the
+    curve down to the spectrum. -> (mask, pixels taken out)."""
+    m = m.copy()
+    cols = np.nonzero(m.any(0))[0]
+    if not len(cols):
+        return m, 0
+    gap = 2 * pen + 2
+    fl = np.zeros_like(m)
+    for c in cols:
+        runs = _runs(np.nonzero(m[:, c])[0])[::-1]
+        top = runs[0][0]
+        for k, (a, b) in enumerate(runs[1:]):
+            if top - b - 1 > gap:
+                for a_, b_ in runs[k + 1:]:
+                    fl[a_:b_ + 1, c] = True
+                break
+            top = a
+    n = 0
+    for rr, cc in components(fl):
+        wd, ht = cc.max() - cc.min() + 1, rr.max() - rr.min() + 1
+        # narrow: a line's top unless it lies flatter than it stands tall
+        # and spans a pen + 4 px (an integral's piece between two lines of a
+        # multiplet; Fig. 21.15's 1-3 px apex tips the scan broke off stay)
+        if wd <= 2 * pen + 4 and (ht > wd or wd < pen + 4):
+            continue
+        # a stroke: in most of its columns no taller than 2 pens + 2 px (a
+        # tall line leaning over several columns floats there too: Fig.
+        # 21.21's TMS, 10 px over 770)
+        k_ = cc - cc.min()
+        lo_, hi_ = np.full(wd, np.inf), np.full(wd, -np.inf)
+        np.minimum.at(lo_, k_, rr)
+        np.maximum.at(hi_, k_, rr)
+        ext = hi_ - lo_ + 1
+        has = np.isfinite(lo_)
+        if np.median(ext[has]) > 2 * pen + 2:
+            continue
+        # Only its thin columns are judged: where a line's flank joins it
+        # (Fig. 21.9's 7.4 ppm inset: the integral meets the 7.37 line, which
+        # made it "fall" 59 px), the column is the line's. All of it goes
+        # (its steep stretches too; what of the line's flank floats with it
+        # is a column or two beside a line that stays).
+        thin = has & (ext <= 2 * pen + 2)
+        mid = ((lo_ + hi_) / 2)[thin]
+        # largest fall: a row further down than an earlier column's
+        if (mid - np.minimum.accumulate(mid)).max() <= 3 * pen + 2:
+            m[rr, cc] = False
+            n += len(rr)
+    return m, n
+
+
 def multiplets(axes, allpeaks, args):
     """Group the lines of a 1H spectrum by the integrals over them: the lines
     under one integral's rise (main-axis lines within 8 px of its columns) are
@@ -2095,15 +2172,32 @@ def cmd_nmr(args):
         print(line)
     status = 0
     allpeaks = []
+    pen_main = None
+
+    def trace(mask):
+        # The 20th percentile of an inset's column extents is no pen when an
+        # integral runs over most of its width (Fig. 21.9's insets: 57 and 77
+        # px, against 9 on the main axis and a 4-px stroke). When an inset
+        # reads more than twice the main axis's pen, its pen is the commonest
+        # length of its single vertical runs instead (the integral and the
+        # baseline are separate runs there; Fig. 21.9's: 4 and 5 px), at
+        # most the main's. Within
+        # that, the inset's own (Fig. 21.15: 3 in its insets, 2 on the main).
+        pts_, pen_, tops_ = envelope_trace(mask)
+        if pen_main is not None and pen_ > 2 * pen_main + 2:
+            lens = [b_ - a_ + 1 for c_ in np.nonzero(mask.any(0))[0]
+                    for a_, b_ in _runs(np.nonzero(mask[:, c_])[0])]
+            pen_ = min(int(np.bincount(lens).argmax()), pen_main)
+        return pts_, pen_, tops_
     for ax in axes:
-        pts, pen, tops = envelope_trace(ax["mask"])
+        pts, pen, tops = trace(ax["mask"])
         if not pts:
             raise CalibrationError(f"{ax['name']}: empty trace")
         # main axis only: an expansion inset of a 1H figure carries no
         # integrals of its own, and in one the finders take pieces of the
         # inset's own lines for curves (tried: Figs. 21.3, 21.6, 21.15 lost
-        # real lines). A figure whose integrals run THROUGH its insets (Fig.
-        # 21.9) is not read cleanly there: a known limit.
+        # real lines). Where a figure's integrals run THROUGH its insets (Fig.
+        # 21.9) they are dropped from the inset's trace by drop_floating.
         # and 1H only (an axis under 30 ppm): a 13C figure has none, and on
         # Fig. 21.16 the label bracket of 19.85/19.22 was taken for one
         mg = min_gap_cols(abs(ax["a"]), args.mhz)
@@ -2129,10 +2223,18 @@ def cmd_nmr(args):
         before = ax["mask"]
         if ax["integrals"]:
             ax["mask"] = strip_integrals(ax["mask"], ax["integrals"], pen)
-            pts, pen, tops = envelope_trace(ax["mask"])
+            pts, pen, tops = trace(ax["mask"])
             print(f"  {ax['name']}: {len(ax['integrals'])} integral curve(s) found and taken out of the trace: "
                   + ", ".join(f"{ax['a'] * h_['x1'] + ax['b']:.2f}-{ax['a'] * f_['x0'] + ax['b']:.2f} ppm "
                               f"({h_['r'] - f_['r']:.0f} px)" for h_, f_ in ax["integrals"]))
+        # 1H only (13C figures draw no integrals)
+        if not args.no_integrals and span_ < 30:
+            ax["mask"], nfl = drop_floating(ax["mask"], pen)
+            if nfl:
+                # the pen stays: read again without the integral it is wider
+                pts, _, tops = trace(ax["mask"])
+                print(f"  {ax['name']}: {nfl} px of ink floating over the baseline left out of the trace "
+                      f"(an integral curve not found as one)")
         rd = redraw(pts, ax["mask"].shape)
         reach = 1 + int(np.ceil((pen - 1) / 2))
         tr = ax["mask"]
@@ -2152,6 +2254,8 @@ def cmd_nmr(args):
         if not ok:
             status = 2
         peaks, base, noise, minh = nmr_peaks(pts, tops, tr, max(ax["top_lim"], 0), args, pen)
+        if pen_main is None:
+            pen_main = pen
         ax.update(pts=pts, base=base, peaks=peaks, draw=envelope_trace(hthin(ax["mask"], pen))[0])
         span = ax["a"] * np.array([ax["ruler"]["lo"], ax["ruler"]["hi"]]) + ax["b"]
         print(f"  {ax['name']}: {span[0]:.2f} -> {span[1]:.2f} ppm, {abs(ax['a']):.4f} ppm/px; trace "
@@ -2170,13 +2274,13 @@ def cmd_nmr(args):
         # that also took benzhydrol's CH-OH line at 76.2 (Fig. 21.7) as solvent.
         h1 = args.solvent <= 20
         win = args.solvent_window if args.solvent_window is not None else (0.02 if h1 else 0.5)
-        # 1H: within the window itself, not twice it, and never a line under an
-        # integral: Fig. 21.6's para-H lines at 7.29/7.31 were taken for CHCl3
-        # (residual CHCl3 is a small lone line, Fig. 22.4's at 7.27)
+        # 1H: never a line under an integral: Fig. 21.6's para-H lines at
+        # 7.29/7.31 were taken for CHCl3 (residual CHCl3 is a small lone line,
+        # Fig. 22.4's at 7.27; Fig. 15.3's, which the book marks, reads 7.28)
         spans = [sorted(axes[0]["a"] * np.array([hk["x0"], fl["x1"]]) + axes[0]["b"])
                  for hk, fl in axes[0].get("integrals", [])] if h1 else []
         cands = [p for p in allpeaks if not any(lo_ <= p["ppm"] <= hi_ for lo_, hi_ in spans)]
-        near = [p for p in cands if abs(p["ppm"] - args.solvent) <= (1 if h1 else 2) * win]
+        near = [p for p in cands if abs(p["ppm"] - args.solvent) <= 2 * win]
         cen0 = min(near, key=lambda p: abs(p["ppm"] - args.solvent))["ppm"] if near else args.solvent
         sv = [p for p in cands if abs(p["ppm"] - cen0) <= win]
         for p in sv:
@@ -2491,7 +2595,7 @@ def main():
                         "--overlay, and stop")
     p.add_argument("--solvent", type=float, help="solvent shift, e.g. 77.16 (13C CDCl3) or 7.26 (1H)")
     p.add_argument("--solvent-window", type=float,
-                   help="ppm either side of the solvent line (default 0.5 for 13C, 0.05 for 1H)")
+                   help="ppm either side of the solvent line (default 0.5 for 13C, 0.02 for 1H)")
     p.add_argument("--tms", type=float, default=0.0,
                    help="reference line (default 0, TMS): kept out of the labels, offset reported")
     p.add_argument("--min-height", type=float, help="smallest peak (px above the baseline)")
@@ -2511,7 +2615,10 @@ def main():
                    help="closest two labels may stand, mm (default 3.8: a rotated \\scriptsize label is 3.2)")
     p.add_argument("--solvent-style", choices=["arrow", "label", "none"], default="arrow",
                    help="how the solvent line is marked: arrow (the book's own, upright text and an "
-                        "arrow), label (a rotated label like the others), none")
+                        "arrow), label (a rotated label like the others), none (the line is still left "
+                        "out of the labels; the book does not mark every solvent line: Fig. 22.4's and "
+                        "21.3's are unmarked, 21.15's and 15.3's marked, and their heights do not tell "
+                        "them apart)")
     p.add_argument("--solvent-label", default="solvent", help="text of the solvent mark (e.g. CDCl$_3$)")
     p.add_argument("--inset-layout", choices=["figure", "separate"], default="figure",
                    help="figure (default): insets drawn inside the plot where the book has them; "

@@ -563,6 +563,35 @@ then
                  *) fail "--tex-out call: inset tick labels missing: $t" ;; esac
   else fail "--tex-out call (inset=) failed to build"; grep -A3 '^!' sd-h1-doc.txt | head -8; fi
 else fail "spectrum_digitize 1H on Fig. 22.4 (exit $?)"; tail -5 sd-h1.txt; fi
+# An integral the finders do not pair is taken out of the trace (v1.28.3:
+# Figs. 15.3 and 21.9 drew one as a solid bar), and nothing of the spectrum
+# goes with it: a synthetic trace with a line, its broken-off tip, a rising
+# integral piece over the baseline, and a broad line an integral passes under.
+if python3 - "$HERE/tools" <<'PY' > sd-float.txt 2>&1
+import sys, numpy as np
+sys.path.insert(0, sys.argv[1])
+import spectrum_digitize as sd
+m = np.zeros((200, 300), bool)
+m[180:183, :] = True
+m[60:183, 50:53] = True
+m[40:52, 51:53] = True
+for c in range(120, 200):
+    m[120 - (c - 120) // 4:123 - (c - 120) // 4, c] = True
+x = np.arange(220, 290)
+top = (180 - 90 * np.exp(-((x - 255) / 12.0) ** 2)).astype(int)
+m[180:183, 220:290] = False
+for c, t in zip(x, top):
+    m[t:t + 3, c] = True
+for c in range(222, 288):
+    r = 170 - (c - 222) // 8
+    if abs(r - top[c - 220]) > 6:
+        m[r:r + 3, c] = True
+out, n = sd.drop_floating(m, 3)
+sys.exit(0 if (not out[100:130, 120:200].any() and out[40:52, 51:53].all() and out[60:183, 50:53].all()
+               and all(out[t, c] for c, t in zip(x, top) if abs(c - 255) < 8)) else 1)
+PY
+then pass "spectrum_digitize: a floating integral piece leaves the trace; a line, its broken tip and a broad line stay"
+else fail "spectrum_digitize drop_floating"; tail -5 sd-float.txt; fi
 # inset= on a stack is ignored, with a warning
 printf '\\documentclass{article}\\usepackage[orgchem]{nulabreport}\\labsetup{furniture=false}\\begin{document}\\labstack[kind=nmr, inset={csv=spec-nmr.csv, box={1,2,3,4}}]{\\labpanel{spec-nmr.csv}{}{}}{S.}\\end{document}\n' > sd-stack.tex
 if lualatex -interaction=nonstopmode sd-stack.tex > sd-stack.txt 2>&1 && grep -q "inset= is for" sd-stack.log

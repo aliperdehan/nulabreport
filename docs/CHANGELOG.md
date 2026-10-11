@@ -17,6 +17,62 @@ check an install is not stale.
 
 ---
 
+## v1.28.3 — 2026-10-12
+
+The author reviewed v1.28.2's ¹H redraws and flagged four figures. Two had integral curves drawn as solid bars:
+Fig. 21.9 ("really wrong") and Fig. 15.3 ("working really wrong on integrals"). Fig. 22.4 had a "solvent" mark the
+book does not have, and Fig. 21.18's lines did not look like the book's. Only `tools/spectrum_digitize.py` changed,
+plus its docs, the demo and one smoke check; the `.sty` carries only the version.
+
+### Fixed
+
+- **Integral curves the finders cannot pair are taken out of the trace** (`drop_floating`). This covers an integral
+  that is dashed, one that runs off the top of the figure, and one drawn over an expansion inset, where the finders do
+  not look.
+  - Before: v1.28.2 traced these as spectrum. A column's whole ink height is the trace there, so each curve became a
+    bar from the curve down to the spectrum. On Fig. 15.3 that was the 6.83 integral between 7.07 and 6.90 ppm; on
+    Fig. 21.9, the integrals over all three insets.
+  - Now: in each column, the lowest ink (and ink stacked on it with gaps of at most 2 pens + 2 px) is the spectrum.
+    A floating piece above it is dropped when all of these hold:
+    - it is wider than 2 pens + 4 px, or flatter than it is tall;
+    - most of its columns are no taller than 2 pens + 2 px (a stroke, not a leaning tall line: Fig. 21.21's TMS);
+    - it never falls, left to right, by more than 3 pens + 2 px. An integral only rises (Fig. 15.3's wobbles
+      10 px); the top of a broad line rises and falls.
+  - Applied to ¹H axes only (under 30 ppm); every ¹³C output is byte-identical.
+  - The seven ¹H figures that already passed give byte-identical CSVs, peaks and multiplets.
+  - Figs. 21.9 and 15.3 now pass the redraw check: 9 of 9, against 7.
+  - New smoke check: a synthetic trace with a line, its broken-off tip, a rising integral piece over the baseline, and
+    a broad line with an integral passing under its top. Only the integral piece may go.
+- **An inset's pen when an integral runs over most of it.** Fig. 21.9's insets read 57 and 77 px, against a 4-px
+  stroke, because the 20th percentile of column heights is no pen there. When an inset reads more than twice the main
+  axis's pen, it now takes the commonest single-run length, at most the main's. The pen is also kept after the
+  floating ink is dropped.
+- **¹H solvent search: 0.04 ppm, not 0.02.** Fig. 15.3's CHCl₃, which the book marks, reads 7.28 and was missed. The
+  line found must still not lie under an integral (Fig. 21.6's 7.29/7.31 para-H).
+
+### Changed
+
+- **The 22.4 demo leaves its CHCl₃ line unmarked** (`--solvent-style none`), as the book does. The book marks some
+  solvent lines (Figs. 21.15 and 15.3) and not others (22.4, 21.3), and their heights do not tell them apart: 21.15's
+  marked line is 2 % of the tallest, 22.4's unmarked one 1 %. A height threshold was tried and dropped, so this is
+  a per-figure choice, now in the docstring, the help and the manual. The manual's example carries the flag.
+
+### Known, not fixed
+
+- **Fig. 21.18's 8.04 line is drawn no taller than its TMS.** The book's integral climbs straight up over the line
+  from 20 % to 90 % of the height, and the line's top cannot be told from the integral's stroke. A rule that put the
+  climbed stretch back was tried and dropped: it also stretched one line of Fig. 22.4's 6.45 doublet up to its
+  integral's top, where the inset shows the two lines equal.
+- **Fig. 21.9:**
+  - Short integral pieces wedged between close lines still show.
+  - The =CH integral reads 394 px against the hand's 226 (its upper end lies inside the vinyl inset's box).
+  - Worse than v1.28.2: the PhCH= doublet now takes its lines from the cleaned inset and reads J 10.8 Hz (v1.28.2,
+    from the main axis: 15.4; hand: 16.3). The piece of integral left inside the left line's outline pulls that line's
+    foot reading 0.02 ppm to the right.
+  - The drawing is usable, the multiplet table is not.
+- **Fig. 15.3:** the integrals are unchanged by this release: 0.86 / 1.71 / 1.86 / 2.07 / 3.14 / 3.09 H against
+  1 / 2 / 2 / 2 / 3 / 3, plus a 0.27-H group at 1.97 ppm on two impurity bumps (which takes its share of the 13 H).
+
 ## v1.28.2 — 2026-10-11
 
 The author asked for ¹H on every Palleros figure, an optional integral in the labels, and the book's own layout: the
