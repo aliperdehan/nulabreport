@@ -12,7 +12,7 @@
 %  Manual: texdoc nulabreport  (or docs/nulabreport-manual.pdf in this package)
 % ==============================================================================
 \NeedsTeXFormat{LaTeX2e}
-\ProvidesPackage{nulabreport}[2026/10/12 v1.28.3 NU chemistry lab-report house style]
+\ProvidesPackage{nulabreport}[2026/10/12 v1.28.4 NU chemistry lab-report house style]
 
 % ---------------------------------------------------------------------------
 %  Course options. Each one only picks the right-hand half of the footer
@@ -3329,6 +3329,19 @@
   minor x tick num=1,
   clip mode=individual,
 }
+% xsize / ysize (v1.28.4): a plot's width / height as a fraction of what it
+% would otherwise be -- the 14.5 x 9.5 cm default, or the call's own width=/
+% height= -- e.g. \labplot[kind=ms, xsize=0.9, ysize=0.3]: 90 % as wide, 30 %
+% as tall. Asked for as "y-30% x-90%"; a % cannot be typed (it starts a TeX
+% comment), so a fraction. Short names for pgfplots' own x/y post scale,
+% which scale the axis after its size is worked out (the tick labels and
+% text stay their size), the same for every kind and for stacks, overlays
+% and insets. Unset, nothing changes. A size relative to the page is
+% pgfplots' own width=0.9\linewidth, height=0.3\textheight.
+\pgfplotsset{
+  xsize/.style={x post scale=#1},
+  ysize/.style={y post scale=#1},
+}
 
 % Split `kind=` (alias `technique=`, what \chromatogram documents) out of a
 % call's option list; everything else passes through to pgfplots verbatim.
@@ -3355,6 +3368,9 @@
     overlay~colors .clist_set:N = \l__nulab_plot_ovcols_clist ,
     % v1.28.2: inset={...}, repeatable, \labplot only (see \Lab@insets below)
     inset          .code:n      = \tl_put_right:Nn \l__nulab_plot_insets_tl { {#1} } ,
+    % v1.28.4: integrals={csv}, \labplot only: a 1H figure's integral curves
+    % (spectrum_digitize.py's _integrals CSV), drawn over the trace
+    integrals      .tl_set:N    = \l__nulab_plot_integrals_tl ,
   }
 \tl_new:N \l__nulab_plot_insets_tl
 \cs_new_protected:Npn \Lab@plotsplit #1 #2
@@ -3363,6 +3379,7 @@
     \tl_clear:N \l__nulab_plot_tcol_tl
     \tl_clear:N \l__nulab_plot_lcol_tl
     \tl_clear:N \l__nulab_plot_insets_tl
+    \tl_clear:N \l__nulab_plot_integrals_tl
     \clist_set:Nn \l__nulab_plot_ovcols_clist { black , nuirred }
     \keys_set_known:nnN { nulab/plot } {#1} \l__nulab_plot_rest_tl
     \tl_if_blank:VT \l__nulab_plot_kind_tl
@@ -3441,6 +3458,7 @@
 \int_new:N \l__nulab_in_int
 \tl_new:N \Lab@inmarks
 \tl_new:N \Lab@inaxes
+\tl_new:N \Lab@inintegrals
 \keys_define:nn { nulab/inset }
   {
     csv     .tl_set:N = \l__nulab_in_csv_tl ,
@@ -3456,6 +3474,18 @@
   {
     \tl_clear:N \Lab@inmarks
     \tl_clear:N \Lab@inaxes
+    % v1.28.4: the integrals= curves, black over the trace as the book draws
+    % them; one CSV, the curves separated by nan rows (unbounded coords=jump
+    % makes each a gap). The file name is expanded in now, as the corners are.
+    \tl_clear:N \Lab@inintegrals
+    \tl_if_blank:VF \l__nulab_plot_integrals_tl
+      {
+        \tl_set:Nx \Lab@inintegrals
+          {
+            \exp_not:N \addplot [ black , line~join=round , unbounded~coords=jump , forget~plot ]
+              table [ nulab~kind~#1~table , col~sep=comma ] { \exp_not:V \l__nulab_plot_integrals_tl } ;
+          }
+      }
     \int_zero:N \l__nulab_in_int
     \tl_map_inline:Nn \l__nulab_plot_insets_tl
       {
@@ -3492,7 +3522,7 @@
   { inset ~ #1 ~ needs ~ box={left,bottom,right,top} ~ (four ~ numbers, ~ the ~ main ~ axis' ~
     coordinates); ~ it ~ is ~ left ~ out. }
 \msg_new:nnn { nulabreport } { inset-stack }
-  { inset= ~ is ~ for ~ \token_to_str:N \labplot \c_space_tl only; ~ a ~
+  { #1= ~ is ~ for ~ \token_to_str:N \labplot \c_space_tl only; ~ a ~
     \token_to_str:N \labstack \c_space_tl ignores ~ it. }
 % \Lab@pickcolors{default trace colour}{labels follow the trace? true|false}
 % sets \Lab@tc, \Lab@tickcol and \Lab@labkeys for the panel about to be drawn.
@@ -3580,6 +3610,7 @@
       #2,
     ]
     \addplot[color=\Lab@tc, line join=round] table[nulab kind #1 table,col sep=comma] {#3};
+    \Lab@inintegrals
     \csname Lab@kind@#1@peaks\endcsname{#4}
     \Lab@inmarks
     \end{axis}
@@ -3962,7 +3993,10 @@
   \Lab@placeplot{#1}{\Lab@stackselect{#2}{#5}{#6}{#3}}{#4}}
 \ExplSyntaxOn
 \cs_new_protected:Npn \Lab@stack@noinsets
-  { \tl_if_empty:NF \l__nulab_plot_insets_tl { \msg_warning:nn { nulabreport } { inset-stack } } }
+  {
+    \tl_if_empty:NF \l__nulab_plot_insets_tl { \msg_warning:nnn { nulabreport } { inset-stack } { inset } }
+    \tl_if_empty:NF \l__nulab_plot_integrals_tl { \msg_warning:nnn { nulabreport } { inset-stack } { integrals } }
+  }
 \ExplSyntaxOff
 % mode: `stack` (the default, and what every call before v1.25.0 meant) or
 % `overlay` (one shared axis, see \Lab@overlaybody).
@@ -4562,9 +4596,10 @@
       local t = s:gsub(string.char(92, 37, 37), ''):gsub(string.char(92, 35), '')
       if t:find(string.char(37), 1, true) or t:find(string.char(35), 1, true)
       then tex.sprint('skip') else tex.sprint(md5.sumhexa(s)) end}}
-  % The plot macros also read four variables the CALL's own keys set before
-  % they run (trace color, label color, overlay colors, insets: \Lab@plotsplit). They
-  % are part of the key, and the standalone job sets them from the request.
+  % The plot macros also read five variables the CALL's own keys set before
+  % they run (trace color, label color, overlay colors, insets, integrals:
+  % \Lab@plotsplit). They are part of the key, and the standalone job sets
+  % them from the request.
   \ExplSyntaxOn
   \cs_new:Npn \Lab@pc@state
     {
@@ -4573,6 +4608,8 @@
       \exp_not:N \clist_set:Nn \exp_not:N \l__nulab_plot_ovcols_clist { \exp_not:V \l__nulab_plot_ovcols_clist }
       % v1.28.2: the insets are drawn by \Lab@plotbody too
       \exp_not:N \tl_set:Nn \exp_not:N \l__nulab_plot_insets_tl { \exp_not:V \l__nulab_plot_insets_tl }
+      % v1.28.4: and the integral curves
+      \exp_not:N \tl_set:Nn \exp_not:N \l__nulab_plot_integrals_tl { \exp_not:V \l__nulab_plot_integrals_tl }
     }
   \ExplSyntaxOff
   % #1 the public macro (recorded), #2 the original it replaced, #3 its

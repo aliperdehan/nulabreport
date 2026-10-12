@@ -45,7 +45,7 @@
 
 \title{\textbf{\color{numaroon}nulabreport}\\[2pt]
   \large NU chemistry lab-report house style for pandoc + \LaTeX}
-\author{Version 1.28.3 --- 12 October 2026}
+\author{Version 1.28.4 --- 12 October 2026}
 \date{}
 
 \begin{document}
@@ -309,7 +309,7 @@ title page; the real current version is always whatever
 \toprule
 \textbf{Component} & \textbf{Version} & \textbf{Notes} \\
 \midrule \endhead
-\texttt{nulabreport.sty} & 1.28.3 & the version of record; bump it and add a
+\texttt{nulabreport.sty} & 1.28.4 & the version of record; bump it and add a
   \texttt{docs/CHANGELOG.md} entry in the same change \\
 \texttt{nulabreport.lua}, \texttt{update.py} & --- & no version of their own
   (the Lua header's used to be kept in step; nothing read it, so it was
@@ -1315,6 +1315,26 @@ and \texttt{nmr} (the last two in \S\ref{sec:msnmr}).
 \cs{irpanel}, \cs{chrompanel} and \cs{labpanel} are the same macro under
 three names. A stack has one kind, because its panels share one x-axis.
 
+\paragraph{Size.} Every plot is 14.5\,cm wide and 9.5\,cm tall, tick labels
+included, unless its call says otherwise; on the report's A4 page with 1\,in
+margins that is about 91\,\% of the text width, not margin to margin. Three
+ways to change it, for any kind, a stack or an overlay:
+
+\begin{code}
+\labplot[kind=ms, width=10cm, height=5cm]{...}            % absolute
+\labplot[kind=ms, width=0.9\linewidth, height=0.3\textheight]{...}  % of the page
+\labplot[kind=ms, xsize=0.9, ysize=0.3]{...}               % of its own size
+\end{code}
+
+\texttt{xsize}/\texttt{ysize} (v1.28.4) scale the plot's width and height to
+that fraction of what they would otherwise be --- the default, or the call's own
+\texttt{width=}/\texttt{height=} --- while the text stays its size; they are
+short names for pgfplots' \texttt{x post scale}/\texttt{y post scale}. A
+fraction, not a percentage: \texttt{\%} starts a comment in \LaTeX{} and in a
+\texttt{\{=latex\}} fence, and cuts off the rest of the line. A call without
+them is drawn exactly as before. In a stack, \texttt{ysize} scales every panel;
+squeezed far, a panel gets shorter than its own $y$ label.
+
 \begin{code}
 \labplot[kind=titration]{titration.csv}
   {15.0/14.8/15.2/{Equivalence point}}
@@ -1421,7 +1441,22 @@ a multiplet's lines are read from the inset that covers it, and with
 integral in H (\texttt{--multiplets-out}, and in the label with
 \texttt{--label-integrals}).
 
-\render[0.85]{spectra-h1}{\textsuperscript{1}H, Palleros Fig.~22.4, in the book's layout, with \texttt{--label-integrals}.}
+Since v1.28.4 the integral curves are drawn back, black over the trace, as the
+book draws them: the tool writes them to a second CSV
+(\texttt{X\_integrals.csv}, the curves one after another with a \texttt{nan} row
+between) and the call gets the key \texttt{integrals=csv/X\_integrals.csv}.
+Without them the figure misled: where an integral rises over its lines, the
+height of the lines inside the rise cannot be read (the book draws one on top
+of the other), so they were drawn short, and methyl cinnamate's three-proton
+group stood lower than its one-proton doublet. With the curve over them they
+look as they do in the book. The tool draws them only when every integral on
+the figure was found whole; where some ink of an integral could not be
+followed as a curve (Palleros Figs.~21.9 and 15.3), it says so and leaves them
+all out, rather than draw broken pieces. \texttt{--no-integral-curves} leaves
+them out anyway. \texttt{integrals=} is for \cs{labplot}; a \cs{labstack}
+ignores it, with a warning.
+
+\render[0.85]{spectra-h1}{\textsuperscript{1}H, Palleros Fig.~22.4, in the book's layout, with its integral curves and \texttt{--label-integrals}.}
 
 \texttt{examples/spectra-demo.pdf} shows all of this on five real figures.
 
@@ -2796,7 +2831,13 @@ not the figure's CDCl$_3$) agrees with that reading rather than the flat top,
 which is weak evidence. \textbf{\textsuperscript{1}H}: the integral curves ---
 flat-ended, S-shaped, arcs, or floating free of the trace --- are measured and
 removed; a curve rising in steps is split at its plateaus, but not between a
-doublet's halves (0.04\,ppm, or 20\,Hz with \texttt{--mhz}).
+doublet's halves (0.04\,ppm, or 20\,Hz with \texttt{--mhz}). Since v1.28.4
+they are also written back out as the book drew them (\texttt{\_integrals}
+beside \texttt{--out}, the \texttt{integrals=} key in \texttt{--tex-out}) when
+every one was found whole: a hook-and-flat integral as its hook, its rise as
+the strip followed it and its flat; an S-curve or arc as its ink path. They are
+drawn blue on \texttt{--overlay}, and the labels keep clear of them.
+\texttt{--no-integral-curves} measures them but does not draw them.
 
 Validated on every Palleros MS, \textsuperscript{13}C and \textsuperscript{1}H
 figure in the CHEM212L reports: all printed $m/z$ found; the
@@ -2809,7 +2850,9 @@ the spectrum (v1.28.3). Limits: on Fig.~21.9 short integral pieces between
 close lines remain and one integral reads wrong (its end lies in an inset);
 where an integral climbs straight up over a line (Fig.~21.18's 8.04) the
 line's height cannot be read, and it is drawn only up to where the integral
-joins it. The book does not mark every solvent line (Fig.~22.4's is
+joins it --- with the curve drawn over it (v1.28.4) that looks as it does in
+the book; Figs.~21.9 and 15.3 get no curves (some of their integral ink is not
+found as curves). The book does not mark every solvent line (Fig.~22.4's is
 unmarked): match it with \texttt{--solvent-style none}. The method, every
 figure's arguments and these limits are in the module docstring;
 \texttt{examples/tex/spectra-demo/make.sh} is a worked set.

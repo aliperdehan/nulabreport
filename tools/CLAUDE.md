@@ -309,6 +309,15 @@ python3 spectrum_digitize.py ms  img.png --x-ticks 40:20 --y-ticks 0:10 \
   over (Fig. 21.18's 8.04) has an unreadable height. Putting the climbed
   stretch back was tried and stretched one line of Fig. 22.4's 6.45 doublet
   to its integral's top: don't.
+- ¹H integral curves drawn back (v1.28.4): `NAME_integrals.csv` beside
+  `--out` and `integrals=` in `--tex-out`, black over the trace; this is what
+  makes the main axis read right, since the lines under a rise stop where it
+  starts (as hidden in the book). Only when no axis had ink taken out by
+  `drop_floating` (21.9 and 15.3 get none, with a message);
+  `--no-integral-curves` to leave them out. The labels avoid them, so three
+  figures' labels moved (21.6's 2.31, 21.18's two, 21.21's 4.00); 13C output
+  is byte-identical. A label's "not fanned" test is `abs(lx - x) < 1e-6`, not
+  `==` (2.31 came back as 2.3100000000000005 and missed its upright place).
 - Solvent: ¹H looks within 0.04 ppm, not under an integral. The book marks
   some solvent lines and not others (21.15, 15.3 marked; 22.4, 21.3 not), and
   height does not tell them apart: `--solvent-style none` per figure.

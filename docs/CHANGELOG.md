@@ -17,6 +17,69 @@ check an install is not stale.
 
 ---
 
+## v1.28.4 — 2026-10-12
+
+The author compared LR6 built two ways: the book's PNGs, and the redraws with the new plot kinds. The MS was
+"perfect" and the ¹³C "decent", but the ¹H redraw did not look like the book. The book draws an integral curve
+over each multiplet, its rise standing on the lines. The tool took the curves out and never drew them back, so the
+main axis showed short lines whose heights were wrong: the 3 H group at 7.38 ppm stood lower than the 1 H doublet
+at 7.71. Two other asks came in the same round. Can plots be resized like IR, by width as well as height? And can
+they be resized relatively ("y-30% x-90%"), leaving every report as it is?
+
+### Added
+
+- **`integrals={csv}` on `\labplot`**: a ¹H figure's integral curves, drawn black over the trace as the book draws
+  them.
+  - The CSV holds the curves one after another, with a `nan` row between them (`unbounded coords=jump` turns each
+    into a gap).
+  - It is drawn after the trace and before the labels.
+  - `\labstack` ignores the key, with a warning, as it does `inset=`.
+  - The key is part of the plot cache's state (`\Lab@pc@state`).
+- **`spectrum_digitize.py nmr` writes the curves out** (`integral_curves`) as `NAME_integrals.csv` beside `--out`,
+  and `--tex-out` adds the `integrals=` key.
+  - A hook-and-flat integral is drawn as its hook (each column's mean row), then its rise as `strip_integrals`
+    followed it, then its flat.
+  - An S-curve or an arc is drawn as its ink path.
+  - Each curve is simplified to within 0.75 px.
+  - The labels keep clear of the curves, ymax covers them, and `--overlay` draws them in blue.
+  - Curves are drawn only when every integral was found whole: no axis had ink taken out by `drop_floating`.
+    - Drawn: Figs. 22.4, 21.6, 21.12, 21.15, 21.18 and 21.21.
+    - Not drawn: 21.9 and 15.3, where they would be broken pieces. The run prints why.
+  - `--no-integral-curves` measures the integrals but does not draw them.
+- **`xsize=`/`ysize=` on every plot macro**: the width and height as a fraction of what they would otherwise be,
+  e.g. `\labplot[kind=ms, xsize=0.9, ysize=0.3]`.
+  - They are short names (`\pgfplotsset` styles) for pgfplots' `x post scale`/`y post scale`, so they work the same
+    on every kind, stack, overlay and inset. Tick labels and text keep their size.
+  - A fraction, because `%` starts a TeX comment.
+  - Unset, nothing changes.
+  - Checked that neither name was already a pgfplots or TikZ key.
+  - Already possible before, now documented: `width=`/`height=` as absolute lengths, or relative to the page
+    (`width=0.9\linewidth`).
+  - The default 14.5 cm is about 91 % of the report's text width, not margin to margin.
+
+### Fixed
+
+- **A label's "not moved sideways by the fan" test compared floats with `==`**, so 2.31 came back from mm and ppm as
+  2.3100000000000005 and missed its upright place. It is now `abs(lx - x) < 1e-6`. It mattered only once the
+  integral curves came in: Fig. 21.6's 2.31 is then placed upright between its integral (17 %) and the inset above
+  it, not lifted over the inset on a leader running up the whole plot.
+
+### Effect on existing output
+
+- The ¹³C outputs of all nine Palleros figures (29 files) are byte-identical.
+- ¹H: the integrals CSV and the `integrals=` line are new. Three figures' labels moved off their integrals: 21.6's
+  2.31, both of 21.18's, and 21.21's 4.00. Every other list and every inset list is byte-identical.
+- No report changes: a call without `integrals=`, `xsize` or `ysize` is drawn as before.
+  - LR6 (a copy, with the book's PNGs) built with v1.28.3 and with v1.28.4 is pixel-identical on all 15 pages.
+  - Every example PDF is pixel-identical to the same source built with v1.28.3, apart from `spectra-demo`'s ¹H
+    page. Three demos whose committed PDFs were older differ by their build date and pdfmd's label seeding. Rebuilt
+    from source with both versions, `latex-quickstart` is identical.
+- Smoke test: four new checks.
+  - Fig. 22.4 writes five curves, and they are drawn (more black ink than the same call without the key).
+  - `integrals=` on a stack warns.
+  - `xsize`/`ysize` give the same picture as `x`/`y post scale`, at 60 % × 40 % of the default.
+  - 105 ok, 0 failed (1007 s).
+
 ## v1.28.3 — 2026-10-12
 
 The author reviewed v1.28.2's ¹H redraws and flagged four figures. Two had integral curves drawn as solid bars:
