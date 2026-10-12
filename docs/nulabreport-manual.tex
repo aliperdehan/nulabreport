@@ -3062,13 +3062,15 @@ Landscape page & 842 $\times$ 595.25\,pt, no \texttt{/Rotate} & LR4 p5 MediaBox 
 \section{When something goes wrong}\label{sec:trouble}
 
 \textbf{The logo or the footer is missing.} The package was not loaded ---
-check that \texttt{preamble.tex} is beside the document and that pdfmd printed
-\texttt{AUTO TEX}. pdfmd refuses a preamble that contains a document class
+check that \texttt{preamble.tex} is beside the document and that the
+\texttt{FOUND} line pdfmd prints names it (\texttt{-{}-verbose} shows it as
+\texttt{AUTO TEX}). pdfmd refuses a preamble that contains a document class
 declaration or a document environment \emph{anywhere in the file, comments
 included}.
 
 \textbf{A markdown table came out with plain horizontal rules.} The Lua filter
-did not run --- check for \texttt{AUTO LUA} in pdfmd's output, and that
+did not run --- check that the \texttt{FOUND} line in pdfmd's output names \texttt{nulabreport.lua}
+(\texttt{AUTO LUA} under \texttt{-{}-verbose}), and that
 \texttt{nulabreport.lua} is beside the document or the metadata.
 
 \textbf{Headings and bold text come out in the regular weight.} The report was
@@ -3098,8 +3100,8 @@ sync. Take one deliberately with \texttt{python3 update.py sync . -{}-apply
 \textbf{\texttt{pdfmd report\#discussion} (or \texttt{-{}-list-parts}) says the
 document is not in parts mode.} There is no \texttt{parts/} or \texttt{sections/}
 folder beside the file, or the report's \texttt{metadata.yaml} is an old copy
-without \texttt{pdfmd-options: \{parts: auto\}} (check for \texttt{AUTO: PARTS} in
-pdfmd's output). A copy of the package's file needs the line added;
+without \texttt{pdfmd-options: \{parts: auto\}} (pdfmd's \texttt{FOUND} line should say
+\texttt{9 parts}, or whatever the count is; \texttt{-{}-verbose} prints \texttt{AUTO PARTS}). A copy of the package's file needs the line added;
 a link already has it.
 
 \textbf{A part builds with \texttt{??} where a table or equation number belongs.}
