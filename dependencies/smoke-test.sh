@@ -562,6 +562,27 @@ then
     case "$t" in *"7.8"*"7.3"*"6.5"*"6.4"*|*"6.5"*"6.4"*"7.8"*"7.3"*) pass "--tex-out call builds; both insets drawn inside the plot (their tick labels print)" ;;
                  *) fail "--tex-out call: inset tick labels missing: $t" ;; esac
   else fail "--tex-out call (inset=) failed to build"; grep -A3 '^!' sd-h1-doc.txt | head -8; fi
+  # v1.28.4: its five integral curves are written (four nan rows between
+  # them), the call carries integrals=, and they are drawn: the same call
+  # without the key renders with less black ink (the trace is nuirred)
+  ncurve=$(python3 -c 'import sys; r=open(sys.argv[1]).read().splitlines(); print(sum(l=="nan,nan" for l in r)+1 if len(r)>1 else 0)' sd-h1_integrals.csv 2>/dev/null)
+  if [ "$ncurve" = "5" ] && grep -q 'integrals=sd-h1_integrals.csv' sd-h1.tex; then
+    grep -v 'integrals=' sd-h1.tex > sd-h1-noint.tex
+    sed 's/sd-h1.tex/sd-h1-noint.tex/' sd-h1-doc.tex > sd-h1-noint-doc.tex
+    if lualatex -interaction=nonstopmode -halt-on-error sd-h1-noint-doc.tex > sd-h1-noint-doc.txt 2>&1 \
+       && pdftoppm -r 100 -png -f 1 -l 1 sd-h1-doc.pdf sd-h1-int && pdftoppm -r 100 -png -f 1 -l 1 sd-h1-noint-doc.pdf sd-h1-noint \
+       && python3 - sd-h1-int-1.png sd-h1-noint-1.png <<'PY'
+import sys, numpy as np
+from PIL import Image
+# grey or black pixels (a 0.5 pt stroke at 100 dpi is mostly light grey);
+# Fig. 22.4: ~4870 with the curves, ~3800 without
+k = [int((np.abs(np.diff(a.astype(int), axis=2)).max(2) < 30).__and__(a.max(2) < 230).sum())
+     for a in (np.array(Image.open(f).convert("RGB")) for f in sys.argv[1:3])]
+sys.exit(0 if k[0] > k[1] + 500 else 1)
+PY
+    then pass "1H integral curves: Fig. 22.4's five written (integrals=) and drawn in black over the trace"
+    else fail "1H integral curves: integrals= drew no extra black ink"; fi
+  else fail "1H integral curves: expected 5 curves and integrals= in --tex-out (got '$ncurve')"; fi
 else fail "spectrum_digitize 1H on Fig. 22.4 (exit $?)"; tail -5 sd-h1.txt; fi
 # An integral the finders do not pair is taken out of the trace (v1.28.3:
 # Figs. 15.3 and 21.9 drew one as a solid bar), and nothing of the spectrum
@@ -597,6 +618,29 @@ printf '\\documentclass{article}\\usepackage[orgchem]{nulabreport}\\labsetup{fur
 if lualatex -interaction=nonstopmode sd-stack.tex > sd-stack.txt 2>&1 && grep -q "inset= is for" sd-stack.log
 then pass "inset= on a \\labstack warns and is ignored"
 else fail "inset= on a \\labstack: no warning"; fi
+# and integrals= (v1.28.4)
+printf '\\documentclass{article}\\usepackage[orgchem]{nulabreport}\\labsetup{furniture=false}\\begin{document}\\labstack[kind=nmr, integrals=spec-nmr.csv]{\\labpanel{spec-nmr.csv}{}{}}{S.}\\end{document}\n' > sd-stack2.tex
+if lualatex -interaction=nonstopmode sd-stack2.tex > sd-stack2.txt 2>&1 && grep -q "integrals= is for" sd-stack2.log
+then pass "integrals= on a \\labstack warns and is ignored"
+else fail "integrals= on a \\labstack: no warning"; fi
+# xsize/ysize (v1.28.4): the same picture as pgfplots' x/y post scale, and a
+# smaller one than the default (ink box measured at 100 dpi)
+for v in "def:" "xs:, xsize=0.6, ysize=0.4" "ps:, x post scale=0.6, y post scale=0.4"; do
+  printf '\\documentclass{article}\\usepackage[orgchem]{nulabreport}\\labsetup{furniture=false}\\pagestyle{empty}\\begin{document}\\labplot[kind=ms%s][none]{spec-ms.csv}{}{}\\end{document}\n' "${v#*:}" > "size-${v%%:*}.tex"
+  lualatex -interaction=nonstopmode -halt-on-error "size-${v%%:*}.tex" > "size-${v%%:*}.txt" 2>&1 \
+    && pdftoppm -r 100 -png -f 1 -l 1 "size-${v%%:*}.pdf" "size-${v%%:*}"
+done
+if python3 - size-def-1.png size-xs-1.png size-ps-1.png <<'PY'
+import sys, numpy as np
+from PIL import Image
+a = [np.array(Image.open(f).convert("L")) < 200 for f in sys.argv[1:4]]
+def box(m):
+    r, c = np.nonzero(m); return c.max() - c.min(), r.max() - r.min()
+(w0, h0), (w1, h1) = box(a[0]), box(a[1])
+sys.exit(0 if (a[1] == a[2]).all() and 0.5 < w1 / w0 < 0.75 and 0.35 < h1 / h0 < 0.65 else 1)
+PY
+then pass "xsize/ysize: the same picture as x/y post scale, 60 % x 40 % of the default plot"
+else fail "xsize/ysize do not resize as x/y post scale"; fi
 
 # A report whose LAST block is `# References` (v1.26.3). citeproc, which runs
 # ahead of the Lua filter, marks a trailing heading `unnumbered`, so the heading

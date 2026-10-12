@@ -57,9 +57,12 @@ read-out from the figure's own axes and writes:
     --tex-out    nmr: the whole \\labplot call, insets included, to \\input
                  (sec. 6); nothing to paste.
     --multiplets-out  1H: centre, range, multiplicity, J, integral, lines.
+    (with --out, 1H) NAME_integrals.csv: the integral curves, as the book
+                 draws them over the multiplets (sec. 4; --no-integral-curves
+                 leaves them out).
 Draw them with \\labplot[kind=ms]{csv}{list}{caption} or
 \\labplot[kind=nmr, ymax=...]{csv}{list}{caption} (nulabreport v1.28.0+; the
-inset= key that --tex-out uses, v1.28.2+).
+inset= key that --tex-out uses, v1.28.2+; integrals=, v1.28.4+).
 
 Input: the clean 1-bit crops palleros_figs.py writes (black ink on white).
 Other figures work if they have the same anatomy (below).
@@ -303,6 +306,20 @@ none, and Fig. 21.16's label bracket was taken for one):
     m. Integrals as H with --protons, else relative to the smallest.
   - The 1H solvent: within 0.02 ppm and never under an integral (Fig. 21.6's
     para-H lines at 7.29/7.31 were taken for CHCl3).
+  - integral_curves() (v1.28.4): the curves drawn back, as the book draws
+    them, to NAME_integrals.csv (the curves one after another, a nan row
+    between) and the integrals= key of --tex-out: a hook-and-flat integral
+    as its hook (each column's mean row), its rise as strip_integrals
+    followed it and its flat; a curve integral as its ink path; each
+    simplified to within 0.75 px (Ramer-Douglas-Peucker). Without them the
+    main axis misled: the lines under a rise end where the rise starts
+    (Fig. 22.4's 3 H group at 7.38 stood lower than the 1 H doublet at 7.71);
+    with the rise drawn over them they look as the book's do. Only when no
+    axis had integral ink drop_floating took out (Figs. 21.9 and 15.3: the
+    curves would be broken pieces; the run says why it leaves them out);
+    --no-integral-curves leaves them out anyway. The labels keep clear of
+    them (they join the trace the labels are placed over), and ymax covers
+    them. Drawn blue on --overlay.
 The noise and baseline are read from the FLAT columns only (an inset filled by
 one multiplet put the median of all columns half way up its lines).
 
@@ -334,7 +351,12 @@ reports, against the hand read-outs on file (step px; hand in brackets):
     integral climbs straight up over the line from 20 % to 90 % of the
     height, and the line's top cannot be told from the integral's stroke (a
     try that put the stretch back stretched one line of Fig. 22.4's 6.45
-    doublet to its integral's top). Its height is unknown, not small.
+    doublet to its integral's top). Its height is unknown, not small. Since
+    v1.28.4 the integral is drawn over it, as in the book.
+    Integral curves drawn (v1.28.4): 22.4, 21.6, 21.12, 21.15, 21.18, 21.21;
+    not 21.9 and 15.3 (ink left out by drop_floating); 21.3 has none. The
+    labels moved by them: 21.6's 2.31 (upright, between its integral and the
+    inset over it), 21.18's two and 21.21's 4.00 (over their integrals).
 
 Rulers (--show-rulers numbers them; --inset FIRST:STEP in that order: rows of
 insets top to bottom, each row left to right):
@@ -1781,12 +1803,16 @@ def strip_integrals(m, ints, pen=3):
             for dr in range(-pen, pen + 1):
                 m[np.clip(rr + dr, 0, m.shape[0] - 1), cc] = False
         x = flat["x0"]
+        rise = []
         for r in range(int(round(flat["r"])) - pen, int(round(hook["r"])) + pen + 1):
             lo = max(x - 6, 0)
             row = np.nonzero(m[r, lo:x + 7])[0]
             if len(row):
                 x = lo + int(row[np.argmin(np.abs(row + lo - x))])
+            rise.append((r, x))
             m[r, max(x - halfw, 0):x + halfw + 1] = False
+        # kept for integral_curves(): the rise as followed, top down
+        flat["rise"] = rise
     boxes = [(hook["x0"] - 10, flat["x1"] + 10, flat["r"] - pen - 8) for hook, flat in ints]
     for rr, cc in components(m):
         inside = any(a <= cc.min() and cc.max() <= b and rr.min() >= top for a, b, top in boxes)
@@ -1856,6 +1882,57 @@ def drop_floating(m, pen):
             m[rr, cc] = False
             n += len(rr)
     return m, n
+
+
+def simplify(pts, eps=0.75):
+    """Ramer-Douglas-Peucker: the fewest points of a polyline that stay
+    within eps px of it (a rise followed row by row is ~900 points, most of
+    them on one straight stroke)."""
+    if len(pts) < 3:
+        return list(pts)
+    p_ = np.array(pts, float)
+    keep = np.zeros(len(pts), bool)
+    keep[[0, -1]] = True
+    todo = [(0, len(pts) - 1)]
+    while todo:
+        i, j = todo.pop()
+        if j - i < 2:
+            continue
+        a, d_ = p_[i], p_[j] - p_[i]
+        n_ = np.hypot(*d_)
+        seg = p_[i + 1:j]
+        dist = (np.abs(d_[0] * (seg[:, 1] - a[1]) - d_[1] * (seg[:, 0] - a[0])) / n_ if n_
+                else np.hypot(seg[:, 0] - a[0], seg[:, 1] - a[1]))
+        k = int(dist.argmax())
+        if dist[k] > eps:
+            keep[i + 1 + k] = True
+            todo += [(i, i + 1 + k), (i + 1 + k, j)]
+    return [pts[k] for k in np.nonzero(keep)[0]]
+
+
+def integral_curves(ints):
+    """The integral curves as the book draws them, for --out's _integrals
+    CSV: one polyline (col, row) per integral, from its lower end up. A hook-
+    and-flat integral is its hook (each column's mean row), the rise as
+    strip_integrals followed it, and its flat; a curve integral is its ink
+    path. Where the rise runs up a line, the line's ink is the rise's (the
+    book draws them on top of each other)."""
+    def stroke(g):
+        rr, cc = g["px"]
+        return [(c, float(rr[cc == c].mean())) for c in np.unique(cc)]
+    out = []
+    for hook, flat in ints:
+        if "path" in flat:
+            p = [(float(c_), float(r_)) for r_, c_ in flat["path"]]
+            if p and p[0][1] < p[-1][1]:
+                p = p[::-1]
+        else:
+            lo_r, hi_r = flat["r"], hook["r"]
+            rise = [(float(x_), float(r_)) for r_, x_ in reversed(flat.get("rise", [])) if lo_r <= r_ <= hi_r]
+            p = stroke(hook) + rise + stroke(flat)
+        if len(p) >= 2:
+            out.append(simplify(p))
+    return out
 
 
 def multiplets(axes, allpeaks, args):
@@ -2022,6 +2099,8 @@ def write_tex(args, axes, layout, entry, mults, nd):
         H = min(W * (main["ymax"] - ymin) / 100 * main["hm"] / mcols, 18.0)
         opts = ["kind=nmr", "scale only axis", f"width={W:g}cm", f"height={H:.2f}cm",
                 f"ymin={ymin}", f"ymax={main['ymax']:g}", "enlarge y limits=false"]
+        if main.get("ipath"):
+            opts.append(f"integrals={main['ipath']}")
         for ax in axes[1:]:
             xt = ",".join(f"{v:g}" for _, v in ax["maj"])
             opts.append(
@@ -2033,7 +2112,8 @@ def write_tex(args, axes, layout, entry, mults, nd):
         out.append("\\labplot[" + ",\n  ".join(opts) + "]")
         out.append(f"  {{{args.out}}}\n  {{{lst(main)}}}\n  {{{cap}}}")
     else:
-        out.append(f"\\labplot[kind=nmr, ymax={main['ymax']:g}]\n  {{{args.out}}}\n  {{{lst(main)}}}\n  {{{cap}}}")
+        ik = f", integrals={main['ipath']}" if main.get("ipath") else ""
+        out.append(f"\\labplot[kind=nmr, ymax={main['ymax']:g}{ik}]\n  {{{args.out}}}\n  {{{lst(main)}}}\n  {{{cap}}}")
         for k, ax in enumerate(axes[1:], 1):
             out.append(f"\\labplot[kind=nmr, height=6cm, ymax={ax['ymax']:g}]\n  {{{root}_{ax['name']}{ext}}}\n"
                        f"  {{{lst(ax)}}}\n  {{Expansion {k}, "
@@ -2230,6 +2310,7 @@ def cmd_nmr(args):
         # 1H only (13C figures draw no integrals)
         if not args.no_integrals and span_ < 30:
             ax["mask"], nfl = drop_floating(ax["mask"], pen)
+            ax["floating_px"] = nfl
             if nfl:
                 # the pen stays: read again without the integral it is wider
                 pts, _, tops = trace(ax["mask"])
@@ -2380,6 +2461,33 @@ def cmd_nmr(args):
         ax["trace"] = [(ax["a"] * c + ax["b"], 100 * (base_ - min(e, x)) / ax["hm"]) for c, e, x in pts_]
         ax["range"] = (min(ax["shifts"]), max(ax["shifts"]))
         ax["cols"] = (min(p[0] for p in pts_), max(p[0] for p in pts_))
+    # The integral curves, drawn back as the book draws them (--out's
+    # _integrals CSV, \labplot's integrals= key): taken out of the trace, the
+    # lines under a rise end where the rise starts (Fig. 22.4's main axis:
+    # 7.38's three protons stood shorter than 7.71's one), and the rise drawn
+    # over them hides that as the book's does. Only when every integral's ink
+    # was found as one (no drop_floating on any axis): Figs. 21.9 and 15.3
+    # would get broken pieces.
+    main["icurves"] = []
+    if main.get("integrals") and not args.no_integral_curves:
+        loose = [f"{a_['name']} {a_['floating_px']} px" for a_ in axes if a_.get("floating_px")]
+        if loose:
+            print(f"  integral curves not drawn: ink of integrals not found as curves was left out "
+                  f"({', '.join(loose)}); drawn, they would be broken pieces")
+        else:
+            main["icurves"] = [[(main["a"] * c + main["b"], 100 * (main["base"] - r) / main["hm"]) for c, r in poly]
+                               for poly in integral_curves(main["integrals"])]
+    main["ipath"] = None
+    if main["icurves"] and args.out:
+        root_, ext_ = os.path.splitext(args.out)
+        main["ipath"] = f"{root_}_integrals{ext_}"
+    # for the labels: the curves as points one main-axis column apart (the
+    # simplified polyline's long flats have no points in their middle)
+    ink = []
+    for poly in main["icurves"]:
+        for (x0, y0), (x1, y1) in zip(poly[:-1], poly[1:]):
+            n_ = max(int(abs(x1 - x0) / abs(main["a"])), 1)
+            ink += [(x0 + (x1 - x0) * t, y0 + (y1 - y0) * t) for t in np.linspace(0, 1, n_ + 1)]
     layout = args.inset_layout == "figure" and len(axes) > 1
     mcols = main["cols"][1] - main["cols"][0]
     for ax in axes[1:]:
@@ -2455,17 +2563,24 @@ def cmd_nmr(args):
                     continue
                 lo_ob = min(o[2] for o in hit)
                 txt = t or f"{x:.{nd_ax}f}"
-                if a + g_ + U <= lo_ob and lx == x:
-                    fan[k] = (x, a, None, x, round(a + g_, 1), txt)
+                half = (len(txt) * 1.4 / 2 + 0.5) * mm_
+                # over the line, and over an integral curve drawn across it
+                # (Fig. 21.6's 2.31 under its inset: the curve reaches 17 %;
+                # over the inset instead, the leader ran up the whole plot)
+                floor = max([a] + [y_ for x_, y_ in extra_trace if abs(x_ - x) <= half])
+                # not moved sideways by the fan (a float compare: 2.31 came
+                # back from mm and ppm as 2.3100000000000005)
+                alone = abs(lx - x) < 1e-6
+                if floor + g_ + U <= lo_ob and alone:
+                    fan[k] = (x, a, None, x, round(floor + g_, 1), txt)
                     continue
                 # no room over it: beside its top, the number on a short arrow
                 # (Fig. 21.10's 63.5 nearly touches its inset's tick labels)
-                half = (len(txt) * 1.4 / 2 + 0.5) * mm_
                 for side in (-1, 1):
                     tx = x + side * (2.5 + len(txt) * 0.7) * mm_
                     ty = a - 6 * unit
                     under = tr_[(tr_[:, 0] >= tx - half) & (tr_[:, 0] <= tx + half), 1]
-                    if lx == x and ty > 2 and ty + U <= lo_ob and (not len(under) or under.max() < ty - unit):
+                    if alone and ty > 2 and ty + U <= lo_ob and (not len(under) or under.max() < ty - unit):
                         fan[k] = (x, a, None, round(tx, 4), round(ty, 1), txt)
                         break
                 else:
@@ -2493,7 +2608,9 @@ def cmd_nmr(args):
             # let Fig. 21.10's 63.5 sit on the inset's '132')
             band = 5 * (100 / main["hm"]) * (mcols / (W * 10))
             obst.append((min(ax["box_x"]), max(ax["box_x"]), ax["box_bottom"] - band, ax["box_top"] + 2))
-    main["fan"], main["ymax"] = labels_for(main, obstacles=obst)
+    main["fan"], main["ymax"] = labels_for(main, extra_trace=ink, obstacles=obst)
+    if ink:
+        main["ymax"] = max(main["ymax"], round(max(y_ for _, y_ in ink) + 3))
     if layout:
         main["ymax"] = max(main["ymax"], round(max(ax["box_top"] for ax in axes[1:]) + 3))
     for ax in axes:
@@ -2524,6 +2641,17 @@ def cmd_nmr(args):
             for c, e, x in main_ax["draw"]:
                 for r in ((e, x) if e != x else (e,)):
                     f.write(f"{main_ax['a'] * c + main_ax['b']:.4f},{100 * (base - r) / hmax:.2f}\n")
+        if main_ax["ipath"]:
+            # one curve after another, a nan row between (a gap: the integrals=
+            # key draws with unbounded coords=jump)
+            with open(main_ax["ipath"], "w", encoding="utf-8") as f:
+                f.write("shift,intensity\n")
+                for k, poly in enumerate(main_ax["icurves"]):
+                    if k:
+                        f.write("nan,nan\n")
+                    for x_, y_ in poly:
+                        f.write(f"{x_:.4f},{y_:.2f}\n")
+            print(f"  integral curves ({len(main_ax['icurves'])}) -> {main_ax['ipath']}")
         for ax in axes[1:]:
             root, ext = os.path.splitext(args.out)
             path = f"{root}_{ax['name']}{ext}"
@@ -2554,6 +2682,10 @@ def cmd_nmr(args):
             px = im.load()
             for y, x in zip(ys, xs):
                 px[int(x), int(y)] = (230, 0, 0)
+            if ax is main_ax:
+                # the integral curves to be drawn, in blue
+                for poly in integral_curves(ax["integrals"]) if ax["icurves"] else []:
+                    dr.line([(c_, r_) for c_, r_ in poly], fill=(0, 90, 255), width=3)
             for p in [q for q in allpeaks if q["axis"] == ax["name"]]:
                 col = (0, 150, 0) if not p["solvent"] else (200, 120, 0)
                 dr.line([(p["col"], p["row"] - 4), (p["col"], p["row"] - 22)], fill=col, width=3)
@@ -2630,6 +2762,10 @@ def main():
                    help="1H: a multiplet's label carries its integral, e.g. '7.71 (1H)' (H with --protons)")
     p.add_argument("--no-integrals", action="store_true",
                    help="do not look for integral curves (1H figures draw them over the multiplets)")
+    p.add_argument("--no-integral-curves", action="store_true",
+                   help="1H: find and measure the integrals, but do not draw them (no _integrals CSV, "
+                        "no integrals= key); by default they are drawn as the book draws them, when "
+                        "every one was found whole")
     p.add_argument("--mhz", type=float, help="spectrometer frequency, for J in Hz (Palleros: 500 or 250)")
     p.add_argument("--protons", type=float, help="the molecule's H count: integrals as H (else relative)")
     p.add_argument("--multiplets-out", help="CSV of the multiplets (1H, one per integral)")
