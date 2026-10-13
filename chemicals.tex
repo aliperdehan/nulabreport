@@ -1349,3 +1349,340 @@
   hazards      = {Causes serious eye irritation},
   source       = {pubchem-sodium-carbonate, crc97, sds-sodium-carbonate},
 }
+
+% ==============================================================================
+%  2026-10-12 additions -- two nitrophenacetin isomers (PubChem JSON downloaded
+%  by hand 2026-10-12) and nine records dropped 2026-10-11 whose bib entries
+%  were already in nulab.bib (mandelic acid, glycolic acid, sodium bisulfate
+%  and its monohydrate, sodium bitartrate and its monohydrate, sodium
+%  dihydrogen phosphate and its mono- and dihydrate). The report that cites each
+%  was not checked (not part of the workflow). No SDS exists for any of them,
+%  so every flash point is a gap; gaps PubChem left were checked against crc97
+%  and are filled only where crc97 has the compound.
+% ==============================================================================
+
+\DeclareChemical{nitrophenacetin-3}{
+  % CID 15685, CAS 1777-84-0: 3'-nitro-p-acetophenetidide, i.e. phenacetin
+  % nitrated ortho to the ethoxy group. Two sources, field by field:
+  %   - mm: pubchem-nitrophenacetin-3 224.21 (computed); crc97 224.213.
+  %   - mp: the sources DISAGREE. PubChem lists "217 to 219 degF (NTP,
+  %     1992)", i.e. 103--104 degC, and a second figure, 123 degC; crc97 (No.
+  %     4857, p. 3-248, N-(4-ethoxy-3-nitrophenyl)acetamide) gives 124.0.
+  %     A third source, ntp-tr133 (Section II.A), measured 116--118 degC on its
+  %     99% pure (HPLC) test sample from Carroll Products; it states no
+  %     literature value. 123--124 is given (the two reference values agree);
+  %     the two NTP figures, 103--104 and 116--118, lie below.
+  %   - bp, density: not on the PubChem record, not in crc97. Left as ---.
+  %   - solubility: PubChem: "less than 0.1 mg/mL at 70 degF (NTP, 1992)" =
+  %     <0.1 g/L at 21 degC, consistent with the HSDB "insoluble in water" and
+  %     with >33.6 ug/mL at pH 7.4 (a lower bound, mean of the results).
+  %     crc97 gives only "vs ace, bz, EtOH".
+  %   - flammability: PubChem: "Flash point data for this chemical are not
+  %     available; however, it is probably combustible" (NTP, 1992).
+  %   - hazards: PubChem has no GHS section. NTP bioassay ntp-tr133 (1979;
+  %     TR-133 has no other property data: no bp, density, solubility or
+  %     flash point), as summarised in PubChem:
+  %     clear evidence of carcinogenicity in male B6C3F1 mice (liver), no
+  %     evidence in rats or female mice. Heated to decomposition it emits
+  %     toxic nitrogen oxides.
+  name         = {N-(4-Ethoxy-3-nitro\-phenyl)acetamide},
+  mm           = 224.21,
+  mp           = 123--124,
+  bp           = ---,
+  density      = ---,
+  solubility   = {$<0.1$\,\si{\gram\per\litre} (21\,\si{\celsius})},
+  flammability = {no flash point data (probably combustible)},
+  hazards      = {No GHS classification on record; clear evidence of
+                  carcinogenicity in male mice (NTP); toxic nitrogen oxides
+                  when heated},
+  source       = {pubchem-nitrophenacetin-3, crc97, ntp-tr133},
+}
+
+\DeclareChemical{nitrophenacetin-2}{
+  % CID 70170, CAS 885-81-4: 2'-nitro-p-acetophenetidide, i.e. phenacetin
+  % nitrated ortho to the acetamido group. The PubChem record holds identity
+  % and computed properties only: no Experimental Properties section, no
+  % Safety and Hazards section. crc97 has no entry (searched by CAS and by
+  % name). Only mm is available, 224.21 (computed); everything else is ---.
+  % upd: palleros holds record of its melting point at page 350, §E16B.1
+  name         = {N-(4-Ethoxy-2-nitro\-phenyl)acetamide},
+  mm           = 224.21,
+  mp           = 104--105,
+  bp           = ---,
+  density      = ---,
+  solubility   = ---,
+  flammability = ---,
+  hazards      = ---,
+  source       = {pubchem-nitrophenacetin-2, palleros}
+}
+
+\DeclareChemical{mandelic-acid}{
+  % CID 1292, CAS 90-64-2 (stereochemistry unspecified). Two sources, field by
+  % field. crc97 files mandelic acid under CAS 611-72-3, the racemate (No.
+  % 5973 and, again, No. 6671, p. 3-304 and p. 3-342), not under 90-64-2.
+  %   - mm: pubchem-mandelic-acid 152.15 (computed); crc97 152.148.
+  %   - mp: PubChem 119; crc97 118.6(1). 118.6--119 spans both.
+  %   - bp: PubChem 320 at 760 mmHg. crc97 has no bp.
+  %   - density: crc97 1.2890 g/cm3 at 20 degC, superseding PubChem's coarser
+  %     "1.3 at 25 degC" (the two agree to one decimal).
+  %   - solubility: the PubChem record has no Solubility section. crc97 only,
+  %     qualitative: "s H2O, eth, EtOH, i-PrOH".
+  %   - flammability: no flash point in PubChem or crc97. Left as ---.
+  %   - hazards: PubChem GHS, two aggregates (261 and 111 reports): Danger;
+  %     H318 serious eye damage (72.8% and 54.1%), H315 skin irritation, H335
+  %     respiratory irritation, H302 harmful if swallowed (23--86%, varying by
+  %     aggregate); 66 of 261 reports and 2 of 111 say no hazard criteria met.
+  name         = Mandelic acid,
+  mm           = 152.15,
+  mp           = 118.6--119,
+  bp           = 320,
+  density      = {1.289 (20\,\si{\celsius})},
+  solubility   = soluble,
+  flammability = ---,
+  hazards      = {Causes serious eye damage; skin and respiratory irritant;
+                  harmful if swallowed (PubChem GHS)},
+  source       = {pubchem-mandelic-acid, crc97},
+}
+
+\DeclareChemical{glycolic-acid}{
+  % CID 757, CAS 79-14-1. Two sources, field by field:
+  %   - mm: pubchem-glycolic-acid 76.05 (computed); crc97 76.051.
+  %   - mp: PubChem lists 75--80, 78--80 (alpha form), 79.5 and 80; the beta
+  %     form is metastable at 63. crc97 (No. 5584, p. 3-284): 79.5. 79.5 is
+  %     given.
+  %   - bp: PubChem lists "100" and "BP: decomposes", and a decomposition
+  %     entry at 100 degC; crc97 bp 100 with no "dec" flag. Given as "100
+  %     (dec.)" in the merged mpbp cell.
+  %   - density: PubChem 1.49 at 25 degC (three entries); crc97 has none.
+  %   - solubility: PubChem only qualitative (ICSC: "very good"; soluble in
+  %     ethanol, ether, methanol, acetone, acetic acid); crc97 "s H2O, EtOH,
+  %     eth". No number on either.
+  %   - flammability: no flash point in PubChem or crc97. Left as ---.
+  %   - hazards: PubChem GHS (3312 reports): Danger; H314 severe skin burns
+  %     and eye damage (99.7%), H302 harmful if swallowed (82.6%), H332
+  %     harmful if inhaled (30.6%). One small notification adds H361 and H370;
+  %     not given here.
+  name         = Glycolic acid,
+  mm           = 76.05,
+  mpbp         = {79.5 / 100 (dec.)},
+  density      = {1.49 (25\,\si{\celsius})},
+  solubility   = {very soluble},
+  flammability = ---,
+  hazards      = {Causes severe skin burns and eye damage; harmful if
+                  swallowed or inhaled (PubChem GHS)},
+  source       = {pubchem-glycolic-acid, crc97},
+}
+
+\DeclareChemical{sodium-bisulfate}{
+  % Anhydrous, CID 516919, CAS 7681-38-1. Two sources, field by field:
+  %   - mm: pubchem-sodium-bisulfate 120.06 (computed); crc97 120.061.
+  %   - mp: PubChem "315"; crc97 (Physical Constants of Inorganic Compounds,
+  %     No. 2591, p. 4-86) ~315, no "dec" flag.
+  %   - bp: none in either source.
+  %   - density: crc97 2.43 g/cm3 (no temperature stated). PubChem's string,
+  %     "2.43513 @25 degC", has lost its superscript/subscript formatting and
+  %     is unreadable beyond its leading 2.435; it agrees with crc97 to three
+  %     figures.
+  %   - solubility: PubChem has none. crc97 28.5 g/100 g H2O at 25 degC.
+  %   - flammability: no flash point in PubChem or crc97. Left as ---.
+  %   - hazards: PubChem GHS (794 reports): Danger; H318 serious eye damage,
+  %     99.6%. A minority notification gives H319 (Warning). Hazards Summary:
+  %     "aqueous solutions are strong acids" (Merck Index).
+  name         = \ce{NaHSO4},
+  mm           = 120.06,
+  mp           = $\sim$315,
+  bp           = ---,
+  density      = 2.43,
+  solubility   = {28.5\,\si{\gram}/100\,\si{\gram} (25\,\si{\celsius})},
+  flammability = ---,
+  hazards      = {Causes serious eye damage; aqueous solutions are strongly
+                  acidic},
+  source       = {pubchem-sodium-bisulfate, crc97},
+}
+
+\DeclareChemical{sodium-bisulfate-monohydrate}{
+  % CID 23673662, CAS 10034-88-5. Two sources, field by field:
+  %   - mm: pubchem-sodium-bisulfate-monohydrate 138.08 (computed); crc97
+  %     138.076.
+  %   - mp, bp: neither source has one. crc97 (No. 2592, p. 4-86) lists none.
+  %     Left as ---.
+  %   - density: PubChem 2.1 at 25 degC; crc97 2.10.
+  %   - solubility: crc97 28.5 g/100 g H2O at 25 degC, the same figure as its
+  %     anhydrous row. crc97 expresses solubility as grams of the compound
+  %     "excluding any water of hydration" per 100 g water (Section 4 intro), so
+  %     this is g NaHSO4, not g of hydrate. Reacts with ethanol (crc97).
+  %   - flammability: no flash point in PubChem or crc97. Left as ---.
+  %   - hazards: PubChem GHS: Danger; H318 serious eye damage, 99.7%.
+  %     Hazards Summary (Alfa Aesar MSDS): may cause burns.
+  name         = \ce{NaHSO4.H2O},
+  mm           = 138.08,
+  mp           = ---,
+  bp           = ---,
+  density      = 2.10,
+  solubility   = {28.5\,\si{\gram} (anhydrous)/100\,\si{\gram} (25\,\si{\celsius})},
+  flammability = ---,
+  hazards      = {Causes serious eye damage; may cause burns},
+  source       = {pubchem-sodium-bisulfate-monohydrate, crc97},
+}
+
+\DeclareChemical{sodium-bitartrate}{
+  % Anhydrous, CID 23684900, CAS 526-94-3 (sodium hydrogen tartrate). The
+  % PubChem record has mm and hazards only: no Experimental Properties
+  % section. crc97 was searched by CAS and by name ("hydrogen tartrate"); it
+  % has the potassium and ammonium salts but not the sodium salt. Left as ---.
+  %   - mm: 172.07 (computed).
+  %   - hazards: PubChem GHS: not classified, 2 of 2 reports. Hazards Summary
+  %     (Alfa Aesar MSDS): "may cause irritation".
+  name         = \ce{NaHC4H4O6},
+  mm           = 172.07,
+  mp           = ---,
+  bp           = ---,
+  density      = ---,
+  solubility   = ---,
+  flammability = ---,
+  hazards      = {Not classified (PubChem GHS); may cause irritation (MSDS)},
+  source       = pubchem-sodium-bitartrate,
+}
+
+\DeclareChemical{sodium-bitartrate-monohydrate}{
+  % CID 76965350, CAS 6131-98-2. The PubChem record has identity and computed
+  % properties only; crc97 has no entry (searched by CAS and name). Only mm is
+  % available, 190.08 (computed); everything else is ---.
+  name         = \ce{NaHC4H4O6.H2O},
+  mm           = 190.08,
+  mp           = ---,
+  bp           = ---,
+  density      = ---,
+  solubility   = ---,
+  flammability = ---,
+  hazards      = ---,
+  source       = pubchem-sodium-bitartrate-monohydrate,
+}
+
+\DeclareChemical{sodium-dihydrogen-phosphate}{
+  % Anhydrous, CID 23672064, CAS 7558-80-7. Two sources, field by field:
+  %   - mm: pubchem-sodium-dihydrogen-phosphate 119.977 (computed); crc97
+  %     119.977.
+  %   - mpbp: PubChem lists "decomposes at 75" and "200 degC (decomposes)";
+  %     crc97 (No. 2558, p. 4-85) "200 dec". 200 (dec.) is given; the 75 is the
+  %     outlier.
+  %   - density: PubChem 2360 kg/m3 = 2.36 g/cm3 for this compound; crc97
+  %     has none. (The record's other density, 2.040, is explicitly tagged
+  %     "monohydrate" and is used under that entry.)
+  %   - solubility: crc97 94.9 g/100 g H2O at 25 degC. PubChem's figures
+  %     disagree among themselves (121 g/L; 85 g/100 mL; 94.9 g/100 g, tagged
+  %     "monohydrate"); crc97 is given.
+  %   - flammability: no flash point in PubChem or crc97. Left as ---.
+  %   - hazards: PubChem GHS (671 reports): 89% (597) do not meet the
+  %     criteria; 11% give H319 serious eye irritation (Warning).
+  name         = \ce{NaH2PO4},
+  mm           = 119.98,
+  mpbp         = {200 (dec.)},
+  density      = 2.36,
+  solubility   = {94.9\,\si{\gram}/100\,\si{\gram} (25\,\si{\celsius})},
+  flammability = ---,
+  hazards      = {Not classified by most notifiers; some report serious eye
+                  irritation (PubChem GHS)},
+  source       = {pubchem-sodium-dihydrogen-phosphate, crc97},
+}
+
+\DeclareChemical{sodium-dihydrogen-phosphate-monohydrate}{
+  % CID 516949, CAS 10049-21-5. Three sources, field by field:
+  %   - mm: pubchem-sodium-dihydrogen-phosphate-monohydrate 137.99 (computed);
+  %     crc97 137.993.
+  %   - mpbp: the monohydrate record has none; crc97 (No. 2559, p. 4-86)
+  %     "100 dec".
+  %   - density: not on the monohydrate record. The anhydrous record (CID
+  %     23672064) quotes "density 2.040" explicitly for the monohydrate
+  %     (Merck Index text), so that value is used and the source is
+  %     pubchem-sodium-dihydrogen-phosphate, not the monohydrate record.
+  %     crc97 has none.
+  %   - solubility: crc97 94.9 g/100 g H2O at 25 degC, in g of NaH2PO4
+  %     excluding water of hydration (Section 4 intro); insoluble in ethanol.
+  %     The same figure is tagged "monohydrate" on the anhydrous PubChem record.
+  %   - flammability: no flash point in any source. Left as ---.
+  %   - hazards: PubChem GHS (52 reports): 76.9% (40) do not meet the
+  %     criteria; 21.2% give H315, H319, H335 (Warning).
+  name         = \ce{NaH2PO4.H2O},
+  mm           = 137.99,
+  mpbp         = {100 (dec.)},
+  density      = 2.04,
+  solubility   = {94.9\,\si{\gram} (anhydrous)/100\,\si{\gram} (25\,\si{\celsius})},
+  flammability = ---,
+  hazards      = {Not classified by most notifiers; some report skin, eye and
+                  respiratory irritation (PubChem GHS)},
+  source       = {pubchem-sodium-dihydrogen-phosphate-monohydrate, pubchem-sodium-dihydrogen-phosphate, crc97},
+}
+
+\DeclareChemical{sodium-dihydrogen-phosphate-dihydrate}{
+  % CID 23673460, CAS 13472-35-0. Two sources, field by field:
+  %   - mm: pubchem-sodium-dihydrogen-phosphate-dihydrate 156.01 (computed);
+  %     crc97 156.008.
+  %   - mpbp: the PubChem record has none; crc97 (No. 2560, p. 4-85) "60 dec".
+  %   - density: PubChem none; crc97 1.91 g/cm3.
+  %   - solubility: crc97 94.9 g/100 g H2O at 25 degC, in g of NaH2PO4
+  %     excluding water of hydration (Section 4 intro); insoluble in ethanol.
+  %   - flammability: no flash point in either source. Left as ---.
+  %   - hazards: PubChem GHS: not classified, 52 of 52 reports. Hazards
+  %     Summary (Acros MSDS): eye irritant.
+  name         = \ce{NaH2PO4.2H2O},
+  mm           = 156.01,
+  mpbp         = {60 (dec.)},
+  density      = 1.91,
+  solubility   = {94.9\,\si{\gram} (anhydrous)/100\,\si{\gram} (25\,\si{\celsius})},
+  flammability = ---,
+  hazards      = {Not classified (PubChem GHS); eye irritant (MSDS)},
+  source       = {pubchem-sodium-dihydrogen-phosphate-dihydrate, crc97},
+}
+
+% ==============================================================================
+%  2026-10-12 addition -- acetic acid. PubChem compound JSON (CID 176) fetched
+%  by script (PUG View); gaps checked against crc97. The citing report was not
+%  checked.
+% ==============================================================================
+
+\DeclareChemical{acetic-acid}{
+  % CAS 64-19-7, the pure (glacial) compound. Three sources, field by field:
+  %   - mm: pubchem-acetic-acid 60.05 (computed); crc97 60.052.
+  %   - mp: PubChem lists 16.6, 16.635, 16.64 and 16.7 (and 61.9 degF, NTP);
+  %     crc97 (Physical Constants of Organic Compounds, No. 21, p. 3-4)
+  %     17(3), a coarser value that agrees; sds-acetic-acid 16.2 (Section 9),
+  %     a little lower. 16.6 is given.
+  %   - bp: PubChem 117.9 at 760 mmHg (also 118 and 244 degF); crc97
+  %     117.9(0.2); the SDS 117--118. 117.9 is given.
+  %   - density: PubChem 1.0446 g/cm3 at 25 degC (HSDB); crc97 1.0446 at
+  %     25 degC, identical. PubChem also gives 1.049 at 20 degC and 1.053
+  %     (liquid at 16.67 degC). The SDS gives "relative density 1.049 g/cm3
+  %     at 25 degC", which is PubChem's 20 degC figure with a different
+  %     temperature; the crc97 value is given.
+  %   - solubility: miscible with water (PubChem, several entries; crc97
+  %     "msc H2O, EtOH, eth, ace, bz"); the SDS "completely soluble".
+  %   - flammability: PubChem flash point 39 degC / 103 degF closed cup
+  %     (NFPA 2010, and others); 104 degF (NTP 1992); open cup 112 degF.
+  %     The SDS (Section 9): 40 degC closed cup (also autoignition 485 degC,
+  %     explosive limits 4--19.9%). crc97 has none. 39--40 spans both
+  %     closed-cup figures.
+  %   - hazards: PubChem GHS (5076 reports): Danger; H314 severe skin burns
+  %     and eye damage (>99.9%), H226 flammable liquid and vapour (99.7%),
+  %     H318 (14.7%). A few single-company notifications add H312, H303, H370;
+  %     not given here. The SDS (Section 2, GHS Rev. 3): flammable liquid
+  %     Cat. 3, skin corrosion Cat. 1A, serious eye damage Cat. 1, and
+  %     additionally acute toxicity dermal Cat. 4, oral Cat. 5 and inhalation
+  %     Cat. 3 ("toxic if inhaled"); the last is not in PubChem's main
+  %     aggregate. Its ingredient line, ">90 %" acetic acid, is vague for a
+  %     glacial ACS product. Both given.
+  %   - sds-acetic-acid is an AquaPhoenix sheet for Fisher Science
+  %     Education (article S25118B, effective 2015), not a current Thermo
+  %     Fisher one, and sds.py cannot parse it; read by hand.
+  name         = Acetic acid,
+  mm           = 60.05,
+  mp           = 16.6,
+  bp           = 117.9,
+  density      = {1.0446 (25\,\si{\celsius})},
+  solubility   = miscible,
+  flammability = {39--40\,\si{\celsius} flash point (closed cup)},
+  hazards      = {Flammable liquid and vapour; causes severe skin burns and
+                  eye damage (PubChem GHS); the SDS also classes it harmful in
+                  contact with skin and toxic if inhaled},
+  source       = {pubchem-acetic-acid, crc97, sds-acetic-acid},
+}
