@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Plot-cache check (nulabreport >= 1.26.0, pdfmd >= 3.18.0), run by smoke-test.sh.
+"""Plot-cache check (nulabreport >= 1.26.0, pdfmd >= 3.18.0; the scheme cases pdfmd >= 3.28.34), run by smoke-test.sh.
 
 In a throwaway report folder (the snippets' one: IR spectra, a stack, an
 overlay, a chromatogram, a titration curve), with its OWN cache folder:
@@ -12,6 +12,9 @@ overlay, a chromatogram, a titration curve), with its OWN cache folder:
   5. change one of the CSVs a plot reads, build with the cache, and build
      without it: the two must agree, and must differ from the unedited
      reference -- a stale plot would fail one or the other.
+  6. the same for chemfig schemes (v1.28.5): plain ones, one with named atoms and its \\chemmove arrow (one picture,
+     typeset twice by pdfmd), and the two that stay inline (a ~, a colour); a change to a
+     \\setchemfig value before a scheme must show in the cached build as it does in the uncached one.
 Exit status 0 only if all of that holds."""
 import collections, os, re, shutil, subprocess, sys
 from pathlib import Path
@@ -85,6 +88,21 @@ def same(a, b, what, tol=0.05):
     " \\irpanel{ir/plain/reagent_plain.csv}{}{3320.8/62}}{Overlay, default colours.}\n"
     "```\n")
 
+def schemes(sep):
+    return (
+        "# Schemes\n\n```{=latex}\n"
+        "\\begin{center}\n\\begingroup\\setchemfig{atom sep=%sem,compound sep=2.4em}\\small\n"
+        "\\schemestart \\chemfig{*6(-=-=-=)} \\arrow{->}[,1.2] \\chemfig{*6(-=-=-(-OH)=)} \\schemestop\n"
+        "\\endgroup\n\\end{center}\n\n"
+        "\\begin{center}\n\\begingroup\\setchemfig{atom sep=%sem}\n"
+        "\\schemestart \\chemfig{*6(-=@{a1}-=-=)} \\+ \\chemfig{@{b1}O=O} \\arrow{->} \\chemfig{*6(-=-=-(-O-)=)} \\schemestop\n"
+        "\\chemmove{\\draw[->] (a1) to[bend left=30] (b1);}\n\\endgroup\n\\end{center}\n\n"
+        "\\begin{center}\\schemestart \\chemfig{C~C-C} \\schemestop\\end{center}\n\n"
+        "\\begin{center}{\\color{red}\\schemestart \\chemfig{*5(-=-=-)} \\schemestop}\\end{center}\n"
+        "```\n") % (sep, sep)
+
+(report / "parts" / "976-schemes.md").write_text(schemes("1.9"))
+
 ok = True
 build("--no-cache");                    ref = words(keep("ref"))
 cold = build("--cache-plots");          keep("cold")
@@ -124,7 +142,18 @@ try:
         print("  FAIL the edit changed almost nothing on the page; the check proves nothing"); ok = False
     else:
         print(f"  ok   the edit is visible ({moved} distinct words changed or moved)")
+    # a chemfig setting set before a scheme is part of what the cached picture shows
+    (report / "parts" / "976-schemes.md").write_text(schemes("2.6"))
+    build("--cache-plots");                  sc = words(keep("scheme-cached"))
+    build("--no-cache");                     su = words(keep("scheme-plain"))
+    ok &= same(sc, su, "after a \\setchemfig edit: cached vs uncached")
+    r = raster_max(report / "scheme-cached.pdf", report / "scheme-plain.pdf", "s")
+    if r is not None:
+        good = r < 90
+        print(f"  {'ok  ' if good else 'FAIL'} after the scheme edit, as pictures: largest blurred difference {r}/255")
+        ok &= good
 finally:
     csv.write_text(original)
     (report / "parts" / "975-hidden-state.md").unlink(missing_ok=True)
+    (report / "parts" / "976-schemes.md").unlink(missing_ok=True)
 sys.exit(0 if ok else 1)

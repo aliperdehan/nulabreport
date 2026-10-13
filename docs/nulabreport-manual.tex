@@ -2184,7 +2184,16 @@ It is built so that it cannot quietly go stale:
 What it cannot see: a \cs{labsetup} given in the middle of the document that changes how
 a plot is drawn (put such settings in \texttt{preamble.tex}, where they are part of the
 hash), and anything that is not \texttt{lualatex}. A plot whose call contains a bare
-\texttt{\%} or \texttt{\#} is never cached. The check that guards this
+\texttt{\%} or \texttt{\#} is never cached.
+
+\textbf{Schemes are cached too} (v1.28.5, \texttt{pdfmd} 3.28.35 or later). Each
+\cs{schemestart}\ldots\cs{schemestop} is one picture, with the \cs{chemmove} arrows that follow it (they point at
+its named atoms; \texttt{pdfmd} typesets such a picture twice, as TikZ's \texttt{remember picture} needs). Only the
+picture is stored: the text and the page breaks around it stay live, so two schemes still fall on two pages. The key
+covers the scheme's text, the page layout, the font and every chemfig setting in force (\cs{setchemfig},
+\cs{setcharge}), so editing an \texttt{atom sep=} redraws exactly the schemes it governs. A scheme with a \texttt{\textasciitilde}
+(a triple bond), a \texttt{\%} or \texttt{\#}, or one inside \cs{color}/\cs{textcolor}, is typeset inline as before.
+On the Pre-lab 7 (two scheme files, seven pages) a warm rebuild took 17~s of CPU instead of 24~s, with the same pages. The check that guards this
 (\texttt{dependencies/plot\_cache\_check.py}, run by the smoke test) builds a report
 three ways---uncached, cached, cached after a CSV edit and with plots that differ only in
 colour---and fails if any word, or any page as a picture, differs.
