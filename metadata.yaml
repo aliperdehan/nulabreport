@@ -125,6 +125,12 @@ pdfmd-options:
   # photographs and spectra stay out (that is what makes it small).
   attach-source: true
   strip-comments: false
+  # A PDF that carries its source also carries what a rebuild needs that only this machine has (pdfmd v3.28.38+): the
+  # package (nulabreport.sty, its logos, the files beside it that tell pdfmd about it) and the citation style
+  # (nu-labreport.csl, about 12 KB packed). Together about 90 KB of a PDF, so `pdfmd --restore report.pdf` and a
+  # rebuild work on a machine that has neither this folder nor the package installed.
+  bundle-packages: true
+  attach-csl: true
   # Tables read from CSV files (`::: {.csv file="tables/x.csv"}`, pdfmd
   # v3.27.2+): up to 30 rows and 10 columns before the table is cut (pdfmd's
   # own default is 10 x 7). A cut table keeps its first and last rows and
