@@ -17,6 +17,20 @@ check an install is not stale.
 
 ---
 
+## v1.28.7 — 2026-10-13
+
+A report's PDF now carries what a rebuild needs of this machine. `metadata.yaml`, `prelab-metadata.yaml` and
+`genchem-metadata.yaml` set `bundle-packages: true` (nulabreport.sty, its logos, `chemicals.tex`, and
+`nulabreport-pdfmd.yaml`, which tells pdfmd the title-page keys and the picture-cache names) and `attach-csl: true`
+(nu-labreport.csl, or the style the document names, when it cites); pre-labs and General Chemistry reports also
+`attach-source: true` and `strip-comments: false`, as the Organic reports had. Checked with pdfmd 3.28.38: a PDF's source
+restored into an EMPTY home folder (no `~/Library/texmf`, no pdfmd config, no Pandoc data folder) rebuilds to the same
+pages. Cost: about 90 KB a PDF (the package packs 3:1, the style 6:1, the logos 8 KB and 25 KB); `pdfmd report.pdf --restore`
+then needs nothing of the author's tree except the fonts. Set `bundle-packages: false` / `attach-csl: false` in a report's
+own `pdfmd-options` to opt out.
+
+---
+
 ## v1.28.6 — 2026-10-13
 
 `nulabreport-pdfmd.yaml` has a `picture-cache:` block: the names this package uses for pdfmd's picture cache

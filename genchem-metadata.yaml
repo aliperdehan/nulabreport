@@ -29,6 +29,11 @@ pdfmd-options:
   # The rebuild and plot caches (v1.27.10, v1.27.11) and the numbers of a part built alone: see metadata.yaml.
   cache: {aux: true, plots: true}
   seed-labels: draft
+  # The PDF carries its own source, the package and the citation style: see metadata.yaml.
+  attach-source: true
+  strip-comments: false
+  bundle-packages: true
+  attach-csl: true
   # Pinned to lualatex (v1.23.0; was the `tex` family, whose chain is
   # lualatex -> xelatex -> pdflatex). Under xelatex the variable STIX Two Text
   # that macOS ships has no Bold/BoldItalic face wired up, so headings and
