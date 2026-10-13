@@ -17,6 +17,16 @@ check an install is not stale.
 
 ---
 
+## v1.28.6 — 2026-10-13
+
+`nulabreport-pdfmd.yaml` has a `picture-cache:` block: the names this package uses for pdfmd's picture cache
+(`LabPlotCacheDir`, `LabPlotRender`, `.plotreq`, `Lab@pc@wd/ht/dp`). Until pdfmd 3.28.37 pdfmd itself defined them; it
+names no package now, so a package that began before the protocol had neutral names says its own here. Nothing in the
+package changed: with pdfmd older than 3.28.37 the cache works as before, with it the file must be beside `nulabreport.sty`
+(the install already puts them together).
+
+---
+
 ## v1.28.5 — 2026-10-13
 
 The author asked for the cache to hold "exactly what the real document has" and liked that two schemes of a pre-lab may
