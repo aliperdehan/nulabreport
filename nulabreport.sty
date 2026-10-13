@@ -12,7 +12,7 @@
 %  Manual: texdoc nulabreport  (or docs/nulabreport-manual.pdf in this package)
 % ==============================================================================
 \NeedsTeXFormat{LaTeX2e}
-\ProvidesPackage{nulabreport}[2026/10/12 v1.28.4 NU chemistry lab-report house style]
+\ProvidesPackage{nulabreport}[2026/10/13 v1.28.5 NU chemistry lab-report house style]
 
 % ---------------------------------------------------------------------------
 %  Course options. Each one only picks the right-hand half of the footer
@@ -4560,8 +4560,9 @@
 \makeatother
 
 % =============================================================================
-% 15b. Plot cache (v1.26.0). INERT unless pdfmd defines \LabPlotCacheDir (it
-% does only for `pdfmd-options: {cache: {plots: true}}` / `pdfmd --cache-plots`)
+% 15b. Plot cache (v1.26.0). INERT unless pdfmd defines \LabPlotCacheDir (the first
+% name of what pdfmd 3.28.34 calls \pdfmdCacheDir; it does only for
+% `pdfmd-options: {cache: {plots: true}}` / `pdfmd --cache-plots`)
 % under LuaLaTeX; with it undefined nothing below is defined, so a normal build
 % is exactly what it was.
 %
@@ -4582,6 +4583,13 @@
 % the engine, and drops an entry whose data file (CSV) changed.
 % =============================================================================
 \makeatletter
+% A scheme (\schemestart ... \schemestop) as one call: the unit of the scheme cache below, and what a request replays.
+% chemfig keeps one thing a scheme can change and a later one reads: the greatest depth of the molecule names so far
+% (\CF_dpmax, with gchemname on, which is its default). The standalone job hands it back to a build that finds the picture
+% stored (\pdfmdCachePost), and the context starts it from the value the call had.
+\newcommand{\Lab@sc@post}{\xdef\pdfmdCachePost{\unexpanded{\expandafter\xdef\csname CF_dpmax\endcsname}%
+  {\csname CF_dpmax\endcsname}}}
+\newcommand{\Lab@scheme}[2]{\schemestart #1\schemestop #2\Lab@sc@post}
 \ifdefined\LabPlotCacheDir\ifdefined\directlua\ifdefined\LabPlotRender\else
   \newwrite\Lab@pc@req
   \AtBeginDocument{\immediate\openout\Lab@pc@req=\jobname.plotreq\relax}
@@ -4612,6 +4620,7 @@
       \exp_not:N \tl_set:Nn \exp_not:N \l__nulab_plot_integrals_tl { \exp_not:V \l__nulab_plot_integrals_tl }
     }
   \ExplSyntaxOff
+  \newcommand{\Lab@pc@extra}{}
   % #1 the public macro (recorded), #2 the original it replaced, #3 its
   % braced arguments
   \newcommand{\Lab@cached}[3]{%
@@ -4622,19 +4631,21 @@
       \noexpand\def\noexpand\topfraction{\topfraction}%
       \noexpand\def\noexpand\textfraction{\textfraction}%
       \noexpand\fontsize{\f@size}{\f@baselineskip}\noexpand\selectfont
-      \Lab@pc@state}%
+      \Lab@pc@state\unexpanded\expandafter{\Lab@pc@extra}}%
     \edef\Lab@pc@src{\string#1\detokenize{#3}\detokenize\expandafter{\Lab@pc@ctx}}%
     \edef\Lab@pc@key{\Lab@pc@hash{Lab@pc@src}}%
     \ifx\Lab@pc@key\Lab@pc@skip
       #2#3%
     \else
       \IfFileExists{\LabPlotCacheDir\Lab@pc@key.dim}{%
+        \gdef\pdfmdCacheMargin{0pt}\global\let\pdfmdCachePostStored\relax
         \begingroup\endlinechar=-1 \catcode`\@=11
           \input{\LabPlotCacheDir\Lab@pc@key.dim}%
         \endgroup
-        \setbox\z@\hbox{\raise-\Lab@pc@dp\hbox{%
+        \setbox\z@\hbox{\kern-\pdfmdCacheMargin\raise-\dimexpr\Lab@pc@dp+\pdfmdCacheMargin\relax\hbox{%
           \includegraphics{\LabPlotCacheDir\Lab@pc@key.pdf}}}%
         \ht\z@=\Lab@pc@ht \dp\z@=\Lab@pc@dp \wd\z@=\Lab@pc@wd
+        \pdfmdCachePostStored
         \leavevmode\box\z@
       }{%
         #2#3%
@@ -4654,6 +4665,71 @@
   \renewcommand{\Lab@pg@render@i}[2]{%
     \expandafter\Lab@pc@pagestack\expandafter{\Lab@pg@panels}{#1}{#2}}
   \newcommand{\Lab@pc@pagestack}[3]{\Lab@stackbody{#3}{#2}{#1}}
+  % ---- schemes (v1.28.5): a \schemestart ... \schemestop is one unbreakable drawing, looked up like a plot (pdfmd >= 3.28.35:
+  % \pdfmdCacheVersion 3). Taken as a delimited argument at \schemestart, so what the cache sees is the text between the two
+  % (its optional arguments included) and the \chemmove calls that follow it: they point at its named atoms (@{name}), so
+  % scheme and arrows are one picture, and pdfmd typesets it twice (@@runs=2@@: TikZ's remember picture) -- rows and page
+  % breaks around it stay live, and two schemes still fall on two pages. The context is the layout the plots use plus
+  % chemfig's settings (the three key groups chemfig keeps: \setchemfig, \setcharge, the delimiters), read from
+  % simplekv's own storage so a key a newer chemfig adds is in the key too, and the font; pdfmd reads them back with
+  % ordinary catcodes (@@plain@@: a key's name has a space, which expl3 drops). NOT cached, typeset as ever: a scheme
+  % with a ~ (chemfig reads it with a catcode a macro argument no longer has), a % or # in it, or in a colour (a
+  % \color or \textcolor around it: the standalone job is black).
+  \ifdefined\pdfmdCacheVersion\ifnum\pdfmdCacheVersion>2
+  \let\Lab@schemestart@raw\schemestart
+  \newcommand{\Lab@scheme@raw}[2]{\begingroup\let\schemestart\Lab@schemestart@raw\Lab@schemestart@raw #1\schemestop #2\endgroup}
+  \newcommand{\Lab@sc@black}{0 g 0 G}
+  \newcommand{\Lab@sc@look}[2]{%
+    \edef\Lab@sc@text{\detokenize{#1#2}}%
+    \edef\Lab@sc@color{\current@color}%
+    \edef\Lab@sc@verdict{\directlua{
+      local s = token.get_macro('Lab@sc@text')
+      if s:find(string.char(126), 1, true)
+         or s:find(string.char(37), 1, true) or s:find(string.char(35), 1, true)
+      then tex.sprint('skip') else tex.sprint('ok') end}}%
+    \ifx\Lab@sc@color\Lab@sc@black\else\def\Lab@sc@verdict{skip}\fi%
+    \edef\Lab@sc@runs{\directlua{
+      local s = token.get_macro('Lab@sc@text')
+      if s:find(string.char(64, 123), 1, true) then tex.sprint('@@runs=2@@') end}}}
+  \newcommand{\Lab@sc@dump}{%
+    \directlua{
+      local out = {}
+      for _, group in ipairs({'chemfig', 'charge', 'CFdelimiters'}) do
+        local list = token.get_macro('skv_list_of_default_keys_[' .. group .. ']') or ''
+        local items = {}
+        for key in list:gmatch('[^,]+') do
+          local value = token.get_macro('skv_[' .. group .. ']_' .. key)
+          if value then
+            value = value:gsub('^\\skv_stop ?', '')
+            table.insert(items, key .. '={' .. value .. '}')
+          end
+        end
+        table.insert(out, '\\setKV[' .. group .. ']{' .. table.concat(items, ',') .. '}')
+      end
+      local text = table.concat(out)
+      if text:find(string.char(37), 1, true) or text:find(string.char(35), 1, true)
+      then tex.sprint('\\relax') else tex.sprint('\\unexpanded{' .. text .. '}') end}}
+  \newcommand{\Lab@sc@cached}[2]{%
+    \begingroup
+      \Lab@sc@look{#1}{#2}%
+      \ifx\Lab@sc@verdict\Lab@pc@skip
+        \endgroup\Lab@scheme@raw{#1}{#2}%
+      \else
+        \edef\Lab@pc@extra{\unexpanded{@@plain@@@@margin=56pt@@}\Lab@sc@runs%
+          \unexpanded{\expandafter\xdef\csname CF_dpmax\endcsname}{\csname CF_dpmax\endcsname}\Lab@sc@dump \unexpanded{\fontfamily}{\f@family}\unexpanded{\fontseries}{\f@series}%
+          \unexpanded{\fontshape}{\f@shape}\unexpanded{\selectfont}}%
+        \Lab@cached\Lab@scheme\Lab@scheme@raw{{#1}{#2}}%
+        \endgroup
+      \fi}
+  % the \chemmove calls that follow the scheme belong to it (they point at its named atoms)
+  \long\def\Lab@sc@grab#1\schemestop{\Lab@sc@tail{#1}{}}
+  \long\def\Lab@sc@tail#1#2{%
+    \@ifnextchar\chemmove{\Lab@sc@more{#1}{#2}}{\Lab@sc@cached{#1}{#2}}}
+  \long\def\Lab@sc@more#1#2\chemmove{\@ifnextchar[{\Lab@sc@moveopt{#1}{#2}}{\Lab@sc@move{#1}{#2}[]}}
+  \long\def\Lab@sc@moveopt#1#2[#3]{\Lab@sc@move{#1}{#2}[#3]}
+  \long\def\Lab@sc@move#1#2[#3]#4{\Lab@sc@tail{#1}{#2\chemmove[#3]{#4}}}
+  \let\schemestart\Lab@sc@grab
+  \fi\fi
 \fi\fi\fi
 \makeatother
 

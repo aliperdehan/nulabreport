@@ -17,6 +17,39 @@ check an install is not stale.
 
 ---
 
+## v1.28.5 — 2026-10-13
+
+The author asked for the cache to hold "exactly what the real document has" and liked that two schemes of a pre-lab may
+fall on different pages. Measured first: on the Pre-lab 7 (two scheme files, seven pages) the schemes were about a third
+of a rebuild (17.9 s against 11.8 s without them, wall clock; 24 s of CPU against 17 s with the cache below).
+
+### Added
+
+- **Chemfig schemes are cached like plots** (section 15b; needs pdfmd >= 3.28.35, which defines `\pdfmdCacheVersion` 3; with an
+  older pdfmd, or no cache, nothing changes).
+  - **The unit is one `\schemestart ... \schemestop`**, not the file it sits in: text, rows and page breaks around it
+    stay live, so two schemes still fall on two pages (Pre-lab 7, pages 5 and 6).
+  - **Its `\chemmove` arrows belong to it** (they point at its named atoms `@{name}`), so scheme and arrows are one
+    picture, which pdfmd typesets twice (TikZ's `remember picture`; a request may ask for `@@runs=2@@`).
+  - **What the key covers:** the text between the two commands, the layout the plots use, the font, and every setting
+    chemfig keeps (`\setchemfig`, `\setcharge` and the delimiters), read from simplekv's own storage, so a key that a newer
+    chemfig adds is in it too: editing `atom sep=` before a scheme redraws that scheme and no other.
+  - **Typeset inline as ever:** a scheme with a `~` (chemfig reads it under a catcode a macro argument no longer has),
+    a `%` or `#`, or inside a colour.
+  - **Replays what a scheme leaves behind, and keeps its overflow** (the same pdfmd): chemfig keeps the greatest depth
+    of the molecule names so far in a global (`\CF_dpmax`; `\chemnameinit` sets it), which a later scheme reads, so the
+    context starts from its value and a stored picture hands back its end value (`\pdfmdCachePost`); and the standalone page
+    is the box plus 56 pt on every side, shifted back when included, because a label raised above the box (LR1-2's
+    `\chemabove{N}{H}`) is ink the box does not hold.
+  - **Checked against the real reports** (scratch copies of LR1-2, LR3, LR4-5, LR6 and Pre-lab 7; the first try, on LR1-2,
+    found both of the faults above): with schemes cached the PDF is the one without them, to the pixel on every page of LR3,
+    LR4-5, LR6 and Pre-lab 7 (28, 29, 14 and 7 pages) and with 5 pixels on one page of LR1-2. The attached source and the
+    `--merge` file carry each scheme's TeX and are the same with and without the cache. A warm rebuild of the Pre-lab 7
+    costs 29% less CPU. `dependencies/plot_cache_check.py` has the cases (plain, named atoms with their arrow, a `~`, a
+    colour, a changed `\setchemfig`) and fails on any word or picture that differs.
+- **The cache's names are pdfmd's now** (`\pdfmdCacheDir`; `\LabPlotCacheDir` stays, as an alias, which this file still
+  tests, so pdfmd 3.27.28 to 3.28.33 cache the plots as before).
+
 ## v1.28.4 — 2026-10-12
 
 The author compared LR6 built two ways: the book's PNGs, and the redraws with the new plot kinds. The MS was
