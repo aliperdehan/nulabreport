@@ -12,7 +12,7 @@
 %  Manual: texdoc nulabreport  (or docs/nulabreport-manual.pdf in this package)
 % ==============================================================================
 \NeedsTeXFormat{LaTeX2e}
-\ProvidesPackage{nulabreport}[2026/10/13 v1.28.5 NU chemistry lab-report house style]
+\ProvidesPackage{nulabreport}[2026/10/13 v1.28.6 NU chemistry lab-report house style]
 
 % ---------------------------------------------------------------------------
 %  Course options. Each one only picks the right-hand half of the footer
@@ -4560,8 +4560,10 @@
 \makeatother
 
 % =============================================================================
-% 15b. Plot cache (v1.26.0). INERT unless pdfmd defines \LabPlotCacheDir (the first
-% name of what pdfmd 3.28.34 calls \pdfmdCacheDir; it does only for
+% 15b. Plot cache (v1.26.0). INERT unless pdfmd defines \LabPlotCacheDir (this package's
+% name for what pdfmd calls \pdfmdCacheDir; since pdfmd 3.28.37 the names this package uses
+% are listed under `picture-cache:` in nulabreport-pdfmd.yaml, which pdfmd reads beside this
+% file. It defines them only for
 % `pdfmd-options: {cache: {plots: true}}` / `pdfmd --cache-plots`)
 % under LuaLaTeX; with it undefined nothing below is defined, so a normal build
 % is exactly what it was.
