@@ -88,9 +88,13 @@ if command -v pdfmd >/dev/null; then SPDFMD=(pdfmd)
 elif [ -f "$HOME/dev/python-projects/pdfmd.py" ]; then SPDFMD=(python3 "$HOME/dev/python-projects/pdfmd.py")
 else SPDFMD=(); fi
 FONT_FAMILIES="$(fc-list : family 2>/dev/null)"
+# pdfmd's options, captured once: `pdfmd --help all | grep -q` fails under `pipefail` when the help is longer than the pipe's
+# buffer (64 KiB: pdfmd 3.29.26 passed it) and grep -q exits at its first match, so pdfmd dies of SIGPIPE and the option looks absent
+PDFMD_HELP=""
+if [ ${#SPDFMD[@]} -gt 0 ]; then PDFMD_HELP="$("${SPDFMD[@]}" --help all 2>&1)"; fi
 # the reference builds below are plain ones, the cache off (pdfmd >= 3.17.0 has the switch)
 NOCACHE=()
-if [ ${#SPDFMD[@]} -gt 0 ] && "${SPDFMD[@]}" --help all 2>&1 | grep -q -- "--no-cache"; then NOCACHE=(--no-cache); fi
+if [ ${#SPDFMD[@]} -gt 0 ] && grep -q -- "--no-cache" <<< "$PDFMD_HELP"; then NOCACHE=(--no-cache); fi
 
 # ---- the three slow sections (about 10 of the 14 minutes) -----------------------
 # Each lives in its own folder under $WORK and shares nothing with the rest, so by default they run
@@ -107,7 +111,7 @@ echo "== split-file reports (v1.25.2) =="
 # wrong thing. Needs pdfmd >= 3.16.0 (parts mode); skipped, not failed, without it.
 if [ ${#SPDFMD[@]} -eq 0 ] || ! command -v pdftotext >/dev/null; then
   echo "  skip (needs pdfmd and pdftotext)"
-elif ! "${SPDFMD[@]}" --help all 2>&1 | grep -q -- "--list-parts"; then
+elif ! grep -q -- "--list-parts" <<< "$PDFMD_HELP"; then
   echo "  skip (this pdfmd predates parts mode; needs >= 3.16.0)"
 else
   SP="$WORK/split"; mkdir -p "$SP"
@@ -147,7 +151,7 @@ else
       # v1.27.10: metadata.yaml says `seed-labels: draft` (pdfmd >= 3.26.0): a part built alone prints the full
       # report's numbers for references into parts left out; `--seed-labels off` brings the ?? back
       pdftotext "$SP/report.discussion.pdf" "$SP/part.txt"
-      if "${SPDFMD[@]}" --help all 2>&1 | grep -q -- "--seed-labels"; then
+      if grep -q -- "--seed-labels" <<< "$PDFMD_HELP"; then
         ! grep -q "??" "$SP/part.txt" && grep -q "(Table 1, Results)" "$SP/part.txt" \
           && pass "parts mode: a part built alone prints the full report's numbers for the parts left out" \
           || fail "parts mode: ?? or a wrong number in report#discussion for a reference into a part left out"
@@ -189,7 +193,7 @@ else
     # the cache (pdfmd >= 3.17.0): same text, one pass when warm, no ?? and the
     # right section numbers in a part built alone. Its own cache folder, so the
     # test never touches (or depends on) the user's.
-    if "${SPDFMD[@]}" --help all 2>&1 | grep -q -- "--no-cache"; then
+    if grep -q -- "--no-cache" <<< "$PDFMD_HELP"; then
       export XDG_CACHE_HOME="$WORK/xdg-cache-checks"      # a cold cache of its own
       ( cd "$SP" && rm -f report.pdf && "${SPDFMD[@]}" report --cache > c1.log 2>&1 \
           && "${SPDFMD[@]}" report --cache -v > c2.log 2>&1 )
@@ -224,7 +228,7 @@ echo "== templates and snippets (v1.25.3) =="
 # new-report.sh must make a folder that builds, in each course and each variant;
 # every snippet must still compile. Skipped without pdfmd >= 3.16.0 and pdftotext.
 if [ ${#SPDFMD[@]} -eq 0 ] || ! command -v pdftotext >/dev/null \
-   || ! "${SPDFMD[@]}" --help all 2>&1 | grep -q -- "--list-parts"; then
+   || ! grep -q -- "--list-parts" <<< "$PDFMD_HELP"; then
   echo "  skip (needs pdfmd >= 3.16.0 and pdftotext)"
 elif ! grep -qi "STIX Two Math" <<< "$FONT_FAMILIES"; then
   echo "  skip (the templates use the real house fonts, which this machine lacks)"
@@ -255,7 +259,7 @@ echo "== plot cache (v1.26.0) =="
 # entry. Needs pdfmd >= 3.18.0, LuaLaTeX, the house fonts and pdftotext; it
 # builds the snippets' report several times, so it takes a few minutes.
 if [ ${#SPDFMD[@]} -eq 0 ] || ! command -v pdftotext >/dev/null || ! command -v pdftoppm >/dev/null \
-   || ! "${SPDFMD[@]}" --help all 2>&1 | grep -q -- "--cache-plots"; then
+   || ! grep -q -- "--cache-plots" <<< "$PDFMD_HELP"; then
   echo "  skip (needs pdfmd >= 3.18.0, pdftotext and pdftoppm)"
 elif ! grep -qi "STIX Two Math" <<< "$FONT_FAMILIES"; then
   echo "  skip (this machine lacks the house fonts)"
