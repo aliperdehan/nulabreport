@@ -295,6 +295,21 @@ if [ "$MODE" = parallel ]; then
   start_slow "plot cache" section_plotcache
 fi
 
+# irspec's fallback style file is cut out of nulabreport.sty at the irspec-excerpt markers; a change near a
+# marker that was not followed by regenerating it would leave irspec drawing a different figure than this
+# package does. Seconds, so --quick runs it too. Skipped on a machine without the irspec checkout.
+echo "== irspec excerpt (v1.28.9) =="
+IRSPEC_STY="$HOME/dev/py/irspec/src/irspec/data/irspec-ir.sty"
+if [ ! -f "$IRSPEC_STY" ]; then
+  echo "  skip (no irspec checkout at ~/dev/py/irspec)"
+elif python3 "$HERE/dependencies/make-irspec-excerpt.py" --check "$IRSPEC_STY" > "$WORK/irspec-excerpt.out" 2>&1; then
+  pass "irspec-ir.sty is what the markers in nulabreport.sty generate"
+else
+  cat "$WORK/irspec-excerpt.out"
+  fail "irspec-ir.sty is out of date or a marker is broken: run dependencies/make-irspec-excerpt.py and commit the file in irspec"
+fi
+echo
+
 echo "== build =="
 for engine in lualatex xelatex pdflatex; do
   if pandoc LR_sample.md --citeproc --lua-filter=nulabreport.lua \
