@@ -12,7 +12,7 @@
 %  Manual: texdoc nulabreport  (or docs/nulabreport-manual.pdf in this package)
 % ==============================================================================
 \NeedsTeXFormat{LaTeX2e}
-\ProvidesPackage{nulabreport}[2026/10/13 v1.28.7 NU chemistry lab-report house style]
+\ProvidesPackage{nulabreport}[2026/10/14 v1.28.8 NU chemistry lab-report house style]
 
 % ---------------------------------------------------------------------------
 %  Course options. Each one only picks the right-hand half of the footer
@@ -2060,10 +2060,22 @@
 % matching the orgchem convention (its own scanned/drawn figures, e.g. the
 % Palleros ones, ARE captioned and cross-referenced) onto genchem's Appendix,
 % which is not.
+% v1.28.8 (2026-10-14): the height cap is a setting, \labsetup{scanheight=...},
+% default 0.85\textheight as before. A worksheet scan whose height/width ratio
+% is above about 1.28 is stopped by the cap, not by the text width, and then
+% sits narrower than the text block (a 1.35 ratio at 0.85 reaches only about
+% 94 % of the width); \labsetup{scanheight=0.95\textheight} lets such scans
+% fill the full width. It is not the default because the first Appendix page
+% also carries the section heading, and a taller default could push a scan
+% to the next page in existing reports.
+\makeatletter
+\newcommand{\LabScanMaxHeight}{0.85\textheight}
+\define@key{labsetup}{scanheight}{\renewcommand{\LabScanMaxHeight}{#1}}
+\makeatother
 \NewDocumentCommand{\LabScanFigure}{mo}{%
   \begin{figure}[H]
   \centering
-  \includegraphics[width=\textwidth,height=0.85\textheight,keepaspectratio]{#1}%
+  \includegraphics[width=\textwidth,height=\LabScanMaxHeight,keepaspectratio]{#1}%
   \IfValueT{#2}{\LabCaptionBegin{figure} #2\LabCaptionEnd}%
   \end{figure}%
 }

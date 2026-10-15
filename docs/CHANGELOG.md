@@ -17,6 +17,11 @@ check an install is not stale.
 
 ---
 
+## v1.28.8 — 2026-10-14
+`\LabScanFigure` height cap is a setting: `\labsetup{scanheight=0.95\textheight}` (default `0.85\textheight`, so existing reports are unchanged). Scans taller than about 1.28 times their width were stopped by the cap and printed narrower than the text block; with the setting they fill the full text width and keep their proportions. Used first by CHEM101L LR5 (page ratios 1.35 to 1.41, which the old cap held to about 94 % and 90 % of the width).
+
+---
+
 ## v1.28.7 — 2026-10-13
 
 A report's PDF now carries what a rebuild needs of this machine. `metadata.yaml`, `prelab-metadata.yaml` and
