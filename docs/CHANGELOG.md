@@ -17,6 +17,13 @@ check an install is not stale.
 
 ---
 
+## v1.28.9 — 2026-10-15
+Comment-only: nine `% >>> irspec-excerpt:NAME` / `% <<< irspec-excerpt:NAME` marker pairs in `nulabreport.sty` (the `\definecolor{nugold}` line, `\labsetup`, the landscape environment, the `\LabCaptionSkip` length and default, `\LabIfSet`, the bare-captions block, section 15, section 15b). Nothing is compiled differently: a one-spectrum document built with the full package before and after the markers is identical (0 differing pixels, `pdftoppm -r 100`).
+
+What they are for: `irspec`, the public IR-spectra tool being split out of `tools/` (`~/dev/py/irspec`), builds standalone spectrum PDFs with the real package when it is installed and with a fallback, `irspec-ir.sty`, when it is not. The fallback is **generated, never copied by hand**: `dependencies/make-irspec-excerpt.py` cuts the marked regions out of this file (it fails if a marker is missing, duplicated or out of order; `--check PATH` compares a regeneration with a committed copy). The region list was found by compiling, not by searching: a first scan said section 15 needed only two macros from outside itself, and the real list is nine regions, because the bare-caption footer, the landscape page-register swap, `nugold` and `\labsetup` come with it. Generated excerpt vs. full package, same preamble (STIX Two, unicode-math, babel British, microtype): 0 differing pixels on LR7's phenacetin-crude spectrum. If you edit near a marker, rerun the generator and commit the excerpt in the irspec repo too.
+
+---
+
 ## v1.28.8 — 2026-10-14
 `\LabScanFigure` height cap is a setting: `\labsetup{scanheight=0.95\textheight}` (default `0.85\textheight`, so existing reports are unchanged). Scans taller than about 1.28 times their width were stopped by the cap and printed narrower than the text block; with the setting they fill the full text width and keep their proportions. Used first by CHEM101L LR5 (page ratios 1.35 to 1.41, which the old cap held to about 94 % and 90 % of the width).
 
