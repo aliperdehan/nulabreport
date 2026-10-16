@@ -14,3 +14,5 @@ __pycache__/
 *.toc
 *.synctex.gz
 nulab-backups/
+# the smoke test's record of the last pass (dependencies/smoke-hash.py)
+dependencies/.smoke-stamps

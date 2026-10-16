@@ -15,6 +15,8 @@ overlay, a chromatogram, a titration curve), with its OWN cache folder:
   6. the same for chemfig schemes (v1.28.5): plain ones, one with named atoms and its \\chemmove arrow (one picture,
      typeset twice by pdfmd), and the two that stay inline (a ~, a colour); a change to a
      \\setchemfig value before a scheme must show in the cached build as it does in the uncached one.
+  7. the reference build is the snippets' report: every snippet builds, no reference is left undefined.
+The uncached builds run side by side with the cached chain (v1.28.10).
 Exit status 0 only if all of that holds."""
 import collections, os, re, shutil, subprocess, sys
 from pathlib import Path
@@ -24,10 +26,11 @@ pdfmd = sys.argv[2:]
 env = dict(os.environ, XDG_CACHE_HOME=str(report.parent / "xdg-cache"))
 shutil.rmtree(env["XDG_CACHE_HOME"], ignore_errors=True)
 
-def build(*flags):
-    r = subprocess.run([*pdfmd, "report", *flags], cwd=report, env=env, capture_output=True, text=True)
-    if r.returncode or not (report / "report.pdf").exists():
-        print("BUILD FAILED:", flags, "\n", (r.stdout + r.stderr)[-800:]); sys.exit(1)
+def build(*flags, where=None):
+    where = where or report
+    r = subprocess.run([*pdfmd, "report", *flags], cwd=where, env=env, capture_output=True, text=True)
+    if r.returncode or not (where / "report.pdf").exists():
+        print("BUILD FAILED:", flags, where.name, "\n", (r.stdout + r.stderr)[-800:]); sys.exit(1)
     return r.stdout
 
 def words(pdf):
@@ -59,8 +62,9 @@ def raster_max(pdf_a, pdf_b, tag):
         fa.unlink(); fb.unlink()
     return worst
 
-def keep(name):
-    shutil.copy(report / "report.pdf", report / f"{name}.pdf"); return report / f"{name}.pdf"
+def keep(name, where=None):
+    where = where or report
+    shutil.copy(where / "report.pdf", report / f"{name}.pdf"); return report / f"{name}.pdf"
 
 def same(a, b, what, tol=0.05):
     """Every word of one PDF is in the other, on the same page, within tol bp."""
@@ -104,33 +108,61 @@ def schemes(sep):
 (report / "parts" / "976-schemes.md").write_text(schemes("1.9"))
 
 ok = True
-build("--no-cache");                    ref = words(keep("ref"))
-cold = build("--cache-plots");          keep("cold")
-if "PLOTS  stored" not in cold:
-    print("  FAIL the first --cache-plots build stored no plots"); ok = False
-else:
-    print("  ok   the first build stored plots:", re.search(r"stored (\d+)", cold).group(1))
-warm = build("--cache-plots");          warmw = words(keep("warm"))
-if "PLOTS  stored" in warm:
-    print("  FAIL the second build still had plots to store"); ok = False
-else:
-    print("  ok   the second build found every plot")
-ok &= same(ref, warmw, "cached build vs uncached")
-r = raster_max(report / "ref.pdf", report / "warm.pdf", "w")
-if r is None:
-    print("  skip the picture comparison (Pillow is not installed)")
-else:
-    good = r < 90
-    print(f"  {'ok  ' if good else 'FAIL'} cached vs uncached pages as pictures: largest blurred difference {r}/255")
-    ok &= good
+# The uncached builds (the reference, and the same after each edit) depend on nothing the cache holds, so they run
+# side by side with the chain of cached builds, each in its own copy of the folder (v1.28.10: about 40 % less wall
+# time). The cached builds stay in `report`, in their original order: cold, warm, CSV edit, scheme edit.
+from concurrent.futures import ThreadPoolExecutor
 
 csv = next(report.glob("ir/plain/product_plain.csv"))
 original = csv.read_text()
 lines = original.splitlines()
-csv.write_text("\n".join([lines[0]] + [f"{l.split(',')[0]},{float(l.split(',')[1]) * 0.8:.4f}" for l in lines[1:]]) + "\n")
+edited = "\n".join([lines[0]] + [f"{l.split(',')[0]},{float(l.split(',')[1]) * 0.8:.4f}" for l in lines[1:]]) + "\n"
+
+def copy_of(tag, csv_text=None, scheme_sep=None):
+    d = report.parent / f"{report.name}-{tag}"
+    shutil.rmtree(d, ignore_errors=True)
+    shutil.copytree(report, d, symlinks=True)
+    if csv_text is not None:
+        (d / "ir/plain/product_plain.csv").write_text(csv_text)
+    if scheme_sep is not None:
+        (d / "parts" / "976-schemes.md").write_text(schemes(scheme_sep))
+    return d
+
+def plain(tag, d):
+    build("--no-cache", where=d)
+    return words(keep(tag, d))
+
+copies = [copy_of("ref"), copy_of("edit", edited), copy_of("scheme", edited, "2.6")]
+pool = ThreadPoolExecutor(max_workers=3)
+jobs = [pool.submit(plain, tag, d) for tag, d in zip(("ref", "edited-plain", "scheme-plain"), copies)]
 try:
+    cold = build("--cache-plots");          keep("cold")
+    if "PLOTS  stored" not in cold:
+        print("  FAIL the first --cache-plots build stored no plots"); ok = False
+    else:
+        print("  ok   the first build stored plots:", re.search(r"stored (\d+)", cold).group(1))
+    warm = build("--cache-plots");          warmw = words(keep("warm"))
+    if "PLOTS  stored" in warm:
+        print("  FAIL the second build still had plots to store"); ok = False
+    else:
+        print("  ok   the second build found every plot")
+    ref = jobs[0].result()
+    # the reference build is the snippets' report: it must build with no reference left undefined
+    undefined = subprocess.run(["pdftotext", str(report / "ref.pdf"), "-"], capture_output=True, text=True).stdout.count("??")
+    print(f"  {'ok  ' if not undefined else 'FAIL'} every snippet builds" + ("" if not undefined else f" ({undefined} undefined references)"))
+    ok &= not undefined
+    ok &= same(ref, warmw, "cached build vs uncached")
+    r = raster_max(report / "ref.pdf", report / "warm.pdf", "w")
+    if r is None:
+        print("  skip the picture comparison (Pillow is not installed)")
+    else:
+        good = r < 90
+        print(f"  {'ok  ' if good else 'FAIL'} cached vs uncached pages as pictures: largest blurred difference {r}/255")
+        ok &= good
+
+    csv.write_text(edited)
     build("--cache-plots");                 ec = words(keep("edited-cached"))
-    build("--no-cache");                     eu = words(keep("edited-plain"))
+    eu = jobs[1].result()
     ok &= same(ec, eu, "after a CSV edit: cached vs uncached")
     r = raster_max(report / "edited-cached.pdf", report / "edited-plain.pdf", "e")
     if r is not None:
@@ -145,7 +177,7 @@ try:
     # a chemfig setting set before a scheme is part of what the cached picture shows
     (report / "parts" / "976-schemes.md").write_text(schemes("2.6"))
     build("--cache-plots");                  sc = words(keep("scheme-cached"))
-    build("--no-cache");                     su = words(keep("scheme-plain"))
+    su = jobs[2].result()
     ok &= same(sc, su, "after a \\setchemfig edit: cached vs uncached")
     r = raster_max(report / "scheme-cached.pdf", report / "scheme-plain.pdf", "s")
     if r is not None:
@@ -153,7 +185,10 @@ try:
         print(f"  {'ok  ' if good else 'FAIL'} after the scheme edit, as pictures: largest blurred difference {r}/255")
         ok &= good
 finally:
+    pool.shutdown(wait=True)
     csv.write_text(original)
     (report / "parts" / "975-hidden-state.md").unlink(missing_ok=True)
     (report / "parts" / "976-schemes.md").unlink(missing_ok=True)
+    for d in copies:
+        shutil.rmtree(d, ignore_errors=True)
 sys.exit(0 if ok else 1)
