@@ -14,6 +14,21 @@ you learn something new about one of these formats (a new file layout, a
 convention the author states explicitly), the fix goes in the script's own
 docstring, not only in this file or in chat.
 
+## The IR tools now live in irspec (2026-10-16)
+
+`spa_tool.py`, `spa_peaks.py`, `jdx_tool.py`, `ir_digitize.py`, `ir_organize.py`,
+`ir_corr.py`, `absorbance_to_transmittance.py` and `absorptivity_to_absorbance.py`
+moved to the public `irspec` package (`~/dev/py/irspec`, command `irspec`). Edit them
+THERE (its `src/irspec/`), never here. The file at each old path only forwards, so every
+old command line, HOWTO recipe and `import ir_digitize` (`spectrum_digitize.py` uses
+its helpers) keeps working: to irspec when it is installed or on `PYTHONPATH`, else to
+the previous copy in `_superseded/` (the code as it was when they moved; it says so once on stderr).
+The sections below still describe what each tool does and its gotchas; they are the
+history, and irspec's README and module docstrings are the current source. The smoke
+test's "IR tools forwarding" section checks the forwarding (and runs in `--quick`).
+Not moved (out of irspec's scope): `palleros_figs.py`, `spectrum_digitize.py`,
+`gc_tool.py`, `tlc_contour.py`, `scan_clean.py`, `parse_vqud.py`.
+
 ## Release chain: only after the author confirms it works
 
 When a tool here is **added** or an existing one is **patched**, stop once
