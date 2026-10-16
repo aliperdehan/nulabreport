@@ -86,6 +86,20 @@ templates and snippets, the plot cache) now run side by side, and `--quick` leav
 one-after-another order, for debugging. Run the full test as a harness-managed background job and never edit
 `smoke-test.sh` while it runs (bash reads a script as it goes).
 
+**It skips what has not changed (v1.28.10).** `dependencies/smoke-hash.py` hashes everything the test reads
+(the package files, `assets/ dependencies/ examples/ templates/ tools/`, `update.py`, pdfmd.py, irspec's source, the
+pandoc/lualatex/python3 versions; whole-line `%` comments in `.sty/.tex/.cls` are dropped, nothing else is
+normalised) and the run prints "Nothing the smoke test reads has changed since the ... pass: not running it" when the
+hash equals a covering pass (a full pass covers `--quick`, not the other way round). Each of the three slow sections also has
+its own stamp (core files + its own paths + its function and the harness text above `# ---- the three slow sections`),
+so editing `templates/` reruns only that section and editing `nulabreport.sty` reruns all of them; a section is
+stamped only when it printed an `ok` and no `FAIL`. `--force` runs everything; `python3 dependencies/smoke-hash.py
+explain` says what changed since the last pass. Stamps live in `dependencies/.smoke-stamps` (not tracked). Limits:
+it cannot see an installed font or a TeX Live update, so use `--force` after one. Anything new the test reads must be
+reachable from that hash (a new top-level folder goes in `TOP_DIRS`, a new slow section in `SECTIONS`), or edits to it
+will be skipped as "unchanged". Measured 2026-10-16: full run with nothing cached 445 s on a quiet machine (782 s
+while other jobs ran); the plot-cache section alone 350 s.
+
 The smoke test builds `dependencies/LR_sample.md` with all three engines and checks the
 things that have actually broken before: landscape pages are genuinely wide and
 not `/Rotate`d, all engines agree on pagination, the compound library resolves,
@@ -111,6 +125,10 @@ a = np.array(Image.open("pg-1.png").convert("RGB"))
 Bump the version in `nulabreport.sty` and add a `docs/CHANGELOG.md` entry in the same
 change. `\listfiles` in a test document prints the version actually in use,
 which is how you tell a stale install from a real bug.
+
+**After a version bump, regenerate irspec's fallback style file.** Its header names this version, and the smoke
+test's "irspec excerpt" check fails when it has drifted: `python3 dependencies/make-irspec-excerpt.py --out
+~/dev/py/irspec/src/irspec/data/irspec-ir.sty`, then commit it in irspec (`~/dev/py/irspec`, see its `CLAUDE.md`).
 
 ---
 
