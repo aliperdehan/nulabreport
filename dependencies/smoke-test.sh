@@ -310,6 +310,39 @@ else
 fi
 echo
 
+echo "== IR tools forwarding =="
+IRSPEC_SRC="$HOME/dev/py/irspec/src"
+if [ -d "$IRSPEC_SRC" ]; then via="irspec checkout"; else via="_superseded copy: no irspec here"; fi
+for t in spa_tool spa_peaks jdx_tool ir_digitize ir_organize ir_corr absorbance_to_transmittance absorptivity_to_absorbance; do
+  old_rc=0; new_rc=0
+  # the reference: irspec's own module when it is here (the files forward to it and it has moved on from the
+  # original since: ir_organize's --pdfmd help changed in irspec 0.1.0), else the previous copy they fall back to
+  if [ -d "$IRSPEC_SRC" ]; then
+    python3 -c "import sys, importlib; sys.path.insert(0, sys.argv[1]); sys.argv = [sys.argv[2] + '.py', '--help']; importlib.import_module('irspec.' + sys.argv[0][:-3]).main()" "$IRSPEC_SRC" "$t" > "$WORK/fw-old.out" 2> "$WORK/fw-old.err" || old_rc=$?
+  else
+    python3 "$HERE/tools/_superseded/$t.py" --help > "$WORK/fw-old.out" 2> "$WORK/fw-old.err" || old_rc=$?
+  fi
+  PYTHONPATH="$IRSPEC_SRC${PYTHONPATH:+:$PYTHONPATH}" python3 "$HERE/tools/$t.py" --help > "$WORK/fw-new.out" 2> "$WORK/fw-new.err" || new_rc=$?
+  if [ "$old_rc" = "$new_rc" ] && cmp -s "$WORK/fw-old.out" "$WORK/fw-new.out"; then
+    pass "tools/$t.py --help is the reference's ($via)"
+  else
+    fail "tools/$t.py --help differs from the reference ($via) (exit $old_rc/$new_rc)"; head -5 "$WORK/fw-new.err"
+  fi
+done
+if PYTHONPATH="$IRSPEC_SRC${PYTHONPATH:+:$PYTHONPATH}" python3 -c "
+import sys; sys.path.insert(0, '$HERE/tools')
+import spectrum_digitize, ir_digitize
+assert callable(ir_digitize._runs) and spectrum_digitize.components is ir_digitize.components" > "$WORK/fw-import.out" 2>&1; then
+  pass "spectrum_digitize imports ir_digitize through the forwarding file"
+else
+  cat "$WORK/fw-import.out"; fail "spectrum_digitize cannot import ir_digitize's helpers"
+fi
+if python3 -c "import irspec" 2>/dev/null; then
+  echo "  (irspec is installed for python3: the forwarding files use it)"
+else
+  echo "  note: irspec is not installed for python3 (pip install -e ~/dev/py/irspec); the checks above used $via"
+fi
+echo
 echo "== build =="
 for engine in lualatex xelatex pdflatex; do
   if pandoc LR_sample.md --citeproc --lua-filter=nulabreport.lua \

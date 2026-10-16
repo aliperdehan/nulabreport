@@ -1,95 +1,50 @@
 #!/usr/bin/env python3
-"""absorptivity_to_absorbance.py -- NIST QUANT-IR gas-phase .jdx -> true
-Absorbance CSVs, for any report.
+"""absorptivity_to_absorbance: moved to irspec (irspec absorptivity); this file only forwards.
 
-    python3 absorptivity_to_absorbance.py FILE.jdx --name NAME \\
-        --out csv/NAME.csv --plain-out plain/NAME.csv  (--peak-a A | --cl CL)
+The IR tools now live in the irspec package (~/dev/py/irspec). Every old command
+line, HOWTO recipe and `import absorptivity_to_absorbance` keeps working through this file:
 
-Self-contained, like this folder's other tools: what a future session needs
-is in this docstring.
+  - irspec installed (`pip install irspec`, or `pip install -e ~/dev/py/irspec`):
+    runs irspec's copy, with the same arguments, output and exit code;
+  - irspec not installed: runs the previous copy in _superseded/ (identical code,
+    byte for byte, to what irspec was cut from) and says so once on stderr.
 
-===============================================================================
-1. WHAT THE FILE HOLDS, AND WHAT IT IS NOT
-===============================================================================
-NIST QUANT-IR gas-phase spectra on the WebBook (##$NIST SOURCE=QUANT-IR, e.g.
-1634-04-4-IR.jdx, MTBE, seen 2026-10-06) carry ##YUNITS=(micromol/mol)-1m-1
-(base 10): the decadic absorption coefficient per (umol/mol x m), i.e.
-
-        alpha = A / (c * L)        c in umol/mol (mole fraction), L in m
-
-so values are ~1e-3 and are NOT an absorbance. jdx_tool.py reads them as
-"Absorbance" (same upward bands, nothing converted) so it can decode the
-file, but they cannot go on an axis next to real spectra, and pgfplots stops
-with "Dimension too large" at that magnitude.
-
-===============================================================================
-2. THE CONVERSION
-===============================================================================
-Beer-Lambert, linear in concentration x path:
-
-        A = alpha * c * L = alpha * CL,        CL in umol/mol x m
-
-The file does NOT state c or L (it says "Primary Gas Standard" and a multipass
-cell, nothing numeric), and this script never invents them. You must give the
-product, one of two ways:
-
-  --cl CL        the real c x L, umol/mol x m, if you know it from the
-                 source paper/NIST's record (a true absorbance).
-  --peak-a A     scale so the strongest band reaches absorbance A (CL =
-                 A / max alpha). Peak-normalised: the SHAPE and band ratios
-                 are exact (A is linear in alpha), the absolute height is a
-                 choice, not a measurement. Say so in the figure caption
-                 ("scaled to strongest band A = 1").
-
-Because the conversion is a single multiplier, band ratios, positions and
-widths are those of the original; only the y scale changes. The archival
-CSV is written too, in Absorbance, through jdx_tool.py's own writers (same
-shapes as any other jdx_tool output). Both CSVs are therefore ready for
-spa_peaks.py --axis Absorbance and \\irspectrum {Absorbance}.
-
-Then, as for every Absorbance source, run absorbance_to_transmittance.py on
-the plain CSV: the house convention is %T only. With --peak-a the %T depth
-is as arbitrary as the chosen A, so say so in the caption.
-
-Verified 2026-10-06 on 1634-04-4-IR.jdx: output max = the --peak-a value,
-band ratios identical to the input's, plain CSV 650+ cm-1 only.
+The usage text and the long documentation are in the module's own docstring, now
+in irspec: `python3 -c "import irspec.absorptivity_to_absorbance as m; help(m)"`, or `irspec absorptivity --help`.
 """
-import argparse
+import importlib
+import importlib.util
 import os
+import runpy
 import sys
 
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import jdx_tool  # noqa: E402  (decoder and house CSV writers)
+_NAME = "absorptivity_to_absorbance"
 
 
-def main():
-    ap = argparse.ArgumentParser(
-        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
-    )
-    ap.add_argument("jdx", help="QUANT-IR .jdx with absorptivity y-units")
-    ap.add_argument("--name", required=True, help="NAME_WITH_UNDERSCORES (CSV header)")
-    ap.add_argument("--out", required=True, help="archival CSV path")
-    ap.add_argument("--plain-out", required=True, help="plain CSV path")
-    g = ap.add_mutually_exclusive_group(required=True)
-    g.add_argument("--cl", type=float, help="c x L, umol/mol x m (true absorbance)")
-    g.add_argument("--peak-a", type=float, help="scale so max band = this absorbance")
-    args = ap.parse_args()
+def _superseded():
+    return os.path.join(os.path.dirname(os.path.abspath(__file__)), "_superseded", _NAME + ".py")
 
-    xs, ys, meta = jdx_tool.read_jdx(args.jdx)
-    with open(args.jdx, encoding="utf-8", errors="replace") as f:
-        if "(MICROMOL/MOL)-1M-1" not in f.read().upper():
-            sys.exit(f"{args.jdx}: y-units are not (micromol/mol)-1m-1; nothing to convert")
-    top = max(ys)
-    if top <= 0:
-        sys.exit("no positive band in the spectrum")
-    cl = args.cl if args.cl is not None else args.peak_a / top
-    ys = [y * cl for y in ys]
-    jdx_tool.write_csv(xs, ys, meta, args.out, args.name)
-    jdx_tool.write_plain_csv(xs, ys, meta, args.plain_out)
-    how = "c x L given" if args.cl is not None else f"peak-normalised, strongest band A = {args.peak_a}"
-    print(f"{args.jdx}: A = alpha x {cl:.6g} ({how}); max A {max(ys):.4f} "
-          f"-> {args.out}, {args.plain_out}")
+
+def _irspec_has_it():
+    try:
+        return importlib.util.find_spec("irspec." + _NAME) is not None
+    except ImportError:
+        return False
 
 
 if __name__ == "__main__":
-    main()
+    if _irspec_has_it():
+        importlib.import_module("irspec." + _NAME).main()   # what the original's main guard does
+    else:
+        print("note: irspec is not installed; running tools/_superseded/" + _NAME + ".py", file=sys.stderr)
+        sys.argv[0] = _superseded()
+        runpy.run_path(_superseded(), run_name="__main__")
+elif _irspec_has_it():
+    # `import absorptivity_to_absorbance` hands back irspec's module itself, private names included.
+    sys.modules[__name__] = importlib.import_module("irspec." + _NAME)
+else:
+    sys.path.insert(0, os.path.dirname(_superseded()))   # the old copies import their siblings
+    _spec = importlib.util.spec_from_file_location(__name__, _superseded())
+    _mod = importlib.util.module_from_spec(_spec)
+    sys.modules[__name__] = _mod
+    _spec.loader.exec_module(_mod)
