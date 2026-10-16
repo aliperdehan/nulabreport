@@ -8,21 +8,31 @@
 #
 #      bash dependencies/smoke-test.sh            everything; the slow sections run side by side
 #      bash dependencies/smoke-test.sh --quick    skip the slow ones (parts mode, templates and
-#                                                 snippets, plot cache): about 3 minutes
+#                                                 snippets, plot cache): about 8 minutes
 #      bash dependencies/smoke-test.sh --serial   everything, one section after another
+#      bash dependencies/smoke-test.sh --force    run even if nothing changed (see below)
 #
 #  Exit status is 0 only if every check passes. --quick is for the edit loop; the full run is the
 #  one that must pass before anything is shown or pushed.
+#
+#  Skipping (v1.28.10): when a run passes, dependencies/smoke-hash.py remembers a hash of everything
+#  the test reads (dependencies/.smoke-stamps, not tracked). A later run whose hash is the same -- a
+#  `%` comment line in a .sty/.tex file does not count -- prints so and exits 0 without running: a full
+#  pass covers a quick run, not the other way round. The hash is taken when the run starts. It cannot see
+#  an installed font or a TeX Live update: use --force then. `python3 dependencies/smoke-hash.py explain`
+#  lists what changed since the last pass.
 # =============================================================================
 set -uo pipefail
 
 MODE=parallel
+FORCE=""
 for arg in "$@"; do
   case "$arg" in
     --quick)  MODE=quick ;;
     --serial) MODE=serial ;;
-    -h|--help) sed -n '2,16p' "$0"; exit 0 ;;
-    *) echo "unknown option: $arg (try --quick or --serial)" >&2; exit 2 ;;
+    --force)  FORCE=1 ;;
+    -h|--help) sed -n '2,25p' "$0"; exit 0 ;;
+    *) echo "unknown option: $arg (try --quick, --serial or --force)" >&2; exit 2 ;;
   esac
 done
 
@@ -35,6 +45,14 @@ export XDG_CACHE_HOME="$WORK/xdg-cache"
 # One date for the whole run (v1.27.10): reports print \today, and a run that crossed midnight compared a build
 # dated the 10th with one dated the 11th. TeX reads SOURCE_DATE_EPOCH for \today only with FORCE_SOURCE_DATE=1.
 export SOURCE_DATE_EPOCH="${SOURCE_DATE_EPOCH:-$(date +%s)}" FORCE_SOURCE_DATE=1
+# Nothing changed since the last pass? Then there is nothing to run (see the header).
+SMOKE_HASH="$HERE/dependencies/smoke-hash.py"
+LEVEL=full; [ "$MODE" = quick ] && LEVEL=quick
+HAVE_SNAP=""
+if [ -f "$SMOKE_HASH" ] && python3 "$SMOKE_HASH" snapshot "$WORK/inputs.json" 2>/dev/null; then
+  HAVE_SNAP=1
+  if [ -z "$FORCE" ] && python3 "$SMOKE_HASH" check "$WORK/inputs.json" "$LEVEL"; then exit 0; fi
+fi
 FAILED=0
 pass() { printf '  ok   %s\n' "$1"; }
 # (a failure in a background section cannot set FAILED here, so it is written to a file as well)
@@ -244,9 +262,8 @@ else
       else fail "template $1 $2 did not build cleanly"; sed -n '1,8p' "$D/build.log"; fi
     else fail "new-report.sh $1 $2 failed"; sed -n '1,5p' "$D.log"; fi
   done
-  if bash "$HERE/templates/snippets/check.sh" "$TP/snippets" > "$TP/snippets.log" 2>&1
-  then pass "every snippet builds ($(tail -1 "$TP/snippets.log" | sed 's/ (.*//'))"
-  else fail "a snippet no longer builds"; tail -8 "$TP/snippets.log"; fi
+  # (v1.28.10: "every snippet builds" is checked once, by the plot cache section, whose reference build is
+  # the snippets' report; this section built the same report a second time, 105 s)
 fi
 }
 
@@ -257,7 +274,8 @@ echo "== plot cache (v1.26.0) =="
 # same words (to 0.05 bp) and the same pages as pictures as the uncached one, a
 # CSV edit must show, and plots that differ only in colour must not share an
 # entry. Needs pdfmd >= 3.18.0, LuaLaTeX, the house fonts and pdftotext; it
-# builds the snippets' report several times, so it takes a few minutes.
+# builds the snippets' report several times (the independent ones side by side), so it takes a few minutes;
+# its reference build is also this suite's check that every snippet builds.
 if [ ${#SPDFMD[@]} -eq 0 ] || ! command -v pdftotext >/dev/null || ! command -v pdftoppm >/dev/null \
    || ! grep -q -- "--cache-plots" <<< "$PDFMD_HELP"; then
   echo "  skip (needs pdfmd >= 3.18.0, pdftotext and pdftoppm)"
@@ -265,7 +283,7 @@ elif ! grep -qi "STIX Two Math" <<< "$FONT_FAMILIES"; then
   echo "  skip (this machine lacks the house fonts)"
 else
   PC="$WORK/plotcache"
-  if bash "$HERE/templates/snippets/check.sh" "$PC" > "$PC.log" 2>&1 \
+  if SNIPPETS_NO_BUILD=1 bash "$HERE/templates/snippets/check.sh" "$PC" > "$PC.log" 2>&1 \
      && python3 "$HERE/dependencies/plot_cache_check.py" "$PC/r" "${SPDFMD[@]}" > "$PC.out" 2>&1
   then cat "$PC.out"; pass "the plot cache gives the same document, and notices changed data"
   else cat "$PC.out" 2>/dev/null; fail "the plot cache check failed (see above; log $PC.log)"; fi
@@ -273,26 +291,46 @@ fi
 }
 
 SLOW_PIDS=()
-start_slow() {      # start_slow NAME FUNCTION
+# v1.28.10: a slow section whose own stamp is current (smoke-hash.py section-check) is not run: it prints the
+# reason where its report belongs. A section that ran, passed something and failed nothing is stamped.
+slow_unchanged() {  # slow_unchanged KEY: 0 when the section's inputs are the ones of its last pass
+  rm -f "$WORK/skip-$1.msg"
+  [ -z "$FORCE" ] && [ -n "$HAVE_SNAP" ] && [ "$MODE" != quick ] || return 1
+  python3 "$SMOKE_HASH" section-check "$WORK/inputs.json" "$1" > "$WORK/skip-$1.msg" 2>/dev/null && return 0
+  rm -f "$WORK/skip-$1.msg"; return 1
+}
+slow_record() {     # slow_record KEY OUTPUT-FILE
+  [ -n "$HAVE_SNAP" ] && grep -q '^  ok ' "$2" && ! grep -q '^  FAIL' "$2" \
+    && python3 "$SMOKE_HASH" section-record "$WORK/inputs.json" "$1"
+  return 0
+}
+start_slow() {      # start_slow NAME FUNCTION KEY
   if [ "$MODE" = parallel ]; then
+    if slow_unchanged "$3"; then return; fi
     ( "$2" ) > "$WORK/slow-$1.out" 2>&1 &
     SLOW_PIDS+=("$1:$!")
   fi
 }
-finish_slow() {     # finish_slow NAME FUNCTION: at the section's place in the report
+finish_slow() {     # finish_slow NAME FUNCTION KEY: at the section's place in the report
+  if [ "$MODE" != quick ] && [ -f "$WORK/skip-$3.msg" ]; then
+    echo; echo "== $1 =="; echo "  skip ($(cat "$WORK/skip-$3.msg"))"; return
+  fi
   case "$MODE" in
     quick)    echo; echo "== $1 =="; echo "  skip (--quick)" ;;
-    serial)   "$2" ;;
+    serial)   if slow_unchanged "$3"; then echo; echo "== $1 =="; echo "  skip ($(cat "$WORK/skip-$3.msg"))"
+              else "$2" 2>&1 | tee "$WORK/slow-$1.out"; slow_record "$3" "$WORK/slow-$1.out"; fi ;;
     parallel) for entry in "${SLOW_PIDS[@]}"; do
-                if [ "${entry%%:*}" = "$1" ]; then wait "${entry#*:}"; cat "$WORK/slow-$1.out"; fi
+                if [ "${entry%%:*}" = "$1" ]; then
+                  wait "${entry#*:}"; cat "$WORK/slow-$1.out"; slow_record "$3" "$WORK/slow-$1.out"
+                fi
               done ;;
   esac
 }
 
 if [ "$MODE" = parallel ]; then
-  start_slow "split-file reports" section_parts
-  start_slow "templates and snippets" section_templates
-  start_slow "plot cache" section_plotcache
+  start_slow "split-file reports" section_parts parts
+  start_slow "templates and snippets" section_templates templates
+  start_slow "plot cache" section_plotcache plotcache
 fi
 
 # irspec's fallback style file is cut out of nulabreport.sty at the irspec-excerpt markers; a change near a
@@ -310,6 +348,10 @@ else
 fi
 echo
 
+# The eight IR tools moved to irspec; tools/NAME.py only forwards (to irspec when it is installed or
+# checked out at ~/dev/py/irspec, else to tools/_superseded/NAME.py, with one note on stderr). Each old
+# command line must still print what the original prints, and spectrum_digitize's
+# `from ir_digitize import _runs, ...` must resolve. Seconds, so --quick runs it too.
 echo "== IR tools forwarding =="
 IRSPEC_SRC="$HOME/dev/py/irspec/src"
 if [ -d "$IRSPEC_SRC" ]; then via="irspec checkout"; else via="_superseded copy: no irspec here"; fi
@@ -343,6 +385,7 @@ else
   echo "  note: irspec is not installed for python3 (pip install -e ~/dev/py/irspec); the checks above used $via"
 fi
 echo
+
 echo "== build =="
 for engine in lualatex xelatex pdflatex; do
   if pandoc LR_sample.md --citeproc --lua-filter=nulabreport.lua \
@@ -1112,17 +1155,18 @@ sys.exit(1 if bad else 0)
 PY
 PYSTATUS3=$?
 
-finish_slow 'split-file reports' section_parts
+finish_slow 'split-file reports' section_parts parts
 
-finish_slow 'templates and snippets' section_templates
+finish_slow 'templates and snippets' section_templates templates
 
-finish_slow 'plot cache' section_plotcache
+finish_slow 'plot cache' section_plotcache plotcache
 
 echo
 [ -s "$WORK/failures" ] && FAILED=1
 echo "($MODE run, ${SECONDS}s)"
 if [ $FAILED -eq 0 ] && [ $PYSTATUS -eq 0 ] && [ $PYSTATUS2 -eq 0 ] && [ $PYSTATUS3 -eq 0 ]; then
   echo "All checks passed."
+  [ -n "$HAVE_SNAP" ] && python3 "$SMOKE_HASH" record "$WORK/inputs.json" "$LEVEL"
   exit 0
 else
   echo "Something failed — see above. The working directory was $WORK (now removed);"
