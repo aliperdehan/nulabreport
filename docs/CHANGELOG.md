@@ -17,6 +17,13 @@ check an install is not stale.
 
 ---
 
+## v1.28.10 — 2026-10-16
+The eight IR scripts (`spa_tool.py`, `spa_peaks.py`, `jdx_tool.py`, `ir_digitize.py`, `ir_organize.py`, `ir_corr.py`, `absorbance_to_transmittance.py`, `absorptivity_to_absorbance.py`) moved to the public `irspec` package (`~/dev/py/irspec`, command `irspec`, 0.1.0). The files at the old paths in `tools/` now only forward to it, so every old command line, HOWTO recipe and `import ir_digitize` (`spectrum_digitize.py` uses its helpers) keeps working: with `irspec` installed or on `PYTHONPATH` they run its code; without it they run the previous copies, kept in the tracked `tools/_superseded/`, and print one note on stderr. Patch bump (shipped files other than the `.sty` changed; nothing a report is written with did). Not in irspec: `palleros_figs.py`, `spectrum_digitize.py`, `gc_tool.py`, `tlc_contour.py`, `scan_clean.py`, `parse_vqud.py`.
+
+Verified: irspec's differential test (16 commands) with `tools/_superseded/` as the oracle and the forwarding files as the subject, both with irspec importable and without it, byte for byte; the same on the author's LR6 reference folders (WebBook, SDBS: CSVs identical to the hand-run recipes) and a Palleros IR figure. The smoke test has an "IR tools forwarding" section (runs under `--quick`): each forwarding file's `--help` equals irspec's module (the `_superseded` copy when irspec is absent) and `spectrum_digitize` still imports `ir_digitize`'s helpers; mutation-checked. Also in this release, test infrastructure only: the smoke test skips what has not changed (`dependencies/smoke-hash.py`: a whole run when nothing it reads changed, and each of the three slow sections when its own inputs did not; `--force` overrides) and the plot-cache check builds its uncached documents side by side with the cached chain (full run 445 s, was 644 s). The manual's Tools section says where the scripts went; its title page and version table (1.28.4 until now) are at 1.28.10. irspec's fallback `irspec-ir.sty` was regenerated from this version.
+
+---
+
 ## v1.28.9 — 2026-10-15
 Comment-only: nine `% >>> irspec-excerpt:NAME` / `% <<< irspec-excerpt:NAME` marker pairs in `nulabreport.sty` (the `\definecolor{nugold}` line, `\labsetup`, the landscape environment, the `\LabCaptionSkip` length and default, `\LabIfSet`, the bare-captions block, section 15, section 15b). Nothing is compiled differently: a one-spectrum document built with the full package before and after the markers is identical (0 differing pixels, `pdftoppm -r 100`).
 
