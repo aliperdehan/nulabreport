@@ -76,7 +76,9 @@ and `STIXTwoMath-Regular.ttf`. `setup-sandbox.sh` installs all five
 automatically (`vendor/fonts/*.otf vendor/fonts/*.ttf`, so either format works — earlier
 versions of this script only globbed `*.otf` and silently ignored a `.ttf`
 family, which is exactly the trap below). The fonts are SIL Open Font
-Licence, so keeping and sharing a copy is fine.
+Licence 1.1, so keeping and sharing a copy is fine as long as the notice and
+the licence text go with it: `vendor/fonts/OFL.txt` is that text (the STIX Fonts
+Project's own, added 2026-10-16; irspec bundles the same three files with it).
 
 **Before 2026-09-08 only `STIXTwoText-Regular.otf` was here.** That is not a
 cosmetic gap: xelatex doesn't error or fall back to Termes when a *weight* of
