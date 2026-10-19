@@ -55,7 +55,7 @@
 @misc{fisher-sds,
   % Generic "values from the supplier's Safety Data Sheet" citation for
   % pre-lab checklists, as `pubchem`/`crc97`. The individual SDSs are the
-  % sds-<compound> entries (local copies in CHEM212L/pubchem/SDSs/, see its
+  % sds-<compound> entries (local copies in pubchem/SDSs/, see its
   % README.md); the <!-- --> block beside the citation says which. Added
   % 2026-09-28 (LR6 prelab6).
   author  = {{Fisher Scientific}},
@@ -110,7 +110,7 @@
 
 @misc{pubchem-methylcyclohexanol,
   % CID corrected 2026-09-18: was cited as 7975, but the downloaded PUG-View
-  % JSON (Fall26/CHEM212L/pubchem/COMPOUND_CID_11550.json, CAS 590-67-0) is
+  % JSON (pubchem/COMPOUND_CID_11550.json, CAS 590-67-0) is
   % CID 11550. 7975 was never verified against an actual downloaded record.
   author  = {{National Center for Biotechnology Information}},
   title   = {PubChem compound summary for CID 11550, 1-methylcyclohexanol},
@@ -298,7 +298,7 @@
 
 % --- Added for CHEM212L LR3 (aldehydes and ketones) --------------------------
 % Every CID below was read out of the RecordTitle field of the PUG-View JSON
-% downloaded by hand into Fall26/CHEM212L/pubchem, and each compound's numeric
+% downloaded by hand into pubchem, and each compound's numeric
 % values in chemicals.tex were taken from that same file. Provenance records
 % only: the report cites the combined pubchem-lr3 entry in the sentence that
 % introduces the chemicals tables, on the pattern established in LR1-2.
@@ -584,7 +584,7 @@
 }
 
 % --- Backlog batch, 2026-09-18 ------------------------------------------------
-% One entry per compound already sitting in Fall26/CHEM212L/pubchem as a
+% One entry per compound already sitting in pubchem as a
 % downloaded PUG-View JSON but never turned into a chemicals.tex entry. See
 % the matching \DeclareChemical blocks (same "Backlog batch" comment) for the
 % report each one traces to. chemicals_index.tsv in that folder is the fast
@@ -785,9 +785,9 @@
 % \DeclareChemical entry.
 %
 % "Petroleum ether" -- chemicals_extracted.md (superseded, see
-% Fall26/CHEM212L/pubchem/CLAUDE.md) once cited CID 23005 for this, but the
+% pubchem/CLAUDE.md) once cited CID 23005 for this, but the
 % actual downloaded record at that CID
-% (Fall26/CHEM212L/pubchem/COMPOUND_CID_23005.json) is an unrelated compound,
+% (pubchem/COMPOUND_CID_23005.json) is an unrelated compound,
 % 2-[bis(2-hydroxyethyl)amino]-1-(4-chlorophenyl)-2-phenylethanone -- petroleum
 % ether is a mixture/fraction, not a single PubChem compound, so no CID will
 % ever cleanly cover it. Cite a vendor SDS (e.g. Fisher/Sigma "petroleum
@@ -805,7 +805,7 @@
 % --- 2026-09-19 additions -----------------------------------------------------
 % Sodium bicarbonate fills the gap flagged above; both pulled by hand via
 % PubChem's PUG View JSON endpoint (curl, after the domain was allowlisted --
-% see pubchem_pug_view_fetching_notes in Fall26/CHEM212L/pubchem/CLAUDE.md).
+% see pubchem_pug_view_fetching_notes in pubchem/CLAUDE.md).
 
 @misc{pubchem-sodium-bicarbonate,
   author  = {{National Center for Biotechnology Information}},
@@ -1044,6 +1044,20 @@
   note    = {Revision date 25-Dec-2021, revision number 4},
   url     = {https://www.fishersci.com/store/msds?partNumber=AC279765000&productDescription=METHYL+CINNAMATE&vendorId=VN00032119&countryCode=US&language=en},
   urldate = {2026-09-28},
+}
+
+@misc{sds-phencyclone,
+  % Downloaded locally as pubchem/SDSs/PHENCYCLONE.pdf (Fisher's own download
+  % name); url below re-fetched and byte-for-byte identical to that local
+  % copy (2026-10-19). Fisher's part number AAL0010803 is Thermo Fisher
+  % (Alfa Aesar) catalogue L00108.03, 1 g; AAL0010806 (5 g) returns the same
+  % file.
+  author  = {{Thermo Fisher Scientific}},
+  title   = {Safety Data Sheet: Phencyclone, Cat. No. {L00108}},
+  year    = {2025},
+  note    = {Revision date 24-Dec-2025, revision number 4},
+  url     = {https://www.fishersci.com/store/msds?partNumber=AAL0010803&productDescription=PHENCYCLONE&vendorId=VN00024248&countryCode=US&language=en},
+  urldate = {2026-10-19},
 }
 
 % --- LR6 (CHEM212L, Unit 22.1-3, methyl trans-cinnamate): reference IR
@@ -1393,4 +1407,78 @@
   year    = {2026},
   url     = {https://pubchem.ncbi.nlm.nih.gov},
   urldate = {2026-10-14},
+}
+
+@misc{pubchem-phencyclone,
+  author  = {{National Center for Biotechnology Information}},
+  title   = {PubChem compound summary for CID 97140, phencyclone (1,3-diphenyl-2{H}-cyclopenta[l]phenanthren-2-one)},
+  year    = {2026},
+  url     = {https://pubchem.ncbi.nlm.nih.gov/compound/97140},
+  urldate = {2026-10-19},
+}
+
+@misc{pubchem-norbornadiene,
+  author  = {{National Center for Biotechnology Information}},
+  title   = {PubChem compound summary for CID 8473, norbornadiene (bicyclo[2.2.1]hepta-2,5-diene)},
+  year    = {2026},
+  url     = {https://pubchem.ncbi.nlm.nih.gov/compound/8473},
+  urldate = {2026-10-19},
+}
+
+% --- CHEM101L LR7 (Determination of the Hardness of Water), 2026-10-19 ---
+
+@misc{chem101l-manual-exp28,
+  % The CHEM101L lab manual page for experiment 7 (a chapter of the Cengage
+  % text numbered "Experiment 28" in print), distributed through the course's
+  % Moodle as "Lab Manual 7". Cited for the procedure and the data sheet.
+  author       = {{Cengage Learning}},
+  title        = {Experiment 28: Determination of the hardness of water (course lab manual 7)},
+  year         = {2011},
+  howpublished = {Laboratory manual, CHEM 101L, Nazarbayev University},
+  note         = {Distributed through the course Moodle page},
+}
+
+@misc{pubchem-chem101l-lab7,
+  % Combined citation for the CHEM101L LR7 report, per the one-combined-entry-per-report
+  % convention -- cited once, where the reagents are first named. CIDs checked
+  % against PubChem's REST interface on 2026-10-19 (the Eriochrome Black T CID is
+  % the sodium salt, the form the name search returns).
+  author  = {{National Center for Biotechnology Information}},
+  title   = {PubChem compound summaries for edetic acid (CID 6049), {Eriochrome Black T} (CID 135465089), calcium carbonate (CID 10112), hydrogen chloride (hydrochloric acid) (CID 313), magnesium chloride (CID 5360315), calcium chloride (CID 5284359), ammonia (CID 222), and ammonium chloride (CID 25517)},
+  year    = {2026},
+  url     = {https://pubchem.ncbi.nlm.nih.gov},
+  urldate = {2026-10-19},
+}
+
+@misc{usgs-hardness,
+  author  = {{U.S. Geological Survey}},
+  title   = {Hardness of water},
+  howpublished = {USGS Water Science School},
+  year    = {2018},
+  note    = {Page dated 11 June 2018},
+  url     = {https://www.usgs.gov/water-science-school/science/hardness-water},
+  urldate = {2026-10-19},
+}
+
+@misc{astanasu-quality,
+  % The page carries no date; the table lists total hardness (norm 7.0, measured 3.6
+  % mg-eq/dm3). Read on 2026-10-19.
+  author  = {{GKP Astana Su Arnasy}},
+  title   = {Drinking water quality indicators ({Качество воды})},
+  howpublished = {Utility's website, section for customers},
+  url     = {https://www.astanasu.kz/to-client/water-quality/},
+  urldate = {2026-10-19},
+}
+
+@misc{kazinform-astana-water-2018,
+  % Interview with a laboratory specialist of the Astana branch of the National Centre
+  % of Expertise, reposted on nce.kz; the original appeared on inform.kz. The text
+  % gives no units; its maximum of 7 matches the 7.0 mg-eq/dm3 norm of the Astana Su
+  % page, so the figures are read as mg-eq/dm3.
+  author  = {{Kazinform}},
+  title   = {What kind of water do {Astana} residents drink?},
+  howpublished = {News report, 13 June 2018, reposted by the National Centre of Expertise},
+  year    = {2018},
+  url     = {https://karagandy.nce.kz/en/media/news/9842/},
+  urldate = {2026-10-19},
 }
