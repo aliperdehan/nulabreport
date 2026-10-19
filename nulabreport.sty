@@ -12,7 +12,7 @@
 %  Manual: texdoc nulabreport  (or docs/nulabreport-manual.pdf in this package)
 % ==============================================================================
 \NeedsTeXFormat{LaTeX2e}
-\ProvidesPackage{nulabreport}[2026/10/19 v1.28.12 NU chemistry lab-report house style]
+\ProvidesPackage{nulabreport}[2026/10/19 v1.28.13 NU chemistry lab-report house style]
 
 % ---------------------------------------------------------------------------
 %  Course options. Each one only picks the right-hand half of the footer
@@ -2471,6 +2471,12 @@
 % that table, just built by copying its shape rather than labtabularbt's when
 % first written (v1.13.0), which is the bug this comment is fixing
 % (2026-09-21, the author).
+% The caption is above the table, as for every other booktabs table (v1.28.13):
+% they were built by copying chemicalstable's shape, caption below its table
+% (\LabCaptionOf after \end{longtable}), so the 2026-09-21 fix above changed
+% the rules but not the caption. Now it is a real \caption{...}\\ as the
+% longtable's first row, exactly as labtabularbt and nulabreport.lua do it
+% (see the comment above labtabularbt for why it sits inside the longtable).
 \newcolumntype{Y}{L{0.272\LabTblW}L{0.123\LabTblW}L{0.120\LabTblW}L{0.141\LabTblW}L{0.149\LabTblW}L{0.195\LabTblW}}
 \newcolumntype{Z}{L{0.251\LabTblW}L{0.201\LabTblW}L{0.548\LabTblW}}
 
@@ -2539,16 +2545,16 @@
   \begingroup
   \footnotesize\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.15}%
   \LabTblSetW{6}%
-  \begin{longtable}{#1}\toprule \LabPrelabPhysicalHeader
+  \setlength{\LTcapwidth}{\linewidth}%
+  \begin{longtable}{#1}%
+    \caption{\Lab@tblcaption}\\
+    \toprule \LabPrelabPhysicalHeader
     \endfirsthead
     \toprule \LabPrelabPhysicalHeader
     \endhead
 }{%
   \bottomrule
   \end{longtable}%
-  \vspace{-0.4\baselineskip}%
-  \addtocounter{table}{-1}%
-  \LabCaptionOf{table}{\Lab@tblcaption}%
   \endgroup
   \par\vspace{\LabTableSkip}%
 }
@@ -2558,16 +2564,16 @@
   \begingroup
   \footnotesize\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.15}%
   \LabTblSetW{3}%
-  \begin{longtable}{#1}\toprule \LabPrelabHazardHeader
+  \setlength{\LTcapwidth}{\linewidth}%
+  \begin{longtable}{#1}%
+    \caption{\Lab@tblcaption}\\
+    \toprule \LabPrelabHazardHeader
     \endfirsthead
     \toprule \LabPrelabHazardHeader
     \endhead
 }{%
   \bottomrule
   \end{longtable}%
-  \vspace{-0.4\baselineskip}%
-  \addtocounter{table}{-1}%
-  \LabCaptionOf{table}{\Lab@tblcaption}%
   \endgroup
   \par\vspace{\LabTableSkip}%
 }
