@@ -295,7 +295,7 @@
 
 % --- Added for CHEM212L LR3 (aldehydes and ketones, Unit 20) -----------------
 % Every value below was read out of the PubChem PUG-View JSON for the CID named
-% in `source`, downloaded by hand into the CHEM212L/pubchem folder, except where
+% in `source`, downloaded by hand into the pubchem/ folder, except where
 % a comment says otherwise. Where a record carries several values for the same
 % property (PubChem aggregates NTP, USCG, NIOSH, Merck and vendor data), the
 % value at or near 20-25 degC is taken and the others discarded. Table 20.1 of
@@ -566,7 +566,7 @@
 
 % ==============================================================================
 %  Backlog batch, 2026-09-18 — every compound that already had a downloaded
-%  PubChem PUG-View JSON sitting in Fall26/CHEM212L/pubchem but had never been
+%  PubChem PUG-View JSON sitting in pubchem but had never been
 %  turned into an entry here. Values below were read directly out of each
 %  record's Experimental Properties (picking the room-temperature figure where
 %  several were on file); see the matching pubchem-* bib entry (same "Backlog
@@ -662,7 +662,8 @@
 }
 
 \DeclareChemical{toluene}{
-  % LR5 (TLC of Spinach Pigments).
+  % LR5 (TLC of Spinach Pigments), LR8 (Reaction of Phencyclone with
+  % Norbornadiene, Unit 19).
   name         = Toluene,
   mm           = 92.14,
   mp           = $-95$,
@@ -914,7 +915,7 @@
 %  2026-09-19 additions -- fills the sodium bicarbonate gap flagged in the
 %  2026-09-18 backlog batch above, plus KHP (both pulled by hand via PubChem's
 %  PUG View JSON endpoint; see pubchem_pug_view_fetching_notes in
-%  Fall26/CHEM212L/pubchem/CLAUDE.md for the working method).
+%  pubchem/CLAUDE.md for the working method).
 % ==============================================================================
 
 \DeclareChemical{sodium-bicarbonate}{
@@ -996,7 +997,7 @@
 %  see LR4-5/prelab/prelab5.md), which replaces the previously-scheduled E21.4
 %  (the department's MnO2 bottle is stale). Every value below was read
 %  directly out of the downloaded PubChem PUG-View JSON for the CID named in
-%  `source` (Fall26/CHEM212L/pubchem/); a property genuinely absent from the
+%  `source` (pubchem/); a property genuinely absent from the
 %  record (no Experimental Properties entry at all, not merely a value I
 %  chose not to use) is left as `---`, with a comment saying so, per the
 %  pubchem folder's own citation-integrity rule -- never filled from general
@@ -1413,7 +1414,7 @@
   solubility   = ---,
   flammability = ---,
   hazards      = ---,
-  source       = {pubchem-nitrophenacetin-2, palleros}
+  source       = {pubchem-nitrophenacetin-2, palleros2000}
 }
 
 \DeclareChemical{mandelic-acid}{
@@ -1685,4 +1686,101 @@
                   eye damage (PubChem GHS); the SDS also classes it harmful in
                   contact with skin and toxic if inhaled},
   source       = {pubchem-acetic-acid, crc97, sds-acetic-acid},
+}
+
+% ==============================================================================
+%  2026-10-19 addition -- phencyclone and norbornadiene. PubChem compound JSON
+%  (CIDs 97140 and 8473) fetched by script (PUG View); gaps filled from a
+%  Thermo Fisher SDS (phencyclone) and crc97 (norbornadiene). Cited by LR8
+%  (Diels-Alder, phencyclone + norbornadiene). Toluene and petroleum ether were
+%  already in this file.
+% ==============================================================================
+
+\DeclareChemical{phencyclone}{
+  % LR8 (Reaction of Phencyclone with Norbornadiene, Unit 19).
+  % CAS 5660-91-3, CID 97140 (PubChem's title is the IUPAC name, 1,3-diphenyl-
+  % 2H-cyclopenta[l]phenanthren-2-one). The PubChem record carries only
+  % identifiers and computed properties -- no experimental properties and no
+  % Safety and Hazards section -- and crc97 does not list it, so the SDS
+  % supplies the rest. Field by field:
+  %   - mm: sds-phencyclone 382.46 (Section 9); pubchem-phencyclone 382.5
+  %     (computed). Formula C29H18O on both.
+  %   - mp: sds-phencyclone 245--249 degC / 473--480.2 degF (Section 9). No
+  %     other source.
+  %   - bp: SDS "No information available" -- left blank.
+  %   - density: SDS "No data available" -- left blank.
+  %   - solubility: SDS "Insoluble in water"; no figure given, so none is
+  %     printed.
+  %   - flammability: SDS flash point "No information available". NFPA 0/1/0
+  %     (flammability 1) is on the SDS but is not a flash point, so no
+  %     flammability class is claimed -- left blank.
+  %   - hazards: sds-phencyclone (OSHA HazCom 2024, Section 2): "not
+  %     considered hazardous", label elements none required. PubChem has no
+  %     GHS data for this CID, so there is nothing to disagree with.
+  name         = Phencyclone,
+  mm           = 382.46,
+  mp           = 245--249,
+  bp           = ---,
+  density      = ---,
+  solubility   = insoluble,
+  flammability = ---,
+  hazards      = {Not classified hazardous under OSHA HazCom 2024 (SDS)},
+  source       = {pubchem-phencyclone, sds-phencyclone},
+}
+
+\DeclareChemical{norbornadiene}{
+  % LR8 (Reaction of Phencyclone with Norbornadiene, Unit 19).
+  % CAS 121-46-0, CID 8473; crc97 name 2,5-norbornadiene (bicyclo[2.2.1]hepta-
+  % 2,5-diene). PubChem's experimental properties hold only the flash point,
+  % vapour pressure and logP -- no mp, bp, density or solubility figure (the
+  % SpringerMaterials link is the usual dead one) -- so crc97 supplies those.
+  % Field by field:
+  %   - mm: pubchem-norbornadiene 92.14 (computed); crc97 92.139.
+  %   - mp: crc97 (Physical Constants of Organic Compounds, No. 8263,
+  %     p. 3-422) -19(1).
+  %   - bp: crc97 90(1), same entry.
+  %   - density: crc97 0.9064 g/cm3 at 20 degC, same entry.
+  %   - solubility: crc97 "i H2O" (miscible with toluene, soluble in EtOH,
+  %     ether, acetone, benzene); PubChem's physical description (CAMEO)
+  %     "insoluble in water". No figure given.
+  %   - flammability: PubChem flash point -6 degF (NFPA, 2010) = -21 degC.
+  %     Converted by hand; the record has no other flash point.
+  %   - hazards: PubChem GHS (84 reports): Danger; H225 highly flammable
+  %     liquid and vapour (100%); a minority of notifications (13.1%) add
+  %     H314 severe skin burns and eye damage and H318, not printed here. The
+  %     Hazards Summary says it may polymerize (the commercial product is
+  %     stabilized with BHT) and the ERG warns of explosive polymerization on
+  %     heating. No SDS has been filed for it.
+  name         = Norbornadiene,
+  mm           = 92.14,
+  mp           = $-19$,
+  bp           = 90,
+  density      = {0.9064 (20\,\si{\celsius})},
+  solubility   = insoluble,
+  flammability = {$-21$\,\si{\celsius} flash point},
+  hazards      = {Highly flammable liquid and vapour; may polymerize on
+                  heating (PubChem GHS and Hazards Summary)},
+  source       = {pubchem-norbornadiene, crc97},
+}
+
+\DeclareChemical{phencyclone-norbornadiene-adduct}{
+  % LR8 (Reaction of Phencyclone with Norbornadiene, Unit 19). The [4+2]
+  % adduct, C36H26O (Fig. 19.2 of the manual); no CID or CAS on file here and
+  % PubChem was not searched for it. Field by field:
+  %   - mm: 474.60, calculated from the formula (C 12.011, H 1.008, O 15.999);
+  %     phencyclone 382.46 + norbornadiene 92.14 = 474.60, consistent.
+  %   - mp: palleros2000, Expt E19A.2, 230--232 degC with decomposition on
+  %     heating (loss of CO, then a retro-Diels--Alder). Nothing else has a
+  %     value; crc97 was not searched.
+  %   - bp, density, solubility, flammability, hazards: no source -- left as
+  %     ---, not inferred from the reactants.
+  name         = {Phencyclone--norbornadiene adduct},
+  mm           = 474.60,
+  mp           = {230--232 (dec.)},
+  bp           = ---,
+  density      = ---,
+  solubility   = ---,
+  flammability = ---,
+  hazards      = ---,
+  source       = palleros2000,
 }
