@@ -12,7 +12,7 @@
 %  Manual: texdoc nulabreport  (or docs/nulabreport-manual.pdf in this package)
 % ==============================================================================
 \NeedsTeXFormat{LaTeX2e}
-\ProvidesPackage{nulabreport}[2026/10/19 v1.28.13 NU chemistry lab-report house style]
+\ProvidesPackage{nulabreport}[2026/10/19 v1.28.14 NU chemistry lab-report house style]
 
 % ---------------------------------------------------------------------------
 %  Course options. Each one only picks the right-hand half of the footer
@@ -237,6 +237,12 @@
 % reference or citation is plain text (black, no underline), only an external
 % hyperlink is coloured and underlined. \LabUrlUnderline is a switch for that
 % underline (LuaLaTeX only; see the hook in \S12).
+% \LabBodyColour (v1.28.14) is the colour of running text, by name, for whatever
+% should read as plain text: scheme=word's cross-references and citations use
+% it rather than a literal `black`. It is only read, so setting it
+% (\renewcommand{\LabBodyColour}{...} in preamble.tex) recolours those links
+% and nothing else; it does not recolour the body text itself.
+\newcommand{\LabBodyColour}{black}
 \newcommand{\LabRefColour}{\LabLinkColour}
 \newcommand{\LabCiteColour}{\LabLinkColour}
 \newcommand{\LabUrlColour}{\LabLinkColour}
@@ -275,8 +281,8 @@
   % in Word's hyperlink blue, underlined (the author's request, 2026-10-19;
   % colour and underline measured from the departmental .dotx, see LabWordLink).
   \renewcommand{\LabLinkColour}{numaroon}%
-  \renewcommand{\LabRefColour}{black}%
-  \renewcommand{\LabCiteColour}{black}%
+  \renewcommand{\LabRefColour}{\LabBodyColour}%
+  \renewcommand{\LabCiteColour}{\LabBodyColour}%
   \renewcommand{\LabUrlColour}{LabWordLink}%
   \Lab@urlunderlinetrue}
 
