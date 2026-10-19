@@ -17,6 +17,13 @@ check an install is not stale.
 
 ---
 
+## v1.28.13 — 2026-10-19
+The captions of `\prelabphysical` and `\prelabhazards` tables are now above the table, like every other booktabs table (they were below). Both environments were first built by copying `chemicalstable`, whose Word-grid table has its caption below (`\LabCaptionOf` after `\end{longtable}`); the 2026-09-21 fix that gave them booktabs rules did not move the caption. It is now a real `\caption{...}\\` as the longtable's first row, the way `labtabularbt` and `nulabreport.lua` put it, with `\LTcapwidth` at `\linewidth` (the tables span the text width), and the `\addtocounter{table}{-1}` correction and the `-0.4\baselineskip` that went with the caption below are gone. `chemicalstable` (the Word grid) keeps its caption below. Nothing to change in a report.
+
+Verified on a prelab built with `pdfmd --no-cache` (`prelab-metadata.yaml`, one `\prelabphysical` and one `\prelabhazards`): both captions centred above their tables, numbered 1 and 2; looked at the render.
+
+---
+
 ## v1.28.12 — 2026-10-19
 `scheme=word` (the genchem default) now colours links the way a Word document does. Cross-references (`\ref`, `\cref`) and citation markers are plain black text, no longer the footer badge's maroon; only an external address (`\url`, `\href`, a URL in the bibliography) is coloured, in Word's own hyperlink blue `#0000FF`, and underlined. This was the one place a genchem PDF differed from the departmental Word form printed to PDF. `black` and `gold` are unchanged (all three kinds still follow `\LabLinkColour`, `nuirred`).
 
