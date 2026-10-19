@@ -17,6 +17,11 @@ check an install is not stale.
 
 ---
 
+## v1.28.14 — 2026-10-19
+`scheme=word`'s cross-reference and citation colour is no longer a literal `black` in the scheme: it reads the new `\LabBodyColour` (default `black`), the colour of running text by name, so `\renewcommand{\LabBodyColour}{...}` in `preamble.tex` changes both. `\LabBodyColour` is only read by those links; it does not recolour the body text. No change to any render (the default is the same colour).
+
+---
+
 ## v1.28.13 — 2026-10-19
 The captions of `\prelabphysical` and `\prelabhazards` tables are now above the table, like every other booktabs table (they were below). Both environments were first built by copying `chemicalstable`, whose Word-grid table has its caption below (`\LabCaptionOf` after `\end{longtable}`); the 2026-09-21 fix that gave them booktabs rules did not move the caption. It is now a real `\caption{...}\\` as the longtable's first row, the way `labtabularbt` and `nulabreport.lua` put it, with `\LTcapwidth` at `\linewidth` (the tables span the text width), and the `\addtocounter{table}{-1}` correction and the `-0.4\baselineskip` that went with the caption below are gone. `chemicalstable` (the Word grid) keeps its caption below. Nothing to change in a report.
 
