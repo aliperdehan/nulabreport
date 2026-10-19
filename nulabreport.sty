@@ -12,7 +12,7 @@
 %  Manual: texdoc nulabreport  (or docs/nulabreport-manual.pdf in this package)
 % ==============================================================================
 \NeedsTeXFormat{LaTeX2e}
-\ProvidesPackage{nulabreport}[2026/10/19 v1.28.11 NU chemistry lab-report house style]
+\ProvidesPackage{nulabreport}[2026/10/19 v1.28.12 NU chemistry lab-report house style]
 
 % ---------------------------------------------------------------------------
 %  Course options. Each one only picks the right-hand half of the footer
@@ -214,6 +214,11 @@
 % <<< irspec-excerpt:nugold
 \definecolor{nuolive}{HTML}{58574B}    % official wordmark
 \definecolor{LabFooterBg}{HTML}{000000}
+% Word's own hyperlink colour, for scheme=word (v1.28.12). Measured, not recalled:
+% the Hyperlink character style of the departmental CHEM101L and CHEM211L .dotx
+% (word/styles.xml) is <w:color w:val="0000FF" w:themeColor="hyperlink"/> with
+% <w:u w:val="single"/>, and the theme's <a:hlink> is srgbClr 0000FF in both.
+\definecolor{LabWordLink}{HTML}{0000FF}
 \newcommand{\LabPageNumColour}{white}
 \newcommand{\LabLogoFile}{nu-logo-black}
 % Hyperlink/citation colour — see \S12's \hypersetup, which reads this rather
@@ -225,19 +230,37 @@
 % links read as the same house accent colour as the page badge on a genchem
 % report.
 \newcommand{\LabLinkColour}{nuirred}
+% Per-kind link colours (v1.28.12). Cross-references (\ref, \cref), citation
+% markers and external addresses (\url, \href) each read their own macro, and by
+% default all three follow \LabLinkColour, so the black and gold schemes are
+% unchanged. scheme=word splits them the way a Word document does: a cross-
+% reference or citation is plain text (black, no underline), only an external
+% hyperlink is coloured and underlined. \LabUrlUnderline is a switch for that
+% underline (LuaLaTeX only; see the hook in \S12).
+\newcommand{\LabRefColour}{\LabLinkColour}
+\newcommand{\LabCiteColour}{\LabLinkColour}
+\newcommand{\LabUrlColour}{\LabLinkColour}
+\newif\ifLab@urlunderline \Lab@urlunderlinefalse
 
 \newcommand{\LabScheme}[1]{%
   \expandafter\ifx\csname Lab@scheme@#1\endcsname\relax
     \PackageWarning{nulabreport}{Unknown scheme `#1'; keeping the current one}%
   \else \csname Lab@scheme@#1\endcsname \fi}
+% black and gold put the per-kind link colours back to following \LabLinkColour,
+% so \labsetup{scheme=word} followed by scheme=black does not keep Word's.
+\newcommand{\Lab@linkdefaults}{%
+  \renewcommand{\LabRefColour}{\LabLinkColour}%
+  \renewcommand{\LabCiteColour}{\LabLinkColour}%
+  \renewcommand{\LabUrlColour}{\LabLinkColour}%
+  \Lab@urlunderlinefalse}
 \newcommand{\Lab@scheme@black}{%
   \renewcommand{\LabLogoFile}{nu-logo-black}%
   \colorlet{LabFooterBg}{black}\renewcommand{\LabPageNumColour}{white}%
-  \renewcommand{\LabLinkColour}{nuirred}}
+  \renewcommand{\LabLinkColour}{nuirred}\Lab@linkdefaults}
 \newcommand{\Lab@scheme@gold}{%
   \renewcommand{\LabLogoFile}{nu-logo-gold}%
   \colorlet{LabFooterBg}{nuolive}\renewcommand{\LabPageNumColour}{white}%
-  \renewcommand{\LabLinkColour}{nuirred}}
+  \renewcommand{\LabLinkColour}{nuirred}\Lab@linkdefaults}
 \newcommand{\Lab@scheme@word}{%
   \renewcommand{\LabLogoFile}{nu-logo.png}%
   % Page number is BLACK on the maroon badge under the real departmental
@@ -245,9 +268,17 @@
   % Word template; the earlier white was carried over unchecked from the
   % black/gold schemes, where white is in fact correct against a dark badge).
   \colorlet{LabFooterBg}{numaroon}\renewcommand{\LabPageNumColour}{black}%
-  % Links/citations match the footer badge's own maroon exactly — same
-  % colour value, not a separate red — per the author's request, 2026-09-13.
-  \renewcommand{\LabLinkColour}{numaroon}}
+  % \LabLinkColour stays the footer badge's own maroon (same colour value, not
+  % a separate red; the author's request, 2026-09-13) for anything that still
+  % reads it, but since v1.28.12 nothing in a report does: the Word original
+  % shows cross-references and citations as plain text and an external address
+  % in Word's hyperlink blue, underlined (the author's request, 2026-10-19;
+  % colour and underline measured from the departmental .dotx, see LabWordLink).
+  \renewcommand{\LabLinkColour}{numaroon}%
+  \renewcommand{\LabRefColour}{black}%
+  \renewcommand{\LabCiteColour}{black}%
+  \renewcommand{\LabUrlColour}{LabWordLink}%
+  \Lab@urlunderlinetrue}
 
 % Apply the genchem default scheme recorded above, now that \LabScheme exists.
 % A \labsetup{scheme=...} later in a report's own preamble still wins, since
@@ -2845,8 +2876,34 @@
 % separate hyperref key from linkcolor/citecolor, so it needed the same
 % override explicitly; it was simply missed the first time.
 \AtBeginDocument{\hypersetup{colorlinks=true,
-  linkcolor=\LabLinkColour, citecolor=\LabLinkColour, urlcolor=\LabLinkColour,
+  linkcolor=\LabRefColour, citecolor=\LabCiteColour, urlcolor=\LabUrlColour,
   pdfborder={0 0 0}}}
+% Underline for an external address (v1.28.12), when the scheme asks for it
+% (\LabUrlUnderline: scheme=word, which is Word's Hyperlink style). hyperref
+% builds every \url and \href through \hyper@linkurl{<text>}{<address>}; wrapping
+% <text> in lua-ul's \underLine keeps the line under a long address that breaks
+% across lines, which ulem and soul cannot do for \url. LuaLaTeX only (lua-ul is
+% a node-list package); elsewhere the address is coloured but not underlined.
+% The rule's position is the font's own underline: STIX Two Text's post table has
+% underlinePosition -78 and underlineThickness 51 (1000 units/em, read with
+% fontTools from dependencies/vendor/fonts), i.e. its top 0.078em below the
+% baseline, 0.051em thick, so top=-0.078em, bottom=-0.129em. lua-ul's own default
+% (-.65ex..-.75ex) sits so deep that it deepens the line box by about 1.6pt and
+% moved everything after a paragraph's last line (measured, 12pt STIX); this one
+% stays inside the strut, so the line box is unchanged. Tied to STIX Two Text:
+% change both numbers if mainfont changes.
+% Deferred to \begin{document} because hyperref's driver defines the macro late.
+\ifLuaTeX
+  \RequirePackage{lua-ul}
+  \AtBeginDocument{%
+    \let\Lab@hyper@linkurl\hyper@linkurl
+    \def\hyper@linkurl#1#2{%
+      \ifLab@urlunderline
+        \Lab@hyper@linkurl{\underLine[top=-0.078em, bottom=-0.129em]{#1}}{#2}%
+      \else
+        \Lab@hyper@linkurl{#1}{#2}%
+      \fi}}
+\fi
 \RequirePackage[capitalize,noabbrev]{cleveref}
 % \xoverline{x} — an overline scaled to the symbol rather than to the widest
 % possible box, so a sample mean reads as x-bar instead of x-with-a-long-lid.

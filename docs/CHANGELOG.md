@@ -17,6 +17,17 @@ check an install is not stale.
 
 ---
 
+## v1.28.12 — 2026-10-19
+`scheme=word` (the genchem default) now colours links the way a Word document does. Cross-references (`\ref`, `\cref`) and citation markers are plain black text, no longer the footer badge's maroon; only an external address (`\url`, `\href`, a URL in the bibliography) is coloured, in Word's own hyperlink blue `#0000FF`, and underlined. This was the one place a genchem PDF differed from the departmental Word form printed to PDF. `black` and `gold` are unchanged (all three kinds still follow `\LabLinkColour`, `nuirred`).
+
+How: `\LabLinkColour` is split into `\LabRefColour`, `\LabCiteColour` and `\LabUrlColour`, which `nulabreport.sty` §12's `\hypersetup` now reads (`linkcolor`, `citecolor`, `urlcolor`); each defaults to `\LabLinkColour`, `\Lab@scheme@black/gold` put them back to that, and `\Lab@scheme@word` sets black, black and `LabWordLink`. The colour is measured, not recalled: the `Hyperlink` character style of the departmental `CHEM101L LR.dotx`, `CHEM211L LR.dotx` and `office/nulabreport-reference.dotx` is `w:color 0000FF` with `w:u single`, and the theme's `hlink` is `0000FF` (not the `0563C1` of a stock Office 2013+ theme). The underline is a `\hyper@linkurl` wrapper around lua-ul's `\underLine` (LuaLaTeX only, as pinned in `metadata.yaml`; on another engine the address is coloured, not underlined), switched by `\Lab@urlunderline`, which only `scheme=word` turns on. lua-ul draws it through the line, so a wrapped `\url` keeps its line under both pieces.
+
+The rule's position is STIX Two Text's own underline (`post` table: position -78, thickness 51 of 1000 per em, read with fontTools): `top=-0.078em, bottom=-0.129em`. lua-ul's default sits deeper and deepened the last line of a paragraph by 1.6 pt, moving everything after it (measured on a test paragraph with an underlined link at its end: 175.29 pt without underline, 176.9 pt with the default rule, 175.29 pt with this one). Change both numbers if `mainfont` changes.
+
+Verified on a genchem test report built with `pdfmd --no-cache`: `[1]`, `[2]`, "Table 1" and "Section 2" are black; a long PubChem address wrapping across two lines is blue with a line under both pieces; an inline `[link](...)` likewise; line positions on the page are identical to the build without the underline. Looked at in 300 dpi crops.
+
+---
+
 ## v1.28.11 — 2026-10-19
 A scheme pasted from mol2chemfig that contains a wavy ("either" stereo) bond failed with `Package pgfkeys Error: I do not know the key '/tikz/mcfwavy'`. mol2chemfig writes that bond as `-[,,,,mcfwavy]`, which chemfig hands to TikZ as a path option, and defines the style `mcfwavy` in its own preamble; here nothing defined it. `nulabreport.sty` §11 (Chemistry) now defines it with mol2chemfig's own values (`decorate`, `snake`, amplitude 0.4 mm, segment length 2 mm, pre/post length 0 mm), right after the `\setchemfig` settings, and loads `decorations.pathmorphing` explicitly (the snake decoration lives there; pgfplots happened to load it already). Nothing to change in a report: a mol2chemfig scheme works without extra setup.
 
