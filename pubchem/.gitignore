@@ -1,0 +1,16 @@
+# What is tracked here: the scripts, the docs, and the two small indexes.
+# Everything below is either re-fetchable (fetch.py --restore, the url in each bib
+# entry) or someone else's copyrighted text (CRC Handbook, vendor SDSs).
+
+# PubChem records, filed (parsed/) and freshly dropped (root)
+/parsed/
+/COMPOUND_CID_*.json
+/REFCHEM_RefChemID_*.json
+/*.json.part
+
+# CRC Handbook: the PDF (a symlink to the copy outside git) and its text layer
+/*.pdf
+/crc/crc97.txt
+
+# Vendor SDSs
+/SDSs/*.pdf
