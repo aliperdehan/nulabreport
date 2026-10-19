@@ -140,6 +140,8 @@ test's "irspec excerpt" check fails when it has drifted: `python3 dependencies/m
 | `nulabreport.lua` | Markdown tables → house-style ruled tables. pandoc 3 AST only. |
 | `chemicals.tex` | Compound library. Add compounds here, never inline in a report. |
 | `nulab.bib` | Shared bibliography, mostly PubChem, keyed to the compounds. |
+| `pubchem/` | Where `chemicals.tex` and `nulab.bib` get their values: PubChem JSON cache, CRC Handbook lookup, vendor SDSs, with their lookup/fetch scripts. Only scripts, docs and two small indexes are in git; the data is ignored (copyright, size). Read `pubchem/CLAUDE.md` before adding a compound. |
+| `pack.py` | Zips the package small for a classmate or an AI agent (`~/Downloads/nulabreport-vX.Y.Z.zip`, ~0.7 MB): core files and CLAUDE.md by default, `--with tools,templates,...` or `--all` for more, `--list` for the groups. Reads git's file list, so ignored data (pubchem/) never goes in; never packs `.git`, `backups/`, `_superseded/`. |
 | `nu-labreport.csl` | Citation style: APA 7 with superscript bracket citations. |
 | `metadata.yaml`, `preamble.tex` | Templates copied into each course folder. |
 | `install.sh` | Symlinks the folder into `TEXMFHOME` and the CSL into pandoc's data directory. Nothing is ever copied into TeX Live. |
