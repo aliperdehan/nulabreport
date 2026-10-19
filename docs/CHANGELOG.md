@@ -17,6 +17,13 @@ check an install is not stale.
 
 ---
 
+## v1.28.11 — 2026-10-19
+A scheme pasted from mol2chemfig that contains a wavy ("either" stereo) bond failed with `Package pgfkeys Error: I do not know the key '/tikz/mcfwavy'`. mol2chemfig writes that bond as `-[,,,,mcfwavy]`, which chemfig hands to TikZ as a path option, and defines the style `mcfwavy` in its own preamble; here nothing defined it. `nulabreport.sty` §11 (Chemistry) now defines it with mol2chemfig's own values (`decorate`, `snake`, amplitude 0.4 mm, segment length 2 mm, pre/post length 0 mm), right after the `\setchemfig` settings, and loads `decorations.pathmorphing` explicitly (the snake decoration lives there; pgfplots happened to load it already). Nothing to change in a report: a mol2chemfig scheme works without extra setup.
+
+Verified: a one-line document with `\chemfig{A-[,,,,mcfwavy]B}` gives the error above on v1.28.10 and compiles on this version with a wavy bond drawn, looked at in a 400 dpi crop. Only that was run: no smoke test (neither `--quick` nor the full run) and no check was added for it.
+
+---
+
 ## v1.28.10 — 2026-10-16
 The eight IR scripts (`spa_tool.py`, `spa_peaks.py`, `jdx_tool.py`, `ir_digitize.py`, `ir_organize.py`, `ir_corr.py`, `absorbance_to_transmittance.py`, `absorptivity_to_absorbance.py`) moved to the public `irspec` package (`~/dev/py/irspec`, command `irspec`, 0.1.0). The files at the old paths in `tools/` now only forward to it, so every old command line, HOWTO recipe and `import ir_digitize` (`spectrum_digitize.py` uses its helpers) keeps working: with `irspec` installed or on `PYTHONPATH` they run its code; without it they run the previous copies, kept in the tracked `tools/_superseded/`, and print one note on stderr. Patch bump (shipped files other than the `.sty` changed; nothing a report is written with did). Not in irspec: `palleros_figs.py`, `spectrum_digitize.py`, `gc_tool.py`, `tlc_contour.py`, `scan_clean.py`, `parse_vqud.py`.
 

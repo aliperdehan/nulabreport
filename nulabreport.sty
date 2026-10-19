@@ -12,7 +12,7 @@
 %  Manual: texdoc nulabreport  (or docs/nulabreport-manual.pdf in this package)
 % ==============================================================================
 \NeedsTeXFormat{LaTeX2e}
-\ProvidesPackage{nulabreport}[2026/10/16 v1.28.10 NU chemistry lab-report house style]
+\ProvidesPackage{nulabreport}[2026/10/19 v1.28.11 NU chemistry lab-report house style]
 
 % ---------------------------------------------------------------------------
 %  Course options. Each one only picks the right-hand half of the footer
@@ -2587,6 +2587,26 @@
 % bonds are not joined automatically by default; this setting fixes it
 % the default 1.5ex cram width is too thick; 0.6ex is a good compromise
 \setchemfig{cram width=0.6ex, bond join}
+
+% mol2chemfig's wavy bond (v1.28.11), the "either" stereo bond. mol2chemfig
+% writes it as a chemfig bond with the TikZ style `mcfwavy` (`-[,,,,mcfwavy]`)
+% and defines the style in its own preamble; a scheme pasted from it failed
+% here with "I do not know the key '/tikz/mcfwavy'". Values are mol2chemfig's.
+% The snake decoration comes from decorations.pathmorphing, which pgfplots
+% happens to load too; asked for here so this does not depend on that.
+\usetikzlibrary{decorations.pathmorphing}
+\tikzset{
+  mcfwavy/.style={
+    decorate,
+    decoration={
+      snake,
+      amplitude=0.4mm,
+      segment length=2mm,
+      post length=0mm,
+      pre length=0mm
+    }
+  }
+}
 
 % Reaction-scheme arrows sized to their labels (v1.17.0). chemfig draws a
 % scheme arrow at `arrow coeff` x `compound sep` (default 1 x 5em), minus
