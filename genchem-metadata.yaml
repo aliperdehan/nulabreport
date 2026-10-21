@@ -34,6 +34,11 @@ pdfmd-options:
   strip-comments: false
   bundle-packages: true
   attach-csl: true
+  # Tables read from CSV files (pdfmd v3.27.2+): up to 30 rows and 10 columns
+  # before a table is cut (pdfmd default: 10 x 7); a block rows= / cols= wins.
+  csv:
+    rows: 30
+    cols: 10
   # Pinned to lualatex (v1.23.0; was the `tex` family, whose chain is
   # lualatex -> xelatex -> pdflatex). Under xelatex the variable STIX Two Text
   # that macOS ships has no Bold/BoldItalic face wired up, so headings and

@@ -17,6 +17,15 @@ check an install is not stale.
 
 ---
 
+## v1.28.15 — 2026-10-21
+`nu-labreport.csl` now prints "Retrieved <date>, from <URL>" for every web source that has an access date (`urldate` in the bib), whether or not the entry also has a year. The style took the APA rule literally and printed the date only for sources with no `issued` and no `status`, so an entry such as `pubchem-qca-lr4` (`year = {2026}`, `urldate = {2026-10-21}`) showed the URL alone. The CHEM220L LR3 grader asked for "the dates of access for web links" and said the next report would lose 3 marks. The condition in the `source-DOI-URL` macro is now `<if variable="accessed">`. Books, and any source without a `urldate`, are unchanged; a source with a DOI still shows the DOI only.
+
+Verified with `pandoc --citeproc` on four entries (a PubChem and a Fisher SDS entry with `urldate`, `crc97` and `harris2010` without): the first two end with "Retrieved October 21, 2026, from https://…", the two books are unchanged.
+
+Also in this version, `genchem-metadata.yaml`'s `pdfmd-options` gets `csv: {rows: 30, cols: 10}` (pdfmd v3.27.2+). Tables read from a CSV file were cut at pdfmd's default of 10 rows by 7 columns, so a larger results table lost its last rows or columns in the PDF. A `rows=` / `cols=` set on the table itself still wins. Nothing to change in a report.
+
+---
+
 ## v1.28.14 — 2026-10-19
 `scheme=word`'s cross-reference and citation colour is no longer a literal `black` in the scheme: it reads the new `\LabBodyColour` (default `black`), the colour of running text by name, so `\renewcommand{\LabBodyColour}{...}` in `preamble.tex` changes both. `\LabBodyColour` is only read by those links; it does not recolour the body text. No change to any render (the default is the same colour).
 
