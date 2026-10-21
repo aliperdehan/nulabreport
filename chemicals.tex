@@ -1784,3 +1784,98 @@
   hazards      = ---,
   source       = palleros2000,
 }
+
+% --- CHEM220L LR4 (complexometric EDTA titration, Ca2+ / Mg2+), 2026-10-21 ---
+
+\DeclareChemical{edta-disodium-dihydrate}{
+  % CHEM220L LR4 -- the titrant, Na2H2Y.2H2O. CID 636371, CAS 6381-92-6 (the
+  % dihydrate; the anhydrous salt, 139-33-3, is a different record). Field by
+  % field:
+  %   - mm: 372.24 (pubchem-edta-disodium-dihydrate); crc97 372.237, same.
+  %   - mpbp: decomposes, so one merged cell. crc97 (Physical Constants of
+  %     Organic Compounds, No. 5019, p. 3-256): 242 dec; PubChem lists
+  %     "MP: 242 degC" for the dihydrate and, elsewhere, 252 degC
+  %     (decomposes). 242 is the value both sources share.
+  %   - density: neither PubChem nor crc97 has one -- left as ---.
+  %   - solubility: PubChem's only figure, "108 g/100 mL at 20 degC", is not
+  %     entered: it looks like a unit slip for 108 g/L (10.8 g/100 mL), but no
+  %     source read here says so, and crc97 has no solubility for this entry.
+  %     Left as --- until a second source (a vendor SDS) is filed.
+  %   - flammability: PubChem, flash point > 100 degC (the record also says
+  %     "assumed to be combustible" as a dry powder).
+  %   - hazards: PubChem GHS -- not classified (6 of 6 reports meet no
+  %     hazard criteria).
+  name         = {Disodium EDTA dihydrate},
+  mm           = 372.24,
+  mpbp         = {242 (dec.)},
+  density      = ---,
+  solubility   = ---,
+  flammability = {$>100$\,\si{\celsius} flash point},
+  hazards      = {Not classified},
+  source       = {pubchem-edta-disodium-dihydrate, crc97},
+}
+
+\DeclareChemical{magnesium-chloride-hexahydrate}{
+  % CHEM220L LR4 -- weighed into the EDTA solution (0.0426 g per litre). CID
+  % 24644, CAS 7791-18-6. Field by field:
+  %   - mm: 203.30 (PubChem), crc97 203.302.
+  %   - mpbp: PubChem has no melting point; crc97 (Physical Constants of
+  %     Inorganic Compounds, No. 1621, p. 4-71): ~100 degC with
+  %     decomposition (loss of water).
+  %   - density: crc97 1.56; PubChem has 1.59 at 25 degC. The two sources
+  %     differ; crc97 is used (it is already cited in the report).
+  %   - solubility: crc97, 56.0 g per 100 g water at 25 degC (PubChem has none).
+  %   - flammability: no source read here states one -- left as ---.
+  %   - hazards: PubChem GHS -- not classified (204 of 210 reports meet no
+  %     hazard criteria).
+  name         = \ce{MgCl2.6H2O},
+  mm           = 203.30,
+  mpbp         = {$\sim$100 (dec.)},
+  density      = 1.56,
+  solubility   = {56.0\,\si{\gram}/100\,\si{\gram}},
+  flammability = ---,
+  hazards      = {Not classified},
+  source       = {pubchem-magnesium-chloride-hexahydrate, crc97},
+}
+
+\DeclareChemical{ammonium-chloride}{
+  % CHEM220L LR4 -- the NH3/NH4Cl pH 10 buffer. CID 25517, CAS 12125-02-9.
+  % Field by field:
+  %   - mm: 53.49 (PubChem), crc97 53.492.
+  %   - mpbp: it sublimes rather than melting. Both sources give 338 degC
+  %     (PubChem "338 degC (sublimes)"; crc97 No. 93, p. 4-46: bp 338 sp,
+  %     mp 520.1 tp, dec).
+  %   - density: 1.519 (crc97; PubChem's HSDB line agrees, 1.519 g/cm3).
+  %   - solubility: 39.5 g per 100 g water at 25 degC (crc97 and PubChem agree).
+  %   - flammability: PubChem, "Not flammable" / "Noncombustible Solid".
+  %   - hazards: PubChem GHS, H302 and H319 in 99.9% of the 3391 reports.
+  name         = \ce{NH4Cl},
+  mm           = 53.49,
+  mpbp         = {338 (subl.)},
+  density      = 1.519,
+  solubility   = {39.5\,\si{\gram}/100\,\si{\gram}},
+  flammability = non-flammable,
+  hazards      = {Harmful if swallowed; causes serious eye irritation},
+  source       = {pubchem-ammonium-chloride, crc97},
+}
+
+\DeclareChemical{eriochrome-black-t}{
+  % CHEM220L LR4 -- the metal indicator. CID 135465089 (PubChem's title is
+  % "C.I. Mordant Black 11, monosodium salt"), CAS 1787-61-7. The record has no
+  % experimental properties and no GHS section, so most fields are blank:
+  %   - mm: 461.4 (PubChem), crc97 461.380.
+  %   - solubility: crc97 (No. 4741, p. 3-242), "s H2O, EtOH, MeOH" -- soluble,
+  %     qualitative only.
+  %   - mp, bp, density, flammability, hazards: no source read here has one --
+  %     left as ---, not inferred. A vendor SDS would fill flammability and
+  %     hazards (none is filed in pubchem/SDSs yet).
+  name         = {Eriochrome Black T},
+  mm           = 461.4,
+  mp           = ---,
+  bp           = ---,
+  density      = ---,
+  solubility   = soluble,
+  flammability = ---,
+  hazards      = ---,
+  source       = {pubchem-eriochrome-black-t, crc97},
+}
