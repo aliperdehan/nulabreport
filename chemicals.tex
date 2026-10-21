@@ -1791,43 +1791,62 @@
   % CHEM220L LR4 -- the titrant, Na2H2Y.2H2O. CID 636371, CAS 6381-92-6 (the
   % dihydrate; the anhydrous salt, 139-33-3, is a different record). Field by
   % field:
-  %   - mm: 372.24 (pubchem-edta-disodium-dihydrate); crc97 372.237, same.
+  %   - mm: 372.24 (pubchem-edta-disodium-dihydrate); crc97 372.237 and the
+  %     Fisher SDS (sds-edta-disodium-dihydrate, S311500, rev. 18-Dec-2025,
+  %     no. 9) 372.23 agree.
   %   - mpbp: decomposes, so one merged cell. crc97 (Physical Constants of
-  %     Organic Compounds, No. 5019, p. 3-256): 242 dec; PubChem lists
-  %     "MP: 242 degC" for the dihydrate and, elsewhere, 252 degC
-  %     (decomposes). 242 is the value both sources share.
-  %   - density: neither PubChem nor crc97 has one -- left as ---.
-  %   - solubility: PubChem's only figure, "108 g/100 mL at 20 degC", is not
-  %     entered: it looks like a unit slip for 108 g/L (10.8 g/100 mL), but no
-  %     source read here says so, and crc97 has no solubility for this entry.
-  %     Left as --- until a second source (a vendor SDS) is filed.
+  %     Organic Compounds, No. 5019, p. 3-256): 242 dec; PubChem "MP: 242
+  %     degC" and, elsewhere, 252 degC (decomposes); the SDS (Section 9)
+  %     gives 252 degC and decomposition above 252. The sources span
+  %     242--252, so the range is given.
+  %   - density: PubChem, crc97 and the SDS ("No data available") have none
+  %     -- left as ---.
+  %   - solubility: the SDS says only "Soluble" (Section 9), which is used.
+  %     PubChem's "108 g/100 mL at 20 degC" is not entered: it looks like a
+  %     unit slip for 108 g/L (10.8 g/100 mL), but nothing read here says so,
+  %     and crc97 and the SDS give no number.
   %   - flammability: PubChem, flash point > 100 degC (the record also says
-  %     "assumed to be combustible" as a dry powder).
-  %   - hazards: PubChem GHS -- not classified (6 of 6 reports meet no
-  %     hazard criteria).
+  %     "assumed to be combustible" as a dry powder); the SDS has no flash
+  %     point ("No information available").
+  %   - hazards: the sources DISAGREE. PubChem GHS -- not classified (6 of 6
+  %     reports meet no hazard criteria). The SDS (Section 2, OSHA HazCom
+  %     2024) classifies it hazardous: acute inhalation toxicity, dusts and
+  %     mists, category 4 ("Harmful if inhaled"), and STOT repeated
+  %     exposure category 2, respiratory system ("May cause damage to organs
+  %     through prolonged or repeated exposure"). Both are given, as for khp.
   name         = {Disodium EDTA dihydrate},
   mm           = 372.24,
-  mpbp         = {242 (dec.)},
+  mpbp         = {242--252 (dec.)},
   density      = ---,
-  solubility   = ---,
+  solubility   = soluble,
   flammability = {$>100$\,\si{\celsius} flash point},
-  hazards      = {Not classified},
-  source       = {pubchem-edta-disodium-dihydrate, crc97},
+  hazards      = {Harmful if inhaled; may damage respiratory system on
+                  repeated exposure (SDS, OSHA HazCom 2024); not classified
+                  (PubChem GHS)},
+  source       = {pubchem-edta-disodium-dihydrate, crc97, sds-edta-disodium-dihydrate},
 }
 
 \DeclareChemical{magnesium-chloride-hexahydrate}{
   % CHEM220L LR4 -- weighed into the EDTA solution (0.0426 g per litre). CID
   % 24644, CAS 7791-18-6. Field by field:
-  %   - mm: 203.30 (PubChem), crc97 203.302.
+  %   - mm: 203.30 (PubChem), crc97 203.302, Fisher SDS
+  %     (sds-magnesium-chloride-hexahydrate, M33500, rev. 18-Dec-2025, no. 7)
+  %     203.31.
   %   - mpbp: PubChem has no melting point; crc97 (Physical Constants of
   %     Inorganic Compounds, No. 1621, p. 4-71): ~100 degC with
-  %     decomposition (loss of water).
-  %   - density: crc97 1.56; PubChem has 1.59 at 25 degC. The two sources
-  %     differ; crc97 is used (it is already cited in the report).
-  %   - solubility: crc97, 56.0 g per 100 g water at 25 degC (PubChem has none).
-  %   - flammability: no source read here states one -- left as ---.
+  %     decomposition (loss of water). The SDS gives a melting range of
+  %     117 degC and decomposition above 106 degC, consistent with
+  %     dehydration near 100; crc97 is used.
+  %   - density: crc97 and the SDS agree on 1.56 g/cm3; PubChem has 1.59 at
+  %     25 degC, the odd one out.
+  %   - solubility: crc97, 56.0 g per 100 g water at 25 degC (PubChem has
+  %     none). The SDS says 2350 g/L at 20 degC, which does not agree with
+  %     crc97 and is not used.
+  %   - flammability: none of the three sources states one (SDS: flash point
+  %     "No information available") -- left as ---.
   %   - hazards: PubChem GHS -- not classified (204 of 210 reports meet no
-  %     hazard criteria).
+  %     hazard criteria); the SDS (OSHA HazCom 2024) -- not hazardous. They
+  %     agree.
   name         = \ce{MgCl2.6H2O},
   mm           = 203.30,
   mpbp         = {$\sim$100 (dec.)},
@@ -1835,7 +1854,7 @@
   solubility   = {56.0\,\si{\gram}/100\,\si{\gram}},
   flammability = ---,
   hazards      = {Not classified},
-  source       = {pubchem-magnesium-chloride-hexahydrate, crc97},
+  source       = {pubchem-magnesium-chloride-hexahydrate, crc97, sds-magnesium-chloride-hexahydrate},
 }
 
 \DeclareChemical{ammonium-chloride}{
@@ -1862,20 +1881,27 @@
 \DeclareChemical{eriochrome-black-t}{
   % CHEM220L LR4 -- the metal indicator. CID 135465089 (PubChem's title is
   % "C.I. Mordant Black 11, monosodium salt"), CAS 1787-61-7. The record has no
-  % experimental properties and no GHS section, so most fields are blank:
-  %   - mm: 461.4 (PubChem), crc97 461.380.
-  %   - solubility: crc97 (No. 4741, p. 3-242), "s H2O, EtOH, MeOH" -- soluble,
-  %     qualitative only.
-  %   - mp, bp, density, flammability, hazards: no source read here has one --
-  %     left as ---, not inferred. A vendor SDS would fill flammability and
-  %     hazards (none is filed in pubchem/SDSs yet).
+  % experimental properties and no GHS section, so the gaps are filled from
+  % crc97 and from the Fisher SDS (sds-eriochrome-black-t, E512-25, rev.
+  % 18-Dec-2025, no. 6):
+  %   - mm: 461.4 (PubChem); crc97 461.380 and the SDS 461.38 agree.
+  %   - solubility: the sources differ in wording. crc97 (No. 4741, p. 3-242)
+  %     "s H2O, EtOH, MeOH"; SDS Section 9 "Slightly soluble" in water. The
+  %     SDS is the more specific for water and is used.
+  %   - mp, bp, density: SDS Section 9 "No data available" / "No information
+  %     available", PubChem and crc97 have none -- left as ---.
+  %   - flammability: SDS Section 2, "May form combustible dust concentrations
+  %     in air" (flash point: no information available).
+  %   - hazards: SDS Section 2, OSHA HazCom 2024: serious eye irritation,
+  %     category 2 ("Warning"). PubChem has no GHS section, so there is no
+  %     second framework to compare it with.
   name         = {Eriochrome Black T},
   mm           = 461.4,
   mp           = ---,
   bp           = ---,
   density      = ---,
-  solubility   = soluble,
-  flammability = ---,
-  hazards      = ---,
-  source       = {pubchem-eriochrome-black-t, crc97},
+  solubility   = {slightly soluble},
+  flammability = {combustible dust},
+  hazards      = {Causes serious eye irritation (OSHA HazCom 2024, SDS)},
+  source       = {pubchem-eriochrome-black-t, crc97, sds-eriochrome-black-t},
 }
