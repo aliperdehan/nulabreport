@@ -53,6 +53,17 @@ link-citations: true
 # nulabreport.lua's Table(), not by the LaTeX side, so it belongs in THIS
 # file, not preamble.tex — see the ADDENDUM at the top of nulabreport.lua.
 # tablestyle: grid
+#
+# A markdown table with at most this many body rows is kept on one page (it
+# moves to the next page whole instead of splitting). Default 10; 0 lets every
+# table break wherever it falls. One table can override it on its caption
+# line: `Table: Caption. {.keep}` (always whole), `{.nokeep}` (may break),
+# `{keep=6}` (threshold for this table). Read by nulabreport.lua, like
+# `tablestyle`; booktabs tables only (a `tablestyle: grid` table always breaks
+# where it falls). pdfmd >= 3.30.2 can also set it without touching this file:
+# `pdfmd --table-keep 6`, or `table-keep: 6` under `pdfmd-options:` below
+# (the command line wins over pdfmd-options, which wins over this key).
+# tablekeep: 10
 
 pdfmd-options:
   # Split-file reports (pdfmd v3.16.0+): a report.md with a parts/ (or

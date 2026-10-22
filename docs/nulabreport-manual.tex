@@ -849,7 +849,27 @@ these captions.
 A table of ten body rows or fewer is kept whole (v1.18.0): if it does not fit
 in what is left of the page, the entire table moves to the next page instead
 of leaving its last rows under a repeated header there. Longer tables still
-break across pages.
+break across pages. The ten is adjustable (v1.28.16), for the whole report or
+for one table:
+
+\begin{itemize}
+  \item \texttt{tablekeep: 6} in \texttt{metadata.yaml} or the report's front
+  matter sets the limit for every table; \texttt{tablekeep: 0} lets every table
+  break wherever it falls.
+  \item \texttt{pdfmd report.md -{}-table-keep 6}, or \texttt{pdfmd-options:
+  \{table-keep: 6\}} (\texttt{pdfmd} 3.30.2 or later, also in
+  \texttt{pdfmd -{}-setup}), does the same without touching the metadata. The
+  command line wins over \texttt{pdfmd-options}, which wins over
+  \texttt{tablekeep:}.
+  \item One table says it on its caption line, and that wins over all of the
+  above: \texttt{Table: Caption. \{.keep\}} always keeps that table whole
+  (however many rows), \texttt{\{.nokeep\}} lets it break, and
+  \texttt{\{keep=4\}} sets its limit to four rows.
+\end{itemize}
+
+This applies to the booktabs tables only. A \texttt{tablestyle: grid} table
+always breaks wherever it falls: \texttt{longtable} allows a break after every
+\texttt{\textbackslash hline} row, and the no-break row end cannot stop it.
 
 Column widths depend on which kind of markdown table you wrote, and this is
 worth knowing:

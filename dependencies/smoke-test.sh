@@ -762,6 +762,40 @@ then
 else fail "trailing-References fixture failed to build"; sed -n '1,12p' refs-last-build.txt; fi
 
 echo
+echo "== short tables kept whole, and the limit (v1.28.16) =="
+# A 4-row booktabs table is kept whole by default: every row but the last ends `\\*`. The limit is `tablekeep:` (document),
+# `{.keep}` / `{.nokeep}` / `{keep=N}` (one table), and pdfmd's --table-keep. Read off the LaTeX the filter writes, so it
+# does not depend on where a page happens to break; the page-level effect was measured by hand when this was added.
+keep_doc() {  # keep_doc FILE FRONT-MATTER-EXTRA CAPTION-ATTRS
+  printf -- '---\ntitle: T\n%b---\n\n| Run | Mass |\n|---|---:|\n| 1 | 1.01 |\n| 2 | 1.02 |\n| 3 | 1.03 |\n| 4 | 1.04 |\n\nTable: Four rows. %s\n' "$2" "$3" > "$1"
+}
+keep_stars() { pandoc "$1" -t latex --lua-filter=nulabreport.lua 2>/dev/null | grep -c '\\\\\*$'; }
+keep_doc k-default.md "" ""
+keep_doc k-nokeep.md "" "{.nokeep}"
+keep_doc k-keep.md "tablekeep: 0\n" "{.keep}"
+keep_doc k-keep4.md "tablekeep: 2\n" "{keep=4}"
+keep_doc k-doc0.md "tablekeep: 0\n" ""
+keep_doc k-doc2.md "tablekeep: 2\n" ""
+for spec in "k-default.md 3" "k-nokeep.md 0" "k-keep.md 3" "k-keep4.md 3" "k-doc0.md 0" "k-doc2.md 0"; do
+  set -- $spec
+  got="$(keep_stars "$1")"
+  if [ "$got" = "$2" ]; then pass "$1: $got rows end with the no-break \\\\*"
+  else fail "$1: $got rows end with \\\\*, want $2"; fi
+done
+if grep -q -- "--table-keep" <<< "$PDFMD_HELP"; then
+  keep_doc k-pdfmd.md "" ""
+  for spec in "0 0" "10 3"; do
+    set -- $spec
+    if "${SPDFMD[@]}" "${NOCACHE[@]}" --no-stamp --no-backup k-pdfmd.md --to latex --table-keep "$1" -o k-pdfmd.tex >/dev/null 2>&1 \
+       && [ "$(grep -c '\\\\\*$' k-pdfmd.tex)" = "$2" ]
+    then pass "pdfmd --table-keep $1: $2 rows end with \\\\*"
+    else fail "pdfmd --table-keep $1 did not give $2 rows ending with \\\\*"; fi
+  done
+else
+  echo "  skip pdfmd --table-keep (this pdfmd is older than 3.30.2)"
+fi
+
+echo
 echo "== update.py (v1.23.0) =="
 # A classmate's own library must survive an update: one of her compounds is
 # not in the package, one package compound is missing from hers, and one she

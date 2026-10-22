@@ -17,6 +17,19 @@ check an install is not stale.
 
 ---
 
+## v1.28.16 — 2026-10-22
+The "short tables are kept whole" limit (v1.18.0) is no longer hard-coded at 10 body rows; a peer's report needed another number. Three ways to set it, strongest last:
+
+- `tablekeep: N` in `metadata.yaml` or a report's front matter, for every table (`0` lets every table break). `nulabreport.lua` reads it in its Meta pass, like `tablestyle`.
+- `pdfmd --table-keep N` or `pdfmd-options: {table-keep: N}` (pdfmd 3.30.2 and later, also in `pdfmd --setup`): pdfmd passes `-M tablekeep=N`, which wins over the metadata file. Command line, then `pdfmd-options`, then `tablekeep:`, then 10.
+- On one table's caption line, which pandoc 3 reads into the table's attributes: `Table: Caption. {.keep}` (always whole), `{.nokeep}` (may break), `{keep=4}` (limit for this table). Verified that the attribute text does not leak into the printed caption.
+
+Booktabs tables only. A `tablestyle: grid` table cannot be kept whole by this mechanism: longtable puts its own break opportunity after every `\hline` row (`\LT@sep`), and `\*` and a penalty after the rule were both tried and still split a 4-row grid table 3 / 1. Left as it was; the manual says so.
+
+Verified through `pdfmd --no-cache` on a page-straddling 4-row table: default, `tablekeep: 0/2/10`, `{.keep}`, `{.nokeep}`, `{keep=2}`, `{keep=4}`, and the pdfmd flag/option against a `tablekeep:` in the metadata. Nothing to change in a report that does not set it.
+
+---
+
 ## v1.28.15 — 2026-10-21
 `nu-labreport.csl` now prints "Retrieved <date>, from <URL>" for every web source that has an access date (`urldate` in the bib), whether or not the entry also has a year. The style took the APA rule literally and printed the date only for sources with no `issued` and no `status`, so an entry such as `pubchem-qca-lr4` (`year = {2026}`, `urldate = {2026-10-21}`) showed the URL alone. The CHEM220L LR3 grader asked for "the dates of access for web links" and said the next report would lose 3 marks. The condition in the `source-DOI-URL` macro is now `<if variable="accessed">`. Books, and any source without a `urldate`, are unchanged; a source with a DOI still shows the DOI only.
 

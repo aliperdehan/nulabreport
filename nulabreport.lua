@@ -109,6 +109,15 @@ local COLTYPE_GRID = {
   AlignDefault = 'C',
 }
 
+-- Booktabs tables with at most this many body rows never break across a
+-- page (see table_booktabs). Default 10; `tablekeep: N` in metadata.yaml sets
+-- it for the document (0 = never forced whole), and a table's own caption
+-- attributes override it for that table: `{.keep}` (always whole),
+-- `{.nokeep}` (may break), `{keep=N}` (threshold N). Booktabs tables only: a
+-- grid table (`tablestyle: grid`) always breaks wherever it falls, because
+-- longtable allows a break after every `\hline` row and `\\*` cannot stop it.
+local KEEP_WHOLE_ROWS = 10
+
 -- 'booktabs' (default, orgchem's house style) or 'grid' (genchem's), read
 -- from the document/course metadata.yaml's `tablestyle` key.
 --
@@ -129,6 +138,10 @@ local table_style = 'booktabs'
 local function readMeta(meta)
   if meta.tablestyle then
     table_style = pandoc.utils.stringify(meta.tablestyle)
+  end
+  if meta.tablekeep then
+    local n = tonumber(pandoc.utils.stringify(meta.tablekeep))
+    if n then KEEP_WHOLE_ROWS = n end
   end
   -- A partial build (`pdfmd report#results`, a part's path: pdfmd sets
   -- `pdfmd-partial`) is for reading one section, so the cover -- the form
@@ -252,10 +265,6 @@ local function render_row(row, bold, grid)
   return line
 end
 
--- Booktabs tables with at most this many body rows never break across a
--- page (see table_booktabs).
-local KEEP_WHOLE_ROWS = 10
-
 local function render_rows(rows, bold, grid)
   local out = {}
   for _, row in ipairs(rows) do out[#out + 1] = render_row(row, bold, grid) end
@@ -265,7 +274,7 @@ end
 --- The booktabs path (orgchem/qca/biochem default): caption ABOVE as the
 --  table's own first row (see the long comment this replaced, kept verbatim
 --  below it isn't lost) — \toprule/\midrule/\bottomrule, no vertical rules.
-local function table_booktabs(tbl, ncols, caption_latex)
+local function table_booktabs(tbl, ncols, caption_latex, keep_rows)
   local spec, placement = colspec(tbl.colspecs)
   local latex = {}
   -- \tabcolsep is 6pt (LaTeX's plain default) at this point -- labtabularbt
@@ -322,7 +331,7 @@ local function table_booktabs(tbl, ncols, caption_latex)
     for _, row in ipairs(body.body) do body_rows[#body_rows + 1] = render_row(row, false) end
   end
   for _, row in ipairs(tbl.foot.rows) do body_rows[#body_rows + 1] = render_row(row, false) end
-  if #body_rows <= KEEP_WHOLE_ROWS then
+  if #body_rows <= keep_rows then
     for i = 1, #body_rows - 1 do
       body_rows[i] = body_rows[i]:gsub('\\\\$', '\\\\*')
     end
@@ -402,9 +411,23 @@ function Table(tbl)
   local caption = tbl.caption and tbl.caption.long
   local caption_latex = (caption and #caption > 0) and blocks_to_latex(caption) or nil
 
+  -- Per-table override of the keep-whole threshold, from the attributes
+  -- pandoc 3 reads off the caption line: `Table: caption {.keep}`,
+  -- `{.nokeep}` or `{keep=6}`.
+  local keep_rows = KEEP_WHOLE_ROWS
+  local at = tbl.attr
+  if at then
+    for _, c in ipairs(at.classes) do
+      if c == 'keep' then keep_rows = math.huge
+      elseif c == 'nokeep' then keep_rows = 0 end
+    end
+    local n = tonumber(at.attributes.keep or '')
+    if n then keep_rows = n end
+  end
+
   local latex = (table_style == 'grid')
     and table_grid(tbl, ncols, caption_latex)
-    or table_booktabs(tbl, ncols, caption_latex)
+    or table_booktabs(tbl, ncols, caption_latex, keep_rows)
 
   return { pandoc.RawBlock('latex', table.concat(latex, '\n')) }
 end
