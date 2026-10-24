@@ -154,9 +154,12 @@ pdfmd-options:
   # done at build time, `{ans}` / `{ans:3sf}` print the last result, a name defined once (`V_EDTA = 12.45 mL`) is
   # reusable, and a `::: calc` div holds a whole worked calculation. digits is the format of every result: 4sf is four
   # significant figures (trailing zeros kept: 20.60), 2dp two decimal places; one result can ask for its own with
-  # `{=3sf}`. `calc: off` (or `pdfmd --no-calc`) leaves every {=} and ::: calc as written.
+  # `{=3sf}`. `subs: true` (pdfmd v3.30.8+) makes every `{ans}` that follows an expression with names print the
+  # expression a second time with the values put in (`C = n / V = {ans}` gives
+  # `C = n / V = 0.01500 / 0.02500 = 0.6000`); `{nosubs}` switches it off for one line.
+  # `calc: off` (or `pdfmd --no-calc`) leaves every {=} and ::: calc as written.
   # See pdfmd's README, "Calculations inside the text".
-  calc: {digits: 4sf}
+  calc: {digits: 4sf, subs: true}
   # Source snapshots (pdfmd v3.9.0+): after every successful compile, the
   # report's .md is copied into .backups/ beside it. Skipped when nothing
   # changed since the newest snapshot (older hand-made ones count too, in
