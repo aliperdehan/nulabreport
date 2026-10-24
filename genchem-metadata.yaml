@@ -34,7 +34,7 @@ pdfmd-options:
   csv:
     rows: 30
     cols: 10
-  calc: {digits: 4sf}
+  calc: {digits: 4sf, subs: true}
   backup:
     dir: .backups
     format: dashed
