@@ -17,6 +17,17 @@ check an install is not stale.
 
 ---
 
+## v1.28.17 — 2026-10-24
+A table's identifier now becomes a `\label`, so `\cref{tbl:id}` prints "Table N" instead of `??`. Found writing CHEM220L LR5: `{#tbl:id}` on a table was accepted and silently dropped.
+
+- `nulabreport.lua`, `Table()`: when the table carries an identifier (`{#tbl:id}` on a pipe table's caption line, `{#tbl:id}` or `id="tbl:id"` on a pdfmd `.csv` div, or `{#tbl:id}` inside `caption="..."`), `\label{id}` is appended inside the caption argument — the form that already worked when typed by hand. The caption has stepped the counter by then, so the label takes the printed number, in both the booktabs path (`\caption`) and the grid path (`\LabCaptionOf`, after `labtabular`'s own `\addtocounter{table}{-1}`).
+- `[text](#tbl:id)` needed nothing further: pandoc already writes an internal link as `\hyperref[id]{text}`, which now has a label to find.
+- A table with an identifier but no caption gets no label (nothing steps the counter, so the label would name the previous table); the filter says so on stderr.
+- A table without an identifier produces exactly the LaTeX it did before.
+- Smoke test: `LR_sample.md`'s masses table is labelled and referred to with `\cref`; a new check asserts the text reads "Table N", not `??`.
+
+Verified through `pdfmd --no-cache` (lualatex) on a six-table report (div id, id in the caption attribute, raw `\label` in the caption, pipe table, `id=` attribute, no-caption table) in both `tablestyle: booktabs` and `grid`: every `\cref` prints the number of its own table. Full smoke test passed (126 ok, 0 FAIL; 721 s, parallel run).
+
 ## v1.28.16 — 2026-10-22
 The "short tables are kept whole" limit (v1.18.0) is no longer hard-coded at 10 body rows; a peer's report needed another number. Three ways to set it, strongest last:
 

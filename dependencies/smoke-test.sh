@@ -929,7 +929,7 @@ echo
 echo "== check =="
 need_py check pypdf PIL numpy
 python3 - <<'PY'
-import sys, warnings, subprocess
+import re, sys, warnings, subprocess
 warnings.filterwarnings("ignore")
 import pypdf
 from PIL import Image
@@ -971,6 +971,8 @@ checks = [
     ("citations rendered, not literal",         "[@palleros2000]" not in text),
     ("bibliography generated",                  "Palleros" in text and "Wiley" in text),
     ("section numerals present",                "I." in text and "REFERENCES" in text.upper()),
+    # v1.28.17: {#tbl:id} on a table's caption line becomes a \label (nulabreport.lua, Table)
+    ("{#tbl:id} table label resolves",          re.search(r"collected in\s+Table \d", text) is not None and "??" not in text),
 ]
 for name, ok in checks:
     pass_(name) if ok else fail_(name)

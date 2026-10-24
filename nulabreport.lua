@@ -411,6 +411,25 @@ function Table(tbl)
   local caption = tbl.caption and tbl.caption.long
   local caption_latex = (caption and #caption > 0) and blocks_to_latex(caption) or nil
 
+  -- A table's identifier (`{#tbl:id}` on a pipe table's caption line, or on a
+  -- pdfmd `.csv` div) becomes a real \label so `\cref{tbl:id}` and
+  -- `[text](#tbl:id)` resolve. It goes INSIDE the caption argument, the form
+  -- that already worked when written by hand: the caption has stepped the
+  -- table counter by then, so the label takes the printed number (both
+  -- table_booktabs' \caption and table_grid's \captionof; labtabular's
+  -- closing \addtocounter{table}{-1} runs before the grid caption, so the
+  -- grid path is not off by one either). Without a caption nothing steps the
+  -- counter, so a label would point at the previous table: warn, emit none.
+  local id = tbl.attr and tbl.attr.identifier or ''
+  if id ~= '' then
+    if caption_latex then
+      caption_latex = caption_latex .. '\\label{' .. id .. '}'
+    else
+      io.stderr:write('nulabreport.lua: table "' .. id
+        .. '" has an identifier but no caption; no label written (a label needs the caption to number it)\n')
+    end
+  end
+
   -- Per-table override of the keep-whole threshold, from the attributes
   -- pandoc 3 reads off the caption line: `Table: caption {.keep}`,
   -- `{.nokeep}` or `{keep=6}`.
