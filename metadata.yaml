@@ -150,6 +150,13 @@ pdfmd-options:
   csv:
     rows: 30
     cols: 10
+  # The inline calculator (pdfmd v3.30.0+): `C = n / V`{=} in the text becomes `C = n / V = 0.02027` with the arithmetic
+  # done at build time, `{ans}` / `{ans:3sf}` print the last result, a name defined once (`V_EDTA = 12.45 mL`) is
+  # reusable, and a `::: calc` div holds a whole worked calculation. digits is the format of every result: 4sf is four
+  # significant figures (trailing zeros kept: 20.60), 2dp two decimal places; one result can ask for its own with
+  # `{=3sf}`. `calc: off` (or `pdfmd --no-calc`) leaves every {=} and ::: calc as written.
+  # See pdfmd's README, "Calculations inside the text".
+  calc: {digits: 4sf}
   # Source snapshots (pdfmd v3.9.0+): after every successful compile, the
   # report's .md is copied into .backups/ beside it. Skipped when nothing
   # changed since the newest snapshot (older hand-made ones count too, in

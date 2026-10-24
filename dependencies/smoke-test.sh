@@ -348,6 +348,15 @@ else
 fi
 echo
 
+echo "== genchem-metadata.yaml (v1.28.18) =="
+if python3 "$HERE/make-genchem-metadata.py" --check > "$WORK/genchem-meta.out" 2>&1; then
+  pass "genchem-metadata.yaml is what metadata.yaml generates"
+else
+  cat "$WORK/genchem-meta.out"
+  fail "genchem-metadata.yaml is out of date: edit metadata.yaml, then run python3 make-genchem-metadata.py"
+fi
+echo
+
 # The eight IR tools moved to irspec; tools/NAME.py only forwards (to irspec when it is installed or
 # checked out at ~/dev/py/irspec, else to tools/_superseded/NAME.py, with one note on stderr). Each old
 # command line must still print what the original prints, and spectrum_digitize's

@@ -17,6 +17,14 @@ check an install is not stale.
 
 ---
 
+## v1.28.18 — 2026-10-24
+`metadata.yaml` turns pdfmd's inline calculator on at four significant figures, and `genchem-metadata.yaml` is now generated from it instead of kept in step by hand.
+
+- `metadata.yaml`, under `pdfmd-options:`: `calc: {digits: 4sf}` (pdfmd v3.30.0+; the calculator was already on by default, this sets the format of every result for every report that finds the file). With a comment on `{=}`, `{ans}`, `::: calc`, `{=3sf}` and `calc: off`. Checked through `pdfmd`: `` `n / 0.5`{=} `` prints 0.04054 under `4sf` and 0.041 when the file says `2sf`.
+- `make-genchem-metadata.py` (new, in the package folder, not packed by `pack.py`): writes `genchem-metadata.yaml` as every non-comment line of `metadata.yaml` with the `# tablestyle: grid` line uncommented, under a two-line header. One edit in `metadata.yaml` and one `python3 make-genchem-metadata.py` keep both in step; `--check` exits 1 when the generated file is out of date, `--print` shows it.
+- `genchem-metadata.yaml` therefore lost its own comments (they are in `metadata.yaml`) and now carries every key the main file has. Two that it lacked are new for a GenChem report: `stamp: store: file` (the BUILD NOTES block lives in `.backups/report.hst`, not in the report) and `backup:` (`.backups`, dashed names). Nothing else differs.
+- Smoke test: a check that `genchem-metadata.yaml` is what `metadata.yaml` generates.
+
 ## v1.28.17 — 2026-10-24
 A table's identifier now becomes a `\label`, so `\cref{tbl:id}` prints "Table N" instead of `??`. Found writing CHEM220L LR5: `{#tbl:id}` on a table was accepted and silently dropped.
 
