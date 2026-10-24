@@ -41,7 +41,7 @@ HERE = Path(__file__).resolve().parent
 ALWAYS = "core"
 DEFAULT_ON = {"core", "claude"}
 NEVER_DIRS = {"backups", "backup", "_superseded", "__pycache__"}
-NEVER_FILES = {"pack.py"}
+NEVER_FILES = {"pack.py", "make-genchem-metadata.py"}
 DOC_GROUPS = {"CHANGELOG.md": "changelog", "nulabreport-manual.pdf": "manual"}
 CORE_DIRS = {"assets", "office"}
 
