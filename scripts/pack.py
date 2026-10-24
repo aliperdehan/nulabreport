@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 """Zip nulabreport small, for a classmate or an AI agent.
 
-  python3 pack.py                         the package only, ~0.7 MB
-  python3 pack.py --with tools,manual     ... plus those groups
-  python3 pack.py --all                   every group (still no .git, backups, _superseded)
-  python3 pack.py --list                  groups, file counts, sizes, what is on
-  python3 pack.py -o ~/Desktop/nr.zip     choose the output (default ~/Downloads/nulabreport-vX.Y.Z.zip)
+  python3 scripts/pack.py                         the package only, ~0.7 MB
+  python3 scripts/pack.py --with tools,manual     ... plus those groups
+  python3 scripts/pack.py --all                   every group (still no .git, backups, _superseded)
+  python3 scripts/pack.py --list                  groups, file counts, sizes, what is on
+  python3 scripts/pack.py -o ~/Desktop/nr.zip     choose the output (default ~/Downloads/nulabreport-vX.Y.Z.zip)
 
 What goes in is what git would see: tracked files and new files that are not
 ignored, read from the working folder (so uncommitted edits are packed, and
@@ -13,7 +13,7 @@ pubchem/'s JSON, the CRC text and the SDS PDFs, which are ignored, never are).
 
 Groups (a top-level folder name is its own group; `--list` shows them):
   core        always: the .sty, .lua, .csl, chemicals.tex, nulab.bib, the yaml and
-              tex templates, install.sh, update.py, assets/, office/
+              tex templates, scripts/ (install.sh, update.py), assets/, office/
   claude      on:  CLAUDE.md files (the root one, plus one for each folder that is in)
   changelog   off: docs/CHANGELOG.md
   manual      off: docs/nulabreport-manual.pdf
@@ -37,13 +37,13 @@ import sys
 import zipfile
 from pathlib import Path
 
-HERE = Path(__file__).resolve().parent
+HERE = Path(__file__).resolve().parent.parent      # the package folder, one above scripts/
 ALWAYS = "core"
 DEFAULT_ON = {"core", "claude"}
 NEVER_DIRS = {"backups", "backup", "_superseded", "__pycache__"}
-NEVER_FILES = {"pack.py", "make-genchem-metadata.py"}
+NEVER_FILES = {"pack.py", "make-genchem-metadata.py"}      # the maintainer's own scripts (scripts/ itself is core)
 DOC_GROUPS = {"CHANGELOG.md": "changelog", "nulabreport-manual.pdf": "manual"}
-CORE_DIRS = {"assets", "office"}
+CORE_DIRS = {"assets", "office", "scripts"}
 
 
 def tracked_files():

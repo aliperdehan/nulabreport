@@ -17,6 +17,14 @@ check an install is not stale.
 
 ---
 
+## v1.28.19 — 2026-10-24
+The package's top level is tidied: the four maintenance scripts moved into a new `scripts/` folder. Files that reports link to by path (`metadata.yaml`, `genchem-metadata.yaml`, `prelab-metadata.yaml`, `preamble.tex`, `nulabreport.lua`, `nulab.bib`, `chemicals.tex`, `nu-labreport.csl`, `nulabreport.sty`, `nulabreport-pdfmd.yaml`) did not move, so no existing report or `TEXMFHOME` link breaks.
+
+- `install.sh`, `update.py`, `pack.py`, `make-genchem-metadata.py` → `scripts/`. Each finds the package folder as the one above itself. The commands are now `bash scripts/install.sh`, `python3 scripts/update.py status|pull|sync`, `python3 scripts/pack.py`, `python3 scripts/make-genchem-metadata.py`.
+- A classmate who updates by `git pull` or `update.py pull` finds the old `install.sh` and `update.py` gone and the new ones under `scripts/`; nothing they wrote is touched (`chemicals.tex` and `nulab.bib` are still merged entry by entry).
+- `pack.py`: `scripts/` is core (`install.sh`, `update.py` ship); `pack.py` and `make-genchem-metadata.py` still do not.
+- References updated: the manual (§ install, § giving it to a classmate, § updating), `CLAUDE.md`, `docs/LOCAL-NOTES.md`, `dependencies/README.md`, the smoke test and `smoke-hash.py` (which now hashes `scripts/`).
+
 ## v1.28.18 — 2026-10-24
 `metadata.yaml` turns pdfmd's inline calculator on at four significant figures, and `genchem-metadata.yaml` is now generated from it instead of kept in step by hand.
 
