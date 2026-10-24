@@ -77,7 +77,8 @@ $n_{\text{alcohol}} = \SI{9.13}{\milli\mole}$ and $M_{\text{alkene}} =
   m_{\text{theor.}} = n \times M = 9.13 \times 96.17 \approx \SI{878}{\milli\gram}
 \end{equation}
 
-The masses recorded on the day, and the yield they give, are collected below.
+The masses recorded on the day, and the yield they give, are collected in
+\cref{tbl:masses}.
 Nothing in prose refers to these arithmetic steps, so they are set without
 numbers:
 
@@ -92,7 +93,7 @@ $$1.412 - (0.318 + 0.094) = \SI{1.000}{\gram}$$
 | Theoretical yield, g            | 0.878 |
 | Percentage yield, \%            | 114   |
 
-: Masses recorded and the yield calculated from them
+: Masses recorded and the yield calculated from them {#tbl:masses}
 
 # Discussion
 
