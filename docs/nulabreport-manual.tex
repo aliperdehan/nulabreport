@@ -140,7 +140,7 @@ nulabreport/                   the real files, yours to edit and share
   genchem-metadata.yaml        metadata.yaml variant for genchem (CHEM101L)
   prelab-metadata.yaml         metadata.yaml variant for prelab documents --
                                 symlink this one into a prelab folder, don't copy
-  install.sh                   creates the links below
+  scripts/                     install.sh (creates the links below), update.py
   assets/                      nu-logo-black.pdf, nu-logo-gold.pdf, nu-logo.png
   docs/                        nulabreport-manual.pdf (this document), CHANGELOG.md,
                                 LOCAL-NOTES.md, figures/ (the rendered crops in this
@@ -163,7 +163,7 @@ exactly as it would a top-level file.
 
 \begin{code}
 cd path/to/nulabreport
-bash install.sh
+bash scripts/install.sh
 \end{code}
 
 It creates the two links and then verifies them. You should see:
@@ -179,16 +179,16 @@ If \texttt{kpsewhich} prints nothing, check where your TeX Live actually looks:
 kpsewhich -var-value=TEXMFHOME
 \end{code}
 
-and adjust the path at the top of \texttt{install.sh}. No \texttt{mktexlsr} or
+and adjust the path at the top of \texttt{scripts/install.sh}. No \texttt{mktexlsr} or
 \texttt{texhash} step is needed --- that tree is searched directly.
 
 \subsection{Giving it to a classmate}
 
 Hand over the whole \texttt{nulabreport} folder --- a zip or a git repository,
-either works --- and have them run \texttt{install.sh}. Nothing in the package
+either works --- and have them run \texttt{scripts/install.sh}. Nothing in the package
 refers to any particular home directory. For the markdown workflow they will
 need \TeX{} Live, pandoc~3 \emph{and} \texttt{pdfmd} itself installed
-(\texttt{github.com/aliperdehan/pdfmd} --- \texttt{install.sh} checks for \TeX{}
+(\texttt{github.com/aliperdehan/pdfmd} --- \texttt{scripts/install.sh} checks for \TeX{}
 Live and pandoc, but not \texttt{pdfmd}, since it's a separate project); for the
 pure \LaTeX{} workflow (\texttt{templates/*/report-latex.tex}) \TeX{} Live alone is
 enough, no pandoc or \texttt{pdfmd} at all. Their own
@@ -211,17 +211,17 @@ A classmate who has been using the package already has \emph{her own}
 \texttt{chemicals.tex} and \texttt{nulab.bib}: compounds and sources you have
 never heard of. A new release also adds compounds and sources (and now and then
 corrects a number). Copying the new files over hers would destroy her work; not
-copying them would leave her without yours. \texttt{update.py}, in the package
-folder beside \texttt{install.sh}, merges the two \emph{entry by entry} and is
+copying them would leave her without yours. \texttt{scripts/update.py}, in the package
+folder beside \texttt{install.sh} (both in \texttt{scripts/}), merges the two \emph{entry by entry} and is
 built so that it cannot overwrite anything she wrote.
 
 \begin{code}
-python3 update.py status                  # version, is LaTeX using this folder, news?
-python3 update.py pull                    # preview a package update (git)
-python3 update.py pull --apply            # do it
-python3 update.py pull --from ~/Downloads/nulabreport-1.24.0   # from an unzipped release
-python3 update.py sync ~/reports          # preview merging into every copy found there
-python3 update.py sync ~/reports --apply
+python3 scripts/update.py status                  # version, is LaTeX using this folder, news?
+python3 scripts/update.py pull                    # preview a package update (git)
+python3 scripts/update.py pull --apply            # do it
+python3 scripts/update.py pull --from ~/Downloads/nulabreport-1.24.0   # from an unzipped release
+python3 scripts/update.py sync ~/reports          # preview merging into every copy found there
+python3 scripts/update.py sync ~/reports --apply
 \end{code}
 
 Every command is a \emph{dry run} until you add \texttt{-{}-apply}, and every
@@ -262,11 +262,11 @@ previous commit as the memory.
 
 \begin{code}
 cd path/to/nulabreport
-python3 update.py status                    # "1 new commit(s) upstream (v1.24.0)"
-python3 update.py pull                      # shows what changed; nothing written
-python3 update.py pull --apply              # fast-forwards; keeps her edits
-python3 update.py sync ~/reports            # what would change in HER copies
-python3 update.py sync ~/reports --apply    # merges new compounds/sources in
+python3 scripts/update.py status                    # "1 new commit(s) upstream (v1.24.0)"
+python3 scripts/update.py pull                      # shows what changed; nothing written
+python3 scripts/update.py pull --apply              # fast-forwards; keeps her edits
+python3 scripts/update.py sync ~/reports            # what would change in HER copies
+python3 scripts/update.py sync ~/reports --apply    # merges new compounds/sources in
 \end{code}
 
 \texttt{sync} finds every real (non-symlink) \texttt{chemicals.tex},
@@ -393,7 +393,7 @@ Do \emph{not} \texttt{cp} the last three. A copy works today and silently goes
 stale the day the package changes: a table-style fix in the filter, a corrected
 compound, and the report keeps building with the old ones. \texttt{ls -la}
 shows which you have: a leading \texttt{l} and a \texttt{-\textgreater} mean it is a
-live link. If you already have copies, \texttt{python3 update.py sync .}
+live link. If you already have copies, \texttt{python3 scripts/update.py sync .}
 lists them and \texttt{-{}-fix-lua} repairs the filter one
 (\S\ref{sec:updating}). Keep \cs{input\{chemicals\}} in \texttt{preamble.tex}
 \emph{bare}: \cs{input\{tex/chemicals\}} reads a report-local file that a new
@@ -2336,7 +2336,7 @@ VS~Code, TeXShop or Overleaf and has no use for pandoc or \texttt{pdfmd} at all.
 
 \begin{itemize}
   \item \TeX{} Live (or MacTeX) and this package installed (\S\ref{sec:install}, \texttt{bash
-    install.sh}); nothing else.
+    scripts/install.sh}); nothing else.
   \item \textbf{Compile with \texttt{lualatex}}, twice (the second pass
     settles cross-references). \texttt{xelatex} also works, but on macOS the
     system STIX Two Text has no Bold face under it, so headings lose their weight.
@@ -3138,7 +3138,7 @@ name}; nothing else breaks, the previous font simply stays.
 
 \textbf{\texttt{update.py} says ``kept yours'' for an entry, and you wanted the
 release's.} It only replaces entries you have not edited since the last
-sync. Take one deliberately with \texttt{python3 update.py sync . -{}-apply
+sync. Take one deliberately with \texttt{python3 scripts/update.py sync . -{}-apply
 -{}-take id}. Nothing is ever lost either way: the previous file is in
 \texttt{nulab-backups/}.
 

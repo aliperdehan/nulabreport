@@ -349,11 +349,11 @@ fi
 echo
 
 echo "== genchem-metadata.yaml (v1.28.18) =="
-if python3 "$HERE/make-genchem-metadata.py" --check > "$WORK/genchem-meta.out" 2>&1; then
+if python3 "$HERE/scripts/make-genchem-metadata.py" --check > "$WORK/genchem-meta.out" 2>&1; then
   pass "genchem-metadata.yaml is what metadata.yaml generates"
 else
   cat "$WORK/genchem-meta.out"
-  fail "genchem-metadata.yaml is out of date: edit metadata.yaml, then run python3 make-genchem-metadata.py"
+  fail "genchem-metadata.yaml is out of date: edit metadata.yaml, then run python3 scripts/make-genchem-metadata.py"
 fi
 echo
 
@@ -816,7 +816,7 @@ python3 - "$HERE" "$UPD" << 'PYEOF'
 import re, sys
 from pathlib import Path
 here, upd = Path(sys.argv[1]), Path(sys.argv[2])
-sys.path.insert(0, str(here))
+sys.path.insert(0, str(here / "scripts"))
 import update as u
 t = (here / "chemicals.tex").read_text()
 es = u.parse(t, "chem")
@@ -827,13 +827,13 @@ mine = re.sub(r"(mm\s*=\s*)[0-9.]+", r"\g<1>999.99", mine, count=1)
 (upd / "chemicals.tex").write_text(mine)
 (upd / "n.txt").write_text(f"{len(es)}\n{es[0].key}\n")
 PYEOF
-if python3 "$HERE/update.py" sync "$UPD" --apply --brief > "$UPD/out.txt" 2>&1
+if python3 "$HERE/scripts/update.py" sync "$UPD" --apply --brief > "$UPD/out.txt" 2>&1
 then
   python3 - "$HERE" "$UPD" << 'PYEOF' && pass "sync merges the release into a private library without losing anything" || fail "sync lost or mangled the private library (see $UPD/out.txt)"
 import re, sys
 from pathlib import Path
 here, upd = Path(sys.argv[1]), Path(sys.argv[2])
-sys.path.insert(0, str(here))
+sys.path.insert(0, str(here / "scripts"))
 import update as u
 total, first = (upd / "n.txt").read_text().split()
 after = {e.key for e in u.parse((upd / "chemicals.tex").read_text(), "chem")}
@@ -843,7 +843,7 @@ assert pkg <= after, "a package compound is missing after sync"
 assert "999.99" in (upd / "chemicals.tex").read_text(), "her edit was overwritten"
 assert list((upd / "nulab-backups").glob("chemicals.tex.*")), "no backup made"
 PYEOF
-  python3 "$HERE/update.py" sync "$UPD" --brief 2>&1 | grep -q "new in release: 0" \
+  python3 "$HERE/scripts/update.py" sync "$UPD" --brief 2>&1 | grep -q "new in release: 0" \
     && pass "a second sync finds nothing new (idempotent)" \
     || fail "second sync still wants to add entries"
 else fail "update.py sync failed"; sed -n '1,12p' "$UPD/out.txt"; fi

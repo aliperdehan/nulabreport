@@ -20,16 +20,16 @@ anything of yours:
 Every command is a DRY RUN until you add --apply. Every write is preceded by a
 timestamped backup in a `nulab-backups/` folder beside the file.
 
-    python3 update.py status                 what is installed, is there news
-    python3 update.py pull                   preview a package update (git)
-    python3 update.py pull --apply           do it
-    python3 update.py pull --from DIR        same, from an unzipped release
-    python3 update.py sync ~/reports         preview merging the release's
+    python3 scripts/update.py status                 what is installed, is there news
+    python3 scripts/update.py pull                   preview a package update (git)
+    python3 scripts/update.py pull --apply           do it
+    python3 scripts/update.py pull --from DIR        same, from an unzipped release
+    python3 scripts/update.py sync ~/reports         preview merging the release's
                                              chemicals/bib into every copy
                                              found under ~/reports
-    python3 update.py sync ~/reports --apply
-    python3 update.py sync . --apply --take acetanilide,water
-    python3 update.py sync . --apply --fix-lua   replace a copied
+    python3 scripts/update.py sync ~/reports --apply
+    python3 scripts/update.py sync . --apply --take acetanilide,water
+    python3 scripts/update.py sync . --apply --fix-lua   replace a copied
                                              nulabreport.lua with a symlink
 
 Standard library only; Python 3.8+.
@@ -46,7 +46,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-PKG = Path(__file__).resolve().parent
+PKG = Path(__file__).resolve().parent.parent      # the package folder, one above scripts/
 LIBS = ("chemicals.tex", "nulab.bib")          # user-owned data
 SYNC_RECORD = ".nulabreport-sync.json"
 BACKUP_DIR = "nulab-backups"
@@ -438,7 +438,7 @@ def cmd_status(a):
     except OSError:
         found = ""
     if not found:
-        bad("LaTeX cannot find nulabreport.sty -- run: bash install.sh")
+        bad("LaTeX cannot find nulabreport.sty -- run: bash scripts/install.sh")
     elif Path(found).resolve().parent != PKG:
         warn(f"LaTeX uses a DIFFERENT copy: {found}")
     else:
@@ -457,7 +457,7 @@ def cmd_status(a):
                 remote_ver = package_version(text=git(
                     "show", "@{u}:nulabreport.sty").stdout)
                 warn(f"{behind} new commit(s) upstream (v{remote_ver}); "
-                     f"run: python3 update.py pull")
+                     f"run: python3 scripts/update.py pull")
             if ahead != "0":
                 warn(f"{ahead} local commit(s) not on the remote")
     else:
@@ -544,7 +544,7 @@ def cmd_pull(a):
                                             f"v{package_version()}"))
         ok(f"{name}: your entries kept, release additions merged")
     ok(f"now at v{package_version()}")
-    info("next: python3 update.py sync <your report folders> [--apply]")
+    info("next: python3 scripts/update.py sync <your report folders> [--apply]")
     return 0
 
 
@@ -598,7 +598,7 @@ def _pull_overlay(a, ver):
     ok(f"package files updated; replaced files saved under {bdir}"
        if any(c[3] for c in changes) else "package files updated")
     ok(f"now at v{package_version()}")
-    info("next: python3 update.py sync <your report folders> [--apply]")
+    info("next: python3 scripts/update.py sync <your report folders> [--apply]")
     return 0
 
 

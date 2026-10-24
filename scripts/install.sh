@@ -13,12 +13,12 @@
 #
 #  Run it again any time — it is safe to repeat.
 #
-#  Usage:   bash install.sh            install / repair
-#           bash install.sh --uninstall  remove the links only
+#  Usage:   bash scripts/install.sh            install / repair
+#           bash scripts/install.sh --uninstall  remove the links only
 # =============================================================================
 set -uo pipefail
 
-HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"   # the package folder, one above scripts/
 GREEN=$'\033[32m'; RED=$'\033[31m'; DIM=$'\033[2m'; OFF=$'\033[0m'
 ok()   { printf '  %sok%s   %s\n'   "$GREEN" "$OFF" "$1"; }
 bad()  { printf '  %sfail%s %s\n'   "$RED"   "$OFF" "$1"; }
@@ -116,7 +116,7 @@ echo "  # course option: orgchem | genchem | qca | biochem   (genchem: link genc
 echo
 echo "Or start from a template:  $HERE/templates/"
 echo "Later, to update without disturbing your own chemicals.tex / nulab.bib:"
-echo "  python3 $HERE/update.py status"
+echo "  python3 $HERE/scripts/update.py status"
 echo
 echo "The manual is docs/nulabreport-manual.pdf in this folder."
 echo

@@ -4,7 +4,7 @@ Everything needed to build a report, and to rebuild it inside a Claude sandbox
 without going out to the web. Read this only if something will not compile.
 
 **On the author's Mac nothing here is needed** — TeX Live and pandoc are already
-installed and `install.sh` in the folder above does the rest. This directory
+installed and `scripts/install.sh` in the folder above does the rest. This directory
 exists so that a *future Claude session*, working in a fresh Linux container,
 can get to a working build in one command.
 

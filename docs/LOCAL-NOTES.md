@@ -12,7 +12,7 @@ before sharing the folder with anyone; nothing else in the package refers to it.
 | Path | What it is |
 |---|---|
 | `~/dev/tex/nulabreport/` | this package — the single source of truth |
-| `~/Library/texmf/tex/latex/nulabreport` | symlink to the above, created by `install.sh` |
+| `~/Library/texmf/tex/latex/nulabreport` | symlink to the above, created by `scripts/install.sh` |
 | `~/.local/share/pandoc/csl/nu-labreport.csl` | symlink, so `csl:` resolves |
 | `~/dev/python-projects/pdfmd.py` | the markdown→PDF wrapper, patched for this pipeline |
 | `.../Fall26/CHEM212L/labreports/` | current course folder |
@@ -68,7 +68,7 @@ actually needs, worked out the hard way on LR3 (2026-09-12, see
   won't exist and fails the build (bit twice now — LR1-2 and LR3).
 - **Nothing else needs to be staged for the package itself** —
   `chemicals.tex` and `nu-labreport.csl` are found automatically via the
-  `TEXMFHOME`/pandoc-data symlinks `install.sh` set up; don't copy or link
+  `TEXMFHOME`/pandoc-data symlinks `scripts/install.sh` set up; don't copy or link
   them into the report folder.
 - **Bring whatever the report's own content references**, paths relative to
   the folder: raw data for `\irspectrum`/`\irspectrumcompare` (a
