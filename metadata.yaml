@@ -128,6 +128,9 @@ pdfmd-options:
     packages: [nulabreport]
     mode: history
     store: file
+    # A build of some parts or sections (`pdfmd @60`) also leaves an entry in the history, naming the
+    # parts it built and those that changed (pdfmd v3.30.23+; older versions ignore the key).
+    partial: true
   # The PDF carries its own source (pdfmd v3.22.1+): the report merged into one
   # Markdown file with the metadata, preamble, bibliography entries it cites
   # and its tables/*.csv inside, so `pdfmd --restore report.pdf` writes the
