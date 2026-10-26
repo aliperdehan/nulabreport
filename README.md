@@ -1,0 +1,88 @@
+# nulabreport
+
+A LaTeX package and a pandoc filter that turn a plain `report.md` into a lab
+report in the Nazarbayev University Department of Chemistry house style: title
+block, header and footer, headings, ruled and booktabs tables, chemicals
+table, schemes, IR spectra and chromatograms plotted straight from CSV, and
+citations. You write the science; the package does the formatting.
+
+The reports are built with [`pdfmd`](https://github.com/aliperdehan/pdfmd)
+(`pip install pdfmd-cli`), a wrapper around pandoc that finds the metadata,
+preamble, filter and a working PDF engine by itself. Use `pdfmd`, never a bare
+`pandoc` command: the title-page fields and the rest of the setup are added by
+`pdfmd`, and a bare run silently leaves them out.
+
+## What is in the folder
+
+| | |
+|---|---|
+| `nulabreport.sty`, `nulabreport.lua` | the house style, and the filter that turns markdown tables into house-style tables |
+| `chemicals.tex`, `nulab.bib` | the shared compound library and bibliography (add compounds here, never inline in a report) |
+| `metadata.yaml`, `preamble.tex`, `nu-labreport.csl` | the templates and citation style each report folder uses |
+| `templates/` | a blank report skeleton per course (CHEM101L, CHEM212L, CHEM220L), `new-report.sh`, and paste-ready `snippets/` |
+| `examples/` | one built demo per feature, with sources in `examples/tex/` |
+| `docs/` | `nulabreport-manual.pdf` (start here), `CHANGELOG.md` |
+| `tools/`, `scripts/` | IR/GC data helpers (the IR ones now live in [`irspec`](https://github.com/aliperdehan/irspec)), install, update and pack scripts |
+
+## Install
+
+```bash
+bash scripts/install.sh
+```
+
+It makes two symlinks (the package into `TEXMFHOME`, the CSL into pandoc's data
+directory) and copies nothing, so this folder stays the single source of truth.
+It is safe to run again. You also need pandoc, a TeX Live with `lualatex`, and
+the STIX Two and JetBrains Mono fonts.
+
+## Start a report
+
+```bash
+bash templates/new-report.sh CHEM212L dummy ~/Downloads/LR7   # or: empty
+cd ~/Downloads/LR7
+```
+
+`dummy` gives placeholder prose and an example of every construct; `empty`
+gives the headings only. You get `report.md` (front matter only), `parts/`
+(one file per section) and `metadata/` (your `preamble.tex` and links to the
+shared files). Prefer a single file? Copy `templates/<COURSE>/report.md`
+instead.
+
+## Render a report
+
+Go into the report's folder and run `pdfmd`. The folder can hold just
+`report.md`, or all of it: metadata, `parts/`, images, CSV tables (which
+`pdfmd` turns into markdown tables), TeX schemes, IR spectra. `pdfmd` finds
+them itself.
+
+```bash
+cd ~/Downloads/LR7
+pdfmd                        # builds the report in this folder
+pdfmd --open                 # ...and opens the PDF when it is done
+pdfmd --no-cache             # a clean build; use it after changing the package
+```
+
+A long report in parts can be built one section at a time, which is much
+faster while you are writing:
+
+```bash
+pdfmd @introduction          # a part, by heading name
+pdfmd @20                    # ...or by its number (parts/20-methods.md)
+pdfmd @45-60                 # every part numbered 45 to 60
+pdfmd --list-parts           # what can be named
+```
+
+`@` and `#` mean the same (`pdfmd report#methods` also works); `@` is for shells
+that read `#` as a comment. `pdfmd --help` lists the rest (`-w` to rebuild
+on every save, `-o` for another output file or format, `--check` to find a
+missing image or citation without building).
+
+## Where to read more
+
+- `docs/nulabreport-manual.pdf`: every macro, the provenance of the measurements, the traps.
+- `examples/README.md` and `templates/snippets/README.md`: working code to copy.
+- `docs/CHANGELOG.md`: what changed, newest first. The version is in the `\ProvidesPackage` line of `nulabreport.sty`.
+- `CLAUDE.md`: notes for an AI agent working on the package itself.
+
+Not in the repository: `pubchem/` data (copyright and size), the reference
+PDFs and the departmental `.dotx` the measurements were taken from.
