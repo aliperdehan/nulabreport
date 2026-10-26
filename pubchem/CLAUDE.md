@@ -22,8 +22,8 @@ its `sds-*` bib entry; the CRC PDF is the user's own copy (see below).
   someone downloaded records and didn't finish the workflow below.
 - **`parsed/`** — every record that already has a `\DeclareChemical` entry in
   `chemicals.tex` and a matching `pubchem-*` entry in `nulab.bib` (or was
-  investigated and found unusable — see Known gaps below). 89 records as of
-  2026-10-19.
+  investigated and found unusable — see Known gaps below). 98 records as of
+  2026-10-26.
 - **`chemicals_index.tsv`** — one row per CID across root + `parsed/`:
   `cid, name, formula, cas, aliases` (up to 25 depositor-supplied synonyms).
   This is the fast lookup — `grep -i "some name or CAS number"

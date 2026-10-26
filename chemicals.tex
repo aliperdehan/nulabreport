@@ -1905,3 +1905,188 @@
   hazards      = {Causes serious eye irritation (OSHA HazCom 2024, SDS)},
   source       = {pubchem-eriochrome-black-t, crc97, sds-eriochrome-black-t},
 }
+
+% ==============================================================================
+%  2026-10-26 addition -- the ionone synthesis (LR9-10, Palleros Unit 23): citral,
+%  sodium ethoxide, pseudoionone, alpha-ionone, beta-ionone. PubChem compound JSON
+%  (CIDs 638011, 2723922, 1757003, 5282108, 638014) fetched by script (PUG View);
+%  gaps filled from crc97 and from four Thermo Fisher SDSs (citral, sodium
+%  ethoxide solution, alpha- and beta-ionone). No Fisher SDS exists for
+%  pseudoionone (the only listing on fishersci.com is a Sigma-Aldrich product),
+%  so its flash point stays ---. Acetone, ethanol, BME, the acids, NaCl,
+%  NaHCO3 and MgSO4 of the same report were already in this file.
+% ==============================================================================
+
+\DeclareChemical{citral}{
+  % LR9-10 (Synthesis of Ionones, Unit 23). The reagent is citral, the
+  % cis + trans mixture of neral and geranial, CAS 5392-40-5.
+  % Identity of the sources: pubchem-citral (CID 638011) is the mixture
+  % record (CAS 5392-40-5), though it also lists geranial (141-27-5) among its
+  % identifiers; crc97 has no row for 5392-40-5, only for trans-citral =
+  % geranial (141-27-5), No. 2411, p. 3-126; sds-citral is Thermo Fisher
+  % A16169, "Citral, cis + trans", CAS 5392-40-5 (rev. 21-Dec-2025, no. 5).
+  % Field by field:
+  %   - mm: pubchem-citral 152.23 (computed); crc97 152.233. (The LR9-10
+  %     pre-lab first used 152.24, which is neither.)
+  %   - mp: sds-citral "< -10 degC"; PubChem (HSDB) "< -10 degC", the same.
+  %   - bp: 229 degC at 760 mmHg in sds-citral, crc97 and PubChem (HSDB,
+  %     JECFA); CAMEO adds "decomposes".
+  %   - density: sds-citral 0.889; crc97 0.8888 at 20 degC; PubChem 0.885--0.897
+  %     (HSDB, NTP). All agree to 0.004.
+  %   - solubility: sds-citral "practically insoluble"; crc97 "i H2O; msc
+  %     EtOH, eth". PubChem figures are 1.34 g/L at 37 degC and 25 degC (HSDB,
+  %     HMDB) and 0.059 g/100 mL (ICSC, i.e. 0.59 g/L), a factor 2 apart, so no
+  %     number is printed.
+  %   - flammability: sds-citral flash point 101 degC (213.8 degF); PubChem
+  %     gives 91 degC closed cup (HSDB) and 82 degC closed cup (ICSC) and
+  %     215 degF = 102 degC (NTP). The SDS is the supplier's own reagent and is
+  %     used; the spread is 82--102 degC.
+  %   - hazards: sds-citral (OSHA HazCom 2024): skin irritation 2, serious eye
+  %     irritation 2, skin sensitisation 1. PubChem (ECHA) H315, H317 (> 99.9 %)
+  %     and H319 (17 %), the same without the eye hazard in most reports.
+  name         = Citral,
+  mm           = 152.23,
+  mp           = $<-10$,
+  bp           = 229,
+  density      = 0.889,
+  solubility   = {practically insoluble},
+  flammability = {101\,\si{\celsius} flash point},
+  hazards      = {Skin and eye irritant; skin sensitiser (SDS; PubChem GHS H315, H317, H319)},
+  source       = {pubchem-citral, crc97, sds-citral},
+}
+
+\DeclareChemical{sodium-ethoxide}{
+  % LR9-10. The bench reagent is a solution of sodium ethoxide in ethanol
+  % (the manual: 2.25 mol/L), not the solid, so the row describes the
+  % SOLUTION. The solute's own data are used only for mm and noted below.
+  % Sources: pubchem-sodium-ethoxide (CID 2723922, the solid, CAS 141-52-6);
+  % crc97 No. 9557, p. 3-486 (the solid); sds-sodium-ethoxide, Thermo Fisher
+  % L13083, "Sodium ethoxide, 21% w/w in ethanol" (rev. 27-Dec-2025, no. 5; 21 %
+  % NaOEt, 79 % ethanol). 21 % w/w at 0.868 g/mL is about 2.7 mol/L, so the
+  % manual's 2.25 mol/L is a differently made-up solution; the pre-lab
+  % amounts use the manual's concentration.
+  % Field by field:
+  %   - mm: pubchem-sodium-ethoxide 68.05 (computed); crc97 68.050; sds 68.04.
+  %   - mp: the solution has none (sds "No data available"). The solid
+  %     decomposes at 260 degC (crc97, "hyg wh pow, 260 dec"); not printed
+  %     because it describes the wrong material.
+  %   - bp: sds-sodium-ethoxide 91 degC (the solution; ethanol alone boils at
+  %     78 degC, so the figure is the SDS's, not derived here).
+  %   - density: sds-sodium-ethoxide 0.868 (solution). PubChem and crc97 have
+  %     none for the solid.
+  %   - solubility: sds "miscible" with water, but the compound reacts with
+  %     water (crc97 "reac H2O; s EtOH"; PubChem Hazards: decomposed by air
+  %     and water); printed as reacting.
+  %   - flammability: sds-sodium-ethoxide flash point 25 degC (77 degF), "highly
+  %     flammable" (this is the ethanol); PubChem has none for the solid.
+  %   - hazards: sds (OSHA HazCom 2024): flammable liquid 3, skin corrosion
+  %     1B, serious eye damage 1, STOT SE 3 (respiratory, CNS). PubChem (ECHA,
+  %     solid): H251 self-heating (99.7 %), H314 (100 %), H228 flammable solid
+  %     (57 %), H318 (60 %). Both listed.
+  name         = {Sodium ethoxide, 21\% in ethanol},
+  mm           = 68.05,
+  mp           = ---,
+  bp           = 91,
+  density      = 0.868,
+  solubility   = {reacts with water},
+  flammability = {25\,\si{\celsius} flash point},
+  hazards      = {Highly flammable; causes severe skin burns and eye damage (SDS); the solid is self-heating (PubChem GHS H251)},
+  source       = {pubchem-sodium-ethoxide, crc97, sds-sodium-ethoxide},
+}
+
+\DeclareChemical{pseudoionone}{
+  % LR9-10. Mixture of the C5=C6 geometric isomers made from neral and geranial,
+  % C13H20O, CAS 141-10-6; pubchem-pseudoionone is CID 1757003 (its
+  % identifiers also list (E,E) 3548-78-5). crc97 No. 4349, p. 3-224
+  % ("6,10-dimethyl-3,5,9-undecatrien-2-one", pale yellow oil, CAS 141-10-6).
+  % No SDS is on file (Fisher lists only a Sigma-Aldrich product).
+  % Field by field:
+  %   - mm: pubchem-pseudoionone 192.30 (computed); crc97 192.297.
+  %   - mp: none. PubChem (HMDB) gives only "< 25 degC", a statement that it
+  %     is not a solid at room temperature, not a melting point; ---.
+  %   - bp: crc97 144 degC at 12 mmHg. PubChem's "143--145" (JECFA) has no
+  %     pressure and is the same figure at reduced pressure, so the pressure
+  %     is printed. Palleros Table 23.3 gives 120--140 degC at 3 mmHg.
+  %   - density: crc97 0.8984 at 20 degC; PubChem (JECFA) 0.894--0.903.
+  %   - solubility: PubChem (JECFA) "practically insoluble to insoluble";
+  %     crc97 "s EtOH, eth, chl, MeOH".
+  %   - flammability: no flash point in PubChem or crc97 and no SDS: ---.
+  %   - hazards: pubchem-pseudoionone, ECHA (384 reports): H315 and H317 (100 %),
+  %     H319 (34 %), H411 (99.7 %). A NITE notification adds H361 (suspected
+  %     of damaging fertility or the unborn child); it is not printed
+  %     because only one notification gives it.
+  name         = Pseudoionone,
+  mm           = 192.30,
+  mp           = ---,
+  bp           = {144 (12\,mmHg)},
+  density      = 0.898,
+  solubility   = insoluble,
+  flammability = ---,
+  hazards      = {Skin irritant and sensitiser; toxic to aquatic life with long-lasting effects (PubChem GHS H315, H317, H411)},
+  source       = {pubchem-pseudoionone, crc97},
+}
+
+\DeclareChemical{alpha-ionone}{
+  % LR9-10. Cyclisation product, C13H20O. Identity of the sources:
+  % pubchem-alpha-ionone is CID 5282108, (E)-alpha-ionone, CAS 127-41-3;
+  % sds-alpha-ionone is Thermo Fisher A17098, "alpha-Ionone", CAS 127-41-3
+  % (rev. 24-Dec-2025, no. 4; Fisher's product listing says 90+ %); crc97 No. 6347, p. 3-324,
+  % is "trans-alpha-ionone, (+-)-" under CAS 30685-95-1, a different registry
+  % number for the racemate, so it is used only where noted.
+  % Field by field:
+  %   - mm: pubchem-alpha-ionone 192.30; sds 192.30; crc97 192.297.
+  %   - mp: none in any source (sds "No data available"): ---.
+  %   - bp: 237 degC in sds-alpha-ionone and PubChem (JECFA); PubChem's HSDB
+  %     says 258 degC at 760 mmHg; crc97 146 degC at 28 mmHg (reduced
+  %     pressure, not comparable). The SDS and JECFA agree and are used.
+  %   - density: sds 0.931 at 20 degC; PubChem (HSDB) 0.9319 at 20/4;
+  %     crc97 0.9298 at 21 degC.
+  %   - solubility: PubChem (HSDB) 106 mg/L at 25 degC, 0.11 g/L; sds has none.
+  %   - flammability: sds 117 degC (242.6 degF); PubChem (HSDB) 118 degC closed
+  %     cup. Printed 117.
+  %   - hazards: sds (OSHA HazCom 2024) "not considered hazardous"; PubChem:
+  %     "not classified" in 1609 of 1789 ECHA reports, and the 180 that classify
+  %     give H315 and H317 (HCIS) or H334 (one notification). Both listed.
+  name         = {$\alpha$-Ionone},
+  mm           = 192.30,
+  mp           = ---,
+  bp           = 237,
+  density      = 0.931,
+  solubility   = {0.11\,\si{\gram\per\litre} (25\,\si{\celsius})},
+  flammability = {117\,\si{\celsius} flash point},
+  hazards      = {Not hazardous under OSHA HazCom 2024 (SDS); skin irritant and sensitiser in a minority of notifications (PubChem GHS H315, H317)},
+  source       = {pubchem-alpha-ionone, crc97, sds-alpha-ionone},
+}
+
+\DeclareChemical{beta-ionone}{
+  % LR9-10. Cyclisation product, C13H20O. pubchem-beta-ionone is CID 638014,
+  % (E)-beta-ionone, CAS 79-77-6, which is also the CAS of crc97 (No. 6348,
+  % p. 3-326, trans-beta-ionone) and of sds-beta-ionone (Thermo Fisher
+  % A13400, "beta-Ionone", rev. 24-Dec-2025, no. 4). The other PubChem record
+  % for beta-ionone (CID 26955, CAS 14901-07-6, no stereo) holds the same
+  % HSDB figures and was not kept.
+  % Field by field:
+  %   - mm: 192.30 (pubchem-beta-ionone, sds); crc97 192.297.
+  %   - mp: sds -49 degC; PubChem (HSDB) -35 degC. The sources disagree by
+  %     14 degC; the SDS (the supplier's reagent) is printed.
+  %   - bp: 271 degC at 760 mmHg (PubChem, HSDB), 266--269 (HMDB); but JECFA
+  %     says 239 degC. The atmospheric figures from two databases agree
+  %     with each other and are used. sds gives 126--128 degC and crc97 124
+  %     degC at 10 mmHg (reduced pressure; the SDS does not state it).
+  %   - density: crc97 0.945 at 20 degC; PubChem (HSDB) 0.9461; sds 0.943.
+  %   - solubility: PubChem (HSDB) 169 mg/L at 25 degC, 0.17 g/L; crc97 "sl H2O".
+  %   - flammability: sds 112 degC (233.6 degF); PubChem (HSDB) "> 113 degC"
+  %     closed cup. Printed 112, the lower figure.
+  %   - hazards: sds (OSHA HazCom 2024) "not considered hazardous"; PubChem
+  %     (ECHA, 1855 reports): H411 in 97.8 % (chronic aquatic toxicity 2).
+  %     Both listed.
+  name         = {$\beta$-Ionone},
+  mm           = 192.30,
+  mp           = $-49$,
+  bp           = 271,
+  density      = 0.945,
+  solubility   = {0.17\,\si{\gram\per\litre} (25\,\si{\celsius})},
+  flammability = {112\,\si{\celsius} flash point},
+  hazards      = {Not hazardous under OSHA HazCom 2024 (SDS); toxic to aquatic life with long-lasting effects (PubChem GHS H411)},
+  source       = {pubchem-beta-ionone, crc97, sds-beta-ionone},
+}
