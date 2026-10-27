@@ -130,6 +130,11 @@ which is how you tell a stale install from a real bug.
 test's "irspec excerpt" check fails when it has drifted: `python3 dependencies/make-irspec-excerpt.py --out
 ~/dev/py/irspec/src/irspec/data/irspec-ir.sty`, then commit it in irspec (`~/dev/py/irspec`, see its `CLAUDE.md`).
 
+**After any change to `metadata.yaml`, regenerate `genchem-metadata.yaml`** (`python3 scripts/make-genchem-metadata.py`)
+and commit both in the same change; `python3 scripts/make-genchem-metadata.py --check` tells whether they agree, and the
+smoke test fails when they do not. Never edit `genchem-metadata.yaml` by hand. (Commit `b3e246e` changed both by hand
+and left them 2 comment lines apart, which the smoke test caught on 2026-10-27.)
+
 ---
 
 ## 4. Where things are, and why
