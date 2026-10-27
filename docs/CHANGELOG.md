@@ -17,6 +17,13 @@ check an install is not stale.
 
 ---
 
+## v1.28.22 — 2026-10-27
+`genchem-metadata.yaml` regenerated, and a rule so that it stays in step with `metadata.yaml`.
+
+- Commit `b087212` (2026-10-26) added the `partial: true` key to `metadata.yaml` with a two-line comment above it and copied all three lines into `genchem-metadata.yaml` by hand; the generator drops that comment, so the smoke test's "genchem-metadata.yaml is out of date" check failed. Regenerated: the only change is the two comment lines removed (no setting differs).
+- `CLAUDE.md`: after any change to `metadata.yaml`, run `scripts/make-genchem-metadata.py` and commit both together; the file is never edited by hand.
+- irspec's fallback style file regenerated (it names the version).
+
 ## v1.28.21 — 2026-10-27
 An IR spectrum no longer prints a negative y tick label that its data never reaches.
 
