@@ -17,6 +17,15 @@ check an install is not stale.
 
 ---
 
+## v1.28.21 — 2026-10-27
+An IR spectrum no longer prints a negative y tick label that its data never reaches.
+
+- The cause: peak labels hang below the trough, so the author sets `ymin=-20` to make room, and the axis then carried a tick (and a label) at -20 %T although the spectrum bottoms out at a few %T. The tick mark stays; only the number is dropped, for every negative tick, and only when the lowest y of the plotted trace is >= 0. A trace that does go below zero keeps its negative labels.
+- The `ir` kind's `yticklabel` is `\Lab@ir@yticklabel`, which prints pgfplots' own `\axisdefaultticklabel` otherwise, so every other label is unchanged. pgfplots' `data ymin` is no use here (with an explicit `ymin` it is that `ymin`), so the trace minimum is recorded by a second, invisible `\addplot` of the same data with a `filter point` (`\Lab@tracemin`, defined only for the `ir` kind, called at the four trace sites). The visible trace is not touched: a filter on it would switch pgfplots' Lua backend off and move its anti-aliasing by a grey level.
+- Each axis, each stack panel (reset after `\nextgroupplot`) and each overlay starts with an empty minimum; an empty minimum prints every label.
+- Checked by pixel diff against v1.28.20: the four-panel `\irspectrumpage` of LR8 (2 pages) is identical, and the LR8 appendix `\irspectrumcompare` differs only in the dropped "-20" glyph. A panel with negative data keeps its "-20" in either panel order.
+- irspec's fallback style file regenerated.
+
 ## v1.28.20 — 2026-10-24
 `metadata.yaml` turns on `subs: true` in `calc:` (pdfmd v3.30.8+), so a worked calculation prints the expression twice: with the names, then with their values put in.
 
