@@ -150,7 +150,7 @@ and left them 2 comment lines apart, which the smoke test caught on 2026-10-27.)
 | `nu-labreport.csl` | Citation style: APA 7 with superscript bracket citations. |
 | `metadata.yaml`, `preamble.tex` | Templates copied into each course folder. |
 | `scripts/install.sh` | Symlinks the folder into `TEXMFHOME` and the CSL into pandoc's data directory. Nothing is ever copied into TeX Live. |
-| `docs/` | `CHANGELOG.md`, `LOCAL-NOTES.md`, `nulabreport-manual.tex`/`.pdf` — everything that explains the package rather than building it. |
+| `docs/` | `CHANGELOG.md`, `TODO.md` (what is still open), `LOCAL-NOTES.md`, `nulabreport-manual.tex`/`.pdf` — everything that explains the package rather than building it. |
 | `assets/` | `nu-logo-black.pdf`, `nu-logo-gold.pdf`, `nu-logo.png` — found by `\LabLogoFile`'s bare-filename `\includegraphics` regardless of which subdirectory they sit in (kpathsea searches `TEXMFHOME` recursively; verified 2026-09-12). |
 | `dependencies/` | Sandbox setup, smoke test (and its `LR_sample.md` fixture), vendored third-party sources (`vendor/`), and past measurement/comparison renders (`reference/`). |
 | `scripts/update.py` | v1.23.0 . Helper for a classmate (or any second machine) to move to a new release without losing her own `chemicals.tex`/`nulab.bib`: `status`, `pull` (git or `--from DIR`), `sync <folders>` — an entry-by-entry merge (hers kept; the release's new entries appended; an entry she never edited follows a release correction, tracked by `.nulabreport-sync.json`). Dry run unless `--apply`, backups in `nulab-backups/`. Smoke-tested. Manual §2.4. |
@@ -299,7 +299,10 @@ explain how their own reports were produced. That shapes how to help:
 
 ---
 
-## 6. Open threads
+## 6. Standing notes and open threads
+
+The list of things still to do, decide or check is `docs/TODO.md`; read it
+before starting new work. What follows is what to know before touching an area.
 
 - `dependencies/` now bundles the full STIX Two family (Regular/Bold/Italic/
   BoldItalic) and the author's installed chemfig (v1.71, newer than apt's v1.66), as
@@ -407,23 +410,13 @@ explain how their own reports were produced. That shapes how to help:
   may be touched. Leave `LR1-2/tex/{chemicals.tex,nulab.bib}` as they are
   unless the author raises this again themselves.
 - **`\labdefineplotkind` closed for the titration-curve case**: CHEM220L LR2's
-  hand-rolled raw `tikzpicture`/`axis` pair for a titration curve is now
-  covered by the built-in `titration` plot kind (v1.22.0) — see
-  `docs/CHANGELOG.md`. **A related, still-open gap found the same round**:
-  CHEM341L's real `parse_vqud.py` output (`CHEM341L/report/Lab2`, OneDrive,
-  read-only per the instruction above) is a concentration-vs-absorbance
-  standard/calibration curve with a fitted regression line and its own
-  equation/$R^2$ — a genuinely different shape from the trough/apex
-  peak-labelled trace `\labplot`/`\labdefineplotkind` is built for. Noted in
-  the manual's Known Limitations; not implemented. CHEM341L's Lab2 itself is
-  still a Word `.docx`/`.pdf`, not built with nulabreport — still no real
-  nulabreport report on file for this course, and so still no
-  `templates/CHEM341L/`.
-- CHEM220L (quantitative analysis) has no instructor template — the `qca` option
-  is our own design and may need revising once a report comes back graded.
+  hand-rolled `tikzpicture`/`axis` pair is covered by the built-in `titration`
+  plot kind (v1.22.0), see `docs/CHANGELOG.md`. The CHEM341L calibration-curve
+  gap and the missing `templates/CHEM341L/` are in `docs/TODO.md`.
+- CHEM220L (quantitative analysis) has no instructor template; the `qca` option
+  is our own design (revision waits on a graded report, `docs/TODO.md`).
 - CHEM341L (biochemistry) issues a different form per report, so nothing is
   hardcoded: `\sample` and `\physical` plus ordinary markdown tables.
-- A citation inside a `\chemicals{...}{caption}` caption is not processed.
 - **A course folder's `nulabreport.lua` must be a symlink to this package's
   copy, never a `cp`.** On the author's Mac `install.sh` doesn't set this one up (it
   only links `nulabreport.sty` into TEXMFHOME and the CSL into pandoc's data
@@ -436,21 +429,11 @@ explain how their own reports were produced. That shapes how to help:
   `ls -la nulabreport.lua` in a course folder before trusting a rendered
   table's style — the `l` at the start of the permissions and the `->` mean
   it's live; a `-rw-...` with no arrow means it can drift.
-- **A newer pandoc (confirmed with 3.11) clashes with this package on
-  `xcolor`.** Pandoc's own LaTeX template unconditionally does
-  `\usepackage{xcolor}` with no options; `nulabreport.sty` then does
-  `\RequirePackage[table]{xcolor}`, and LaTeX raises "Option clash for
-  package xcolor" because `table` is a new option on an already-loaded
-  package. Not hit before because the environment this was built and verified
-  in (v1.4.0 and earlier) carried an older pandoc (2.9.x) without `--citeproc`
-  support, so the smoke test's own pandoc invocation never actually ran
-  end-to-end there either. Found while verifying v1.5.0 (IR spectra); not
-  fixed here — fixing it means deciding whether the package should stop
-  requesting `table` unconditionally, or something else, and that is a change
-  to how the package loads its own dependencies, wider than this session's
-  task. Whoever fixes it: confirm what pandoc the author's Mac actually has first —
-  this may or may not be live for them yet.
-  Markdown table captions are fine. See the manual's limitations.
+- **A newer pandoc (confirmed with 3.11) clashed with this package on
+  `xcolor`:** pandoc's template does `\usepackage{xcolor}` without options and
+  `nulabreport.sty` then requests `[table]`, which raises "Option clash".
+  Found while verifying v1.5.0; not fixed. Whether it is still live on pandoc
+  3.12 is unchecked, see `docs/TODO.md`.
 - **`device_bash`'s VM is a genuinely fresh sandbox, not a pre-provisioned
   copy of the author's Mac -- confirmed 2026-09-16 building the IR peer-share PDF.**
   It has no root (`sudo` is blocked by a "no new privileges" flag) and its
@@ -473,44 +456,12 @@ explain how their own reports were produced. That shapes how to help:
   `apt-get install lmodern` if `kpsewhich lmodern.sty` comes up empty, then
   run `pdfmd.py` for real -- xelatex succeeded there on the first try once
   the font and `lmodern` were both in place.
-- **Cowork review of the v1.21.2 manual (2026-09-28): accurate on substance,
-  not share-ready as shipped.** A Cowork session cross-checked
-  `docs/nulabreport-manual.tex`/`.pdf` against the real `nulabreport.sty`/
-  `.lua`/`tools/*.py` — the component-versions table, the full
-  command/environment/`\labsetup` reference tables, the chemicals field
-  table, `\irspectrum`/`\chromatogram` argument counts, the ten-script Tools
-  section — all of it matches the source exactly, and the build log has no
-  undefined references, no citation errors, nothing beyond routine
-  under/overfull hboxes. Three real problems found, none fixed here:
-  1. **A confirmed rendering bug on PDF page 18** (§4.11's `\procstep` keys
-     table, the `blank` row). The unbreakable
-     `\texttt{noobs}/\texttt{photo}/\texttt{mass}/\texttt{yield}` chain in
-     that cell overflows ~185pt (2.6in) past the column and visibly runs off
-     the page edge — confirmed by rendering the page, not just the log's
-     overfull-hbox warning at `manual.tex:1041--1055`. Needs an actual break
-     in that cell (e.g. rewrite the row text, or `\allowbreak`/`\seqsplit`
-     between the `\texttt{}` groups) and a recompile.
-  2. **A personal absolute path is baked into copy-paste examples.** The
-     Tools §8 "End to end" walkthroughs all invoke `python3
-     ~/dev/python-projects/pdfmd.py ...` (`manual.tex:1679,1696`) — the
-     author's own machine path — while §4.14 documents the same tool as
-     plain `pdfmd report.md`. Nothing reconciles the two or tells a reader
-     without that exact `~/dev/python-projects/` layout how to get `pdfmd`
-     onto their own `PATH`. This contradicts §2.3's "hand the whole folder
-     to a classmate" framing.
-  3. **`docs/LOCAL-NOTES.md`'s own header says "Delete it (and CLAUDE.md)
-     before sharing the folder with anyone,"** but both files (plus
-     `tools/CLAUDE.md`) are tracked in git, and the manual's own §2.3
-     "Giving it to a classmate" section — which recommends handing over "a
-     zip or a git repository, either works" — never mentions stripping them
-     first. A zip in particular would also carry the 8.4MB of `.gitignore`d
-     `_superseded/`/`backups/` dev history that a git clone correctly
-     leaves out.
-
-     Minor, not blocking: §4.6 only walks through `\irspectrum`'s/
-     `\chromatogram`'s first optional argument (pgfplots opts) where it
-     introduces them; the second (`placement`, default `[H]`) is explained
-     only later, by analogy, under `\irspectrumstack`.
+- **Cowork review of the v1.21.2 manual (2026-09-28)** found it accurate against
+  the source (versions table, reference tables, argument counts, the Tools
+  section) and gave three problems: a `\procstep` keys-table cell overflowing
+  the page, a personal `pdfmd.py` path in copy-paste examples, and no warning to
+  delete `CLAUDE.md`/`LOCAL-NOTES.md` before sharing. They look fixed since;
+  confirming the first on the rendered page is in `docs/TODO.md`.
 
 ---
 
