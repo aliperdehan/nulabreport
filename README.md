@@ -35,6 +35,14 @@ directory) and copies nothing, so this folder stays the single source of truth.
 It is safe to run again. You also need pandoc, a TeX Live with `lualatex`, and
 the STIX Two and JetBrains Mono fonts.
 
+**Windows:** run `scripts\install.cmd` in Command Prompt or PowerShell (not
+`install.sh`). It tries a symbolic link, then a junction, which needs no
+privilege and stays live, and only then a copy, which it says out loud: a copy
+does not follow updates, so run `install.cmd` again after each one. Put TeX
+Live's `bin\windows` folder on `PATH` first. `install.cmd --uninstall` removes
+what it made. The smoke test is a bash script: run it in Git Bash
+(`bash dependencies/smoke-test.sh`).
+
 ## Start a report
 
 ```bash

@@ -18,6 +18,13 @@
 # =============================================================================
 set -uo pipefail
 
+# Git Bash and Cygwin: `ln -s` would quietly make a COPY there (no symlink privilege), and this script would say "linked".
+case "$(uname -s)" in
+  MSYS*|MINGW*|CYGWIN*)
+    echo "This is Windows: run scripts\\install.cmd (in Command Prompt or PowerShell) instead. It makes a junction, or a copy it tells you about." >&2
+    exit 1 ;;
+esac
+
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"   # the package folder, one above scripts/
 GREEN=$'\033[32m'; RED=$'\033[31m'; DIM=$'\033[2m'; OFF=$'\033[0m'
 ok()   { printf '  %sok%s   %s\n'   "$GREEN" "$OFF" "$1"; }
