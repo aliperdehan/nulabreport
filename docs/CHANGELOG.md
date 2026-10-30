@@ -17,6 +17,17 @@ check an install is not stale.
 
 ---
 
+## v1.28.26 — 2026-10-30
+The smoke test runs on Windows (Git Bash). It assumed macOS in six places; nothing it checks was loosened. No change to any report, and none to what the test does on macOS or Linux.
+
+- **`pdftotext` is Poppler's, asked for UTF-8 and LF** (`dependencies/smoke-test.sh`, `plot_cache_check.py`). Poppler's defaults follow the platform: on Windows the code page and CRLF, so a wrapped date left a `\r` in the text (`[c] 20th and 27th August...` failed) and an en dash came out as a hyphen. Git for Windows also ships Xpdf's `pdftotext` (4.06), which has no `-bbox` and sits before Poppler on `PATH`; with it the plot-cache check read one word per page and "passed" vacuously. The test now stops with "put Poppler's bin folder first on PATH" when `pdftotext -v` does not say Poppler. `-enc UTF-8 -eol unix` are Poppler's defaults on macOS and Linux.
+- **`IRSPEC_SRC` can be set** (`${IRSPEC_SRC:-$HOME/dev/py/irspec/src}`); the default is unchanged.
+- **The `spectrum_digitize` import check passes its folder through `argv`** instead of pasting `$HERE` into the Python source: under Git Bash `$HERE` is `/d/work/...`, which native Windows Python cannot read.
+- **pdfmd's cache is isolated on Windows too.** pdfmd keeps its cache in `%LOCALAPPDATA%\pdfmd` there and ignores `XDG_CACHE_HOME`, so the run wrote into the user's real cache. `use_cache_home` sets both (the second only under MSYS/MINGW/CYGWIN), and `plot_cache_check.py` sets `LOCALAPPDATA` when `os.name == "nt"`.
+- **One pdfmd for the whole run.** The test resolves `pdfmd` once (`command -v pdfmd`), hands that path to `plot_cache_check.py`, and prints which pdfmd and version it uses at the top. On Windows, Python's `subprocess` skips a bash shim and finds the first `pdfmd.exe` on `PATH`, which can be another version than the one bash runs. No change where `pdfmd` is a single executable.
+- Checked on Windows 11 (Git Bash, Poppler 26.02 first on `PATH`). Not run on macOS or Linux.
+- Not in this change: the symlink problem on Windows (parts mode), `fc-list` missing, and the plot-cache failure after a CSV edit (pdfmd).
+
 ## v1.28.25 — 2026-10-30
 `.gitattributes` marks binary files as binary. A PDF was corrupted by a Windows checkout. No change to any report.
 
