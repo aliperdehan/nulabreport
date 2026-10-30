@@ -17,6 +17,14 @@ check an install is not stale.
 
 ---
 
+## v1.28.25 — 2026-10-30
+`.gitattributes` marks binary files as binary. A PDF was corrupted by a Windows checkout. No change to any report.
+
+- Found by the smoke test on Windows: `lualatex` and `xelatex` both failed with "reading image failed" on `assets/nu-logo-black.pdf`. The file in the working tree was 25669 bytes, the blob in git 25237. Git decides "text" from the content, `nu-logo-black.pdf` has no NUL byte, so with `core.autocrlf=true` (Git for Windows' default) the checkout gave it CRLF line endings and its cross-reference table no longer matched. Every report build failed.
+- `*.pdf *.png *.ttf *.otf *.zip *.dotx` are now `binary` (no conversion, no diff). Checked: after a fresh checkout the file is 25237 bytes and `git ls-files --eol` shows `w/lf attr/-text`. It was the only tracked PDF affected; the other PDFs, the PNGs and the TTFs contain NUL bytes and were never converted.
+- Not covered: the data files `*.csv *.tsv *.jdx *.txt *.list` also get CRLF on a Windows checkout. If a check turns out to depend on their bytes, they can be listed as `-text` the same way.
+- irspec's fallback style file needs its usual regeneration (the version string changed).
+
 ## v1.28.24 — 2026-10-30
 `scripts/install.cmd`: the installer for Windows. `install.sh` stops on Windows instead of saying "linked" for a copy. No change to any report.
 
