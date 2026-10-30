@@ -17,6 +17,19 @@ check an install is not stale.
 
 ---
 
+## v1.28.24 — 2026-10-30
+`scripts/install.cmd`: the installer for Windows. `install.sh` stops on Windows instead of saying "linked" for a copy. No change to any report.
+
+- Found on Windows (Git Bash, no symlink privilege): `ln -s` silently makes a copy there. `install.sh` copied the whole package into `TEXMFHOME` and printed "linked"; a rerun then failed ("exists and is not a symlink") and `--uninstall` removed nothing.
+- `install.cmd` (plain cmd, no PowerShell) finds `TEXMFHOME` with `kpsewhich` (falls back to `%USERPROFILE%\texmf` and says so when TeX Live is not on `PATH`) and pandoc's data directory from `pandoc --version` (falls back to `%APPDATA%\pandoc`). For the package folder it tries `mklink /D`, then `mklink /J` (a junction: no privilege, live), then a `robocopy` copy; for the CSL file it tries `mklink`, then `copy`. A copy gets a `<name>.nulabreport-copy` marker file beside it and a loud note to run the script again after every update.
+- Safe to repeat: it replaces what an earlier run made (link, junction, or a copy with its marker) and refuses to touch anything else. `--uninstall` removes exactly those.
+- The checks run from `%TEMP%`, so a package file in the current folder cannot make LaTeX look as if it found it.
+- The closing hints are the Windows commands (`mklink`), and say that `metadata.yaml`, `nulab.bib` and `nulabreport.lua` must be links, not copies, and how to turn on Developer Mode so that `mklink` works on a file.
+- `install.sh`: on MSYS/MINGW/CYGWIN it prints that Windows uses `scripts\install.cmd` and exits 1.
+- `README.md`: a short Windows paragraph (install.cmd, TeX Live on `PATH`, the smoke test runs in Git Bash).
+- Tested on Windows 11 without symlink privilege: install, rerun, `--uninstall`, a copy-only run (links forced to fail), a path with spaces and parentheses. Not tested: with Developer Mode on (`mklink /D`), with TeX Live missing from `PATH` (the `kpsewhich` fallback), and a folder that is not on an NTFS volume.
+- irspec's fallback style file needs its usual regeneration (the version string changed).
+
 ## v1.28.23 — 2026-10-30
 `.gitattributes`: scripts and sources are LF in every working tree, whatever git's `core.autocrlf` is. No change to any report.
 
