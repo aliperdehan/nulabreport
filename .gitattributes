@@ -1,0 +1,15 @@
+# Line endings. Scripts and sources are LF in the repo and in every working
+# tree, so a Windows checkout with core.autocrlf=true does not turn a shell
+# script into one bash reads with a stray \r. A Windows batch file is CRLF.
+# Binary files (png, pdf, ttf, zip, dotx) are not listed and are never touched.
+*.sh   text eol=lf
+*.lua  text eol=lf
+*.py   text eol=lf
+*.tex  text eol=lf
+*.sty  text eol=lf
+*.md   text eol=lf
+*.yaml text eol=lf
+*.bib  text eol=lf
+*.csl  text eol=lf
+*.cmd  text eol=crlf
+.gitattributes text eol=lf
