@@ -41,7 +41,13 @@ WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT
 # v1.27.10: metadata.yaml turns pdfmd's rebuild cache on, so every build here would use it: keep it in $WORK,
 # never the user's ~/.cache/pdfmd
-export XDG_CACHE_HOME="$WORK/xdg-cache"
+# (pdfmd on Windows keeps its cache in %LOCALAPPDATA%\pdfmd and does not read XDG_CACHE_HOME there, so both are set; elsewhere
+# the second does nothing)
+use_cache_home() {
+  export XDG_CACHE_HOME="$1"
+  case "$(uname -s)" in MSYS*|MINGW*|CYGWIN*) export LOCALAPPDATA="$(cygpath -w "$1")" ;; esac
+}
+use_cache_home "$WORK/xdg-cache"
 # One date for the whole run (v1.27.10): reports print \today, and a run that crossed midnight compared a build
 # dated the 10th with one dated the 11th. TeX reads SOURCE_DATE_EPOCH for \today only with FORCE_SOURCE_DATE=1.
 export SOURCE_DATE_EPOCH="${SOURCE_DATE_EPOCH:-$(date +%s)}" FORCE_SOURCE_DATE=1
@@ -65,6 +71,18 @@ need_py() {
     || missing="(python3 did not run)"
   [ -z "$missing" ] || fail "$1: $(command -v python3) has no $missing, so its checks did not run"
 }
+
+# pdftotext: Poppler's, asked for UTF-8 text and LF line ends. Its defaults follow the platform (on Windows the code page
+# and CRLF: a wrapped line left a \r in the text and an en dash came out as a hyphen), and Git for Windows ships Xpdf's
+# pdftotext, which has no -bbox and sits before Poppler on PATH. On macOS and Linux both options are Poppler's defaults.
+if command -v pdftotext >/dev/null 2>&1; then
+  if pdftotext -v 2>&1 | grep -qi poppler; then
+    pdftotext() { command pdftotext -enc UTF-8 -eol unix "$@"; }
+  else
+    echo "pdftotext on PATH ($(command -v pdftotext)) is not Poppler's. Put Poppler's bin folder first on PATH and run again." >&2
+    exit 2
+  fi
+fi
 
 cd "$WORK"
 cp "$HERE"/{nulabreport.sty,nulabreport.lua,nu-labreport.csl,chemicals.tex,nulab.bib,metadata.yaml,preamble.tex} .
@@ -105,6 +123,13 @@ printf '\\renewcommand{\\LabExperiment}{9}\n\\renewcommand{\\LabGroup}{1}\n' > h
 if command -v pdfmd >/dev/null; then SPDFMD=(pdfmd)
 elif [ -f "$HOME/dev/python-projects/pdfmd.py" ]; then SPDFMD=(python3 "$HOME/dev/python-projects/pdfmd.py")
 else SPDFMD=(); fi
+# Which pdfmd this run uses, said once. plot_cache_check.py starts pdfmd itself, from Python, and gets the resolved path below:
+# on Windows Python and bash can find different copies of `pdfmd` on PATH, and two versions in one run went unseen.
+PC_PDFMD=("${SPDFMD[@]}")
+if [ ${#SPDFMD[@]} -gt 0 ]; then
+  [ "${SPDFMD[0]}" = pdfmd ] && PC_PDFMD[0]="$(command -v pdfmd)"
+  echo "pdfmd: ${PC_PDFMD[*]} ($("${SPDFMD[@]}" --version 2>&1 | head -1))"
+fi
 FONT_FAMILIES="$(fc-list : family 2>/dev/null)"
 # pdfmd's options, captured once: `pdfmd --help all | grep -q` fails under `pipefail` when the help is longer than the pipe's
 # buffer (64 KiB: pdfmd 3.29.26 passed it) and grep -q exits at its first match, so pdfmd dies of SIGPIPE and the option looks absent
@@ -212,7 +237,7 @@ else
     # right section numbers in a part built alone. Its own cache folder, so the
     # test never touches (or depends on) the user's.
     if grep -q -- "--no-cache" <<< "$PDFMD_HELP"; then
-      export XDG_CACHE_HOME="$WORK/xdg-cache-checks"      # a cold cache of its own
+      use_cache_home "$WORK/xdg-cache-checks"      # a cold cache of its own
       ( cd "$SP" && rm -f report.pdf && "${SPDFMD[@]}" report --cache > c1.log 2>&1 \
           && "${SPDFMD[@]}" report --cache -v > c2.log 2>&1 )
       if [ -f "$SP/report.pdf" ]; then
@@ -234,7 +259,7 @@ else
           && pass "cache: a part built alone keeps its section number from the full build" \
           || fail "cache: the partial build renumbered the section"
       else fail "cache: the partial --cache build failed"; sed -n '1,8p' "$SP/c3.log"; fi
-      export XDG_CACHE_HOME="$WORK/xdg-cache"
+      use_cache_home "$WORK/xdg-cache"
     else echo "  skip (cache checks need pdfmd >= 3.17.0)"; fi
   else fail "parts mode: the full report did not build"; sed -n '1,12p' "$SP/full.log"; fi
 fi
@@ -284,7 +309,7 @@ elif ! grep -qi "STIX Two Math" <<< "$FONT_FAMILIES"; then
 else
   PC="$WORK/plotcache"
   if SNIPPETS_NO_BUILD=1 bash "$HERE/templates/snippets/check.sh" "$PC" > "$PC.log" 2>&1 \
-     && python3 "$HERE/dependencies/plot_cache_check.py" "$PC/r" "${SPDFMD[@]}" > "$PC.out" 2>&1
+     && python3 "$HERE/dependencies/plot_cache_check.py" "$PC/r" "${PC_PDFMD[@]}" > "$PC.out" 2>&1
   then cat "$PC.out"; pass "the plot cache gives the same document, and notices changed data"
   else cat "$PC.out" 2>/dev/null; fail "the plot cache check failed (see above; log $PC.log)"; fi
 fi
@@ -362,7 +387,7 @@ echo
 # command line must still print what the original prints, and spectrum_digitize's
 # `from ir_digitize import _runs, ...` must resolve. Seconds, so --quick runs it too.
 echo "== IR tools forwarding =="
-IRSPEC_SRC="$HOME/dev/py/irspec/src"
+IRSPEC_SRC="${IRSPEC_SRC:-$HOME/dev/py/irspec/src}"
 if [ -d "$IRSPEC_SRC" ]; then via="irspec checkout"; else via="_superseded copy: no irspec here"; fi
 for t in spa_tool spa_peaks jdx_tool ir_digitize ir_organize ir_corr absorbance_to_transmittance absorptivity_to_absorbance; do
   old_rc=0; new_rc=0
@@ -381,9 +406,9 @@ for t in spa_tool spa_peaks jdx_tool ir_digitize ir_organize ir_corr absorbance_
   fi
 done
 if PYTHONPATH="$IRSPEC_SRC${PYTHONPATH:+:$PYTHONPATH}" python3 -c "
-import sys; sys.path.insert(0, '$HERE/tools')
+import sys; sys.path.insert(0, sys.argv[1])
 import spectrum_digitize, ir_digitize
-assert callable(ir_digitize._runs) and spectrum_digitize.components is ir_digitize.components" > "$WORK/fw-import.out" 2>&1; then
+assert callable(ir_digitize._runs) and spectrum_digitize.components is ir_digitize.components" "$HERE/tools" > "$WORK/fw-import.out" 2>&1; then
   pass "spectrum_digitize imports ir_digitize through the forwarding file"
 else
   cat "$WORK/fw-import.out"; fail "spectrum_digitize cannot import ir_digitize's helpers"

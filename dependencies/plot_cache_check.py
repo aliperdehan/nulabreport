@@ -24,6 +24,8 @@ from pathlib import Path
 report = Path(sys.argv[1])
 pdfmd = sys.argv[2:]
 env = dict(os.environ, XDG_CACHE_HOME=str(report.parent / "xdg-cache"))
+if os.name == "nt":   # pdfmd keeps its cache in %LOCALAPPDATA%\pdfmd there and ignores XDG_CACHE_HOME
+    env["LOCALAPPDATA"] = env["XDG_CACHE_HOME"]
 shutil.rmtree(env["XDG_CACHE_HOME"], ignore_errors=True)
 
 def build(*flags, where=None):
@@ -34,7 +36,7 @@ def build(*flags, where=None):
     return r.stdout
 
 def words(pdf):
-    out = subprocess.run(["pdftotext", "-bbox", str(pdf), "-"], capture_output=True, text=True).stdout
+    out = subprocess.run(["pdftotext", "-enc", "UTF-8", "-eol", "unix", "-bbox", str(pdf), "-"], capture_output=True, text=True, encoding="utf-8").stdout
     items = collections.defaultdict(list)
     for pi, page in enumerate(out.split("<page ")[1:]):
         for m in re.finditer(r'xMin="([\d.]+)" yMin="([\d.]+)"[^>]*>([^<]*)<', page):
@@ -148,7 +150,8 @@ try:
         print("  ok   the second build found every plot")
     ref = jobs[0].result()
     # the reference build is the snippets' report: it must build with no reference left undefined
-    undefined = subprocess.run(["pdftotext", str(report / "ref.pdf"), "-"], capture_output=True, text=True).stdout.count("??")
+    undefined = subprocess.run(["pdftotext", "-enc", "UTF-8", "-eol", "unix", str(report / "ref.pdf"), "-"],
+                               capture_output=True, text=True, encoding="utf-8").stdout.count("??")
     print(f"  {'ok  ' if not undefined else 'FAIL'} every snippet builds" + ("" if not undefined else f" ({undefined} undefined references)"))
     ok &= not undefined
     ok &= same(ref, warmw, "cached build vs uncached")
