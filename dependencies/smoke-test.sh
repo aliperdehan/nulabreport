@@ -37,6 +37,17 @@ for arg in "$@"; do
 done
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+# A tracked symlink that is a plain text file (a checkout made without symlinks, as on Windows by default) cannot
+# work: parts mode would fail on "metadata.yaml line 1" instead of saying why. Stop here and say it.
+if git -C "$HERE" rev-parse --git-dir >/dev/null 2>&1; then
+  NOT_LINKS="$(git -C "$HERE" ls-files -s | awk -F'\t' '$1 ~ /^120000 / {print $2}' | while IFS= read -r p; do
+    [ -L "$HERE/$p" ] || echo "$p"; done)"
+  if [ -n "$NOT_LINKS" ]; then
+    echo "$(printf '%s\n' "$NOT_LINKS" | wc -l | tr -d ' ') tracked symlinks in $HERE are plain files (e.g. $(printf '%s\n' "$NOT_LINKS" | head -1)): this checkout was made without symlinks." >&2
+    echo "On Windows: turn on Developer Mode, then clone again with  git clone -c core.symlinks=true <url>  (see README, Install). Nothing was run." >&2
+    exit 2
+  fi
+fi
 WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT
 # v1.27.10: metadata.yaml turns pdfmd's rebuild cache on, so every build here would use it: keep it in $WORK,

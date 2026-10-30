@@ -17,6 +17,16 @@ check an install is not stale.
 
 ---
 
+## v1.28.27 — 2026-10-30
+Windows checkouts without symbolic links now say so, instead of failing deep inside a build. No change to any report, and none on macOS or Linux (a checkout there has real links).
+
+- **Cause.** The repository tracks 32 symbolic links (`examples/tex/*`, the templates' and `parts-*/metadata/*` files). Git on Windows writes them as plain text files holding the target path unless Developer Mode is on and the clone was made with `core.symlinks=true`. Parts mode then failed with "Error at metadata.yaml line 1, col 1".
+- **README (Install)** tells the reader to turn on Developer Mode and clone with `git clone -c core.symlinks=true <url>`.
+- **`scripts/install.cmd`** prints the same when `git config core.symlinks` is `false` for this folder.
+- **`dependencies/smoke-test.sh`** stops at the top (exit 2, nothing run) when a tracked symlink is a plain file, naming how many and one example. It does not try to resolve them.
+- **`templates/new-report.sh`** stops under Git Bash/Cygwin (like `install.sh`): `ln -s` there makes copies, which go stale. No `new-report.cmd`.
+- Checked on Windows 11: the smoke test stops with the message on a checkout without symlinks; `bash -n` on both shell scripts. **Not checked:** a checkout with Developer Mode on (the test then passes the new guard by construction, not by a run), macOS, Linux.
+
 ## v1.28.26 — 2026-10-30
 The smoke test runs on Windows (Git Bash). It assumed macOS in six places; nothing it checks was loosened. No change to any report, and none to what the test does on macOS or Linux.
 
@@ -27,6 +37,7 @@ The smoke test runs on Windows (Git Bash). It assumed macOS in six places; nothi
 - **One pdfmd for the whole run.** The test resolves `pdfmd` once (`command -v pdfmd`), hands that path to `plot_cache_check.py`, and prints which pdfmd and version it uses at the top. On Windows, Python's `subprocess` skips a bash shim and finds the first `pdfmd.exe` on `PATH`, which can be another version than the one bash runs. No change where `pdfmd` is a single executable.
 - Checked on Windows 11 (Git Bash, Poppler 26.02 first on `PATH`). Not run on macOS or Linux.
 - Not in this change: the symlink problem on Windows (parts mode), `fc-list` missing, and the plot-cache failure after a CSV edit (pdfmd).
+
 
 ## v1.28.25 — 2026-10-30
 `.gitattributes` marks binary files as binary. A PDF was corrupted by a Windows checkout. No change to any report.

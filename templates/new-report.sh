@@ -28,6 +28,14 @@
 # =============================================================================
 set -euo pipefail
 
+# Git Bash and Cygwin: `ln -s` would quietly make COPIES there (no symlink privilege), and the report would then keep
+# stale copies of the shared files without a word.
+case "$(uname -s)" in
+  MSYS*|MINGW*|CYGWIN*)
+    echo "This is Windows: this script would copy the shared files instead of linking them, and a copy goes stale. Start a report by hand as the manual says (\"A new report folder\", with mklink, which needs Developer Mode), or work in WSL." >&2
+    exit 1 ;;
+esac
+
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PKG="$(cd "$HERE/.." && pwd)"
 

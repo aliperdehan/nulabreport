@@ -54,6 +54,9 @@ echo.
 echo Installing nulabreport from:
 echo   %HERE%
 echo.
+set "GITSYM="
+for /f "delims=" %%A in ('git -C "%HERE%" config core.symlinks 2^>nul') do set "GITSYM=%%A"
+if /i "%GITSYM%"=="false" call :symlinks_off
 if defined NO_KPSE echo   note kpsewhich is not on PATH, so TEXMFHOME is assumed to be %TEXMFHOME%
 if defined NO_KPSE echo        Put TeX Live's bin folder on PATH and run this again if LaTeX does not find the package.
 
@@ -225,3 +228,10 @@ exit /b 0
 :clear_foreign
 echo   fail %P_DST% exists and was not made by this script: move it aside first
 exit /b 1
+
+:symlinks_off
+echo   note git here has core.symlinks=false: this checkout holds the repository's symbolic links as plain text files,
+echo        so parts-mode reports and the smoke test will fail. Turn on Developer Mode ^(Settings, System, For developers^)
+echo        and clone again with:  git clone -c core.symlinks=true ^<url^>
+echo.
+exit /b 0
