@@ -17,6 +17,16 @@ check an install is not stale.
 
 ---
 
+## v1.28.27 — 2026-10-30
+Windows checkouts without symbolic links now say so, instead of failing deep inside a build. No change to any report, and none on macOS or Linux (a checkout there has real links).
+
+- **Cause.** The repository tracks 32 symbolic links (`examples/tex/*`, the templates' and `parts-*/metadata/*` files). Git on Windows writes them as plain text files holding the target path unless Developer Mode is on and the clone was made with `core.symlinks=true`. Parts mode then failed with "Error at metadata.yaml line 1, col 1".
+- **README (Install)** tells the reader to turn on Developer Mode and clone with `git clone -c core.symlinks=true <url>`.
+- **`scripts/install.cmd`** prints the same when `git config core.symlinks` is `false` for this folder.
+- **`dependencies/smoke-test.sh`** stops at the top (exit 2, nothing run) when a tracked symlink is a plain file, naming how many and one example. It does not try to resolve them.
+- **`templates/new-report.sh`** stops under Git Bash/Cygwin (like `install.sh`): `ln -s` there makes copies, which go stale. No `new-report.cmd`.
+- Checked on Windows 11: the smoke test stops with the message on a checkout without symlinks; `bash -n` on both shell scripts. **Not checked:** a checkout with Developer Mode on (the test then passes the new guard by construction, not by a run), macOS, Linux.
+
 ## v1.28.25 — 2026-10-30
 `.gitattributes` marks binary files as binary. A PDF was corrupted by a Windows checkout. No change to any report.
 

@@ -43,6 +43,20 @@ Live's `bin\windows` folder on `PATH` first. `install.cmd --uninstall` removes
 what it made. The smoke test is a bash script: run it in Git Bash
 (`bash dependencies/smoke-test.sh`).
 
+This repository holds symbolic links (the templates' and `examples/tex/`'s
+files). Git on Windows turns them into plain text files unless you first turn
+on **Developer Mode** (Settings, System, For developers; on newer builds
+Settings, System, Advanced, For developers) and clone with
+
+```
+git clone -c core.symlinks=true <url>
+```
+
+Without that, parts-mode reports fail at `metadata.yaml`, and the smoke test
+stops and says so. `templates/new-report.sh` does not run in Git Bash (it would
+copy where it should link); start a Windows report as the manual describes, or
+use WSL.
+
 ## Start a report
 
 ```bash
