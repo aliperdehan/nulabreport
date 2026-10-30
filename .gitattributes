@@ -13,3 +13,12 @@
 *.csl  text eol=lf
 *.cmd  text eol=crlf
 .gitattributes text eol=lf
+# Binary files: say so. git decides "text" from the content, and a PDF with no NUL byte in it
+# (assets/nu-logo-black.pdf is one) is treated as text, so core.autocrlf=true gave it CRLF line
+# endings on a Windows checkout and LaTeX could not read it ("reading image failed").
+*.pdf  binary
+*.png  binary
+*.ttf  binary
+*.otf  binary
+*.zip  binary
+*.dotx binary
