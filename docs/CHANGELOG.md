@@ -17,6 +17,13 @@ check an install is not stale.
 
 ---
 
+## v1.28.28 — 2026-10-30
+The smoke test finds fonts on Windows. It asked `fc-list`, which Windows does not have, so it concluded that STIX Two and JetBrains Mono were missing and tested with TeX Gyre Termes instead. No change to any report, and none on macOS or Linux, where `fc-list` exists and is asked as before (`fc-list : family`).
+
+- **`have_font FAMILY`** (`dependencies/smoke-test.sh`) replaces the five `fc-list | grep` checks and the two captured font lists. Only when `fc-list` is missing does it ask LuaTeX's own font database (`luaotfload-tool --find`), which is what the builds use. A family found there is a family the builds can load.
+- **On Windows the test now runs with the house fonts**, not the fallback. The markdown/plain-LaTeX parity check, which needs STIX Two Text and JetBrains Mono and was skipped before, now runs and passes. No other check changed its result: 110 ok and the same 2 FAIL as before (`irspec-ir.sty` out of date; parts mode, which needs symlinks).
+- Checked on Windows 11 (full run on a tree with this change and v1.28.26; this branch itself was not run whole, as it has no symlinks to run parts mode with). **Not checked:** macOS, Linux (the `fc-list` branch is the old one, but I have not run it).
+
 ## v1.28.27 — 2026-10-30
 Windows checkouts without symbolic links now say so, instead of failing deep inside a build. No change to any report, and none on macOS or Linux (a checkout there has real links).
 

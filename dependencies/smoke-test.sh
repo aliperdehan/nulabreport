@@ -76,6 +76,19 @@ need_py() {
     || missing="(python3 did not run)"
   [ -z "$missing" ] || fail "$1: $(command -v python3) has no $missing, so its checks did not run"
 }
+# have_font FAMILY: is it installed? fc-list where there is one (macOS, Linux); only without it (Windows has none)
+# LuaTeX's own font database, which is what the builds use. The list is captured first: under `pipefail`,
+# `fc-list | grep -q` reports failure when grep exits early and fc-list dies of SIGPIPE.
+have_font() {
+  local list
+  if command -v fc-list >/dev/null 2>&1; then
+    list="$(fc-list : family 2>/dev/null)"
+    grep -qi -- "$1" <<< "$list"
+  else
+    list="$(luaotfload-tool --find="$1" 2>&1)"
+    grep -qF -- "Font \"$1\" found!" <<< "$list"
+  fi
+}
 
 cd "$WORK"
 cp "$HERE"/{nulabreport.sty,nulabreport.lua,nu-labreport.csl,chemicals.tex,nulab.bib,metadata.yaml,preamble.tex} .
@@ -103,7 +116,7 @@ cp "$HERE"/assets/nu-logo*.pdf "$HERE"/assets/nu-logo*.png . 2>/dev/null
 # actually mattered there. `-i.bak` + `rm` is the portable form (identical
 # result on GNU and BSD sed).
 sed -i.bak 's/^mainfont:.*/mainfont: "TeX Gyre Termes"/' metadata.yaml && rm -f metadata.yaml.bak
-if ! fc-list 2>/dev/null | grep -qi "STIX Two Math"; then
+if ! have_font "STIX Two Math"; then
   printf '\\labsetup{mathfont=TeX Gyre Termes Math}\n' >> preamble.tex
   for f in plots-preamble.tex prelab-preamble.tex peer-preamble.tex; do
     printf '\\labsetup{mathfont=TeX Gyre Termes Math}\n' >> "$f"
@@ -116,7 +129,6 @@ printf '\\renewcommand{\\LabExperiment}{9}\n\\renewcommand{\\LabGroup}{1}\n' > h
 if command -v pdfmd >/dev/null; then SPDFMD=(pdfmd)
 elif [ -f "$HOME/dev/python-projects/pdfmd.py" ]; then SPDFMD=(python3 "$HOME/dev/python-projects/pdfmd.py")
 else SPDFMD=(); fi
-FONT_FAMILIES="$(fc-list : family 2>/dev/null)"
 # pdfmd's options, captured once: `pdfmd --help all | grep -q` fails under `pipefail` when the help is longer than the pipe's
 # buffer (64 KiB: pdfmd 3.29.26 passed it) and grep -q exits at its first match, so pdfmd dies of SIGPIPE and the option looks absent
 PDFMD_HELP=""
@@ -147,7 +159,7 @@ else
   cp -RL "$HERE"/examples/tex/split-report-demo/. "$SP"/
   cp "$HERE"/chemicals.tex "$SP"/ 2>/dev/null
   rm -rf "$SP"/backup "$SP"/parts/backup
-  if ! fc-list 2>/dev/null | grep -qi "STIX Two Math"; then
+  if ! have_font "STIX Two Math"; then
     sed -i.bak 's/^mainfont:.*/mainfont: "TeX Gyre Termes"/' "$SP/metadata.yaml" && rm -f "$SP/metadata.yaml.bak"
     printf '\\labsetup{mathfont=TeX Gyre Termes Math}\n' >> "$SP/preamble.tex"
   fi
@@ -259,7 +271,7 @@ echo "== templates and snippets (v1.25.3) =="
 if [ ${#SPDFMD[@]} -eq 0 ] || ! command -v pdftotext >/dev/null \
    || ! grep -q -- "--list-parts" <<< "$PDFMD_HELP"; then
   echo "  skip (needs pdfmd >= 3.16.0 and pdftotext)"
-elif ! grep -qi "STIX Two Math" <<< "$FONT_FAMILIES"; then
+elif ! have_font "STIX Two Math"; then
   echo "  skip (the templates use the real house fonts, which this machine lacks)"
 else
   TP="$WORK/tpl"; mkdir -p "$TP"
@@ -290,7 +302,7 @@ echo "== plot cache (v1.26.0) =="
 if [ ${#SPDFMD[@]} -eq 0 ] || ! command -v pdftotext >/dev/null || ! command -v pdftoppm >/dev/null \
    || ! grep -q -- "--cache-plots" <<< "$PDFMD_HELP"; then
   echo "  skip (needs pdfmd >= 3.18.0, pdftotext and pdftoppm)"
-elif ! grep -qi "STIX Two Math" <<< "$FONT_FAMILIES"; then
+elif ! have_font "STIX Two Math"; then
   echo "  skip (this machine lacks the house fonts)"
 else
   PC="$WORK/plotcache"
@@ -426,7 +438,7 @@ for opt in "form" "titlepage" "form,secnum"; do
     titlepage)     printf '\\usepackage[orgchem,titlepage]{nulabreport}\n\\input{chemicals}\n\\renewcommand{\\LabCourse}{Organic Chemistry II}\n\\renewcommand{\\LabInstructor}{A. One, B. Two}\n\\renewcommand{\\LabPerformed}{1 January}\n' > p-opt.tex ;;
     form,secnum)   printf '\\usepackage[orgchem,form]{nulabreport}\n\\labsetup{secnumbers=arabic}\n\\input{chemicals}\n' > p-opt.tex ;;
   esac
-  if ! fc-list 2>/dev/null | grep -qi "STIX Two Math"; then
+  if ! have_font "STIX Two Math"; then
     printf '\\labsetup{mathfont=TeX Gyre Termes Math}\n' >> p-opt.tex
   fi
   if pandoc LR_sample.md --citeproc --lua-filter=nulabreport.lua \
@@ -868,10 +880,7 @@ echo "== markdown / plain-LaTeX parity (v1.24.0) =="
 # fontspec defaults, house fonts). Needs the real house fonts: the sandbox
 # substitutes them, so it is skipped there rather than failing on a font that
 # was never going to match.
-# (font list captured first: under `pipefail`, `fc-list | grep -q` reports failure
-# when grep exits early and fc-list dies of SIGPIPE, which made this look absent.)
-FONT_FAMILIES="$(fc-list : family 2>/dev/null)"
-if grep -qi "STIX Two Text" <<< "$FONT_FAMILIES" && grep -qi "JetBrains Mono" <<< "$FONT_FAMILIES"; then
+if have_font "STIX Two Text" && have_font "JetBrains Mono"; then
   cat > parity.md << 'MDEOF'
 ---
 title: Parity check
@@ -1146,7 +1155,7 @@ echo "== overlay mode and colour keys (v1.25.0) =="
 # must draw NO nuirred text: the defaults (nuirred line, plain labels) held.
 cp "$HERE"/examples/tex/{ir-overlay-demo.tex,ir-spectrum-demo.tex,ch1_shifted_demo.csv} .
 for d in ir-overlay-demo ir-spectrum-demo; do
-  if ! fc-list 2>/dev/null | grep -qi "STIX Two Math"; then
+  if ! have_font "STIX Two Math"; then
     sed -i.bak 's/^\\usepackage\[orgchem\]{nulabreport}$/&\n\\labsetup{mathfont=TeX Gyre Termes Math}/' "$d.tex" && rm -f "$d.tex.bak"
   fi
   lualatex -interaction=nonstopmode -halt-on-error "$d.tex" > "$d.txt" 2>&1 \
