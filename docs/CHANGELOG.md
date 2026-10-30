@@ -17,6 +17,14 @@ check an install is not stale.
 
 ---
 
+## v1.28.23 — 2026-10-30
+`.gitattributes`: scripts and sources are LF in every working tree, whatever git's `core.autocrlf` is. No change to any report.
+
+- Found on Windows: with `core.autocrlf=true` (Git for Windows' default) a checkout turned `scripts/install.sh` and `dependencies/smoke-test.sh` into files with CRLF line endings. bash tolerated it in one case; it is a standing risk (`set -uo pipefail\r` is an error in bash).
+- LF is pinned for `*.sh *.lua *.py *.tex *.sty *.md *.yaml *.bib *.csl`; `*.cmd` is pinned CRLF (the Windows installer to come). Binary files (png, pdf, ttf, zip, dotx) are not matched. The ten CSV files in `examples/` that are stored with CRLF are not matched either, so nothing in the index changes: `git add --renormalize .` with these rules only shows the CSVs, and only because of a local `autocrlf`.
+- Checked: `git ls-files --eol` lists the same index state before and after for every file the rules match (all `i/lf`).
+- The version string bumps with it, so irspec's fallback style file needs its usual regeneration (`dependencies/make-irspec-excerpt.py`).
+
 ## v1.28.22 — 2026-10-27
 `genchem-metadata.yaml` regenerated, and a rule so that it stays in step with `metadata.yaml`.
 
