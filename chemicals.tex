@@ -201,15 +201,29 @@
   % solution -- a real 5% NaOH solution doesn't melt at 318 degC or have a
   % density of 2.13. The working concentration is already stated where it
   % matters, in the Procedure prose (the author, LR1-2, 2026-09-09).
+  % Filled out 2026-11-01 (LR6), field by field:
+  %   - mp: PubChem lists 323 (three entries, and 605 degF twice) and 318 (one
+  %     entry); crc97 (Physical Constants of Inorganic Compounds, No. 2596,
+  %     p. 4-86) 323. 323 is given; 318, the earlier value, was the outlier.
+  %   - bp 1388 and density 2.13 g/cm3: PubChem and crc97 agree.
+  %   - solubility: crc97 100 g/100 g water at 25 degC ("s EtOH, MeOH");
+  %     PubChem 109 g/100 mL at 20 degC (ICSC), 111 % (NIOSH). It is a solid,
+  %     so "miscible", the earlier entry, was wrong; the crc97 figure is given.
+  %   - hazards: PubChem GHS (6949 reports): Danger; H314 severe skin burns and
+  %     eye damage (> 99.9 %), H318 (44.1 %), H290 may be corrosive to metals
+  %     (47.5 %), H315 and H319 (about 36 % each). H314 already covers H318,
+  %     H315 and H319, so only H314 and H290 are given. A few single-company
+  %     notifications add H370; not given.
   name         = \ce{NaOH},
   mm           = 40.00,
-  mp           = 318,
+  mp           = 323,
   bp           = 1388,
   density      = 2.13,
-  solubility   = miscible,
+  solubility   = {100\,\si{\gram}/100\,\si{\gram}\ (25\,\si{\celsius})},
   flammability = non-flammable,
-  hazards      = {Severely corrosive},
-  source       = pubchem-sodium-hydroxide,
+  hazards      = {Causes severe skin burns and eye damage; may be corrosive
+                  to metals (PubChem GHS)},
+  source       = {pubchem-sodium-hydroxide, crc97},
 }
 
 \DeclareChemical{sodium-chloride}{
@@ -621,6 +635,15 @@
   % left undetermined rather than misrepresenting a gas or dilute-solution
   % figure as the concentrated reagent's density -- pull that from a vendor
   % SDS (e.g. "37% HCl, ACS reagent") if the report needs it.
+  % Hazards filled out 2026-11-01 (LR6): PubChem GHS (5109 reports): Danger;
+  % H314 severe skin burns and eye damage (99.9 %), H335 respiratory
+  % irritation (59 %), H331 toxic if inhaled (49.4 %), H280 gas under pressure
+  % (24.3 %), H290 may be corrosive to metals (22.8 %), H318 (20 %). H314
+  % covers H318, and H280 belongs to the gas, not to a solution, so H314,
+  % H331, H335 and H290 are given. mp and bp are confirmed by crc97 (No. 1249,
+  % p. 4-65: -114.17 and -85 degC); its density, 1.187 g/cm3, is for the
+  % liquid at -114 degC and is not used. These are the hazards of the compound
+  % as notified; a dilute solution is much milder.
   name         = \ce{HCl} (aq.),
   mm           = 36.46,
   mp           = $-114.2$,
@@ -628,8 +651,10 @@
   density      = ---,
   solubility   = {82.3\,\si{\gram}/100\,\si{\gram}\ (0\,\si{\celsius})},
   flammability = non-flammable,
-  hazards      = {Corrosive; toxic if inhaled; corrosive to metals},
-  source       = pubchem-hydrochloric-acid,
+  hazards      = {Causes severe skin burns and eye damage; toxic if
+                  inhaled; may cause respiratory irritation; may be
+                  corrosive to metals (PubChem GHS)},
+  source       = {pubchem-hydrochloric-acid, crc97},
 }
 
 \DeclareChemical{methanol}{
