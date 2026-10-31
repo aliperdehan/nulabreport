@@ -396,6 +396,58 @@ local function table_grid(tbl, ncols, caption_latex)
   return latex
 end
 
+--- Inside \begin{multicols}: longtable cannot be used there ("longtable not in
+--  1-column mode"), so the table is a plain tabular with \captionof, caption
+--  above, as wide as the column. No page breaks inside the table: a column is
+--  its own page-like box. Marked by MarkMulticols() below.
+local function table_flat(tbl, ncols, caption_latex)
+  local spec = colspec(tbl.colspecs)
+  local latex = {'\\begingroup\\footnotesize\\tabcolsep=3pt\\relax',
+                 string.format('\\LabTblSetWFrom{\\linewidth}{%d}', ncols)}
+  if caption_latex then
+    latex[#latex + 1] = '\\captionof{table}{' .. caption_latex .. '}'
+  end
+  latex[#latex + 1] = string.format('\\begin{tabular}{%s}', spec)
+  local head = render_rows(tbl.head.rows, true)
+  if head ~= '' then
+    latex[#latex + 1] = '\\toprule'
+    latex[#latex + 1] = head
+    latex[#latex + 1] = '\\midrule'
+  end
+  local body_rows = {}
+  for _, body in ipairs(tbl.bodies) do
+    for _, row in ipairs(body.body) do body_rows[#body_rows + 1] = render_row(row, false) end
+  end
+  for _, row in ipairs(tbl.foot.rows) do body_rows[#body_rows + 1] = render_row(row, false) end
+  if #body_rows > 0 then latex[#latex + 1] = table.concat(body_rows, '\n') end
+  latex[#latex + 1] = '\\bottomrule'
+  latex[#latex + 1] = '\\end{tabular}'
+  latex[#latex + 1] = '\\endgroup'
+  return latex
+end
+
+--- Marks every table between a raw \begin{multicols} and its \end{multicols}
+--  (the begin/end each in their own ```{=latex} block) so Table() writes it
+--  with table_flat. Runs before Table; descends into Divs (a pdfmd `.csv` block).
+local function mark_multicols(blocks, inside)
+  for _, b in ipairs(blocks) do
+    if b.t == 'RawBlock' and b.format:match('latex') then
+      if b.text:match('\\begin%s*{multicols%*?}') then inside = true
+      elseif b.text:match('\\end%s*{multicols%*?}') then inside = false end
+    elseif b.t == 'Table' and inside then
+      b.attr.attributes.multicols = 'true'
+    elseif b.t == 'Div' then
+      inside = mark_multicols(b.content, inside)
+    end
+  end
+  return inside
+end
+
+function MarkMulticols(doc)
+  mark_multicols(doc.blocks, false)
+  return doc
+end
+
 function Table(tbl)
   -- LaTeX only: the rewrite below is raw LaTeX, which Word/HTML/Typst writers drop (the table with it).
   -- For those the table stays a Pandoc table: pdfmd turns it into a native, editable one (nulabreport-office.lua)
@@ -444,9 +496,14 @@ function Table(tbl)
     if n then keep_rows = n end
   end
 
-  local latex = (table_style == 'grid')
-    and table_grid(tbl, ncols, caption_latex)
-    or table_booktabs(tbl, ncols, caption_latex, keep_rows)
+  local latex
+  if at and at.attributes.multicols then
+    latex = table_flat(tbl, ncols, caption_latex)
+  elseif table_style == 'grid' then
+    latex = table_grid(tbl, ncols, caption_latex)
+  else
+    latex = table_booktabs(tbl, ncols, caption_latex, keep_rows)
+  end
 
   return { pandoc.RawBlock('latex', table.concat(latex, '\n')) }
 end
@@ -788,6 +845,7 @@ return {
   { Pandoc = NumberReferencesHeading },
   { Pandoc = MovedBlocks },
   { Inlines = NumberUnitSpace },
+  { Pandoc = MarkMulticols },
   { Table = Table },
   { Para = FixDisplaySpacing },
 }

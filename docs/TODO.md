@@ -82,6 +82,12 @@ Last reorganised 2026-10-29.
 
 ## To verify, may already be done
 
+- **Tables inside `multicols` (v1.29.1): limits not handled.** A table is a plain
+  `tabular` there, so it cannot break across pages and must fit one column; a table
+  wider than its column protrudes (no shrink-to-fit). Nothing needs it yet (LR6's
+  three tables each fit a column). If one does: split the table by hand, or scale a
+  too-wide one with `\resizebox` (`graphicx` is loaded), which also shrinks its font.
+
 - **The `xcolor` clash with a newer pandoc.** `nulabreport.sty:197` still says
   `\RequirePackage[table]{xcolor}`. Pandoc's template loads `xcolor` without
   options first, which raised "Option clash" with pandoc 3.11. The Mac now has

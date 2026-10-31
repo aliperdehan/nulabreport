@@ -853,6 +853,23 @@ else
 fi
 
 echo
+echo "== tables inside multicols (v1.29.1) =="
+# A longtable cannot sit inside multicols ("longtable not in 1-column mode"), so a table between a raw
+# \begin{multicols} and \end{multicols} is written as a plain tabular with \captionof; one after it stays a
+# labtabularbt (longtable). Read off the LaTeX the filter writes, then one real build.
+printf -- '---\ntitle: T\n---\n\n```{=latex}\n\\begin{multicols}{2}\n```\n\n| Run | Mass |\n|---|---:|\n| 1 | 1.01 |\n\nTable: Inside. {#tbl:mc}\n\n```{=latex}\n\\end{multicols}\n```\n\n| Run | Mass |\n|---|---:|\n| 1 | 1.01 |\n\nTable: Outside. {#tbl:out}\n' > mcol.md
+pandoc mcol.md -t latex --lua-filter=nulabreport.lua -o mcol.tex 2> mcol.txt
+if [ "$(grep -c '^\\begin{tabular}' mcol.tex)" = 1 ] && [ "$(grep -c '^\\begin{labtabularbt}' mcol.tex)" = 1 ] \
+   && grep -q '^\\captionof{table}{Inside.\\label{tbl:mc}}' mcol.tex
+then pass "a table inside multicols is a tabular with \\captionof; one after it is still a labtabularbt"
+else fail "tables in multicols: wrong LaTeX ($(grep -c 'begin{tabular}' mcol.tex) tabular, $(grep -c 'begin{labtabularbt}' mcol.tex) labtabularbt)"; fi
+if pandoc mcol.md --lua-filter=nulabreport.lua --metadata-file=metadata.yaml \
+     --include-in-header=preamble.tex --include-in-header=hdr.tex \
+     --pdf-engine=lualatex -o mcol.pdf > mcol-build.txt 2>&1
+then pass "a report with a table inside multicols builds"
+else fail "a report with a table inside multicols does not build"; sed -n '1,12p' mcol-build.txt; fi
+
+echo
 echo "== update.py (v1.23.0) =="
 # A classmate's own library must survive an update: one of her compounds is
 # not in the package, one package compound is missing from hers, and one she
