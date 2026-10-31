@@ -17,6 +17,15 @@ check an install is not stale.
 
 ---
 
+## v1.28.29 — 2026-10-31
+A plot placed `[H]` right after a float that is waiting for a page no longer overflows the page. Found while comparing `LR_sample_plots` on Windows and on the Mac, where it looked the same: page 5 had the titration plot's x-axis label and its caption printed over the footer ("Department of VolumeChemistry,ofSchooltitrantof ..."), and page 6 held only the "REFERENCES" heading.
+
+- **Cause.** The two-run chromatogram stack (a `[t]` float) did not fit at the foot of page 4 and was carried to the top of page 5, which cut that page's room from 688 pt to 260 pt. The section heading and the `[H]` plot after it (323 pt) are one block LaTeX will not split, and sat at the top of that page, so there was no break to take: `Overfull \vbox (53.26pt too high)`. The empty "REFERENCES" page was the same overflow pushing the last heading over.
+- **Fix** (`\Lab@placeplot`, used by `\labplot` and everything built on it): an `[H]` figure becomes `[t]`, with a package warning, only when a float is waiting, the figure does not fit what is left of the current page, and it would not fit at the top of the next page behind the floats that page takes from the queue (stopped at the first one over the `\topfraction`/`1 - \textfraction` cap). Otherwise `[H]` is as before, so nothing changes in a report without a waiting float, in landscape, or where the plot fits. `[none]` is still the way to keep a plot at one spot.
+- **Cost, stated.** The demoted plot waits behind the stacks, so its heading can end up pages before it (in `LR_sample_plots`, "V. A BUILT-IN PLOT KIND" stands on page 3 and Figure 8 on page 6). An overflowing page is the worse of the two. Keeping the heading with the plot would need a hook in the section headings; not done.
+- **Not measured, estimated.** The plot's height is read from the call's `height=` (default 9.5 cm) plus the axis label and two caption lines. Drawing the plot into a box to measure it changes where the waiting floats land (Figure 5 came out before Figure 4 in the fixture), so it is not done. A stack's height is not read this way, so a stack is under-estimated, which leaves the old `[H]` behaviour.
+- **Checked** on the Mac with the fixture: no overfull box, figure order unchanged (1 to 8), 6 pages, one warning (Figure 8). Not checked: a real report with waiting floats; Windows.
+
 ## v1.28.28 — 2026-10-30
 The smoke test finds fonts on Windows. It asked `fc-list`, which Windows does not have, so it concluded that STIX Two and JetBrains Mono were missing and tested with TeX Gyre Termes instead. No change to any report, and none on macOS or Linux, where `fc-list` exists and is asked as before (`fc-list : family`).
 
