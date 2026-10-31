@@ -2090,3 +2090,37 @@
   hazards      = {Not hazardous under OSHA HazCom 2024 (SDS); toxic to aquatic life with long-lasting effects (PubChem GHS H411)},
   source       = {pubchem-beta-ionone, crc97, sds-beta-ionone},
 }
+
+\DeclareChemical{maleic-acid}{
+  % CHEM220L LR6 (potentiometric titrations), maleic acid, cis-butenedioic
+  % acid, CAS 110-16-7, PubChem CID 444266 (record downloaded 2026-10-31),
+  % with the CRC as the second source. This is the pure solid; the report's
+  % solution is "nominal 0.1 M" and is stated beside the name in \chemicals{}.
+  % Field by field:
+  %   - mm: pubchem-maleic-acid 116.07 (computed); crc97 116.073.
+  %   - mp: PubChem lists 130.5, 131 and 132.5 (OECD 102) degC, and the NTP
+  %     266--268 degF (= 130--131 degC); crc97 (Physical Constants of Organic
+  %     Compounds, No. 6659, p. 3-340) says 143.5(0.5), 11 degC higher. The
+  %     solid partly isomerises to fumaric acid on heating (PubChem notes this),
+  %     which is the probable reason the values scatter; PubChem's range is
+  %     printed, with "dec.", and the CRC value is not used.
+  %   - bp: the NTP value in PubChem, 275 degF = 135 degC, "decomposes". There is
+  %     no true boiling point, so mp and bp are one merged cell.
+  %   - density: PubChem 1.590 g/cm3 at 20 degC (HSDB, and 1.59 from two others);
+  %     crc97 1.590 at 20 degC, identical.
+  %   - solubility: 78 g/100 mL at 25 degC (PubChem: 788 g/L at 25 degC (HSDB),
+  %     78 g/100 mL at 25 degC (ICSC), 79 lb/100 lb water at 77 degF). One
+  %     PubChem entry gives 441 g/L (44 g/100 mL) at 25 degC, which disagrees
+  %     with those three and is not used. crc97 "vs H2O".
+  %   - flammability: PubChem flash point 127 degC.
+  %   - hazards: PubChem's GHS statements H302, H315, H317, H319, H335. Some of
+  %     the ECHA notifications also list H318 (serious eye damage) and H312.
+  name         = Maleic acid,
+  mm           = 116.07,
+  mpbp         = {130--133 / dec.},
+  density      = 1.59,
+  solubility   = {78\,\si{\gram}/100\,\si{\milli\litre} (25\,\si{\celsius})},
+  flammability = {127\,\si{\celsius} flash point},
+  hazards      = {Harmful if swallowed; skin and respiratory irritant; serious eye irritant; skin sensitiser},
+  source       = {pubchem-maleic-acid, crc97},
+}
