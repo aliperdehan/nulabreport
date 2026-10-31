@@ -17,6 +17,9 @@ check an install is not stale.
 
 ---
 
+## v1.28.30 — 2026-10-31
+`steelblue` (#4682B4) and `firebrick` (#B22222) are defined, with R's own names and values, so a chemfig or TikZ figure can use the colours of the report's R plots (`\color{steelblue}`) without a `\definecolor` in the figure block. Only these two; others are added when a figure needs them. `xcolor` is still loaded without `svgnames`.
+
 ## v1.28.29 — 2026-10-31
 A plot placed `[H]` right after a float that is waiting for a page no longer overflows the page. Found while comparing `LR_sample_plots` on Windows and on the Mac, where it looked the same: page 5 had the titration plot's x-axis label and its caption printed over the footer ("Department of VolumeChemistry,ofSchooltitrantof ..."), and page 6 held only the "REFERENCES" heading.
 

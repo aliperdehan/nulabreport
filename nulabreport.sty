@@ -12,7 +12,7 @@
 %  Manual: texdoc nulabreport  (or docs/nulabreport-manual.pdf in this package)
 % ==============================================================================
 \NeedsTeXFormat{LaTeX2e}
-\ProvidesPackage{nulabreport}[2026/10/31 v1.28.29 NU chemistry lab-report house style]
+\ProvidesPackage{nulabreport}[2026/10/31 v1.28.30 NU chemistry lab-report house style]
 
 % ---------------------------------------------------------------------------
 %  Course options. Each one only picks the right-hand half of the footer
@@ -213,6 +213,9 @@
 \definecolor{nugold}{HTML}{E0B154}     % official shield
 % <<< irspec-excerpt:nugold
 \definecolor{nuolive}{HTML}{58574B}    % official wordmark
+% R's own names, so a figure and an R plot of the same report agree (v1.29.0)
+\definecolor{steelblue}{HTML}{4682B4}   % R "steelblue"
+\definecolor{firebrick}{HTML}{B22222}   % R "firebrick"
 \definecolor{LabFooterBg}{HTML}{000000}
 % Word's own hyperlink colour, for scheme=word (v1.28.12). Measured, not recalled:
 % the Hyperlink character style of the departmental CHEM101L and CHEM211L .dotx
