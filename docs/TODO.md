@@ -48,6 +48,22 @@ Last reorganised 2026-10-29.
   `\chemicals` wrapper) renders as quietly empty cells instead of the "unknown
   compound" message. The check has to stay out of the table row, see `CLAUDE.md` §9.
 
+- **Work at three levels: a bare `.sty`, plain pandoc, pdfmd** (added 2026-10-31, the author's idea).
+  Each level has to work without the ones above it, and the README says what each lacks
+  (the plot cache and parts are pdfmd-only). Today the package runs on pandoc's stock
+  `default.latex`, `preamble.tex` as a `-H` file; there is no custom template, and none is
+  wanted (it would have to track pandoc's own). Plan:
+  1. Spike first: does `nulabreport.lua` adding `\renewcommand{\LabExperiment}{...}` (from
+     `experiment:`, `performed:`, `unknowns:`, `group:` ...) to `header-includes` survive?
+     The comment near line 154 of the filter says the `-H` files pdfmd passes replace them;
+     bare pandoc may differ. They must land after `\usepackage{nulabreport}`.
+  2. A pandoc defaults file `nulabreport.yaml` (`pandoc -d nulabreport report.md`: the
+     filter, `nu-labreport.csl`, the preamble, the metadata file).
+  3. pdfmd keeps `nulabreport-pdfmd.yaml` (its `latex-keys:`) for versions of the filter
+     without the mapping; both emitting the lines only duplicates them.
+  4. Smoke test: a bare-pandoc lane and a bare-`.sty` lane, so the claim stays true.
+  Recorded on pdfmd's side as entry 3dw (also 3dk, 3du: a kit may name the defaults file).
+
 ## Tooling
 
 - **Warn about report-local copies of shared files.** A report folder that holds
