@@ -853,16 +853,21 @@ else
 fi
 
 echo
-echo "== tables inside multicols (v1.29.1) =="
+echo "== tables inside multicols (v1.29.1, tablestyle v1.29.2) =="
 # A longtable cannot sit inside multicols ("longtable not in 1-column mode"), so a table between a raw
 # \begin{multicols} and \end{multicols} is written as a plain tabular with \captionof; one after it stays a
 # labtabularbt (longtable). Read off the LaTeX the filter writes, then one real build.
 printf -- '---\ntitle: T\n---\n\n```{=latex}\n\\begin{multicols}{2}\n```\n\n| Run | Mass |\n|---|---:|\n| 1 | 1.01 |\n\nTable: Inside. {#tbl:mc}\n\n```{=latex}\n\\end{multicols}\n```\n\n| Run | Mass |\n|---|---:|\n| 1 | 1.01 |\n\nTable: Outside. {#tbl:out}\n' > mcol.md
 pandoc mcol.md -t latex --lua-filter=nulabreport.lua -o mcol.tex 2> mcol.txt
-if [ "$(grep -c '^\\begin{tabular}' mcol.tex)" = 1 ] && [ "$(grep -c '^\\begin{labtabularbt}' mcol.tex)" = 1 ] \
+if [ "$(grep -c 'begin{tabular}' mcol.tex)" = 1 ] && [ "$(grep -c '^\\begin{labtabularbt}' mcol.tex)" = 1 ] \
    && grep -q '^\\captionof{table}{Inside.\\label{tbl:mc}}' mcol.tex
 then pass "a table inside multicols is a tabular with \\captionof; one after it is still a labtabularbt"
 else fail "tables in multicols: wrong LaTeX ($(grep -c 'begin{tabular}' mcol.tex) tabular, $(grep -c 'begin{labtabularbt}' mcol.tex) labtabularbt)"; fi
+pandoc mcol.md -t latex -M tablestyle=grid --lua-filter=nulabreport.lua -o mcol-grid.tex 2> mcol-grid.txt
+if grep -q 'begin{tabular}{|' mcol-grid.tex && grep -q '^\\captionof{table}{Inside.\\label{tbl:mc}}' mcol-grid.tex \
+   && ! grep -q 'toprule' mcol-grid.tex && grep -A9 '^\\noindent\\begin{tabular}' mcol-grid.tex | grep -q 'hline'
+then pass "under tablestyle: grid a table inside multicols has full rules and the caption below"
+else fail "tables in multicols under tablestyle: grid: wrong LaTeX"; fi
 if pandoc mcol.md --lua-filter=nulabreport.lua --metadata-file=metadata.yaml \
      --include-in-header=preamble.tex --include-in-header=hdr.tex \
      --pdf-engine=lualatex -o mcol.pdf > mcol-build.txt 2>&1

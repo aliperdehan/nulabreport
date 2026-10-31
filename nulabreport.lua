@@ -398,30 +398,35 @@ end
 
 --- Inside \begin{multicols}: longtable cannot be used there ("longtable not in
 --  1-column mode"), so the table is a plain tabular with \captionof, caption
---  above, as wide as the column. No page breaks inside the table: a column is
---  its own page-like box. Marked by MarkMulticols() below.
+--  above (below, with full rules, under `tablestyle: grid`), as wide as the column.
+--  No page breaks inside the table: a column is its own page-like box. Marked by MarkMulticols() below.
 local function table_flat(tbl, ncols, caption_latex)
-  local spec = colspec(tbl.colspecs)
-  local latex = {'\\begingroup\\footnotesize\\tabcolsep=3pt\\relax',
+  local grid = table_style == 'grid'
+  local spec = colspec(tbl.colspecs, grid)
+  local latex = {string.format('\\begingroup\\footnotesize\\tabcolsep=%dpt\\relax', grid and 2 or 3),
                  string.format('\\LabTblSetWFrom{\\linewidth}{%d}', ncols)}
-  if caption_latex then
+  -- booktabs: caption above; grid (`tablestyle: grid`): caption below, as table_grid()
+  if caption_latex and not grid then
     latex[#latex + 1] = '\\captionof{table}{' .. caption_latex .. '}'
   end
-  latex[#latex + 1] = string.format('\\begin{tabular}{%s}', spec)
-  local head = render_rows(tbl.head.rows, true)
+  latex[#latex + 1] = string.format('\\noindent\\begin{tabular}{%s}', spec)
+  latex[#latex + 1] = grid and '\\hline' or '\\toprule'
+  local head = render_rows(tbl.head.rows, true, grid)
   if head ~= '' then
-    latex[#latex + 1] = '\\toprule'
     latex[#latex + 1] = head
-    latex[#latex + 1] = '\\midrule'
+    if not grid then latex[#latex + 1] = '\\midrule' end
   end
   local body_rows = {}
   for _, body in ipairs(tbl.bodies) do
-    for _, row in ipairs(body.body) do body_rows[#body_rows + 1] = render_row(row, false) end
+    for _, row in ipairs(body.body) do body_rows[#body_rows + 1] = render_row(row, false, grid) end
   end
-  for _, row in ipairs(tbl.foot.rows) do body_rows[#body_rows + 1] = render_row(row, false) end
+  for _, row in ipairs(tbl.foot.rows) do body_rows[#body_rows + 1] = render_row(row, false, grid) end
   if #body_rows > 0 then latex[#latex + 1] = table.concat(body_rows, '\n') end
-  latex[#latex + 1] = '\\bottomrule'
+  if not grid then latex[#latex + 1] = '\\bottomrule' end
   latex[#latex + 1] = '\\end{tabular}'
+  if caption_latex and grid then
+    latex[#latex + 1] = '\\captionof{table}{' .. caption_latex .. '}'
+  end
   latex[#latex + 1] = '\\endgroup'
   return latex
 end

@@ -17,6 +17,12 @@ check an install is not stale.
 
 ---
 
+## v1.29.2 — 2026-10-31
+Tables inside `multicols` follow `tablestyle`. v1.29.1 wrote them with booktabs rules and the caption above whatever the style was, so in a `genchem` or `qca` report (`tablestyle: grid`) the tables beside them were fully ruled and these were not.
+
+- **Fix** (`nulabreport.lua`): `table_flat` reads `table_style`. Under `grid` it uses `|` column fences, `\hline` above and after every row, the caption below by `\captionof` and `\tabcolsep` 2 pt (3 pt fills more than a column of three narrow columns); otherwise nothing changes. The tabular now starts with `\noindent`, so a grid table is not pushed right by the paragraph indent into the next column.
+- **Checked** on the Mac with CHEM220L LR6's three tables (37, 26 and 31 rows) in `multicols{3}` under the `qca` kit: each is ruled, aligned to its column, with the caption below, numbered Table 1 to 3. The booktabs path was checked by the smoke test only (the LaTeX it writes), not by eye.
+
 ## v1.29.1 — 2026-10-31
 Tables inside `multicols` build. A markdown or pdfmd `.csv` table between a raw `\begin{multicols}{N}` and its `\end{multicols}` used to stop the build with `Package longtable Error: longtable not in 1-column mode`, because every table is a `longtable`. Found with CHEM220L LR6, where the three titration tables (26 to 37 rows) are set side by side.
 
