@@ -17,6 +17,9 @@ check an install is not stale.
 
 ---
 
+## v1.29.0 — 2026-10-31
+`nulabreport.kit`: the package is a pdfmd kit (pdfmd 3.31.34 or newer; `pdfmd --kits nulabreport` lists and checks it). Four modes: `genchem` (aliases 101, 102), `qca` (220), `orgchem` (211, 212, with the title page and `\labsetup{chembleed=0.35in}`, as `templates/CHEM212L/preamble.tex`) and `prelab` (the pre-lab checklist: the `prelab` option and `prelab-metadata.yaml`, so such a document needs only a `title:`). A mode names a package option and a metadata file of this folder (`genchem-metadata.yaml` for genchem and qca, `metadata.yaml` for orgchem), so the kit holds no copy that could drift from the generated file; the version comes from the `.sty` and the macro keys stay in `nulabreport-pdfmd.yaml`. With `options: {kit: nulabreport:qca}` in a course folder's `.pdfmd/config.yaml` a report needs no `metadata/` folder and no `preamble.tex`; a folder that has them builds as before. The kit adds `\input{chemicals}` and the filter, and an attached source carries the `.sty`, the `-pdfmd.yaml`, `chemicals.tex` and `assets/`, so a restored report rebuilds with no kit. `nulabreport.kit` is in the smoke test's hash (`ROOT_FILES`, `CORE`); `scripts/pack.py` packs it with the core files. README and CLAUDE.md §4 name it.
+
 ## v1.28.30 — 2026-10-31
 `steelblue` (#4682B4) and `firebrick` (#B22222) are defined, with R's own names and values, so a chemfig or TikZ figure can use the colours of the report's R plots (`\color{steelblue}`) without a `\definecolor` in the figure block. Only these two; others are added when a figure needs them. `xcolor` is still loaded without `svgnames`.
 

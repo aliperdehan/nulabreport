@@ -143,6 +143,7 @@ and left them 2 comment lines apart, which the smoke test caught on 2026-10-27.)
 |---|---|
 | `nulabreport.sty` | Everything visual. Sections are numbered and commented; §2 holds the measured constants. |
 | `nulabreport.lua` | Markdown tables → house-style ruled tables. pandoc 3 AST only. |
+| `nulabreport.kit` | The pdfmd kit (pdfmd ≥ 3.31.34): modes `genchem`, `qca`, `orgchem`, each naming a package option and a metadata file of this folder, never a copy of one; the version is read from the `.sty`. Not a dotfile, because `pack.py` skips dotfiles. A new course mode, or a renamed metadata file, is an edit here. `pdfmd --kits nulabreport` checks it. |
 | `chemicals.tex` | Compound library. Add compounds here, never inline in a report. |
 | `nulab.bib` | Shared bibliography, mostly PubChem, keyed to the compounds. |
 | `pubchem/` | Where `chemicals.tex` and `nulab.bib` get their values: PubChem JSON cache, CRC Handbook lookup, vendor SDSs, with their lookup/fetch scripts. Only scripts, docs and two small indexes are in git; the data is ignored (copyright, size). Read `pubchem/CLAUDE.md` before adding a compound. |

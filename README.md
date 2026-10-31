@@ -84,6 +84,12 @@ pdfmd --open                 # ...and opens the PDF when it is done
 pdfmd --no-cache             # a clean build; use it after changing the package
 ```
 
+**A course folder with no `metadata/` (pdfmd 3.31.34 or newer).** `nulabreport.kit` is a pdfmd kit: the package, its
+filter, the compound library and each course's option and metadata, under the names `genchem`, `qca` and `orgchem`.
+Put `options: {kit: nulabreport:qca}` in the course folder's `.pdfmd/config.yaml` and every report below it needs only
+its own `report.md` (what is personal, such as your name, goes in `.pdfmd/metadata.yaml`). `pdfmd --kits nulabreport`
+shows it. Nothing has to be installed beyond the package itself, and a folder with its own `metadata/` builds as before.
+
 A long report in parts can be built one section at a time, which is much
 faster while you are writing:
 
