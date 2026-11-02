@@ -17,6 +17,20 @@ check an install is not stale.
 
 ---
 
+## v1.30.3 — 2026-11-02
+`biochem`: the package numbers the headings.
+
+- Headings are numbered by the package, arabic: `1. INTRODUCTION`, `3.1 Results:`
+  (sections to depth 2). v1.30.0 to v1.30.2 switched numbering off and expected
+  `# 1. Introduction` typed into the markdown, which hard-coded the numbers in the
+  report; that is gone. Write `# Introduction` and `## NanoDrop results`. A typed
+  number now doubles up ("1. 1. Introduction"). Prose such as "see Section 3.1" is still
+  plain text.
+- Checked: `smoke-test.sh --quick` all checks passed (332 s); the Lab 4 report builds
+  with no warnings.
+- Manual and `CLAUDE.md` brought in line (they still described v1.30.1's term rule and
+  Bodoni head).
+
 ## v1.30.2 — 2026-11-02
 `biochem`: the term boundaries from the registrar's calendars, and the head and page number as the author sees them in the Word reports. 1.30.0 to 1.30.2 are one uncommitted piece of work; this entry supersedes the head font, page-number and term lines of v1.30.1 below.
 

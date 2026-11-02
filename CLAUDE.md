@@ -421,7 +421,7 @@ before starting new work. What follows is what to know before touching an area.
   hardcoded: `\sample` and `\physical` plus ordinary markdown tables. Since
   v1.30.0 the `biochem` option is the Word form's own frame (running head
   "CHEM341L <term>", centred underlined title, `Name: ... ID: ...` line and rule, plain
-  page number from page 2; no logo, badge or title page; `secnumbers=none`; the `word` colour scheme;
+  page number from page 2; no logo, badge or title page; headings numbered by the package, arabic `1.` / `3.1` (v1.30.3: never type a number into a biochem heading); the `word` colour scheme;
   `tablestyle: grid` from the kit with roomier cells) and needs `studentid:` in the front matter (`term:` is
   optional, else derived from `performed:`/`date:`). It was read off the PDFs of Labs 1 to 3,
   not measured from a `.dotx`: there is none for this course. Kit mode `biochem`.

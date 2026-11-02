@@ -12,7 +12,7 @@
 %  Manual: texdoc nulabreport  (or docs/nulabreport-manual.pdf in this package)
 % ==============================================================================
 \NeedsTeXFormat{LaTeX2e}
-\ProvidesPackage{nulabreport}[2026/11/02 v1.30.2 NU chemistry lab-report house style]
+\ProvidesPackage{nulabreport}[2026/11/02 v1.30.3 NU chemistry lab-report house style]
 
 % ---------------------------------------------------------------------------
 %  Course options. Each one only picks the right-hand half of the footer
@@ -607,8 +607,15 @@
 % given; \labsetup{headings=...} re-applies it later. In the house style only
 % \section carries a Roman numeral (secnumdepth 1).
 \ifLab@latexheadings \Lab@headings@latex \else \Lab@headings@house \fi
-% biochem numbers its own headings ("1. Introduction", "3.1 ..." typed in the markdown, as the Word forms do)
-\ifLab@biochem \LabSecNumbers{none}\fi
+% biochem numbers its headings itself, arabic: "1. INTRODUCTION", "3.1 Results:".
+% Nothing needs typing in the markdown (a typed "1. " would double up).
+\newcommand{\Lab@headings@biochem}{%
+  \titleformat{\section}[block]
+    {\normalfont\normalsize\bfseries}{\thesection.}{0.5em}{\MakeUppercase}%
+  \titleformat{\subsection}[block]
+    {\normalfont\normalsize\bfseries\itshape}{\thesubsection}{0.5em}{\LabHeadTwo}%
+  \setcounter{secnumdepth}{2}}
+\ifLab@biochem \Lab@headings@biochem \fi
 
 % ---------------------------------------------------------------------------
 %  5. Page furniture — the logo and footer are drawn as absolute page overlays

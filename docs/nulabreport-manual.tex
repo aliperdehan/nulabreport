@@ -377,14 +377,14 @@ edit in \texttt{preamble.tex} is the course option:
 \noindent\textbf{\texttt{biochem} is a different kind of report.} The CHEM341L reports are a plain form,
 not a letterhead document: \emph{CHEM341L Fall 2026} in small capitals at the top right, a centred bold
 underlined title, one line \texttt{Name: \ldots{}\ ID: \ldots}, a rule, and the answers. The option gives exactly that
-(no logo, no footer badge, no title page, headings numbered by you in the markdown; tables are ruled grids with roomy cells, citations plain black, a page number at the bottom left from page 2) and needs a student ID:
+(no logo, no footer badge, no title page, headings numbered automatically, \emph{1.} and \emph{3.1}, so type none of the numbers in the markdown; tables are ruled grids with roomy cells, citations plain black, a page number at the bottom left from page 2) and needs a student ID:
 \begin{code}
 title: "Purification of Plasmid DNA from Bacterial Cells"
 author: "Ali Perdekhan"
 studentid: "20XXXXXXX"          # required; the alias `id:' works too
 term: "Fall 2026"               # optional: the head reads CHEM341L Fall 2026; left out, the term is
-                                # worked out from `performed:` (else `date:`): Jan-May Spring, Jun-Jul Summer, Aug-Dec Fall
-headfont: "Bodoni 72 Smallcaps"  # optional: default Algerian, else Bodoni 72 Smallcaps, else italic small caps
+                                # worked out from `performed:` (else `date:`) by the midpoints of the registrar's breaks
+headfont: "Algerian"            # optional: default Algerian (bold, slanted), else bold italic small caps
 performed: "20 October 2026"    # optional; a "Date performed" line under the rule
 pdfmd-options:
   kit: nulabreport:biochem
