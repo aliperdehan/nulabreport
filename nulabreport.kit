@@ -34,8 +34,10 @@ modes:
     defaults: metadata.yaml
     metadata: {tablestyle: grid}   # the Word forms' ruled grid tables (as genchem), with roomier cells (\LabGridStretch)
     # the Word forms of Labs 1 to 3 have 0.75 in side margins (text from 0.75 to 7.52 in on A4, pdfplumber) and no
-    # footer badge, so no 1.17 in bottom margin either
-    latex: ['\geometry{left=0.75in,right=0.75in,bottom=1in,footskip=23pt}']
+    # footer badge, so no 1.17 in bottom margin either. The bottom margin is 1.15 in, not Word's 1 in, so the grey
+    # footer rule (67 pt above the edge) has a clear line of air under the last text line instead of 5 pt (v1.30.4);
+    # footskip 34 pt keeps the page number where it was (1.15 in - 34 pt = 49 pt above the edge)
+    latex: ['\geometry{left=0.75in,right=0.75in,bottom=1.15in,footskip=34pt}']
   prelab:
     options: [prelab]
     defaults: prelab-metadata.yaml

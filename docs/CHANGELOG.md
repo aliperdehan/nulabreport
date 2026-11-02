@@ -17,6 +17,14 @@ check an install is not stale.
 
 ---
 
+## v1.30.4 — 2026-11-02
+
+**biochem: the page footer no longer crowds the text.** From page 2 the grey rule
+sat 5 pt under the last line of text, because the body ran to the 1 in bottom
+margin and the rule is drawn 0.93 in up. The kit's bottom margin is now 1.15 in
+(footskip 34 pt), so the rule has a clear line of space above it and the page
+number stays exactly where it was.
+
 ## v1.30.3 — 2026-11-02
 `biochem`: the package numbers the headings.
 
