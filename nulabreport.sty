@@ -12,7 +12,7 @@
 %  Manual: texdoc nulabreport  (or docs/nulabreport-manual.pdf in this package)
 % ==============================================================================
 \NeedsTeXFormat{LaTeX2e}
-\ProvidesPackage{nulabreport}[2026/10/31 v1.29.2 NU chemistry lab-report house style]
+\ProvidesPackage{nulabreport}[2026/11/02 v1.30.2 NU chemistry lab-report house style]
 
 % ---------------------------------------------------------------------------
 %  Course options. Each one only picks the right-hand half of the footer
@@ -74,7 +74,23 @@
 \DeclareOption{qca}{%
   \renewcommand{\LabReportKicker}{Quantitative Chemical Analysis Laboratory Report}%
   \renewcommand{\LabFootSep}{\\}}
-\DeclareOption{biochem}{\renewcommand{\LabReportKicker}{Biochemistry Laboratory Report}}
+% CHEM341L (biochemistry) is NOT a letterhead report like the three above. Its
+% submitted reports (Lab 1, 2 and 3 of Fall 2026, all Word) are a plain form:
+% "CHEM341L Fall 2026" in small capitals at the top right, a centred bold
+% underlined title, one line "Name: ... ID: ...", a rule, and the answers. No
+% logo, no maroon page badge, no strapline, no separate title page. So `biochem`
+% records a flag (v1.30.0) that switches three things, all defined further down:
+% the running head and plain page number (\S5, \ps@labbiochem), the furniture
+% overlay off by default (as for `prelab`), and \LabBiochemTitleBlock as the
+% \maketitle (\S8). Needs a student ID: `studentid:` in the front matter.
+\newif\ifLab@biochem \Lab@biochemfalse
+\DeclareOption{biochem}{%
+  \renewcommand{\LabReportKicker}{Biochemistry Laboratory Report}%
+  % the Word colour scheme as well (v1.30.1): citations and cross-references are plain black text,
+  % only an external address is Word-blue and underlined, as in the Word forms. The logo and badge
+  % colours it also sets are never drawn here (no furniture).
+  \Lab@genchemschemetrue
+  \Lab@biochemtrue}
 % Two front-matter conventions are in use at NU and both are accepted. They
 % differ only in how a report opens; everything after page one is identical.
 %
@@ -591,6 +607,8 @@
 % given; \labsetup{headings=...} re-applies it later. In the house style only
 % \section carries a Roman numeral (secnumdepth 1).
 \ifLab@latexheadings \Lab@headings@latex \else \Lab@headings@house \fi
+% biochem numbers its own headings ("1. Introduction", "3.1 ..." typed in the markdown, as the Word forms do)
+\ifLab@biochem \LabSecNumbers{none}\fi
 
 % ---------------------------------------------------------------------------
 %  5. Page furniture — the logo and footer are drawn as absolute page overlays
@@ -613,7 +631,89 @@
 % is switched off along with everything else it draws. A full graded report
 % still wants \pagestyle{empty}, since \thepage is drawn by the footer badge
 % instead (see \S5) and a second, ordinary page number would duplicate it.
-\ifLab@prelab \pagestyle{plain} \else \pagestyle{empty} \fi
+% `biochem` (v1.30.0) has its own two-part furniture instead: the course and term
+% as a running head at the top right, as on the Word forms of CHEM341L Lab 1-3,
+% and a plain page number at the bottom left from page 2 on. A real LaTeX page
+% style (\ps@labbiochem), not the eso-pic overlay below: it has no logo and no
+% measured position to keep, so the ordinary output routine does the job and
+% follows \textwidth onto a landscape page by itself.
+%
+% The head reads "CHEM341L" (or `course:`) and then the term. The term is
+% `term:` when given, otherwise it is worked out from the date `performed:` (the
+% semester the experiment belongs to), otherwise from `date:`. The boundaries are
+% the middles of the breaks between terms in the registrar's calendars
+% (registrar.nu.edu.kz, "UG and GR Academic Calendar", AY 2024-25, 2025-26,
+% 2026-27; end of the final exams to the first day of classes, midpoints):
+%     Fall -> Spring   Dec 24, Dec 27, Dec 26   (gaps of 40, 32, 32 days)   => Dec 26
+%     Spring -> Summer May 21, May 20, May 18   (23-25 days)                 => May 20
+%     Summer -> Fall   Aug 6, Aug 5             (24 days)                    => Aug 5
+% so Fall is Aug 5 to Dec 25, Spring Dec 26 to May 19 (Dec 26-31 belong to the
+% Spring of the NEXT year, "Spring 2027"), Summer May 20 to Aug 4. The calendar
+% moves a few days a year but each break is three to five weeks wide, so the
+% midpoint holds; the first date of a list decides. Pin it with `term:` anyway
+% when a date falls within a few days of a boundary. v1.30.2.
+%
+% Measured on Lab 1, 2 and 3 (pdfplumber and renders): head 13.9-14 pt, flush
+% right, bold and slanted, in Algerian (Labs 2 and 3; Lab 1 has Bodoni 72
+% Smallcaps). The head font is Algerian when it is installed (Word ships it), else
+% the body font in bold italic small capitals; `headfont: Name` (or
+% \labsetup{headfont=Name}) picks another. A font that has no bold or italic face
+% gets a synthetic one (fontspec AutoFakeBold, AutoFakeSlant), as Word does.
+%
+% The page number, from page 2 (none on page 1 in all three), is Word's: a grey
+% (#808080) rule 2.25 pt thick across the text width, 0.96 to 0.93 in above the
+% bottom edge, a vertical bar of the same colour and width 0.68 in from the left
+% margin and 0.25 in tall, and the number right-aligned against the bar, bold
+% sans 16 pt in Word's blue #4472C4 (Lab 3; Lab 1 has the same rule and bar with
+% a plain black 11 pt number). The kit sets footskip so the number's baseline is
+% 0.68 in above the page edge.
+\newcommand{\LabTerm}{}
+\newcommand{\LabStudentID}{}
+\newcommand{\LabBiochemCourseDefault}{CHEM341L}
+\newcommand{\LabHeadFontName}{}
+\newcommand{\LabHeadFontOn}{\bfseries\itshape\scshape}
+\define@key{labsetup}{headfont}{\renewcommand{\LabHeadFontName}{#1}}
+\define@key{labsetup}{term}{\renewcommand{\LabTerm}{#1}}
+\newcommand{\Lab@tryheadfont}[2]{%
+  \IfFontExistsTF{#1}{\newfontfamily\LabHeadFamily{#1}[AutoFakeBold=2,AutoFakeSlant=0.2]%
+    \renewcommand{\LabHeadFontOn}{\LabHeadFamily\bfseries\itshape}}{#2}}
+\newcommand{\Lab@setheadfont}{%
+  \ifPDFTeX\else
+    \RequirePackage{fontspec}%
+    \edef\Lab@tmp{\LabHeadFontName}%
+    \ifx\Lab@tmp\@empty
+      % no Algerian: the body font, bold and italic, in small capitals where it has them. \addfontfeature, not
+      % \scshape: NFSS has one shape axis, so \scshape would REPLACE \itshape in a font without a small-capitals
+      % face (Times New Roman) and give an upright head.
+      \Lab@tryheadfont{Algerian}{\renewcommand{\LabHeadFontOn}{\bfseries\itshape\addfontfeature{Letters=SmallCaps}}}%
+    \else
+      \Lab@tryheadfont{\LabHeadFontName}%
+        {\PackageWarning{nulabreport}{headfont `\LabHeadFontName' is not installed; keeping the default}}%
+    \fi
+  \fi}
+\AtBeginDocument{\ifLab@biochem\Lab@setheadfont\fi}
+\newcommand{\LabBiochemTerm}{%
+  \edef\Lab@tmp{\LabTerm}%
+  \ifx\Lab@tmp\@empty
+    \edef\Lab@tmp{\LabPerformed}%
+    \ifx\Lab@tmp\@empty \Lab@termfrom{\@date}\else \Lab@termfrom{\LabPerformed}\fi
+  \else\LabTerm\fi}
+\newcommand{\LabBiochemHeader}{%
+  \edef\Lab@tmp{\LabCourse}%
+  \ifx\Lab@tmp\@empty\LabBiochemCourseDefault\else\LabCourse\fi
+  \edef\Lab@tmp{\LabBiochemTerm}\ifx\Lab@tmp\@empty\else\ \LabBiochemTerm\fi}
+\def\ps@labbiochem{%
+  \let\@mkboth\@gobbletwo
+  \def\@oddhead{\hb@xt@\textwidth{\hfil\normalfont\large\LabHeadFontOn\LabBiochemHeader}}%
+  \let\@evenhead\@oddhead
+  \def\@oddfoot{\hb@xt@\textwidth{\ifnum\value{page}>1
+    \makebox[0pt][l]{\color[HTML]{808080}\raisebox{18pt}[0pt][0pt]{\rule{\textwidth}{2.25pt}}}%
+    \makebox[0.64in][r]{\raisebox{3pt}{\normalfont\color[HTML]{4472C4}\sffamily\bfseries\fontsize{16}{18}\selectfont\thepage}}%
+    \makebox[0pt][l]{\hspace*{0.04in}\color[HTML]{808080}\rule{2.25pt}{18pt}}%
+    \fi\hfil}}%
+  \let\@evenfoot\@oddfoot}
+\ifLab@prelab \pagestyle{plain}\else
+  \ifLab@biochem \pagestyle{labbiochem}\else \pagestyle{empty}\fi\fi
 
 % The logo. `nu-logo.pdf` is VECTOR — the official artwork, lifted from the
 % NU lab-report template at github.com/.../lab-report-template and trimmed to
@@ -719,6 +819,7 @@
 % \labsetup{furniture=true} after loading the package.
 \newif\ifLab@nofurniture \Lab@nofurniturefalse
 \ifLab@prelab \Lab@nofurnituretrue \fi
+\ifLab@biochem \Lab@nofurnituretrue \fi   % v1.30.0: no logo, no badge; see \ps@labbiochem
 \define@key{labsetup}{furniture}{%
   \ifstrequal{#1}{false}{\Lab@nofurnituretrue}{\Lab@nofurniturefalse}}
 \AddToShipoutPictureFG{%
@@ -1563,6 +1664,36 @@
 \NewDocumentCommand{\Lab@dateprint}{mm}
  { \group_begin: \__lab_date_prepare:nN {#1} #2 \tl_use:N \l__lab_out_tl \group_end: }
 \NewDocumentCommand{\Lab@datelines}{mm}{ \__lab_date_lines:nN {#1} #2 }
+% \Lab@termfrom{\macro}: "Fall 2026" from the first date in \macro (v1.30.1), for the biochem head.
+\tl_new:N \g__lab_term_tl
+\cs_new_protected:Npn \__lab_term_from:N #1
+ {
+  \group_begin:
+   \__lab_date_parse:N #1
+   \bool_if:NTF \l__lab_ok_bool
+    {
+     \tl_gset:Nx \g__lab_term_tl
+      {
+       \int_compare:nTF { 100 * \seq_item:Nn \l__lab_dm_seq {1} + \seq_item:Nn \l__lab_dd_seq {1} >= 1226 }
+        { Spring \c_space_tl \int_eval:n { \seq_item:Nn \l__lab_dy_seq {1} + 1 } }
+        {
+         \int_compare:nTF { 100 * \seq_item:Nn \l__lab_dm_seq {1} + \seq_item:Nn \l__lab_dd_seq {1} >= 805 }
+          { Fall }
+          {
+           \int_compare:nTF { 100 * \seq_item:Nn \l__lab_dm_seq {1} + \seq_item:Nn \l__lab_dd_seq {1} >= 520 }
+            { Summer } { Spring }
+          }
+         \c_space_tl \seq_item:Nn \l__lab_dy_seq {1}
+        }
+      }
+    }
+    { \tl_gclear:N \g__lab_term_tl }
+  \group_end:
+  \tl_if_empty:NTF \g__lab_term_tl
+   { \PackageWarning { nulabreport } { The~term~cannot~be~worked~out~from~`\tl_to_str:N #1';~set~`term:' } }
+   { \tl_use:N \g__lab_term_tl }
+ }
+\NewDocumentCommand{\Lab@termfrom}{m}{ \__lab_term_from:N #1 }
 \cs_new:Npn \Lab@datelinecount { \seq_count:N \l__lab_lines_seq }
 \cs_new:Npn \Lab@dateline #1 { \seq_item:Nn \l__lab_lines_seq {#1} }
 \ExplSyntaxOff
@@ -1794,9 +1925,56 @@
 
 % pandoc calls \maketitle whenever a title is present; make that emit whichever
 % front matter the layout option selected.
+% ---------------------------------------------------------------------------
+%  The `biochem` front matter (v1.30.0): the form the CHEM341L Word reports
+%  open with -- a centred bold underlined title, then ONE line with the name at
+%  the left margin and the student ID from 63 % of the text width (pdfplumber on
+%  the Lab 1, 2 and 3 PDFs: ID starts at 0.636, 0.632, 0.632 of the text width),
+%  both bold, then a full-width rule. `performed:` adds a "Date performed" line
+%  under the rule and is otherwise left out, as the Word forms have no such field.
+%
+%    ---
+%    title: "Purification of Plasmid DNA from Bacterial Cells"
+%    author: "Ali Perdekhan"
+%    studentid: "20XXXXXXX"       # required: the form has an ID field
+%    term: "Fall 2026"            # running head: "CHEM341L Fall 2026"
+%    performed: "20 October 2026" # optional
+%    ---
+%
+%  pandoc appends `subtitle:` to the title with a \par, so it is underlined with
+%  it (ulem's \uline breaks across lines; \underline would not).
+% ---------------------------------------------------------------------------
+\RequirePackage[normalem]{ulem}
+\newcommand{\LabBiochemIDpos}{0.63}
+\newlength{\LabBiochemRuleGap}\setlength{\LabBiochemRuleGap}{4pt}
+\long\def\Lab@bc@split#1\par#2\@nil{\def\Lab@bc@title{#1}\def\Lab@bc@sub{#2}}
+\newcommand{\LabBiochemTitleBlock}{%
+  \begingroup
+  \setlength{\parindent}{0pt}\setlength{\parskip}{0pt}%
+  \edef\Lab@tmp{\LabStudentID}\ifx\Lab@tmp\@empty
+    \PackageWarning{nulabreport}{biochem needs a student ID: add `studentid: "..."' to the front matter}%
+  \fi
+  % pandoc has already glued the subtitle onto \@title as "<title>\par {\large <subtitle>\par}":
+  % cut it at the first top-level \par so only the title is underlined
+  \expandafter\Lab@bc@split\@title\par\@nil
+  {\centering\bfseries\Large\uline{\Lab@bc@title}\par}%
+  \ifx\Lab@bc@sub\@empty\else\vspace{3pt}{\centering\Lab@bc@sub\par}\fi
+  \vspace{0.5\baselineskip}%
+  \noindent
+  \makebox[\LabBiochemIDpos\textwidth][l]{\bfseries Name:\ \@author}%
+  \bfseries ID:\ \LabStudentID\par
+  \LabIfSet{\LabPerformed}{\vspace{2pt}\noindent\bfseries Date performed:\ \Lab@dateprint{long}{\LabPerformed}\par}%
+  % the rule hugs the line above it, as the Word table's bottom border does:
+  % 0.084 to 0.092 in under the text on Labs 1 to 3 (pdfplumber), not a blank line
+  \nointerlineskip\vskip\LabBiochemRuleGap\hrule height\LabRuleW
+  \endgroup
+  \vspace{0.6\baselineskip}%
+}
 \renewcommand{\maketitle}{%
   \ifLab@titlepage\LabTitlePage\else
-    \ifLab@prelab\LabPrelabTitleBlock\else\LabTitleBlock\fi
+    \ifLab@prelab\LabPrelabTitleBlock\else
+      \ifLab@biochem\LabBiochemTitleBlock\else\LabTitleBlock\fi
+    \fi
   \fi}
 \makeatother
 
@@ -1927,10 +2105,24 @@
 % sized to their contents and a narrow table pinned left looks stranded.
 \makeatletter
 \def\Lab@centred{c}
+% Cell padding of a grid table (`tablestyle: grid`, the markdown tables of genchem and, since v1.30.1,
+% biochem): text size, \tabcolsep (the Lua filter writes the same \LabGridColsep before it measures the
+% columns, so they must agree) and \arraystretch. Compact for genchem (the Word CHEM101L form); biochem
+% is roomier, nearer the Word CHEM341L tables (rows 0.42 in pitch on 13 pt text, Lab 1 and 2), but
+% not as tall as those, which are hand-sized rows.
+\newcommand{\LabGridFont}{\footnotesize}
+\newcommand{\LabGridColsep}{3pt}
+\newcommand{\LabGridStretch}{1.15}
+\ifLab@biochem
+  \renewcommand{\LabGridFont}{\small}\renewcommand{\LabGridColsep}{6pt}\renewcommand{\LabGridStretch}{1.5}
+\fi
+\define@key{labsetup}{gridfont}{\renewcommand{\LabGridFont}{#1}}
+\define@key{labsetup}{gridcolsep}{\renewcommand{\LabGridColsep}{#1}}
+\define@key{labsetup}{gridstretch}{\renewcommand{\LabGridStretch}{#1}}
 \newenvironment{labtabular}[2][l]{%
   \par\vspace{\LabTableSkip}%
   \begingroup
-  \footnotesize\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.15}%
+  \LabGridFont\setlength{\tabcolsep}{\LabGridColsep}\renewcommand{\arraystretch}{\LabGridStretch}%
   \def\Lab@place{#1}%
   \ifx\Lab@place\Lab@centred
     \setlength{\LTleft}{\fill}\setlength{\LTright}{\fill}%

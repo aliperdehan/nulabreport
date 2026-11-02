@@ -28,6 +28,14 @@ modes:
     options: [orgchem, titlepage]
     defaults: metadata.yaml
     latex: ['\labsetup{chembleed=0.35in}']
+  biochem:
+    aliases: [341, chem341, chem341l]
+    options: [biochem]
+    defaults: metadata.yaml
+    metadata: {tablestyle: grid}   # the Word forms' ruled grid tables (as genchem), with roomier cells (\LabGridStretch)
+    # the Word forms of Labs 1 to 3 have 0.75 in side margins (text from 0.75 to 7.52 in on A4, pdfplumber) and no
+    # footer badge, so no 1.17 in bottom margin either
+    latex: ['\geometry{left=0.75in,right=0.75in,bottom=1in,footskip=23pt}']
   prelab:
     options: [prelab]
     defaults: prelab-metadata.yaml

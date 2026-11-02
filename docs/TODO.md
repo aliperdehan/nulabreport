@@ -37,8 +37,13 @@ Last reorganised 2026-10-29.
   equation and R², a different shape from the trough/apex traces `\labplot` is
   built for. In the manual's Known Limitations; not implemented.
 
-- **`templates/CHEM341L/`.** Needs a real nulabreport report on file first (Lab2
-  is still a Word `.docx`). CHEM341L issues a different form per report.
+- **`templates/CHEM341L/`.** The `biochem` option is a real layout since v1.30.0
+  and one real nulabreport report exists (Lab 4, a markdown report in
+  `~/Downloads/Lab4`); Labs 1 to 3 are still Word `.docx`. A template would take
+  the front matter (`studentid`, `term`, `pdfmd-options: {kit: nulabreport:biochem}`)
+  and the manual's section list, but CHEM341L issues a different form per report,
+  so decide what is worth fixing in it before writing one. Also: the manual PDF was not
+  rebuilt for v1.30.0 (the `.tex` has the new `biochem` paragraph).
 
 - **Citations inside a `\chemicals{...}{caption}` caption are not processed**
   (the argument is a macro argument; pandoc's citeproc never sees it). Known

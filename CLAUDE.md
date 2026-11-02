@@ -143,7 +143,7 @@ and left them 2 comment lines apart, which the smoke test caught on 2026-10-27.)
 |---|---|
 | `nulabreport.sty` | Everything visual. Sections are numbered and commented; §2 holds the measured constants. |
 | `nulabreport.lua` | Markdown tables → house-style ruled tables. pandoc 3 AST only. |
-| `nulabreport.kit` | The pdfmd kit (pdfmd ≥ 3.31.34): modes `genchem`, `qca`, `orgchem`, each naming a package option and a metadata file of this folder, never a copy of one; the version is read from the `.sty`. Not a dotfile, because `pack.py` skips dotfiles. A new course mode, or a renamed metadata file, is an edit here. `pdfmd --kits nulabreport` checks it. |
+| `nulabreport.kit` | The pdfmd kit (pdfmd ≥ 3.31.34): modes `genchem`, `qca`, `orgchem`, `biochem` (v1.30.0), `prelab`, each naming a package option and a metadata file of this folder, never a copy of one; the version is read from the `.sty`. Not a dotfile, because `pack.py` skips dotfiles. A new course mode, or a renamed metadata file, is an edit here. `pdfmd --kits nulabreport` checks it. |
 | `chemicals.tex` | Compound library. Add compounds here, never inline in a report. |
 | `nulab.bib` | Shared bibliography, mostly PubChem, keyed to the compounds. |
 | `pubchem/` | Where `chemicals.tex` and `nulab.bib` get their values: PubChem JSON cache, CRC Handbook lookup, vendor SDSs, with their lookup/fetch scripts. Only scripts, docs and two small indexes are in git; the data is ignored (copyright, size). Read `pubchem/CLAUDE.md` before adding a compound. |
@@ -418,7 +418,13 @@ before starting new work. What follows is what to know before touching an area.
 - CHEM220L (quantitative analysis) has no instructor template; the `qca` option
   is our own design (revision waits on a graded report, `docs/TODO.md`).
 - CHEM341L (biochemistry) issues a different form per report, so nothing is
-  hardcoded: `\sample` and `\physical` plus ordinary markdown tables.
+  hardcoded: `\sample` and `\physical` plus ordinary markdown tables. Since
+  v1.30.0 the `biochem` option is the Word form's own frame (running head
+  "CHEM341L <term>", centred underlined title, `Name: ... ID: ...` line and rule, plain
+  page number from page 2; no logo, badge or title page; `secnumbers=none`; the `word` colour scheme;
+  `tablestyle: grid` from the kit with roomier cells) and needs `studentid:` in the front matter (`term:` is
+  optional, else derived from `performed:`/`date:`). It was read off the PDFs of Labs 1 to 3,
+  not measured from a `.dotx`: there is none for this course. Kit mode `biochem`.
 - **A course folder's `nulabreport.lua` must be a symlink to this package's
   copy, never a `cp`.** On the author's Mac `install.sh` doesn't set this one up (it
   only links `nulabreport.sty` into TEXMFHOME and the CSL into pandoc's data

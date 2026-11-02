@@ -355,7 +355,7 @@ local function table_grid(tbl, ncols, caption_latex)
   local latex = {}
   -- See the identical comment in table_booktabs() above -- same bug, same
   -- fix, matching labtabular's OWN 3pt rather than labtabularbt's 5pt.
-  latex[#latex + 1] = '\\tabcolsep=3pt\\relax'
+  latex[#latex + 1] = '\\tabcolsep=\\LabGridColsep\\relax'   -- 3pt, or what the course sets (biochem: 6pt)
   latex[#latex + 1] = string.format('\\LabTblSetW{%d}', ncols)
   latex[#latex + 1] = string.format('\\begin{labtabular}[%s]{%s}', placement, spec)
 
