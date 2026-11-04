@@ -12,7 +12,7 @@
 %  Manual: texdoc nulabreport  (or docs/nulabreport-manual.pdf in this package)
 % ==============================================================================
 \NeedsTeXFormat{LaTeX2e}
-\ProvidesPackage{nulabreport}[2026/11/02 v1.30.4 NU chemistry lab-report house style]
+\ProvidesPackage{nulabreport}[2026/11/04 v1.30.6 NU chemistry lab-report house style]
 
 % ---------------------------------------------------------------------------
 %  Course options. Each one only picks the right-hand half of the footer
@@ -667,12 +667,14 @@
 % \labsetup{headfont=Name}) picks another. A font that has no bold or italic face
 % gets a synthetic one (fontspec AutoFakeBold, AutoFakeSlant), as Word does.
 %
-% The page number, from page 2 (none on page 1 in all three), is Word's: a grey
-% (#808080) rule 2.25 pt thick across the text width, 0.96 to 0.93 in above the
+% The page number, from page 2 (none on page 1 in all three), follows Word's: a grey
+% (#808080) rule across the text width (Word: 2.25 pt; here 0.75 pt, v1.30.5), 0.96 to 0.93 in above the
 % bottom edge, a vertical bar of the same colour and width 0.68 in from the left
 % margin and 0.25 in tall, and the number right-aligned against the bar, bold
 % sans 16 pt in Word's blue #4472C4 (Lab 3; Lab 1 has the same rule and bar with
-% a plain black 11 pt number). The kit sets footskip so the number's baseline is
+% a plain black 11 pt number). From v1.30.5 the rule and bar are 0.75 pt (Word's 2.25
+% looked heavy) and the number is set in the body font and size, in the body's black
+% (Word's blue stood out too much). The kit sets footskip so the number's baseline is
 % 0.68 in above the page edge, and a 1.15 in bottom margin so the rule (0.93 in up)
 % clears the last text line by about a line (1 in left it 5 pt: v1.30.4).
 \newcommand{\LabTerm}{}
@@ -715,9 +717,9 @@
   \def\@oddhead{\hb@xt@\textwidth{\hfil\normalfont\large\LabHeadFontOn\LabBiochemHeader}}%
   \let\@evenhead\@oddhead
   \def\@oddfoot{\hb@xt@\textwidth{\ifnum\value{page}>1
-    \makebox[0pt][l]{\color[HTML]{808080}\raisebox{18pt}[0pt][0pt]{\rule{\textwidth}{2.25pt}}}%
-    \makebox[0.64in][r]{\raisebox{3pt}{\normalfont\color[HTML]{4472C4}\sffamily\bfseries\fontsize{16}{18}\selectfont\thepage}}%
-    \makebox[0pt][l]{\hspace*{0.04in}\color[HTML]{808080}\rule{2.25pt}{18pt}}%
+    \makebox[0pt][l]{\color[HTML]{808080}\raisebox{18pt}[0pt][0pt]{\rule{\textwidth}{0.75pt}}}%
+    \makebox[0.64in][r]{\raisebox{3pt}{\normalfont\normalsize\thepage}}%
+    \makebox[0pt][l]{\hspace*{0.04in}\color[HTML]{808080}\rule{0.75pt}{18pt}}%
     \fi\hfil}}%
   \let\@evenfoot\@oddfoot}
 \ifLab@prelab \pagestyle{plain}\else
@@ -3109,7 +3111,7 @@
 % change both numbers if mainfont changes.
 % Deferred to \begin{document} because hyperref's driver defines the macro late.
 \ifLuaTeX
-  \RequirePackage{lua-ul}
+  \RequirePackage[soul]{lua-ul}% [soul]: Pandoc and pdfmd load it with that option (\ul, \st); a bare first load made theirs clash
   \AtBeginDocument{%
     \let\Lab@hyper@linkurl\hyper@linkurl
     \def\hyper@linkurl#1#2{%

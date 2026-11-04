@@ -17,6 +17,25 @@ check an install is not stale.
 
 ---
 
+## v1.30.6 — 2026-11-04
+
+**lua-ul is loaded with `[soul]`.** Under LuaLaTeX the package loaded `lua-ul` bare, before Pandoc's own
+`\usepackage[soul]{lua-ul}` (strikethrough, underline) and before pdfmd's highlight header, which loads it the
+same way, so any document using those stopped with "Option clash for package lua-ul". Now the first load carries
+`[soul]` too (`\ul`, `\st`, `\hl` are only aliases of lua-ul's own commands; nothing else changes).
+
+Checked: `pdfmd examples/tex/markdown-authoring-demo` builds with lualatex (it failed with the clash before).
+
+## v1.30.5 — 2026-11-02
+
+**biochem: a lighter page footer.** The grey rule and the vertical bar are
+0.75 pt instead of Word's 2.25 pt, and the page number is set in the body font
+and size, in black (regular weight, not bold blue sans 16 pt). It keeps its
+position.
+
+Checked: `smoke-test.sh --quick` all checks passed (333 s); the Lab 4 report builds
+with no warnings.
+
 ## v1.30.4 — 2026-11-02
 
 **biochem: the page footer no longer crowds the text.** From page 2 the grey rule
