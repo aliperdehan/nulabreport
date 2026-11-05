@@ -516,6 +516,34 @@ then
 else fail "genchem default probe failed to build"; sed -n '1,12p' genchem-probe.txt
 fi
 
+# The built-in uvvis kind (v1.31.0), and the claim its range rests on: xmin=/xmax=
+# choose the window AND the y axis fits what is left in view. The scan is synthetic:
+# A = 40 below 300 nm (a saturated deep-UV end), 0.4 above. Without a window the y
+# axis must reach 40; with xmin=350 (alone, or with xmax) it must not (the tick labels
+# are read back). One-sided windows crashed once (pgfmath overflow on an open bound).
+python3 - << 'PYEOF'
+with open("uvvis-probe.csv", "w") as f:
+    f.write("wavelength,absorbance\n")
+    for w in range(200, 701, 5):
+        f.write(f"{w},{40.0 if w < 300 else 0.4}\n")
+PYEOF
+for v in full:"" win:",xmin=350,xmax=700" lo:",xmin=350"; do
+  tag=${v%%:*}; opt=${v#*:}
+  printf '\\documentclass{article}\\usepackage[qca]{nulabreport}\\labsetup{furniture=false}\\pagestyle{empty}\\begin{document}\\labplot[kind=uvvis%s][none]{uvvis-probe.csv}{}{}\\end{document}\n' "$opt" > "uvvis-$tag.tex"
+  if lualatex -interaction=nonstopmode -halt-on-error "uvvis-$tag.tex" > "uvvis-$tag.txt" 2>&1
+  then pdftotext -layout "uvvis-$tag.pdf" "uvvis-$tag.out"
+  else fail "uvvis probe ($tag) failed to build"; sed -n '1,12p' "uvvis-$tag.txt"; : > "uvvis-$tag.out"
+  fi
+done
+if grep -q 'Wavelength / nm' uvvis-full.out && grep -q 'Absorbance' uvvis-full.out \
+   && grep -qE '(^|[[:space:]])40([[:space:]]|$)' uvvis-full.out \
+   && ! grep -qE '(^|[[:space:]])40([[:space:]]|$)' uvvis-win.out \
+   && ! grep -qE '(^|[[:space:]])40([[:space:]]|$)' uvvis-lo.out \
+   && grep -q '0.4' uvvis-win.out
+then pass "uvvis kind: labels, and xmin/xmax (or xmin alone) refit the y axis to the window (no 40 on the tick labels with xmin=350)"
+else fail "uvvis kind: window did not refit the y axis (or labels missing)"; sed -n '1,30p' uvvis-win.out; sed -n '1,30p' uvvis-lo.out
+fi
+
 # Heading style toggle and font keys (v1.23.0). Tiny documents, lualatex,
 # judged by what pdftotext reads back: house headings are upper-cased with a
 # Roman numeral and a colon on level 2; headings=latex is ordinary

@@ -27,7 +27,7 @@ The sections below still describe what each tool does and its gotchas; they are 
 history, and irspec's README and module docstrings are the current source. The smoke
 test's "IR tools forwarding" section checks the forwarding (and runs in `--quick`).
 Not moved (out of irspec's scope): `palleros_figs.py`, `spectrum_digitize.py`,
-`gc_tool.py`, `tlc_contour.py`, `scan_clean.py`, `parse_vqud.py`.
+`gc_tool.py`, `tlc_contour.py`, `scan_clean.py`, `parse_vqud.py`, `vspd_tool.py`.
 
 ## Release chain: only after the author confirms it works
 
@@ -525,19 +525,26 @@ python3 gc_tool.py verify NEW.RAW xcalibur_export.csv              # new instrum
 - `--plot-size W,H` (cm) sizes label collision/headroom for a
   `\chromatogramstack` panel; `--landscape` for a peer-share page.
 
-## `parse_vqud.py` — UV-Vis `.vqud` → CSV
+## `parse_vqud.py` — UV-Vis `.vqud`/`.vqum`/`.vqut` quantitation files
 
-Extracts Shimadzu UVProbe/LabSolutions quantitation tables out of `.vqud`
-files (an OLE2/Compound-File-Binary container, the same format family as
-old `.doc`/`.xls`). Usage: `python3 parse_vqud.py input.vqud output_prefix`.
-Full format documentation — the two stream kinds it reads, the row-ID
-convention (`N`/`N-2`/`N-3`/`N-Avg` per triplicate), and which columns are
-safe to zip together positionally — is in the script's own module
-docstring; read that before extending it rather than re-deriving the
-format. This script's own explanation used to live only as a project-
-knowledge document (`VQUD_PROCESSING_GUIDE.md`); that document has moved to
-the project's `instructions/` folder as background/history — this script
-and its docstring are the reproducible source of truth now.
+Shimadzu UVProbe/LabSolutions quantitation: `.vqud` data, `.vqum` method (parameters), `.vqut` template. OLE2
+containers. Usage: `python3 parse_vqud.py input.vqud output_prefix` (CSVs: standard/sample, full and summary, and
+`_calibration.csv`), `python3 parse_vqud.py info FILE` (a `.vqum`'s parameter list; a `.vqud`/`.vqut`'s history, stored
+fit and tables). **Rewritten 2026-11-05 (v1.31.0):** the data is in `Column Configuration` (RowID-keyed records with
+the full-precision double); `Column Data` is a partial cache and is not zipped by position any more. Everything
+learned (the layouts, the calibration K1/K0 stored as doubles in `Calibration Curve/Properties`, the one stale cell
+in the old CHEM341L file, what `qca7.vqud` vs `qca7_data.vqud` differ in) is in the script's docstring: read it before
+extending. Needs `olefile`.
+
+## `vspd_tool.py` — UV-Vis `.vspd` spectra → CSV (v1.31.0)
+
+`info`, `convert` (`wavelength,absorbance`, ascending, what `\labplot[kind=uvvis]` reads), `peaks` (the picks made in
+LabSolutions + the `ymax` for a window), `verify X.vspd X.txt` (against the instrument's text export; exit 1 on a
+difference; run it on every new software version). Reverse-engineered from ONE file; the docstring says what is
+decoded and what is not (the header flags, a %T file). Needs `olefile`.
+
+**Where these will go:** the author plans to merge the UV-Vis and GC tools into one spectroscopy package with a GUI
+and make nulabreport depend on it (nulabreport v2): `docs/TODO.md`, "Split the tools out".
 
 ## `tlc_contour.py` — TLC plate photo/scan → small black-line "contour" PNG
 
@@ -616,7 +623,7 @@ mis-crops a page.
 `numpy`, `scipy` (peak-finding; not `gc_tool.py` or `ir_digitize.py`, which are numpy-only; `ir_digitize.py` also needs `Pillow`), `matplotlib` (legacy plot mode and
 `scan_clean.py`'s own image handling doesn't need it, but is listed
 separately), `Pillow` (`scan_clean.py`, `tlc_contour.py`), `olefile`
-(`parse_vqud.py`). None of these are unusual; a plain `pip install numpy
+(`parse_vqud.py`, `vspd_tool.py`; installed for the system python3 with `pip install --user --break-system-packages olefile`, 2026-11-05, at the author's request; `python3 -I` does not see it). None of these are unusual; a plain `pip install numpy
 scipy matplotlib olefile Pillow` covers the folder. `jdx_tool.py` is
 stdlib-only (`json`, `re`, `argparse`) — nothing extra to install for it.
 `tlc_contour.py` needs `pdftoppm` (poppler-utils) on PATH for PDF input

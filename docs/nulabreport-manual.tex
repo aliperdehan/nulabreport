@@ -45,7 +45,7 @@
 
 \title{\textbf{\color{numaroon}nulabreport}\\[2pt]
   \large NU chemistry lab-report house style for pandoc + \LaTeX}
-\author{Version 1.28.10 --- 16 October 2026}
+\author{Version 1.31.0 --- 5 November 2026}
 \date{}
 
 \begin{document}
@@ -309,7 +309,7 @@ title page; the real current version is always whatever
 \toprule
 \textbf{Component} & \textbf{Version} & \textbf{Notes} \\
 \midrule \endhead
-\texttt{nulabreport.sty} & 1.28.10 & the version of record; bump it and add a
+\texttt{nulabreport.sty} & 1.31.0 & the version of record; bump it and add a
   \texttt{docs/CHANGELOG.md} entry in the same change \\
 \texttt{nulabreport.lua}, \texttt{update.py} & --- & no version of their own
   (the Lua header's used to be kept in step; nothing read it, so it was
@@ -320,7 +320,7 @@ title page; the real current version is always whatever
   \texttt{prelab-metadata.yaml}, \texttt{preamble.tex} & --- & no independent
   version number; tracked entirely through \texttt{docs/CHANGELOG.md} dated
   entries (a compound addition, a bib fix, a metadata key) \\
-\texttt{tools/*.py} (fourteen scripts) & --- & no semver either; each script's own
+\texttt{tools/*.py} (fifteen scripts) & --- & no semver either; each script's own
   module docstring is its standing documentation, and
   \texttt{docs/CHANGELOG.md} entries record when a script's behaviour changed
   --- see the Tools section \\
@@ -1329,23 +1329,43 @@ Everything else --- placement (\texttt{[H]}, \texttt{[t]},
 shared. A new kind of data is one line in a report's preamble:
 
 \begin{code}
-\labdefineplotkind{uvvis}{wavelength}{absorbance}{apex}
+\labdefineplotkind{visible}{wavelength}{absorbance}{apex}
   {xlabel={Wavelength / nm}, ylabel={Absorbance},
-   axis lines=box, enlarge x limits=false}
+   axis lines=box, enlarge x limits=false,
+   xmin=400, xmax=700, xtick distance=50}
 \end{code}
 
 It can then be used through the generic macros:
 
 \begin{code}
-\labplot[kind=uvvis, ymax=1]{uv.csv}{420/0.80/0.84/{}}{Caption.}
-\labstack[kind=uvvis]{\labpanel{a.csv}{ymax=1}{} \labpanel{b.csv}{ymax=1}{}}{Caption.}
+\labplot[kind=visible, ymax=1]{uv.csv}{420/0.80/0.84/{}}{Caption.}
+\labstack[kind=visible]{\labpanel{a.csv}{ymax=1}{} \labpanel{b.csv}{ymax=1}{}}{Caption.}
 \end{code}
 
-\render[0.85]{plotkind-uvvis}{A newly defined kind (\texttt{uvvis}) drawn with the same macro; only the axis defaults and
-  labelling rule came from the kind definition.}
+\render[0.85]{plotkind-visible}{A newly defined kind (\texttt{visible}, a visible-region variant of \texttt{uvvis}) drawn with
+  the same macro; only the axis defaults and labelling rule came from the kind definition.}
 
-The built-in kinds are \texttt{ir}, \texttt{gc}, \texttt{titration}, \texttt{ms}
-and \texttt{nmr} (the last two in \S\ref{sec:msnmr}).
+The built-in kinds are \texttt{ir}, \texttt{gc}, \texttt{titration}, \texttt{ms},
+\texttt{nmr} (the last two in \S\ref{sec:msnmr}) and \texttt{uvvis} (below).
+
+\paragraph{UV-Vis spectra: \texttt{kind=uvvis} (v1.31.0).} Absorbance against wavelength in nm,
+from the \texttt{convert} command of \texttt{vspd\_tool.py} (columns \texttt{wavelength} and \texttt{absorbance}, ascending). Peaks
+are labelled above the band, an empty name printing the wavelength. The range is
+chosen as for IR, with \texttt{xmin}/\texttt{xmax} among the options, and the $y$
+axis then fits what is left in view, so a region you cut away (a saturated deep-UV
+end, a lamp or detector change step) does not set the scale:
+
+\begin{code}
+\labplot[kind=uvvis, xmin=350, xmax=700, ymax=0.56]{random2.csv}{510/0.3799/0.4147/{}}{Caption.}
+\end{code}
+
+\render[0.85]{plotkind-uvvis}{The built-in \texttt{uvvis} kind, whole scan (a synthetic band).}
+
+\texttt{python3 vspd\_tool.py peaks X.vspd -{}-xmin 350 -{}-xmax 700} prints the peak
+list (the picks made in LabSolutions, which the file stores) and the \texttt{ymax}
+that clears the labels for that window. \texttt{.vqud} calibration tables are a
+different shape (concentration against absorbance, a fitted line), see
+\S\ref{sec:trouble} (known limitations).
 \cs{irspectrum}, \cs{irspectrumstack}, \cs{irspectrumcompare},
 \cs{chromatogram} and \cs{chromatogramstack} are thin wrappers over
 \cs{labplot}/\cs{labstack}; the IR ones render pixel-identically to v1.18.
@@ -1397,8 +1417,8 @@ IR/GC/titration figure scanned across every course goes through
 \cs{irspectrum*}/\cs{chromatogram*}/bare \cs{labplot} with one of the
 \emph{built-in} kinds --- \texttt{examples/tex/plot-kind-demo.tex} is a complete,
 standalone worked example of defining and using a genuinely new one
-(\texttt{uvvis}, not shipped with the package) for when a real report needs
-a kind the built-in ones don't cover.
+(\texttt{visible}, a variant of the built-in \texttt{uvvis}) for when a real report
+needs a kind the built-in ones don't cover.
 \end{note}
 
 \subsection{Mass and NMR spectra: \texttt{kind=ms}, \texttt{kind=nmr}}\label{sec:msnmr}
@@ -2977,17 +2997,49 @@ on the plotted CSV's own scale. A saturated peak needs \texttt{--ymax}
 passed explicitly, or TeX overflows on every label in the figure, not just
 that one.
 
-\subsection{\texttt{parse\_vqud.py} --- UV-Vis \texttt{.vqud} quantitation tables}
+\subsection{\texttt{parse\_vqud.py} --- UV-Vis \texttt{.vqud}/\texttt{.vqum}/\texttt{.vqut} quantitation files}
 
 \begin{code}
-python3 parse_vqud.py input.vqud output_prefix
+python3 parse_vqud.py input.vqud output_prefix     # CSVs
+python3 parse_vqud.py info file.vqud               # or .vqum (method), .vqut (template)
 \end{code}
 
-Extracts Shimadzu UVProbe/LabSolutions quantitation tables from a
-\texttt{.vqud} file (an OLE2/Compound-File-Binary container, the same family
-as old \texttt{.doc}/\texttt{.xls}). Full format documentation --- the two
-stream kinds, the row-ID convention (\texttt{N}/\texttt{N-2}/\texttt{N-3}/\texttt{N-Avg}
-per triplicate) --- is in the script's own docstring.
+Shimadzu UVProbe/LabSolutions quantitation files are OLE2/Compound-File-Binary
+containers (the family of old \texttt{.doc}/\texttt{.xls}): \texttt{.vqud} holds the
+data (standards, unknowns, calibration curve), \texttt{.vqum} the method (wavelength,
+repeats, slit, formula, unit) and \texttt{.vqut} a template with the planned standards
+and no readings. Needs \texttt{olefile} (\texttt{pip install olefile}).
+
+The CSVs (standard and sample tables, each in a full and a summary form, plus a
+calibration file) read every row, replicates and
+average, from the \texttt{Column Configuration} streams, where each row is a
+RowID-keyed record with its full-precision value. The \texttt{Column Data} streams
+are only a partial cache (24 row IDs, 6 results, 0 standard readings in the same
+file) and are not zipped by position as the first version did. The calibration is
+refitted (concentration $= K_1\cdot A + K_0$, $r^2$) and compared with the pair the
+file stores; checked against every printed row of a real report's PDF (24 of 24)
+and its printed $K_1$, $K_0$, $r^2$. \texttt{info} prints a \texttt{.vqum}'s parameter
+list, or a data/template file's history, stored fit and tables. Format details and
+the one place it disagrees with the previous version (a stale cached cell) are in the
+script's docstring.
+
+\subsection{\texttt{vspd\_tool.py} --- UV-Vis \texttt{.vspd} spectra}
+
+\begin{code}
+python3 vspd_tool.py info    Sample.vspd
+python3 vspd_tool.py convert Sample.vspd --out csv/Sample.csv
+python3 vspd_tool.py peaks   Sample.vspd --xmin 350 --xmax 700
+python3 vspd_tool.py verify  Sample.vspd Sample.txt       # against the instrument's own export
+\end{code}
+
+One spectrum per file (LabSolutions UV-Vis, UV-2600; OLE2 again). \texttt{convert}
+writes the columns \texttt{wavelength} and \texttt{absorbance}, ascending, ready for
+\cs{labplot}\texttt{[kind=uvvis]}; the file stores it descending, as float32.
+\texttt{peaks} prints the picks made in LabSolutions as a peak list with the
+\texttt{ymax} that clears the labels. \texttt{verify} decodes the file, rounds it
+as the text export does and compares row by row (exit 1 on any difference): run it
+on every new software version. Only Absorbance has been seen; a \%T file needs the
+same check before its column name is trusted.
 
 \subsection{\texttt{tlc\_contour.py} --- TLC plate scan $\to$ contour PNG}
 

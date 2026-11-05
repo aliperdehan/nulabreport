@@ -1,13 +1,15 @@
 % plot-kind-demo.tex
 %
 % Standalone demo of the plot-kind mechanism (nulabreport v1.19.0+):
-% \labdefineplotkind and the kind-generic \labplot. Two things shown here,
-% deliberately different:
+% \labdefineplotkind and the kind-generic \labplot. Three things shown here:
 %   1. `titration` is a REAL BUILT-IN kind as of v1.22.0 (nulabreport.sty's
 %      own \S15) -- no \labdefineplotkind call needed, just \labplot with
 %      kind=titration. Added after a real CHEM220L QCA report was found
 %      hand-rolling this exact shape as a raw tikzpicture/axis pair instead.
-%   2. `uvvis` is NOT built in -- defined here, in this file's own preamble,
+%   2. `uvvis` is a built-in kind as of v1.31.0 (it was this file's example of
+%      a kind you define yourself until then): vspd_tool.py's CSV, absorbance
+%      against wavelength, and xmin=/xmax= choose the range exactly as for ir.
+%   3. `visible` is NOT built in -- defined here, in this file's own preamble,
 %      to show what adding a genuinely new kind looks like end to end.
 % Uses the real package -- compile with your normal toolchain:
 %   xelatex plot-kind-demo.tex   (or lualatex; needs fontspec)
@@ -21,14 +23,19 @@
 \usepackage[qca]{nulabreport}
 
 % A new kind is one line: name, x column, y column, trough|apex label
-% style, and the pgfplots axis defaults for that data. `uvvis` has no
-% built-in equivalent (unlike `titration`, see above), so it still needs
-% defining here, exactly the way `titration` itself was defined before
-% v1.22.0 made it built in.
-\labdefineplotkind{uvvis}{wavelength}{absorbance}{apex}
+% style, and the pgfplots axis defaults for that data. Here: a variant of
+% the built-in uvvis for the visible region only, with a tick every 50 nm.
+% (Nothing but a name and a few keys differs from `uvvis`; a real new kind
+% would also name its own CSV columns.)
+\labdefineplotkind{visible}{wavelength}{absorbance}{apex}
   {xlabel={Wavelength / nm}, ylabel={Absorbance},
    axis lines=box, enlarge x limits=false,
-   enlarge y limits={upper=0.15,lower=0.05}}
+   enlarge y limits={upper=0.15,lower=0.05},
+   xmin=400, xmax=700, xtick distance=50, minor x tick num=4}
+
+% Ragged bottom for this demo only: with the package's \flushbottom a page whose
+% next block does not fit is stretched, and a figure floats away from its heading.
+\raggedbottom
 
 \begin{document}
 
@@ -43,16 +50,35 @@
   {Simulated strong-acid/strong-base titration curve (synthetic data) ---
    the built-in \texttt{titration} kind, used directly.}
 
-\subsection*{A newly-defined kind (\texttt{uvvis})}
-
-Used exactly the same way, through the same kind-generic \texttt{\textbackslash labplot},
-with \texttt{kind=uvvis} selecting the axis defaults declared above instead:
+\subsection*{A built-in kind (\texttt{uvvis}, v1.31.0)}
 
 \labplot
   [kind=uvvis]
   {uvvis_demo.csv}
+  {450/0.87/0.92/{}}
+  {Simulated UV-Vis absorbance band (synthetic data) --- the built-in
+   \texttt{uvvis} kind, whole scan. An empty name prints the wavelength.}
+
+The range is chosen the way it is for IR, with \texttt{xmin}/\texttt{xmax}
+among the options; the \emph{y} axis then fits what is left in view, so a band
+you cut away does not set the scale:
+
+\labplot
+  [kind=uvvis, xmin=400, xmax=500]
+  {uvvis_demo.csv}
+  {450/0.87/0.92/{}}
+  {The same data, \texttt{xmin=400, xmax=500}.}
+
+\subsection*{A newly-defined kind (\texttt{visible})}
+
+Used exactly the same way, through the same kind-generic \texttt{\textbackslash labplot},
+with \texttt{kind=visible} selecting the axis defaults declared above instead:
+
+\labplot
+  [kind=visible]
+  {uvvis_demo.csv}
   {450/0.87/0.92/{$\lambda_{max}$}}
-  {Simulated UV-Vis absorbance band (synthetic data) --- a kind defined in
-   this file's own preamble, not shipped with the package.}
+  {The same data through a kind defined in this file's own preamble, not
+   shipped with the package.}
 
 \end{document}

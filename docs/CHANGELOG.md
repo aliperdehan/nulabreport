@@ -17,6 +17,48 @@ check an install is not stale.
 
 ---
 
+## v1.31.0 — 2026-11-05
+
+**A built-in `uvvis` plot kind, and the UV-Vis tools behind it.** A UV-Vis spectrum (absorbance against wavelength,
+nm) is `\labplot[kind=uvvis]`: the example kind the manual and `plot-kind-demo.tex` told a report to define itself is
+now in the package, with the same columns (`wavelength`, `absorbance`), `apex` labels (a band's λmax above it,
+an empty name prints the wavelength), a framed box, pgfplots' own major ticks and four minor ticks between them. No
+`xmin`/`xmax` by default (the scan's own ends). **The range is chosen as for IR, with `xmin=`/`xmax=` in the call, and the y
+axis fits what is left in view** (pgfplots ignores the points outside the window): checked on a real 200–700 nm
+scan whose deep-UV end sits at A 4.5–4.9 (the author's guess: an old deuterium lamp); `xmin=350` gives −0.1 to 0.5, not 0 to 5.
+**The window also drops the data outside it** (`restrict x to domain`, ±2 % of the window as margin; one-sided: the open
+side unbounded, 10 nm margin): pgfplots took the y limits from the window but still turned every point outside it into
+a coordinate, and a saturated end more than ~60 times the axis height stops with "Dimension too large" (found by the
+smoke test's new probe, A = 40 below 300 nm with `xmin=350`; the first version of the fix then crashed on `xmin=` alone,
+because the open bound went through pgfmath: now a literal). The probe checks `xmin` alone, `xmin`+`xmax` and none.
+
+**New tools (not in irspec's scope, for now).**
+- `tools/vspd_tool.py` (`.vspd`, one spectrum, LabSolutions UV-Vis): `info`, `convert` (`wavelength,absorbance`,
+  ascending; the file stores float32 doubles, descending), `peaks` (the peak picks made in LabSolutions as a peak list
+  plus the `ymax` that clears the labels, for a window) and `verify` against the instrument's text export.
+  Verified on one file: wavelengths identical, all 101 values equal after the export's 3-decimal rounding (largest raw
+  difference 0.00049); a corrupted export value makes it exit 1. Only Absorbance has been seen.
+- `tools/parse_vqud.py` rewritten to read `Column Configuration` (RowID-keyed, complete) instead of zipping the
+  partial `Column Data` streams by position, which crashed on a new file (24 row IDs, 6 results, 0 standard readings).
+  Also reads `.vqum` (method: wavelength, repeats, slit, formula, unit) and `.vqut` (template) with `info`, writes a
+  `_calibration.csv` (refit K1, K0, r² next to the pair the file stores), detects the wavelength column by name
+  (`WL510.0`, no longer only `WL540.0`) and needs `olefile`. Command line unchanged.
+  **Checked** against all 24 printed rows of the report's PDFs (conc and absorbance: 0 differences) and its printed
+  K1 5.16493, K0 0.0373612, r² 0.99838. **Against the older CHEM341L file:** `standard_summary` byte-identical;
+  `standard_full` differs in one cell (group 15 Rep 1: the old Column Data said 0.106, the record and its double
+  0.10549 say 0.105: a stale cache); the sample tables now have all 24 rows, where the old output showed 6 labelled
+  "only reading stored". In that older file the stored K1/K0 is not a refit of its standards: reported as `DIFFERS`.
+
+`examples/tex/plot-kind-demo.tex` shows the built-in `uvvis`, a narrowed range, and a new kind (`visible`) defined in
+the file's own preamble; it uses `\raggedbottom`, since the package's `\flushbottom` stretched its first page. Manual: the
+plot-kinds section (new `visible` example and the `uvvis` paragraph) and the Tools section (`parse_vqud.py` rewritten,
+`vspd_tool.py` added); its version line and table were still 1.28.10 and now read 1.31.0 (the body was not re-audited
+between those versions).
+
+Checked: `smoke-test.sh` all checks passed (1031 s, full parallel run, nothing cached), including the new uvvis probe
+(full axis, `xmin`+`xmax`, `xmin` alone); irspec's own tests pass (199 OK, 2 skipped) with the regenerated excerpt.
+Not covered: `vspd_tool.py` (no `.vspd` fixture: no OLE writer here), `kind=uvvis` in `\labstack`/overlay, `%T` files.
+
 ## v1.30.6 — 2026-11-04
 
 **lua-ul is loaded with `[soul]`.** Under LuaLaTeX the package loaded `lua-ul` bare, before Pandoc's own

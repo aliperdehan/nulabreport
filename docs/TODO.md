@@ -32,6 +32,41 @@ Last reorganised 2026-10-29.
   one-PubChem-citation convention in `CLAUDE.md` §7. A table typed by hand loses
   the single source of truth in `chemicals.tex`, so build it from the library.
 
+- **Split the tools out: one spectroscopy package with a GUI, and nulabreport v2 depending on it**
+  (the author's plan, 2026-11-05; nothing started). Today the spectrum tools and the plot kinds that draw their
+  CSVs are spread over three places: `tools/` here (`gc_tool.py`, `parse_vqud.py`, `vspd_tool.py`, ...), the public
+  `irspec` repo (IR only; it ships `irspec-ir.sty`, an *excerpt* of `nulabreport.sty` regenerated after every version
+  bump), and the kinds themselves in `nulabreport.sty` §15. The plan:
+  1. Merge the GC tools and the UV-Vis ones (`.vqud/.vqum/.vqut`, `.vspd`) into the irspec repo (it will need a new,
+     wider name), add a GUI so classmates and anyone else can use them, and make it **independent of nulabreport**
+     (no NU house style in it).
+  2. **Reverse the dependency.** nulabreport stops being the source of the plot kinds and the excerpt; the new
+     package owns them (`ir`, `gc`, `uvvis`, `titration`, `ms`, `nmr`, `\labdefineplotkind`) and nulabreport
+     imports them, so nulabreport can also work for things that are not NU lab reports.
+  3. It breaks existing documents (macro names, where the kinds live, the `tools/` forwarders that
+     `spectrum_digitize.py`, the smoke test and the examples use), so it is **nulabreport v2.0.0** by the semver
+     rule at the top of `CHANGELOG.md`; a v1.x line stays for the reports already written.
+  Before starting: decide the new package's name and licence (irspec is public, nulabreport private); how
+  `\labplot` is loaded when only the plotting part is wanted (a standalone `.sty`, as `irspec-ir.sty` already is);
+  who owns the smoke test's plot checks; and the migration of the old IR stubs (they cannot be deleted before this:
+  plain `python3` does not import irspec, so the `_superseded` copies are what runs). The `.vspd`/`.vqud` readers
+  were each reverse-engineered from one or two files; collect more files first (a `%T` spectrum, a multi-spectrum
+  `.vspd`, a quantitation file from another instrument), and a fixture for the smoke test (no OLE writer is
+  available here, so a real small file would have to be committed).
+
+- **UV-Vis follow-ups (v1.31.0).** `vspd_tool.py` has no smoke-test coverage (needs a real `.vspd` fixture), only
+  Absorbance has been seen, and `\labstack`/overlay with `kind=uvvis` was not exercised, only `\labplot`.
+  The built-in `uvvis` drops data outside `xmin`/`xmax` (see the comment in `nulabreport.sty`); a stack panel that
+  sets `xmin` in its own options goes through the same style, unchecked.
+
+- **`\flushbottom` opens a gap between a heading and an `[H]` plot** (seen 2026-11-05 while building
+  `examples/tex/plot-kind-demo.tex`). A page whose next block (the next subsection heading plus its plot) does not fit
+  is stretched to the bottom: the first heading stayed at the top, its 9.5 cm plot moved down by about 6 cm, a large
+  white gap between them. The demo now uses `\raggedbottom` (a comment there says why); a real report that runs
+  into it has no such switch, and §7 of `CLAUDE.md` only describes the cascade, not this. Reproduce with the
+  demo minus that line (the PDF before this change is in `backups/`), then decide: a `\vfil`-free fix in the
+  `[H]` placement code, or a note in the manual.
+
 - **A calibration-curve plot kind** (found 2026-09, CHEM341L). `parse_vqud.py`'s
   output is concentration against absorbance with a fitted line and its own
   equation and R², a different shape from the trough/apex traces `\labplot` is
@@ -42,8 +77,7 @@ Last reorganised 2026-10-29.
   `~/Downloads/Lab4`); Labs 1 to 3 are still Word `.docx`. A template would take
   the front matter (`studentid`, `term`, `pdfmd-options: {kit: nulabreport:biochem}`)
   and the manual's section list, but CHEM341L issues a different form per report,
-  so decide what is worth fixing in it before writing one. Also: the manual PDF was not
-  rebuilt for v1.30.0 (the `.tex` has the new `biochem` paragraph).
+  so decide what is worth fixing in it before writing one.
 
 - **Citations inside a `\chemicals{...}{caption}` caption are not processed**
   (the argument is a macro argument; pandoc's citeproc never sees it). Known
