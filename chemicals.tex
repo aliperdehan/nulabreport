@@ -2149,3 +2149,122 @@
   hazards      = {Harmful if swallowed; skin and respiratory irritant; serious eye irritant; skin sensitiser},
   source       = {pubchem-maleic-acid, crc97},
 }
+
+% ==============================================================================
+%  2026-11-09 additions -- CHEM220L LR7 (spectrophotometric determination of
+%  iron with 1,10-phenanthroline). PubChem compound JSON (CIDs 785, 1318,
+%  517045) fetched by script (PUG View); gaps filled from crc97 and from the
+%  Fisher/Acros SDSs (revisions of Dec 2025). Acetic acid and water were
+%  already in this file.
+%  The iron(II) stock solution is not here yet: the salt was not recorded.
+% ==============================================================================
+
+\DeclareChemical{hydroquinone}{
+  % CID 785, CAS 123-31-9. Two sources, field by field:
+  %   - mm: PubChem 110.11 (computed); crc97 110.111.
+  %   - mp: PubChem 172 and 172.3 (two sources), 170--171 and 338 degF
+  %     (= 170); crc97 (No. 5958, p. 3-304) 173(2). 172 is given.
+  %   - bp: PubChem 285--288 (several), 287 (one more entry); crc97 288(5).
+  %     287 is given.
+  %   - density: PubChem 1.330 g/cm3 at 20 degC (HSDB); crc97 1.330 at 20 degC,
+  %     identical. Two other PubChem values (1.358, 1.3) not used.
+  %   - solubility: PubChem 72 g/L at 25 degC (HSDB and one more entry; 7% at
+  %     25 degC), 59 g/L at 15 degC (one entry), 8.3 g
+  %     per 100 g at 30 degC. One entry, 6.72 g/L at 20 degC, is an order of
+  %     magnitude lower than all the others and is not used. crc97 "s H2O".
+  %   - flammability: PubChem flash point 329 degF = 165 degC, closed cup.
+  %   - hazards: PubChem GHS (2485 reports): Danger; H302 (99.7%), H317
+  %     (>99.9%), H318 (99.9%), H341 (99.9%), H351 (>99.9%), H400 (>99.9%).
+  %     H312 (17.7%) and H410 (21.2%) are minority notifications, not given.
+  %     sds-hydroquinone (Acros AC219930010, Dec 2025, OSHA HazCom 2024,
+  %     Section 2) gives the same first five (acute oral Cat. 4, eye damage
+  %     Cat. 1, skin sensitiser Cat. 1, mutagen Cat. 2, carcinogen Cat. 2) and
+  %     adds combustible dust; it has no aquatic hazard, so that one is
+  %     PubChem's.
+  %   - The SDS (Section 9) agrees with the rest: flash point 165 degC (method
+  %     not stated), mp 170--174, bp 285--287, water solubility 70 g/L at
+  %     20 degC (which supports the 72 g/L above, not the 6.72 g/L outlier),
+  %     density 1.320 (no temperature; 1.330 at 20 degC is kept).
+  name         = Hydroquinone,
+  mm           = 110.11,
+  mp           = 172,
+  bp           = 287,
+  density      = {1.330 (20\,\si{\celsius})},
+  solubility   = {72\,\si{\gram\per\litre} (25\,\si{\celsius})},
+  flammability = {165\,\si{\celsius} flash point (closed cup)},
+  hazards      = {Harmful if swallowed; skin sensitiser; serious eye damage; suspected mutagen and carcinogen; very toxic to aquatic life},
+  source       = {pubchem-hydroquinone, crc97, sds-hydroquinone},
+}
+
+\DeclareChemical{phenanthroline}{
+  % CID 1318, CAS 66-71-7: the parent compound (anhydrous). The hydrate in the
+  % bottle was not recorded, so the monohydrate was not looked up.
+  %   - mm: PubChem 180.20 (computed); crc97 180.205.
+  %   - mp: PubChem 117 (two entries); crc97 (No. 8747, p. 3-444)
+  %     118.56(0.05). 117 is given, from the record.
+  %   - bp: PubChem "> 300"; crc97 409.2(0.8). The crc97 value is given; it
+  %     agrees with the record's bound.
+  %   - density: not on the PubChem record and not in crc97: left as ---.
+  %   - solubility: PubChem 2690 mg/L at 25 degC (one entry, the only one
+  %     with a number), so 2.69 g/L. crc97 gives only "vs H2O" (very soluble),
+  %     which does not agree; the number is kept because it is the only one
+  %     with a temperature.
+  %   - flammability: no flash point on the record: left as ---.
+  %   - hazards: PubChem GHS (1153 reports): Danger; H301 (99.8%), H400
+  %     (99.5%), H410 (99.7%). sds-phenanthroline (Acros AC417120010, Dec 2025,
+  %     OSHA HazCom 2024, Section 2): acute oral toxicity Cat. 3, Danger, plus
+  %     "very toxic to aquatic life with long lasting effects" as a hazard not
+  %     otherwise classified; the same three hazards.
+  %   - The SDS is for the MONOHYDRATE (CAS 5144-89-8, MW 198.23, mp 97--101,
+  %     "slightly soluble", no flash point, no density), not for the parent
+  %     compound above, so only its hazard classification is used; the numbers
+  %     above stay those of CID 1318. If the bottle was the monohydrate (the
+  %     usual reagent), this row should say so: ask the author.
+  name         = {1,10-Phenanthroline},
+  mm           = 180.20,
+  mp           = 117,
+  bp           = 409,
+  density      = ---,
+  solubility   = {2.69\,\si{\gram\per\litre} (25\,\si{\celsius})},
+  flammability = ---,
+  hazards      = {Toxic if swallowed; very toxic to aquatic life with long-lasting effects},
+  source       = {pubchem-phenanthroline, crc97, sds-phenanthroline},
+}
+
+\DeclareChemical{sodium-acetate}{
+  % CID 517045 (not 31372, which carries only a computed molecular weight),
+  % CAS 127-09-3: the anhydrous salt. The hydrate in the bottle was not
+  % recorded, so the trihydrate was not looked up.
+  %   - mm: PubChem 82.03 (computed); crc97 82.034.
+  %   - mp: PubChem 324, 328 and 328.2; crc97 (No. 2529, p. 4-85) 328.2.
+  %     328 is given.
+  %   - bp: not on the record and not in crc97: left as ---. (Whether it
+  %     decomposes is not stated, so it is not merged into mpbp.)
+  %   - density: PubChem 1.528 g/mL (HSDB) and 1.528 at 25 degC, 1.5; crc97
+  %     1.528. 1.528 is given.
+  %   - solubility: PubChem 46.5 g/100 mL at 20 degC (one entry); crc97 50.4
+  %     g/100 g water at 25 degC, consistent. PubChem's 119 g/100 mL at 0 degC
+  %     and 170 at 100 degC come from the HSDB text for the trihydrate and
+  %     are not used.
+  %   - flammability: no flash point on the PubChem record (Fire Hazards:
+  %     "Combustible."; autoignition 607 degC). sds-sodium-acetate (Fisher
+  %     S210-500, certified ACS, Dec 2025, Section 9): flash point > 250 degC.
+  %   - The SDS also gives mp 324 degC (PubChem has 324 too), water solubility
+  %     500 g/L at 20 degC (8% above PubChem's 46.5 g/100 mL, same
+  %     temperature; PubChem's is kept, crc97 sits between them), density and
+  %     bp "no data".
+  %   - hazards: PubChem GHS: "Not Classified"; 95.4% of 1383 reports say it
+  %     does not meet the GHS hazard criteria. The SDS (OSHA HazCom 2024,
+  %     Section 2) calls it hazardous only for combustible dust ("May form
+  %     combustible dust concentrations in air", signal word Warning). The two
+  %     are different frameworks (see SDSs/README.md); both given.
+  name         = Sodium acetate,
+  mm           = 82.03,
+  mp           = 328,
+  bp           = ---,
+  density      = 1.528,
+  solubility   = {46.5\,\si{\gram}/100\,\si{\milli\litre} (20\,\si{\celsius})},
+  flammability = {> 250\,\si{\celsius} flash point},
+  hazards      = {Not classified under GHS (PubChem); may form combustible dust (SDS)},
+  source       = {pubchem-sodium-acetate, crc97, sds-sodium-acetate},
+}

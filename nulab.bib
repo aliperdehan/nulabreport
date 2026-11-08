@@ -1681,7 +1681,11 @@
   publisher = {American Public Health Association, American Water Works Association, Water Environment Federation},
   address   = {Washington, DC},
   isbn      = {9780875532875},
-  note      = {Section 2340, Hardness. doi:10.2105/SMWW.2882.025},
+  % The whole book, cited by section through the in-text locator, as for
+  % crc97 and harris2010: [@standardmethods2017, sec. 2340C] (hardness, LR5),
+  % [@standardmethods2017, sec. 3500-Fe B, p. 3-80] (iron, LR7). Each section
+  % has its own DOI (2340: 10.2105/SMWW.2882.025; 3500-Fe: .055), not printed.
+  note      = {Online edition with a DOI per section},
 }
 
 @misc{rcore2026,
@@ -1972,4 +1976,93 @@
   title   = {{FAQ}: What factors affect my ({A260/A230})?},
   url     = {https://www.neb.com/en/faqs/what-factors-affect-my-a260-a230},
   urldate = {2026-11-02},
+}
+
+% --- CHEM220L LR7 (spectrophotometric determination of iron), 2026-11-09 ---
+
+@misc{pubchem-hydroquinone,
+  author  = {{National Center for Biotechnology Information}},
+  title   = {PubChem compound summary for CID 785, hydroquinone},
+  year    = {2026},
+  url     = {https://pubchem.ncbi.nlm.nih.gov/compound/785},
+  urldate = {2026-11-09},
+}
+
+@misc{pubchem-phenanthroline,
+  author  = {{National Center for Biotechnology Information}},
+  title   = {PubChem compound summary for CID 1318, 1,10-phenanthroline},
+  year    = {2026},
+  url     = {https://pubchem.ncbi.nlm.nih.gov/compound/1318},
+  urldate = {2026-11-09},
+}
+
+@misc{pubchem-sodium-acetate,
+  author  = {{National Center for Biotechnology Information}},
+  title   = {PubChem compound summary for CID 517045, sodium acetate},
+  year    = {2026},
+  url     = {https://pubchem.ncbi.nlm.nih.gov/compound/517045},
+  urldate = {2026-11-09},
+}
+
+@misc{pubchem-qca-lr7,
+  % Combined citation for CHEM220L LR7 (same convention as pubchem-qca-lr6).
+  % Hydroquinone, 1,10-phenanthroline and sodium acetate were retrieved
+  % 2026-11-09, acetic acid and water earlier (see their own pubchem-*
+  % entries); the combined date is the last retrieval. The iron(II) stock
+  % compound is to be added to the title once the salt is known.
+  author  = {{National Center for Biotechnology Information}},
+  title   = {PubChem compound summaries for hydroquinone (CID 785), 1,10-phenanthroline (CID 1318), sodium acetate (CID 517045), acetic acid (CID 176), and water (CID 962)},
+  year    = {2026},
+  url     = {https://pubchem.ncbi.nlm.nih.gov},
+  urldate = {2026-11-09},
+}
+
+@misc{sds-hydroquinone,
+  % Downloaded locally as pubchem/SDSs/AC219930010.pdf; url below re-fetched
+  % and byte-for-byte identical to that local copy (2026-11-09). Acros
+  % Organics, hydroquinone 99.5%; the sheet lists AC219930000, AC219930010,
+  % AC219930050 and others.
+  author  = {{Fisher Scientific}},
+  title   = {Safety Data Sheet: Hydroquinone, part no. {AC219930010}},
+  year    = {2025},
+  note    = {Revision date 19-Dec-2025, revision number 6},
+  url     = {https://www.fishersci.com/store/msds?partNumber=AC219930010&countryCode=US&language=en},
+  urldate = {2026-11-09},
+}
+
+@misc{sds-phenanthroline,
+  % Downloaded locally as pubchem/SDSs/AC417120010.pdf; url below re-fetched
+  % and byte-for-byte identical to that local copy (2026-11-09). The sheet is
+  % for 1,10-phenanthroline MONOHYDRATE (CAS 5144-89-8), Acros ACS reagent.
+  author  = {{Fisher Scientific}},
+  title   = {Safety Data Sheet: 1,10-Phenanthroline monohydrate, part no. {AC417120010}},
+  year    = {2025},
+  note    = {Revision date 19-Dec-2025, revision number 5},
+  url     = {https://www.fishersci.com/store/msds?partNumber=AC417120010&countryCode=US&language=en},
+  urldate = {2026-11-09},
+}
+
+@misc{sds-sodium-acetate,
+  % Downloaded locally as pubchem/SDSs/S210500.pdf; url below re-fetched and
+  % byte-for-byte identical to that local copy (2026-11-09). Fisher Chemical,
+  % sodium acetate anhydrous, certified ACS; the sheet covers S210-2 and
+  % S210-500.
+  author  = {{Fisher Scientific}},
+  title   = {Safety Data Sheet: Sodium Acetate Anhydrous (Certified {ACS}), part no. {S210-500}},
+  year    = {2025},
+  note    = {Revision date 18-Dec-2025, revision number 8},
+  url     = {https://www.fishersci.com/store/msds?partNumber=S210500&countryCode=US&language=en},
+  urldate = {2026-11-09},
+}
+
+@misc{sds-qca-lr7,
+  % Combined citation for CHEM220L LR7 (same convention as sds-qca-lr3). The
+  % individual sds-* entries stay as internal chemicals.tex provenance. The
+  % acetic acid sheet is the one already in sds-acetic-acid (AquaPhoenix,
+  % 2015); the iron(II) stock compound has no sheet yet.
+  author  = {{Fisher Scientific}},
+  title   = {Safety Data Sheets for hydroquinone ({Acros} {AC219930010}), 1,10-phenanthroline monohydrate ({Acros} {AC417120010}), sodium acetate anhydrous, certified {ACS} ({Fisher} {S210-500}), and glacial acetic acid, {ACS} ({Fisher Science Education} {S25118B})},
+  year    = {2026},
+  url     = {https://www.fishersci.com/store/msds},
+  urldate = {2026-11-09},
 }
