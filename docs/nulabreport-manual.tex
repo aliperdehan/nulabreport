@@ -45,7 +45,7 @@
 
 \title{\textbf{\color{numaroon}nulabreport}\\[2pt]
   \large NU chemistry lab-report house style for pandoc + \LaTeX}
-\author{Version 1.31.0 --- 5 November 2026}
+\author{Version 1.31.1 --- 10 November 2026}
 \date{}
 
 \begin{document}
@@ -309,7 +309,7 @@ title page; the real current version is always whatever
 \toprule
 \textbf{Component} & \textbf{Version} & \textbf{Notes} \\
 \midrule \endhead
-\texttt{nulabreport.sty} & 1.31.0 & the version of record; bump it and add a
+\texttt{nulabreport.sty} & 1.31.1 & the version of record; bump it and add a
   \texttt{docs/CHANGELOG.md} entry in the same change \\
 \texttt{nulabreport.lua}, \texttt{update.py} & --- & no version of their own
   (the Lua header's used to be kept in step; nothing read it, so it was
@@ -3060,12 +3060,16 @@ front sitting well below the top) rather than removing background. Needs
 \subsection{\texttt{scan\_clean.py} --- phone/camera scan cleanup}
 
 \begin{code}
-python3 scan_clean.py IN.png OUT.png OUT.jpg [--target-kb 195]
+python3 scan_clean.py IN.png OUT.png OUT.jpg [--target-kb 195] [--min-paper-frac 0.30]
 \end{code}
 
 Straightens, crops and contrast-cleans a phone photo of a paper page so it
 reads like a flatbed scan, writing a full-resolution PNG and a
-size-budgeted JPEG.
+size-budgeted JPEG (\texttt{--no-png} skips the PNG). A detected paper box
+covering less than \texttt{--min-paper-frac} of the frame (default 0.30; 0
+turns the check off) is not trusted: the tool names it in a warning and
+takes the whole frame instead (v1.31.1). A strong shadow across a page once
+gave a box 9 pixels high and a 3\,KB JPEG with no warning at all.
 
 \subsection{\texttt{absorbance\_to\_transmittance.py}}
 

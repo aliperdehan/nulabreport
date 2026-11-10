@@ -405,6 +405,43 @@ else
 fi
 echo
 
+# tools/scan_clean.py on synthetic pages (v1.31.1). A detected paper box under --min-paper-frac of the frame (a strong
+# shadow once gave a 9-pixel-high box and a 3 KB JPEG, silently) is named on stderr and the whole frame is used; a page
+# on a desk keeps its box. Seconds, so --quick runs it too.
+echo "== scan_clean.py (v1.31.1) =="
+need_py scan_clean PIL numpy
+SC="$HERE/tools/scan_clean.py"
+if python3 - "$WORK" <<'PY' > "$WORK/sc-make.out" 2>&1
+import sys, numpy as np
+from PIL import Image
+w = sys.argv[1]
+a = np.full((800, 1000), 80, np.uint8)
+a[500:535, :] = 235                       # one bright band: the only sustained bright run, taken for the page
+Image.fromarray(a).convert("RGB").save(w + "/sc-tiny.png")
+a = np.full((800, 1000), 60, np.uint8)
+a[80:740, 120:900] = 235                  # a page on a dark desk, 64 % of the frame, with lines of text
+for y in range(150, 700, 30):
+    a[y:y + 6, 180:840] = 30
+Image.fromarray(a).convert("RGB").save(w + "/sc-page.png")
+PY
+then
+  python3 "$SC" "$WORK/sc-tiny.png" --no-png "$WORK/sc-tiny.jpg" > "$WORK/sc-tiny.out" 2> "$WORK/sc-tiny.err"
+  if grep -qF "the paper box 10,508,989,526 covers 2.2 %" "$WORK/sc-tiny.err" && grep -qF "bbox=0,0,1000,800 " "$WORK/sc-tiny.out"
+  then pass "scan_clean: an 18-row paper box (2.2 % of the frame) is named in a warning and the whole frame used"
+  else fail "scan_clean: the tiny box was not caught: $(cat "$WORK/sc-tiny.out" "$WORK/sc-tiny.err" | tr '\n' ' ')"; fi
+  python3 "$SC" "$WORK/sc-tiny.png" --no-png "$WORK/sc-tiny0.jpg" --min-paper-frac 0 > "$WORK/sc-tiny0.out" 2> "$WORK/sc-tiny0.err"
+  if [ ! -s "$WORK/sc-tiny0.err" ] && grep -qF "bbox=10,508,989,526 " "$WORK/sc-tiny0.out"
+  then pass "scan_clean --min-paper-frac 0: the check is off (the box is kept, no warning)"
+  else fail "scan_clean --min-paper-frac 0 did not keep the box: $(cat "$WORK/sc-tiny0.out" "$WORK/sc-tiny0.err" | tr '\n' ' ')"; fi
+  python3 "$SC" "$WORK/sc-page.png" --no-png "$WORK/sc-page.jpg" > "$WORK/sc-page.out" 2> "$WORK/sc-page.err"
+  if [ ! -s "$WORK/sc-page.err" ] && grep -qF "bbox=130,88,889,731 " "$WORK/sc-page.out"
+  then pass "scan_clean: a page on a desk keeps its box, no warning"
+  else fail "scan_clean: the page's box changed: $(cat "$WORK/sc-page.out" "$WORK/sc-page.err" | tr '\n' ' ')"; fi
+else
+  fail "scan_clean: the synthetic pages could not be made"; tail -3 "$WORK/sc-make.out"
+fi
+echo
+
 # The eight IR tools moved to irspec; tools/NAME.py only forwards (to irspec when it is installed or
 # checked out at ~/dev/py/irspec, else to tools/_superseded/NAME.py, with one note on stderr). Each old
 # command line must still print what the original prints, and spectrum_digitize's

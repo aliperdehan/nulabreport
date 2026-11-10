@@ -17,6 +17,22 @@ check an install is not stale.
 
 ---
 
+## v1.31.1 — 2026-11-10
+
+**`tools/scan_clean.py` no longer writes a sliver without a word.** On a phone photo with a strong shadow across the
+page (CHEM101L LR9) the paper-box finder returned `bbox=1097,2465,1897,2474`, a box 9 pixels high, and the tool wrote
+a 3 KB JPEG of it with no warning. A detected box that covers less than `--min-paper-frac` of the straightened frame
+(default 0.30, the share the bug report suggested; a real page photo covers 0.8 to 0.95; 0 turns the check off) is
+now named in a WARNING on stderr and the whole frame is used instead. `find_paper_bbox()` is unchanged; the check is a
+new `check_paper_bbox()` called by `process()`.
+
+Checked: on the three LR9 photos the shadowed one warns (the box is 0.1 % of its 1934x2570 frame) and now gives a
+186 KB JPEG of the whole page; the other two give byte-identical PNG and JPEG output to v1.31.0, and so do two
+synthetic pages. A new smoke-test section, "scan_clean.py" (in `--quick`), builds a synthetic frame whose only bright
+run is an 18-row band (the box warns, the whole frame is used; with `--min-paper-frac 0` the old box is kept) and a
+page on a desk (its box unchanged, no warning); with the default set to 0 its first check fails. Manual: the Tools
+section's `scan_clean.py` entry.
+
 ## v1.31.0 — 2026-11-05
 
 **A built-in `uvvis` plot kind, and the UV-Vis tools behind it.** A UV-Vis spectrum (absorbance against wavelength,

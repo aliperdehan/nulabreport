@@ -613,10 +613,18 @@ not a hard failure, if scipy isn't installed).
 Straightens, crops, and contrast-cleans a phone photo of a paper page so it
 reads like a flatbed scan, then writes a full-resolution PNG and a
 size-budgeted JPEG. Usage:
-`python3 scan_clean.py IN.png OUT.png OUT.jpg [--target-kb 195]`. Tuning
+`python3 scan_clean.py IN.png OUT.png OUT.jpg [--target-kb 195] [--min-paper-frac 0.30]`. Tuning
 constants (`THRESH`, `MIN_RUN`, `MARGIN_FRAC`) are documented at the top of
 the script; adjust those before rewriting the detection logic if it
 mis-crops a page.
+
+**A paper box under `--min-paper-frac` of the frame is distrusted (v1.31.1).** On a phone photo with a strong
+shadow across the page (CHEM101L LR9, 2026-11-10) the row means stayed under `THRESH` everywhere except one band, so
+`find_paper_bbox` returned `1097,2465,1897,2474` (9 rows) and the tool wrote a 3 KB JPEG without a word. Now a box
+covering less than the fraction (default 0.30; a real page covers 0.8-0.95 of its frame; 0 turns the check off) is
+named in a WARNING on stderr and the whole straightened frame is used. `find_paper_bbox` itself is unchanged (a
+caller that imports it gets the old box); the check is `check_paper_bbox()`, called by `process()`. Smoke test:
+"scan_clean.py", on synthetic pages.
 
 ## Dependencies
 
