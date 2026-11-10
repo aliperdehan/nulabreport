@@ -29,7 +29,7 @@ pdfmd-options:
     store: file
     partial: true
   attach-source: true
-  strip-comments: false
+  strip-comments: true
   bundle-packages: true
   attach-csl: true
   csv:

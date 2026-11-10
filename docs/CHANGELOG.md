@@ -17,6 +17,28 @@ check an install is not stale.
 
 ---
 
+## v1.31.3 — 2026-11-10
+
+**A report PDF's attached source leaves the comments out (`strip-comments: true`).** Since v1.27.8 (and v1.28.7
+for pre-labs and General Chemistry) `metadata.yaml`, `prelab-metadata.yaml` and, generated from the first,
+`genchem-metadata.yaml` set `strip-comments: false`, so the source attached to every report PDF was a full copy,
+comments included: an author's private NOTES comments in `report.md` shipped inside every PDF handed in. The author
+(2026-11-10): "let's actually strip comments true, default change, but that is fine". All three files now set
+`strip-comments: true` (pdfmd's own default): the attached source loses the `<!-- -->` comments of the Markdown, the
+preamble's `%` comments, the text between `.bib` entries and the `#` comments of the YAML files. The text, the tables
+and the settings still travel and `pdfmd --restore` still writes the folder back; what no longer comes back is the
+comments, so the restored YAML files are no longer byte-identical to the originals (the v1.27.8 entry's promise).
+One report that wants the full copy says so in its own front matter: `pdfmd-options: {strip-comments: false}`. The
+comments beside the setting in `metadata.yaml` and `prelab-metadata.yaml` say this; the manual never described the
+setting, so it is unchanged.
+
+Checked through pdfmd 3.33.66 (`scripts/pdfmd`, scratch XDG config/cache/data folders, the kit found through the TeX
+tree), a small report with `<!-- NOTES: PRIVATE-NOTE-7f3a ... -->` and `.pdfmd/config.yaml` `options: {kit:
+nulabreport:genchem}`, its attachments saved with `pdfdetach -saveall`: before the change the note is in
+`pdfmd-source.md`; after it, it is not (also with `kit: nulabreport:orgchem`, which reads `metadata.yaml`); with
+the front-matter opt-out it is there again. The full smoke test passed with v1.31.1 to v1.31.3 in place (1257 s, all
+checks), irspec's `irspec-ir.sty` regenerated for v1.31.3.
+
 ## v1.31.2 — 2026-11-10
 
 **`tools/scan_clean.py --flatten`: divide by the local paper white, for a page with a shadow across it (opt-in).**

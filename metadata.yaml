@@ -134,11 +134,19 @@ pdfmd-options:
   # The PDF carries its own source (pdfmd v3.22.1+): the report merged into one
   # Markdown file with the metadata, preamble, bibliography entries it cites
   # and its tables/*.csv inside, so `pdfmd --restore report.pdf` writes the
-  # folder back. strip-comments: false makes that a full copy -- comments and
-  # the YAML files' own text included (pdfmd v3.25.13+). Not a --bundle: the
-  # photographs and spectra stay out (that is what makes it small).
+  # folder back. Not a --bundle: the photographs and spectra stay out (that is
+  # what makes it small).
+  #
+  # strip-comments: true (v1.31.3; it was false from v1.27.8 to v1.31.2, a full
+  # copy) leaves the comments out of that copy: the report's <!-- --> notes,
+  # the preamble's % comments, the text between .bib entries and the # comments
+  # of the YAML files. So a private NOTES comment in report.md no longer ships
+  # inside every PDF. The text, the tables and the settings still come back;
+  # the YAML files come back without their comments. A report that wants the
+  # full copy says so in its own front matter:
+  #   pdfmd-options: {strip-comments: false}
   attach-source: true
-  strip-comments: false
+  strip-comments: true
   # A PDF that carries its source also carries what a rebuild needs that only this machine has (pdfmd v3.28.38+): the
   # package (nulabreport.sty, its logos, the files beside it that tell pdfmd about it) and the citation style
   # (nu-labreport.csl, about 12 KB packed). Together about 90 KB of a PDF, so `pdfmd --restore report.pdf` and a

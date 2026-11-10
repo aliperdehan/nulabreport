@@ -67,9 +67,11 @@ pdfmd-options:
   # see metadata.yaml (v1.27.10, v1.27.11).
   cache: {aux: true, plots: true}
   seed-labels: draft
-  # The PDF carries its own source, the package and the citation style: see metadata.yaml.
+  # The PDF carries its own source, the package and the citation style: see metadata.yaml. The source's comments
+  # are left out (v1.31.3; was a full copy): a prelab that wants them kept says `pdfmd-options: {strip-comments: false}`
+  # in its own front matter.
   attach-source: true
-  strip-comments: false
+  strip-comments: true
   bundle-packages: true
   attach-csl: true
   # No stamp override needed as of pdfmd v3.7.0 (2026-09-21): PDF-metadata
