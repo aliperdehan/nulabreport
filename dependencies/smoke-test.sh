@@ -407,8 +407,8 @@ echo
 
 # tools/scan_clean.py on synthetic pages (v1.31.1). A detected paper box under --min-paper-frac of the frame (a strong
 # shadow once gave a 9-pixel-high box and a 3 KB JPEG, silently) is named on stderr and the whole frame is used; a page
-# on a desk keeps its box. Seconds, so --quick runs it too.
-echo "== scan_clean.py (v1.31.1) =="
+# on a desk keeps its box. --flatten (v1.31.2) is checked below. Seconds, so --quick runs it too.
+echo "== scan_clean.py (v1.31.1, --flatten v1.31.2) =="
 need_py scan_clean PIL numpy
 SC="$HERE/tools/scan_clean.py"
 if python3 - "$WORK" <<'PY' > "$WORK/sc-make.out" 2>&1
@@ -437,9 +437,48 @@ then
   if [ ! -s "$WORK/sc-page.err" ] && grep -qF "bbox=130,88,889,731 " "$WORK/sc-page.out"
   then pass "scan_clean: a page on a desk keeps its box, no warning"
   else fail "scan_clean: the page's box changed: $(cat "$WORK/sc-page.out" "$WORK/sc-page.err" | tr '\n' ' ')"; fi
+  python3 "$SC" "$WORK/sc-page.png" --no-png "$WORK/sc-page-flat.jpg" --flatten > "$WORK/sc-flat-cli.out" 2>&1
+  if grep -qF "bbox=130,88,889,731 " "$WORK/sc-flat-cli.out" && grep -qF "(flattened)" "$WORK/sc-flat-cli.out"
+  then pass "scan_clean --flatten runs (same box, says it flattened)"
+  else fail "scan_clean --flatten: $(tr '\n' ' ' < "$WORK/sc-flat-cli.out")"; fi
 else
   fail "scan_clean: the synthetic pages could not be made"; tail -3 "$WORK/sc-make.out"
 fi
+# --flatten (v1.31.2): a page whose paper falls from 235 to 105 under a shadow, with lines of ink at 35 % of the paper
+# under them. The global autocontrast (the default) leaves the shadowed paper dark grey (~88) and its ink black;
+# flatten_paper() must make paper white on both sides and keep the ink dark.
+if python3 - "$HERE/tools" <<'PY' > "$WORK/sc-flat.out" 2>&1
+import sys, numpy as np
+sys.path.insert(0, sys.argv[1])
+from PIL import Image, ImageOps
+import scan_clean as sc
+h, w = 800, 1000
+x = np.linspace(0, 1, w)
+a = np.tile(235 - 130 * np.clip((x - 0.4) / 0.4, 0, 1), (h, 1))
+ink = np.zeros((h, w), bool)
+for y in range(60, 760, 28):
+    ink[y:y + 5, 40:960] = True
+a[ink] *= 0.35
+im = Image.fromarray(a.astype(np.uint8)).convert("RGB")
+pap, ik = np.zeros((h, w), bool), np.zeros((h, w), bool)
+for y in range(60, 740, 28):
+    pap[y + 12:y + 18, :] = True                  # paper well between two lines
+    ik[y + 1:y + 4, :] = True                     # the middle of a line
+ok = True
+for name, conv in (("autocontrast", lambda i: ImageOps.autocontrast(i, cutoff=1)), ("flatten", sc.flatten_paper)):
+    f = np.array(conv(im).convert("L"), float)
+    for side, cols in (("light", slice(100, 350)), ("shadow", slice(850, 950))):
+        m = np.zeros((h, w), bool); m[:, cols] = True
+        p, k = f[m & pap].mean(), f[m & ik].mean()
+        print(f"{name} {side}: paper {p:.0f} ink {k:.0f}")
+        if name == "flatten":
+            ok &= p >= 240 and k <= 100
+        elif side == "shadow":
+            ok &= p < 150                         # the fixture still shows the problem
+sys.exit(0 if ok else 1)
+PY
+then pass "scan_clean --flatten: shadowed paper prints white and its ink dark ($(sed -n 's/^flatten shadow: //p' "$WORK/sc-flat.out"); autocontrast: $(sed -n 's/^autocontrast shadow: //p' "$WORK/sc-flat.out"))"
+else fail "scan_clean flatten_paper: $(tr '\n' ';' < "$WORK/sc-flat.out")"; fi
 echo
 
 # The eight IR tools moved to irspec; tools/NAME.py only forwards (to irspec when it is installed or

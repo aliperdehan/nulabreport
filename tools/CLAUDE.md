@@ -626,6 +626,18 @@ named in a WARNING on stderr and the whole straightened frame is used. `find_pap
 caller that imports it gets the old box); the check is `check_paper_bbox()`, called by `process()`. Smoke test:
 "scan_clean.py", on synthetic pages.
 
+**`--flatten` (v1.31.2, opt-in) is for a page with a shadow across it.** The default step 3 (one global
+`autocontrast`, then brightness/contrast/sharpness) blackened the shadowed text of the same LR9 photos. `--flatten`
+replaces that step with `flatten_paper()`: per channel, on a copy `FLAT_SCALE` (4) times smaller, a max filter (grey
+dilation) `--flatten-dilate` of the cropped page's short side wide (default 0.044) and a Gaussian blur of radius
+`--flatten-blur` of it (default 0.025) estimate the local paper white; the page is divided by it (floor
+`FLAT_BG_FLOOR` 60), then levels `FLAT_BLACK` 0.12 / `FLAT_WHITE` 0.92 and `FLAT_GAMMA` 1.15. It came from the
+prototype `flatscan.py` the author wrote for LR9 (21 px and radius 12 on a quarter-size copy of a ~1900 px page,
+which the default fractions reproduce); the level constants are its values, set by eye, not measured. Without the
+flag the output is byte-identical to v1.31.1 (checked on the three LR9 photos and three synthetic pages). Per-channel
+division can leave a faint colour cast where the shadow was (the prototype does the same). Smoke test: the same section,
+a synthetic shadowed page (paper 235 falling to 105).
+
 ## Dependencies
 
 `numpy`, `scipy` (peak-finding; not `gc_tool.py` or `ir_digitize.py`, which are numpy-only; `ir_digitize.py` also needs `Pillow`), `matplotlib` (legacy plot mode and

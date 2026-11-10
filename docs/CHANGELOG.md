@@ -17,6 +17,29 @@ check an install is not stale.
 
 ---
 
+## v1.31.2 — 2026-11-10
+
+**`tools/scan_clean.py --flatten`: divide by the local paper white, for a page with a shadow across it (opt-in).**
+The default clean-up is one global autocontrast (then a brightness, contrast and sharpness bump), which sets a single
+black and white point for the whole page: on the LR9 photos the text under a shadow went nearly black with it.
+`--flatten` replaces that step: per colour channel, on a copy four times smaller, a max filter (grey dilation, which
+removes the thin ink) and a wide Gaussian blur estimate the paper's own white at every point, the page is divided by
+it, and levels make the paper white and keep the ink dark. The two sizes are options, as fractions of the cropped
+page's short side: `--flatten-dilate` (default 0.044) and `--flatten-blur` (default 0.025), which reproduce the
+prototype the method was found with (`flatscan.py`, written for LR9: a 21-pixel max filter and a blur of radius 12 on
+a quarter-size copy of a page about 1900 pixels across). The level constants (black 0.12, white 0.92, gamma 1.15, a
+floor of 60 under the paper estimate) are the prototype's, set by eye; they stay named constants at the top of the
+script. Without the flag nothing changes.
+
+Checked: without `--flatten`, PNG and JPEG are byte-identical to v1.31.1 on the three LR9 photos and three synthetic
+pages. With it, the three photos were looked at beside the default and the prototype's output: the shadow is gone and
+the printed and handwritten text is readable on all three, where the default had blackened half of one page; the
+result matches the prototype's by eye (a faint colour cast where the shadow was, as in the prototype). The smoke-test
+section "scan_clean.py" adds a synthetic page whose paper falls from 235 to 105 under a shadow: `flatten_paper()`
+gives paper 255 and ink 58 on the shadowed side (the default: paper 88, ink 0), and the check fails when the function
+is replaced by the autocontrast; `--flatten` from the command line keeps the box. Manual: the Tools section's
+`scan_clean.py` entry.
+
 ## v1.31.1 — 2026-11-10
 
 **`tools/scan_clean.py` no longer writes a sliver without a word.** On a phone photo with a strong shadow across the

@@ -45,7 +45,7 @@
 
 \title{\textbf{\color{numaroon}nulabreport}\\[2pt]
   \large NU chemistry lab-report house style for pandoc + \LaTeX}
-\author{Version 1.31.1 --- 10 November 2026}
+\author{Version 1.31.2 --- 10 November 2026}
 \date{}
 
 \begin{document}
@@ -309,7 +309,7 @@ title page; the real current version is always whatever
 \toprule
 \textbf{Component} & \textbf{Version} & \textbf{Notes} \\
 \midrule \endhead
-\texttt{nulabreport.sty} & 1.31.1 & the version of record; bump it and add a
+\texttt{nulabreport.sty} & 1.31.2 & the version of record; bump it and add a
   \texttt{docs/CHANGELOG.md} entry in the same change \\
 \texttt{nulabreport.lua}, \texttt{update.py} & --- & no version of their own
   (the Lua header's used to be kept in step; nothing read it, so it was
@@ -3061,6 +3061,7 @@ front sitting well below the top) rather than removing background. Needs
 
 \begin{code}
 python3 scan_clean.py IN.png OUT.png OUT.jpg [--target-kb 195] [--min-paper-frac 0.30]
+python3 scan_clean.py IN.png OUT.png OUT.jpg --flatten    # a page with a shadow across it
 \end{code}
 
 Straightens, crops and contrast-cleans a phone photo of a paper page so it
@@ -3070,6 +3071,17 @@ covering less than \texttt{--min-paper-frac} of the frame (default 0.30; 0
 turns the check off) is not trusted: the tool names it in a warning and
 takes the whole frame instead (v1.31.1). A strong shadow across a page once
 gave a box 9 pixels high and a 3\,KB JPEG with no warning at all.
+
+The default clean-up is one global autocontrast, which sets a single black and
+white point for the whole page, so text under a shadow goes nearly black with
+the shadow. \texttt{--flatten} (off by default, v1.31.2) replaces it: it
+estimates the paper's own white at every point (per colour channel, a max
+filter that removes the thin ink, then a wide blur) and divides the page by
+it, so the paper comes out white wherever the shadow falls and the ink stays
+dark. The two sizes are fractions of the cropped page's short side:
+\texttt{--flatten-dilate} (default 0.044; raise it if thick strokes come out
+grey) and \texttt{--flatten-blur} (default 0.025; lower it if a sharp shadow
+edge leaves a halo). Without the flag the output is byte for byte what it was.
 
 \subsection{\texttt{absorbance\_to\_transmittance.py}}
 

@@ -12,6 +12,8 @@ Pipeline per image:
      page did this: the box came out 9 pixels high and the JPEG 3 KB, silently.
   3. Enhance: autocontrast (fixes shadow gradients / off-white balance),
      + brightness/contrast/sharpness bump for a crisp "scanned" look.
+     With --flatten (opt-in, v1.31.2) this step is replaced by a division by
+     the local paper white, for photos with a shadow across the page (below).
   4. Save a full-resolution lossless PNG, and a resized/quality-tuned JPEG that
      is auto-tuned (width + JPEG quality) to land under --target-kb.
 
@@ -19,11 +21,31 @@ Requires: Pillow, numpy (no OpenCV/ImageMagick needed).
 
 Usage:
     python3 scan_clean.py IN.png OUT.png OUT.jpg [--target-kb 195] [--min-paper-frac 0.30]
+                          [--flatten [--flatten-dilate 0.044] [--flatten-blur 0.025]]
+    python3 scan_clean.py IN.png OUT.jpg --no-png ...
 
   --min-paper-frac F: the smallest share of the (straightened) frame that the
     detected paper box may cover before it is distrusted and the whole frame is
     used (default 0.30, the 30 % the report of the 9-pixel box suggested; a real
     page photo covers 0.8-0.95 of its frame). 0 turns the check off.
+
+  --flatten [--flatten-dilate 0.044] [--flatten-blur 0.025]: for a page with a
+    shadow across it. The global autocontrast of step 3 sets one black and one
+    white point for the whole page, so text in a shadow goes nearly black with
+    the shadow. --flatten estimates the paper's own white at every point instead
+    and divides by it, per channel: on a copy 1/FLAT_SCALE the size, a grey
+    dilation (a max filter as wide as --flatten-dilate of the cropped page's
+    short side; it removes the ink, which is thinner) and then a Gaussian blur
+    (radius --flatten-blur of the short side), scaled back up. The quotient is
+    1 on paper and below it on ink, wherever the shadow falls; the levels
+    FLAT_BLACK/FLAT_WHITE and FLAT_GAMMA then make paper white and keep the ink
+    dark. The defaults reproduce the prototype the method was found with (LR9's
+    photos, 2026-11-10: a 21-pixel max filter and a blur of radius 12 on a
+    quarter-size copy of a page about 1900 pixels across). Raise
+    --flatten-dilate if thick strokes (a heading, a marker line) come out grey;
+    lower --flatten-blur if a sharp shadow edge leaves a halo. The output PNG
+    and JPEG are written as without the flag. Off by default: the output
+    without it is byte for byte what it was.
 
 Tuning knobs (see constants below) if detection goes wrong on a page:
   - THRESH: brightness (0-255) that separates "paper" from "table/background".
@@ -43,13 +65,22 @@ import argparse
 from pathlib import Path
 
 import numpy as np
-from PIL import Image, ImageOps, ImageEnhance
+from PIL import Image, ImageOps, ImageEnhance, ImageFilter
 
 THRESH = 170
 MIN_RUN = 25
 MIN_RUN_SKEW = 15
 MARGIN_FRAC = 0.01
 MIN_PAPER_FRAC = 0.30    # the default of --min-paper-frac (see the docstring)
+# --flatten (v1.31.2; see the docstring). The two sizes are fractions of the cropped page's short side.
+FLAT_DILATE_FRAC = 0.044  # default of --flatten-dilate: 21 px on the quarter-size copy of a 1900 px page
+FLAT_BLUR_FRAC = 0.025    # default of --flatten-blur: radius 12 there
+FLAT_SCALE = 4            # the paper white is estimated on a copy this many times smaller, for speed (the prototype's)
+FLAT_BG_FLOOR = 60.0      # the estimate never goes below this, so a dark corner (desk) is not divided into white
+# The levels after the division, the prototype's values, set by eye on LR9's three photos (not measured):
+FLAT_BLACK = 0.12         # quotient (pixel / paper white) at or below this prints black (above the ink's own) ...
+FLAT_WHITE = 0.92         # ... at or above this white: just under paper white, so paper texture goes
+FLAT_GAMMA = 1.15         # then a gamma that darkens the mid-tones a little
 JPEG_WIDTHS = [1300, 1200, 1100, 1000, 900, 800]
 JPEG_QUALITIES = [80, 75, 70, 65, 60, 55, 50, 45]
 
@@ -128,7 +159,26 @@ def check_paper_bbox(box, size, min_frac, name="scan_clean"):
     return 0, 0, w, h
 
 
-def process(path_in, out_png, out_jpg, target_kb=195, min_paper_frac=MIN_PAPER_FRAC):
+def flatten_paper(im, dilate_frac=FLAT_DILATE_FRAC, blur_frac=FLAT_BLUR_FRAC):
+    """Divide an RGB page by an estimate of its local paper white, per channel
+    (grey dilation, then a wide blur, on a copy 1/FLAT_SCALE the size), then set
+    the levels: paper goes white wherever a shadow falls and ink stays dark."""
+    W, H = im.size
+    short = min(W, H) / FLAT_SCALE
+    size = max(3, int(round(dilate_frac * short)) | 1)      # a max filter needs an odd size
+    radius = blur_frac * short
+    small = (max(1, W // FLAT_SCALE), max(1, H // FLAT_SCALE))
+    chans = []
+    for c in im.split():
+        bg = c.resize(small, Image.BILINEAR).filter(ImageFilter.MaxFilter(size)).filter(ImageFilter.GaussianBlur(radius))
+        chans.append(np.maximum(np.array(bg.resize((W, H), Image.BICUBIC), dtype=np.float32), FLAT_BG_FLOOR))
+    a = np.array(im, dtype=np.float32) / np.stack(chans, axis=2)
+    a = np.clip((a - FLAT_BLACK) / (FLAT_WHITE - FLAT_BLACK), 0, 1) ** FLAT_GAMMA
+    return Image.fromarray((a * 255).astype(np.uint8))
+
+
+def process(path_in, out_png, out_jpg, target_kb=195, min_paper_frac=MIN_PAPER_FRAC,
+            flatten=False, flatten_dilate=FLAT_DILATE_FRAC, flatten_blur=FLAT_BLUR_FRAC):
     im = Image.open(path_in).convert("RGB")
     gray = np.array(im.convert("L"), dtype=np.float32)
 
@@ -140,10 +190,13 @@ def process(path_in, out_png, out_jpg, target_kb=195, min_paper_frac=MIN_PAPER_F
     left, top, right, bottom = check_paper_bbox(find_paper_bbox(gray), im.size, min_paper_frac, path_in)
     cropped = im.crop((left, top, right, bottom))
 
-    enhanced = ImageOps.autocontrast(cropped, cutoff=1)
-    enhanced = ImageEnhance.Brightness(enhanced).enhance(1.08)
-    enhanced = ImageEnhance.Contrast(enhanced).enhance(1.15)
-    enhanced = ImageEnhance.Sharpness(enhanced).enhance(1.3)
+    if flatten:
+        enhanced = flatten_paper(cropped, flatten_dilate, flatten_blur)
+    else:
+        enhanced = ImageOps.autocontrast(cropped, cutoff=1)
+        enhanced = ImageEnhance.Brightness(enhanced).enhance(1.08)
+        enhanced = ImageEnhance.Contrast(enhanced).enhance(1.15)
+        enhanced = ImageEnhance.Sharpness(enhanced).enhance(1.3)
     if out_png:
         enhanced.save(out_png)
 
@@ -165,7 +218,7 @@ def process(path_in, out_png, out_jpg, target_kb=195, min_paper_frac=MIN_PAPER_F
         best = (width, q, sz_kb, buf.getvalue())
     Path(out_jpg).write_bytes(best[3])
     print(f"{path_in}: skew={angle:.3f}deg bbox={left},{top},{right},{bottom} "
-          f"-> {out_jpg} width={best[0]} q={best[1]} size={best[2]:.0f}KB")
+          f"-> {out_jpg} width={best[0]} q={best[1]} size={best[2]:.0f}KB" + (" (flattened)" if flatten else ""))
 
 
 if __name__ == "__main__":
@@ -179,8 +232,20 @@ if __name__ == "__main__":
     ap.add_argument("--min-paper-frac", type=float, default=MIN_PAPER_FRAC, metavar="F",
                     help="a detected paper box covering less than this share of the frame is "
                          "distrusted: warn and take the whole frame (default %(default)s; 0 = off)")
+    ap.add_argument("--flatten", action="store_true",
+                    help="divide by the local paper white instead of the global autocontrast: for a page "
+                         "with a shadow across it (off by default)")
+    ap.add_argument("--flatten-dilate", type=float, default=FLAT_DILATE_FRAC, metavar="F",
+                    help="--flatten: width of the max filter that removes the ink, as a fraction of the "
+                         "cropped page's short side (default %(default)s)")
+    ap.add_argument("--flatten-blur", type=float, default=FLAT_BLUR_FRAC, metavar="F",
+                    help="--flatten: radius of the blur that smooths the paper white, as a fraction of "
+                         "the short side (default %(default)s)")
     args = ap.parse_args()
     if not 0 <= args.min_paper_frac <= 1:
         ap.error("--min-paper-frac must be between 0 and 1")
+    if args.flatten_dilate <= 0 or args.flatten_blur <= 0:
+        ap.error("--flatten-dilate and --flatten-blur must be above 0")
     out_png = None if args.no_png else args.out_png
-    process(args.in_path, out_png, args.out_jpg, args.target_kb, args.min_paper_frac)
+    process(args.in_path, out_png, args.out_jpg, args.target_kb, args.min_paper_frac,
+            args.flatten, args.flatten_dilate, args.flatten_blur)
