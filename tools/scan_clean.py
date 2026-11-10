@@ -21,7 +21,9 @@ Requires: Pillow, numpy (no OpenCV/ImageMagick needed).
 
 Usage:
     python3 scan_clean.py IN.png OUT.png OUT.jpg [--target-kb 195] [--min-paper-frac 0.30]
-                          [--flatten [--flatten-dilate 0.044] [--flatten-blur 0.025]]
+                          [--flatten [--flatten-dilate 0.044] [--flatten-blur 0.025]
+                                     [--flatten-scale 4] [--flatten-floor 60]
+                                     [--flatten-black 0.12] [--flatten-white 0.92] [--flatten-gamma 1.15]]
     python3 scan_clean.py IN.png OUT.jpg --no-png ...
 
   --min-paper-frac F: the smallest share of the (straightened) frame that the
@@ -33,19 +35,37 @@ Usage:
     shadow across it. The global autocontrast of step 3 sets one black and one
     white point for the whole page, so text in a shadow goes nearly black with
     the shadow. --flatten estimates the paper's own white at every point instead
-    and divides by it, per channel: on a copy 1/FLAT_SCALE the size, a grey
+    and divides by it, per channel: on a copy 1/--flatten-scale the size, a grey
     dilation (a max filter as wide as --flatten-dilate of the cropped page's
     short side; it removes the ink, which is thinner) and then a Gaussian blur
-    (radius --flatten-blur of the short side), scaled back up. The quotient is
-    1 on paper and below it on ink, wherever the shadow falls; the levels
-    FLAT_BLACK/FLAT_WHITE and FLAT_GAMMA then make paper white and keep the ink
-    dark. The defaults reproduce the prototype the method was found with (LR9's
-    photos, 2026-11-10: a 21-pixel max filter and a blur of radius 12 on a
-    quarter-size copy of a page about 1900 pixels across). Raise
-    --flatten-dilate if thick strokes (a heading, a marker line) come out grey;
-    lower --flatten-blur if a sharp shadow edge leaves a halo. The output PNG
-    and JPEG are written as without the flag. Off by default: the output
-    without it is byte for byte what it was.
+    (radius --flatten-blur of the short side), scaled back up and never below
+    --flatten-floor. The quotient is 1 on paper and below it on ink, wherever
+    the shadow falls; the levels --flatten-black/--flatten-white and
+    --flatten-gamma then make paper white and keep the ink dark. The defaults
+    reproduce the prototype the method was found with (LR9's photos,
+    2026-11-10: a 21-pixel max filter and a blur of radius 12 on a quarter-size
+    copy of a page about 1900 pixels across). Raise --flatten-dilate if thick
+    strokes (a heading, a marker line) come out grey; lower --flatten-blur if a
+    sharp shadow edge leaves a halo. The output PNG and JPEG are written as
+    without the flag. Off by default: the output without it is byte for byte
+    what it was.
+
+    The other five --flatten-* options (v1.31.4) are the prototype's values,
+    set by eye on those three LR9 photos and not measured:
+      --flatten-scale 4    the paper white is estimated on a copy this many
+                           times smaller, for speed (a whole number, 1 or more);
+      --flatten-floor 60   the estimate never goes below this (0-255 scale), so
+                           a dark corner (the desk) is not divided into white
+                           (above 0, at most 255);
+      --flatten-black 0.12 a pixel at or below this share of the local paper
+                           white prints black ...
+      --flatten-white 0.92 ... at or above it white, just under paper white so
+                           the paper's texture goes (0 <= black < white <= 1);
+      --flatten-gamma 1.15 then a gamma; above 1 darkens the mid-tones a little
+                           (above 0).
+    Lower --flatten-white (or raise --flatten-black) for more contrast, raise
+    --flatten-gamma for darker pencil; the defaults give the LR9 output byte for
+    byte.
 
 Tuning knobs (see constants below) if detection goes wrong on a page:
   - THRESH: brightness (0-255) that separates "paper" from "table/background".
@@ -75,12 +95,15 @@ MIN_PAPER_FRAC = 0.30    # the default of --min-paper-frac (see the docstring)
 # --flatten (v1.31.2; see the docstring). The two sizes are fractions of the cropped page's short side.
 FLAT_DILATE_FRAC = 0.044  # default of --flatten-dilate: 21 px on the quarter-size copy of a 1900 px page
 FLAT_BLUR_FRAC = 0.025    # default of --flatten-blur: radius 12 there
-FLAT_SCALE = 4            # the paper white is estimated on a copy this many times smaller, for speed (the prototype's)
-FLAT_BG_FLOOR = 60.0      # the estimate never goes below this, so a dark corner (desk) is not divided into white
-# The levels after the division, the prototype's values, set by eye on LR9's three photos (not measured):
-FLAT_BLACK = 0.12         # quotient (pixel / paper white) at or below this prints black (above the ink's own) ...
-FLAT_WHITE = 0.92         # ... at or above this white: just under paper white, so paper texture goes
-FLAT_GAMMA = 1.15         # then a gamma that darkens the mid-tones a little
+# The other five are the prototype's values, set by eye on LR9's three photos, not measured; each is an option
+# since v1.31.4 (these are the defaults):
+FLAT_SCALE = 4            # default of --flatten-scale: the paper white is estimated on a copy this many times smaller
+FLAT_BG_FLOOR = 60.0      # default of --flatten-floor: the estimate never goes below this, so a dark corner (desk)
+                          # is not divided into white
+FLAT_BLACK = 0.12         # default of --flatten-black: quotient (pixel / paper white) at or below this prints black ...
+FLAT_WHITE = 0.92         # default of --flatten-white: ... at or above this white: just under paper white, so
+                          # paper texture goes
+FLAT_GAMMA = 1.15         # default of --flatten-gamma: then a gamma that darkens the mid-tones a little
 JPEG_WIDTHS = [1300, 1200, 1100, 1000, 900, 800]
 JPEG_QUALITIES = [80, 75, 70, 65, 60, 55, 50, 45]
 
@@ -159,26 +182,31 @@ def check_paper_bbox(box, size, min_frac, name="scan_clean"):
     return 0, 0, w, h
 
 
-def flatten_paper(im, dilate_frac=FLAT_DILATE_FRAC, blur_frac=FLAT_BLUR_FRAC):
+def flatten_paper(im, dilate_frac=FLAT_DILATE_FRAC, blur_frac=FLAT_BLUR_FRAC, scale=FLAT_SCALE,
+                  floor=FLAT_BG_FLOOR, black=FLAT_BLACK, white=FLAT_WHITE, gamma=FLAT_GAMMA):
     """Divide an RGB page by an estimate of its local paper white, per channel
-    (grey dilation, then a wide blur, on a copy 1/FLAT_SCALE the size), then set
-    the levels: paper goes white wherever a shadow falls and ink stays dark."""
+    (grey dilation, then a wide blur, on a copy 1/scale the size, never below
+    floor), then set the levels (black, white, gamma): paper goes white wherever
+    a shadow falls and ink stays dark. The levels are plain Python numbers: a
+    NumPy float64 here would turn the float32 arithmetic into float64."""
     W, H = im.size
-    short = min(W, H) / FLAT_SCALE
+    short = min(W, H) / scale
     size = max(3, int(round(dilate_frac * short)) | 1)      # a max filter needs an odd size
     radius = blur_frac * short
-    small = (max(1, W // FLAT_SCALE), max(1, H // FLAT_SCALE))
+    small = (max(1, W // scale), max(1, H // scale))
     chans = []
     for c in im.split():
         bg = c.resize(small, Image.BILINEAR).filter(ImageFilter.MaxFilter(size)).filter(ImageFilter.GaussianBlur(radius))
-        chans.append(np.maximum(np.array(bg.resize((W, H), Image.BICUBIC), dtype=np.float32), FLAT_BG_FLOOR))
+        chans.append(np.maximum(np.array(bg.resize((W, H), Image.BICUBIC), dtype=np.float32), floor))
     a = np.array(im, dtype=np.float32) / np.stack(chans, axis=2)
-    a = np.clip((a - FLAT_BLACK) / (FLAT_WHITE - FLAT_BLACK), 0, 1) ** FLAT_GAMMA
+    a = np.clip((a - black) / (white - black), 0, 1) ** gamma
     return Image.fromarray((a * 255).astype(np.uint8))
 
 
 def process(path_in, out_png, out_jpg, target_kb=195, min_paper_frac=MIN_PAPER_FRAC,
-            flatten=False, flatten_dilate=FLAT_DILATE_FRAC, flatten_blur=FLAT_BLUR_FRAC):
+            flatten=False, flatten_dilate=FLAT_DILATE_FRAC, flatten_blur=FLAT_BLUR_FRAC,
+            flatten_scale=FLAT_SCALE, flatten_floor=FLAT_BG_FLOOR, flatten_black=FLAT_BLACK,
+            flatten_white=FLAT_WHITE, flatten_gamma=FLAT_GAMMA):
     im = Image.open(path_in).convert("RGB")
     gray = np.array(im.convert("L"), dtype=np.float32)
 
@@ -191,7 +219,8 @@ def process(path_in, out_png, out_jpg, target_kb=195, min_paper_frac=MIN_PAPER_F
     cropped = im.crop((left, top, right, bottom))
 
     if flatten:
-        enhanced = flatten_paper(cropped, flatten_dilate, flatten_blur)
+        enhanced = flatten_paper(cropped, flatten_dilate, flatten_blur, flatten_scale, flatten_floor,
+                                 flatten_black, flatten_white, flatten_gamma)
     else:
         enhanced = ImageOps.autocontrast(cropped, cutoff=1)
         enhanced = ImageEnhance.Brightness(enhanced).enhance(1.08)
@@ -241,11 +270,37 @@ if __name__ == "__main__":
     ap.add_argument("--flatten-blur", type=float, default=FLAT_BLUR_FRAC, metavar="F",
                     help="--flatten: radius of the blur that smooths the paper white, as a fraction of "
                          "the short side (default %(default)s)")
+    # The next five were set by eye on three LR9 photos (the prototype's values), not measured.
+    ap.add_argument("--flatten-scale", type=int, default=FLAT_SCALE, metavar="N",
+                    help="--flatten: estimate the paper white on a copy N times smaller, for speed; a whole "
+                         "number, 1 or more (default %(default)s; set by eye on three LR9 photos)")
+    ap.add_argument("--flatten-floor", type=float, default=FLAT_BG_FLOOR, metavar="V",
+                    help="--flatten: the paper-white estimate never goes below V, so a dark corner (the desk) "
+                         "is not divided into white; above 0, at most 255 "
+                         "(default %(default)s; set by eye on three LR9 photos)")
+    ap.add_argument("--flatten-black", type=float, default=FLAT_BLACK, metavar="F",
+                    help="--flatten: a pixel at or below this share of the local paper white prints black; "
+                         "0 or more, below --flatten-white (default %(default)s; set by eye on three LR9 photos)")
+    ap.add_argument("--flatten-white", type=float, default=FLAT_WHITE, metavar="F",
+                    help="--flatten: a pixel at or above this share of the local paper white prints white; "
+                         "above --flatten-black, at most 1 (default %(default)s; set by eye on three LR9 photos)")
+    ap.add_argument("--flatten-gamma", type=float, default=FLAT_GAMMA, metavar="G",
+                    help="--flatten: the gamma applied after the levels; above 1 darkens the mid-tones; "
+                         "must be above 0 (default %(default)s; set by eye on three LR9 photos)")
     args = ap.parse_args()
     if not 0 <= args.min_paper_frac <= 1:
         ap.error("--min-paper-frac must be between 0 and 1")
     if args.flatten_dilate <= 0 or args.flatten_blur <= 0:
         ap.error("--flatten-dilate and --flatten-blur must be above 0")
+    if args.flatten_scale < 1:
+        ap.error("--flatten-scale must be a whole number, 1 or more")
+    if not 0 < args.flatten_floor <= 255:
+        ap.error("--flatten-floor must be above 0 and at most 255")
+    if not 0 <= args.flatten_black < args.flatten_white <= 1:
+        ap.error("--flatten-black and --flatten-white must satisfy 0 <= black < white <= 1")
+    if args.flatten_gamma <= 0:
+        ap.error("--flatten-gamma must be above 0")
     out_png = None if args.no_png else args.out_png
     process(args.in_path, out_png, args.out_jpg, args.target_kb, args.min_paper_frac,
-            args.flatten, args.flatten_dilate, args.flatten_blur)
+            args.flatten, args.flatten_dilate, args.flatten_blur, args.flatten_scale, args.flatten_floor,
+            args.flatten_black, args.flatten_white, args.flatten_gamma)

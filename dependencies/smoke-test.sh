@@ -407,8 +407,9 @@ echo
 
 # tools/scan_clean.py on synthetic pages (v1.31.1). A detected paper box under --min-paper-frac of the frame (a strong
 # shadow once gave a 9-pixel-high box and a 3 KB JPEG, silently) is named on stderr and the whole frame is used; a page
-# on a desk keeps its box. --flatten (v1.31.2) is checked below. Seconds, so --quick runs it too.
-echo "== scan_clean.py (v1.31.1, --flatten v1.31.2) =="
+# on a desk keeps its box. --flatten (v1.31.2; its levels are options since v1.31.4) is checked below. Seconds, so
+# --quick runs it too.
+echo "== scan_clean.py (v1.31.1, --flatten v1.31.2 and v1.31.4) =="
 need_py scan_clean PIL numpy
 SC="$HERE/tools/scan_clean.py"
 if python3 - "$WORK" <<'PY' > "$WORK/sc-make.out" 2>&1
@@ -441,6 +442,19 @@ then
   if grep -qF "bbox=130,88,889,731 " "$WORK/sc-flat-cli.out" && grep -qF "(flattened)" "$WORK/sc-flat-cli.out"
   then pass "scan_clean --flatten runs (same box, says it flattened)"
   else fail "scan_clean --flatten: $(tr '\n' ' ' < "$WORK/sc-flat-cli.out")"; fi
+  # v1.31.4: the levels are options; the defaults spelled out give the same bytes, another value reaches the output,
+  # and a value out of range is refused before anything is written
+  python3 "$SC" "$WORK/sc-page.png" --no-png "$WORK/sc-page-flat-dflt.jpg" --flatten --flatten-scale 4 --flatten-floor 60 \
+    --flatten-black 0.12 --flatten-white 0.92 --flatten-gamma 1.15 > /dev/null 2>&1
+  python3 "$SC" "$WORK/sc-page.png" --no-png "$WORK/sc-page-flat-g3.jpg" --flatten --flatten-gamma 3 > /dev/null 2>&1
+  python3 "$SC" "$WORK/sc-page.png" --no-png "$WORK/sc-page-flat-bad.jpg" --flatten --flatten-black 0.5 --flatten-white 0.4 \
+    > "$WORK/sc-flat-bad.out" 2>&1
+  sc_bad=$?
+  if cmp -s "$WORK/sc-page-flat.jpg" "$WORK/sc-page-flat-dflt.jpg" && [ -s "$WORK/sc-page-flat-g3.jpg" ] \
+     && ! cmp -s "$WORK/sc-page-flat.jpg" "$WORK/sc-page-flat-g3.jpg" \
+     && [ "$sc_bad" = 2 ] && [ ! -e "$WORK/sc-page-flat-bad.jpg" ] && grep -qF "0 <= black < white <= 1" "$WORK/sc-flat-bad.out"
+  then pass "scan_clean --flatten-*: the defaults spelled out change nothing, --flatten-gamma 3 does, black above white is refused (exit 2)"
+  else fail "scan_clean --flatten-* options (bad values exit $sc_bad): $(tr '\n' ' ' < "$WORK/sc-flat-bad.out")"; fi
 else
   fail "scan_clean: the synthetic pages could not be made"; tail -3 "$WORK/sc-make.out"
 fi

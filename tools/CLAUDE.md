@@ -628,15 +628,25 @@ caller that imports it gets the old box); the check is `check_paper_bbox()`, cal
 
 **`--flatten` (v1.31.2, opt-in) is for a page with a shadow across it.** The default step 3 (one global
 `autocontrast`, then brightness/contrast/sharpness) blackened the shadowed text of the same LR9 photos. `--flatten`
-replaces that step with `flatten_paper()`: per channel, on a copy `FLAT_SCALE` (4) times smaller, a max filter (grey
-dilation) `--flatten-dilate` of the cropped page's short side wide (default 0.044) and a Gaussian blur of radius
-`--flatten-blur` of it (default 0.025) estimate the local paper white; the page is divided by it (floor
-`FLAT_BG_FLOOR` 60), then levels `FLAT_BLACK` 0.12 / `FLAT_WHITE` 0.92 and `FLAT_GAMMA` 1.15. It came from the
-prototype `flatscan.py` that a Claude session wrote while building an LR9 report (21 px and radius 12 on a quarter-size copy of a ~1900 px page,
-which the default fractions reproduce); the level constants are its values, set by eye, not measured. Without the
-flag the output is byte-identical to v1.31.1 (checked on the three LR9 photos and three synthetic pages). Per-channel
-division can leave a faint colour cast where the shadow was (the prototype does the same). Smoke test: the same section,
-a synthetic shadowed page (paper 235 falling to 105).
+replaces that step with `flatten_paper()`: per channel, on a copy `--flatten-scale` (default 4) times smaller, a max
+filter (grey dilation) `--flatten-dilate` of the cropped page's short side wide (default 0.044) and a Gaussian blur of
+radius `--flatten-blur` of it (default 0.025) estimate the local paper white; the page is divided by it (floor
+`--flatten-floor`, default 60), then levels `--flatten-black` 0.12 / `--flatten-white` 0.92 and `--flatten-gamma` 1.15.
+It came from the prototype `flatscan.py` that a Claude session wrote while building an LR9 report (21 px and radius 12
+on a quarter-size copy of a ~1900 px page, which the default fractions reproduce). Without the flag the output is
+byte-identical to v1.31.1 (checked on the three LR9 photos and three synthetic pages). Per-channel division can leave a
+faint colour cast where the shadow was (the prototype does the same). Smoke test: the same section, a synthetic
+shadowed page (paper 235 falling to 105).
+
+**The five level/scale numbers are options since v1.31.4** (the author, 2026-11-10: a number that changes behaviour is
+a setting). They are the prototype's values, set by eye on the three LR9 photos, NOT measured; the help text says so.
+Each keeps its named constant at the top of the script as its default (`FLAT_SCALE`, `FLAT_BG_FLOOR`, `FLAT_BLACK`,
+`FLAT_WHITE`, `FLAT_GAMMA`) and `flatten_paper()`/`process()` take them as keyword arguments with those defaults, so a
+caller that imports them is unchanged. Ranges, refused with exit 2 before anything is written: scale a whole number
+>= 1; 0 < floor <= 255; 0 <= black < white <= 1; gamma > 0. Keep the levels plain Python floats: a NumPy float64 there
+would make the float32 arithmetic float64 and change the bytes. With the defaults (given or spelled out) the PNG and
+JPEG are byte-identical to v1.31.3 on the three LR9 photos; each option at another value changes the output. The smoke
+section checks the spelled-out defaults, `--flatten-gamma 3` and a refused black above white.
 
 ## Dependencies
 

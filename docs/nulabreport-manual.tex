@@ -45,7 +45,7 @@
 
 \title{\textbf{\color{numaroon}nulabreport}\\[2pt]
   \large NU chemistry lab-report house style for pandoc + \LaTeX}
-\author{Version 1.31.2 --- 10 November 2026}
+\author{Version 1.31.4 --- 10 November 2026}
 \date{}
 
 \begin{document}
@@ -309,7 +309,7 @@ title page; the real current version is always whatever
 \toprule
 \textbf{Component} & \textbf{Version} & \textbf{Notes} \\
 \midrule \endhead
-\texttt{nulabreport.sty} & 1.31.2 & the version of record; bump it and add a
+\texttt{nulabreport.sty} & 1.31.4 & the version of record; bump it and add a
   \texttt{docs/CHANGELOG.md} entry in the same change \\
 \texttt{nulabreport.lua}, \texttt{update.py} & --- & no version of their own
   (the Lua header's used to be kept in step; nothing read it, so it was
@@ -3082,6 +3082,20 @@ dark. The two sizes are fractions of the cropped page's short side:
 \texttt{--flatten-dilate} (default 0.044; raise it if thick strokes come out
 grey) and \texttt{--flatten-blur} (default 0.025; lower it if a sharp shadow
 edge leaves a halo). Without the flag the output is byte for byte what it was.
+
+The other five numbers of \texttt{--flatten} are options too (v1.31.4). They
+were set by eye on three LR9 photos, not measured, so a page that comes out
+too grey or too harsh is a reason to try other values:
+\texttt{--flatten-scale} (default 4: the paper white is estimated on a copy
+this many times smaller; a whole number, 1 or more),
+\texttt{--flatten-floor} (default 60 on the 0--255 scale: the estimate never
+goes below it, so a dark desk corner is not divided into white),
+\texttt{--flatten-black} and \texttt{--flatten-white} (defaults 0.12 and
+0.92: a pixel at or below that share of the local paper white prints black,
+at or above it white; $0 \le \text{black} < \text{white} \le 1$) and
+\texttt{--flatten-gamma} (default 1.15; above 1 darkens the mid-tones). A
+value out of range is refused before anything is written; the defaults give
+the same output as before.
 
 \subsection{\texttt{absorbance\_to\_transmittance.py}}
 

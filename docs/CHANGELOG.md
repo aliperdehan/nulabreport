@@ -17,6 +17,28 @@ check an install is not stale.
 
 ---
 
+## v1.31.4 — 2026-11-10
+
+**`tools/scan_clean.py --flatten`: its five other numbers are options.** v1.31.2 left the scale of the paper-white
+estimate and the levels as named constants set by eye in the prototype; the author (2026-11-10): a number that changes
+behaviour is a setting. Each is now an option whose default is the old constant, which stays at the top of the script
+under its old name: `--flatten-scale` (4: the paper white is estimated on a copy this many times smaller; a whole
+number, 1 or more), `--flatten-floor` (60: the estimate never goes below it, so a dark desk corner is not divided
+into white; above 0, at most 255), `--flatten-black` and `--flatten-white` (0.12 and 0.92: the share of the local
+paper white at or below which a pixel prints black and at or above which it prints white; 0 <= black < white <= 1)
+and `--flatten-gamma` (1.15; above 0). The help text, the docstring and the manual say they were set by eye on three
+LR9 photos, not measured. A value out of range is refused (exit 2) before anything is written. `flatten_paper()` and
+`process()` take them as keyword arguments with the old defaults, so a caller that imports them is unchanged.
+
+Checked: on the three LR9 photos the PNG and JPEG are byte-identical to v1.31.3's (which match the outputs v1.31.2
+was checked with) without `--flatten`, with `--flatten`, and with `--flatten` and all seven `--flatten-*` options
+spelled out at their defaults (`cmp`, 18 pairs). Each of the seven options at another value changes the PNG; nine
+out-of-range values (scale 0 and 2.5, floor 0 and 256, black -0.1, black 0.5 with white 0.4 and with white 0.5,
+white 1.1, gamma 0) exit 2 with no output. The smoke-test section "scan_clean.py" adds one check (the defaults spelled
+out give the same JPEG, `--flatten-gamma 3` a different one, black above white is refused); it fails on a copy that
+ignores `--flatten-gamma` and on one that drops the black/white check. Only that section and "irspec excerpt" were
+run, not the whole smoke test. Manual: the Tools section's `scan_clean.py` entry.
+
 ## v1.31.3 — 2026-11-10
 
 **A report PDF's attached source leaves the comments out (`strip-comments: true`).** Since v1.27.8 (and v1.28.7
