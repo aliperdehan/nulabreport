@@ -1890,6 +1890,10 @@
   urldate = {2026-10-19},
 }
 
+% CHEM101L lab manual: the course's "Lab Manual N" pages are chapters of this book (Experiment 28 = LR7,
+% Experiment 32 = LR9, ...). Cite the experiment and pages in the text locator, e.g. [@slowinski2012, pp. 255--258].
+% Full text: Fall26/CHEM212L/palleros/genchem_manual.pdf. The original prescribes 6 M NH3 in Exp. 32 where the
+% course copy ("Lab Manual 9 upd") says 1 M.
 @book{slowinski2012,
   author    = {Slowinski, Emil J. and Wolsey, Wayne C. and Rossi, Robert C.},
   title     = {Chemical principles in the laboratory},
@@ -1898,7 +1902,6 @@
   publisher = {Brooks/Cole, Cengage Learning},
   address   = {Belmont, CA},
   isbn      = {9780840048349},
-  note      = {Experiment 28, Determination of the hardness of water, pp. 225--231},
 }
 
 @book{zumdahl2014,
@@ -2065,4 +2068,96 @@
   year    = {2026},
   url     = {https://www.fishersci.com/store/msds},
   urldate = {2026-11-09},
+}
+
+@misc{pubchem-lr9-10,
+  % Combined citation for the LR9-10 report (one combined entry per report),
+  % cited once, in the sentence introducing the Chemicals tables. CIDs copied
+  % from the per-compound entries.
+  author  = {{National Center for Biotechnology Information}},
+  title   = {PubChem compound summaries for citral (CID 638011), acetone (CID 180), sodium ethoxide (CID 2723922), ethanol (CID 702), hydrogen chloride (CID 313), tert-butyl methyl ether (CID 15413), water (CID 962), sodium chloride (CID 5234), magnesium sulfate (CID 24083), pseudoionone (CID 1757003), acetic acid (CID 176), sulfuric acid (CID 1118), phosphoric acid (CID 1004), sodium bicarbonate (CID 516892), ($E$)-$\alpha$-ionone (CID 5282108) and ($E$)-$\beta$-ionone (CID 638014)},
+  year    = {2026},
+  url     = {https://pubchem.ncbi.nlm.nih.gov},
+  urldate = {2026-10-26},
+}
+@misc{sds-lr9-10,
+  % Combined SDS citation for the LR9-10 report (as sds-lr6 to sds-lr8), cited
+  % once, with Fisher's generic SDS page; the individual sds-* entries stay as
+  % chemicals.tex provenance. Pseudoionone has no SDS on file.
+  author  = {{Thermo Fisher Scientific}},
+  title   = {Safety Data Sheets for citral, cis + trans (Cat. No. {A16169}), sodium ethoxide, 21\% w/w in ethanol (Cat. No. {L13083}), alpha-ionone (Cat. No. {A17098}), beta-ionone (Cat. No. {A13400}) and glacial acetic acid (Article No. {S25118B})},
+  year    = {2025},
+  url     = {https://www.fishersci.com/store/msds},
+  urldate = {2026-10-26},
+}
+@misc{nist-webbook-lr9-10,
+  % Combined WebBook citation for the LR9-10 report; the individual entries
+  % below are kept for reuse. The beta-ionone (gas) spectrum was used in the
+  % prelab only.
+  author  = {{National Institute of Standards and Technology}},
+  title   = {{NIST} Chemistry {WebBook} infrared spectra for citral (CAS 5392-40-5) and pseudoionone (CAS 141-10-6)},
+  year    = {2026},
+  url     = {https://webbook.nist.gov},
+  urldate = {2026-10-26},
+}
+@misc{nist-webbook-citral,
+  % Coblentz No. 6114 (Western Regional Res. USDA, 1964), 10% in CCl4
+  % (4000-1330 cm-1) and CS2 (1360-600 cm-1), Beckman IR-7 (grating). Local
+  % copy LR9-10/ir/webbook/jdx/5392-40-5-IR.jdx (prelab9-10, 2026-10-26).
+  author  = {{National Institute of Standards and Technology}},
+  title   = {{NIST} Chemistry {WebBook} infrared spectrum for CAS 5392-40-5, citral (Coblentz No. 6114, solution)},
+  year    = {2026},
+  url     = {https://webbook.nist.gov/cgi/cbook.cgi?ID=C5392405&Type=IR-SPEC},
+  urldate = {2026-10-26},
+}
+@misc{nist-webbook-pseudoionone,
+  % Coblentz No. 3726 (Infracord, most likely before 1970), film. Local copy
+  % LR9-10/ir/webbook/jdx/141-10-6-IR.jdx (prelab9-10, 2026-10-26).
+  author  = {{National Institute of Standards and Technology}},
+  title   = {{NIST} Chemistry {WebBook} infrared spectrum for CAS 141-10-6, pseudoionone (Coblentz No. 3726, film)},
+  year    = {2026},
+  url     = {https://webbook.nist.gov/cgi/cbook.cgi?ID=C141106&Type=IR-SPEC},
+  urldate = {2026-10-26},
+}
+@misc{nist-webbook-beta-ionone,
+  % Sadtler (US-EPA contract), gas phase. Local copy
+  % LR9-10/ir/webbook/jdx/14901-07-6-IR.jdx (prelab9-10, 2026-10-26).
+  author  = {{National Institute of Standards and Technology}},
+  title   = {{NIST} Chemistry {WebBook} infrared spectrum for CAS 14901-07-6, $\beta$-ionone (gas phase)},
+  year    = {2026},
+  url     = {https://webbook.nist.gov/cgi/cbook.cgi?ID=C14901076&Type=IR-SPEC},
+  urldate = {2026-10-26},
+}
+
+% --- CHEM101L Lab 9 (Voltaic cell measurements), 2026-11-10 ---
+@misc{chem101l-manual-exp32,
+  % The course copy (Moodle "Lab Manual 9 upd", seven pages with the data sheet) of Experiment 32
+  % of Slowinski, Wolsey & Rossi (see slowinski2012-exp32). Cited where the course's own wording
+  % differs from the book (NH3 is 1 M here, 6 M in the book).
+  author       = {{Cengage Learning}},
+  title        = {Experiment 32: Voltaic cell measurements (course lab manual 9)},
+  year         = {2011},
+  howpublished = {Laboratory manual, CHEM 101L, Nazarbayev University},
+  note         = {Distributed through the course Moodle page},
+}
+@misc{umass-ksp-table,
+  % AgCl 1.8e-10. Opened 2026-11-10: header "Table of Solubility Product Constants (Ksp at 25 oC)",
+  % no author or source named on the page.
+  author  = {{Department of Chemistry, University of Massachusetts Amherst}},
+  title   = {{Table of solubility product constants ($K_{sp}$ at 25~\textdegree C)}},
+  year    = {n.d.},
+  howpublished = {Online Web-based Learning (OWL)},
+  url     = {https://owl.oit.umass.edu/departments/Chemistry/appendix/ksp.html},
+  urldate = {2026-11-10},
+}
+@misc{averill-complex-ions,
+  % LibreTexts chapter 17.4 (Averill, General Chemistry: Principles, Patterns and
+  % Applications). Gives K_f of [Cu(NH3)4]2+ as 2.1e13 (the other tables seen on
+  % 2026-11-10 give 1.1e13 and 1.7e13). Used only for the order of magnitude.
+  author  = {Averill, Bruce A. and Eldredge, Patricia},
+  title   = {17.4: The formation of complex ions},
+  howpublished = {Chemistry LibreTexts, \emph{General Chemistry: Principles, Patterns, and Applications}},
+  year    = {n.d.},
+  url     = {https://chem.libretexts.org/Bookshelves/General_Chemistry/Book%3A_General_Chemistry%3A_Principles_Patterns_and_Applications_(Averill)/17%3A_Solubility_and_Complexation_Equilibria/17.04%3A_The_Formation_of_Complex_Ions},
+  urldate = {2026-11-10},
 }
