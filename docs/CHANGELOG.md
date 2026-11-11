@@ -17,6 +17,15 @@ check an install is not stale.
 
 ---
 
+## v1.31.36 — 2026-11-12
+
+**Manual: how `.odt` output is made (N3.1, decision 50; docs only).** The Word/OpenDocument section of
+`docs/nulabreport-manual.tex` gains an "OpenDocument" paragraph: an `.odt` goes through LibreOffice (pdfmd builds the
+`.docx` and converts it, which keeps the cover and the form; a pdfmd release that does this is needed); without
+LibreOffice pdfmd falls back to Pandoc's own `.odt` with a warning, a plainer file with no cover or form; `.docx` is the
+full Office output. No code changed; the Lua profile does not try to rebuild the cover for ODF. The manual's PDF was not
+rebuilt in this commit.
+
 ## v1.31.35 — 2026-11-12
 
 **N3.6: a short grid table with explicit widths fills the text width.** Pandoc measures a grid table's column widths

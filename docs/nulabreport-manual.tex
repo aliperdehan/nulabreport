@@ -2350,6 +2350,11 @@ the page goes in as a vector picture with a 300 dpi fallback (Word 2016 and late
 Pictures are cached, so a rebuild draws only what changed. A figure that will not compile is named in a warning and left out;
 \texttt{pdfmd -v} lists everything that was left.
 
+\paragraph{OpenDocument (\texttt{.odt}).} \texttt{.docx} is the full Office output. An \texttt{.odt} is made from it: \texttt{pdfmd}
+builds the Word file and has LibreOffice convert it (\texttt{soffice --headless --convert-to odt}), which keeps the cover or the
+form; this needs a \texttt{pdfmd} release that does so. Without LibreOffice \texttt{pdfmd} falls back to Pandoc's own \texttt{.odt} with
+a warning, and that file is plainer: it has no cover and no form. When the file is going to an instructor, send the \texttt{.docx}.
+
 \begin{note}
 \textbf{Check it in Word.} The renders this was developed against are LibreOffice's, a good but not identical proxy: page breaks
 fall a little differently from the PDF (a few pages more or fewer), and a very long single-line equation can run past the margin
