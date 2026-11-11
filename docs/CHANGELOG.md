@@ -17,6 +17,17 @@ check an install is not stale.
 
 ---
 
+## v1.31.18 — 2026-11-12
+
+**N1.3: an explicitly selected maths font survives the default hook.**
+The end-of-preamble hook consults unicode-math's main-font selection state;
+STIX Two Math is applied only when none was selected. An explicit
+`\labsetup{mathfont=...}` still overrides that choice. LaTeX regressions
+check embedded fonts for selections before and after package loading,
+the automatic default and the explicit package override. The previous
+code replaces an explicit TeX Gyre Termes Math selection with STIX.
+No new threshold.
+
 ## v1.31.17 — 2026-11-12
 
 **N1.2: title pages preserve the caller's furniture setting.** Removed the

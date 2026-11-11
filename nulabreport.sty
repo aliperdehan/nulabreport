@@ -12,7 +12,7 @@
 %  Manual: texdoc nulabreport  (or docs/nulabreport-manual.pdf in this package)
 % ==============================================================================
 \NeedsTeXFormat{LaTeX2e}
-\ProvidesPackage{nulabreport}[2026/11/12 v1.31.17 NU chemistry lab-report house style]
+\ProvidesPackage{nulabreport}[2026/11/12 v1.31.18 NU chemistry lab-report house style]
 
 % ---------------------------------------------------------------------------
 %  Course options. Each one only picks the right-hand half of the footer
@@ -330,7 +330,22 @@
 %  Override with \labsetup{mathfont=...}; set it to "none" to leave maths alone.
 % ---------------------------------------------------------------------------
 \newcommand{\LabMathFont}{STIX Two Math}
+\newif\ifLab@mathfontoverride
+% unicode-math records a main-font selection even when it happened before
+% this package loaded (as in pandoc's template). Check at the end so a later
+% explicit selection is respected too; a labsetup override still wins.
+\ExplSyntaxOn
+\cs_new_protected:Npn \Lab@defaultmathfont #1
+  {
+    \cs_if_exist:NTF \g__um_main_font_defined_bool
+      { \bool_if:NF \g__um_main_font_defined_bool {#1} }
+      {#1}
+  }
+\ExplSyntaxOff
 \AtEndPreamble{%
+  \ifLab@mathfontoverride \Lab@applymathfont
+  \else \Lab@defaultmathfont{\Lab@applymathfont}\fi}
+\newcommand{\Lab@applymathfont}{%
   \@ifundefined{setmathfont}{}{%
     \def\Lab@none{none}%
     \ifx\LabMathFont\Lab@none\else
@@ -398,7 +413,7 @@
 % ---------------------------------------------------------------------------
 \define@key{labsetup}{kicker}{\renewcommand{\LabReportKicker}{#1}}
 \define@key{labsetup}{separator}{\renewcommand{\LabFootSep}{#1}}
-\define@key{labsetup}{mathfont}{\renewcommand{\LabMathFont}{#1}}
+\define@key{labsetup}{mathfont}{\Lab@mathfontoverridetrue\renewcommand{\LabMathFont}{#1}}
 % Text fonts, for people writing LaTeX directly (a pandoc/pdfmd report sets
 % these with mainfont:/sansfont:/monofont: in metadata.yaml instead; both
 % routes end in the same fontspec call, and the later one wins). XeTeX and

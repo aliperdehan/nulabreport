@@ -61,6 +61,21 @@ class StyleTests(unittest.TestCase):
                                     setup=rf"\labsetup{{furniture={setting}}}")
                 self.assertEqual("Department of Chemistry" in self.text(folder), setting == "true")
 
+    def test_maths_font_selection(self):
+        cases = (
+            ("default", "", "", "STIXTwoMath"),
+            ("before", r"\usepackage{amsmath,amssymb,unicode-math}\setmathfont{TeX Gyre Termes Math}", "", "TeXGyreTermesMath"),
+            ("after", "", r"\setmathfont{TeX Gyre Termes Math}", "TeXGyreTermesMath"),
+            ("override", r"\usepackage{amsmath,amssymb,unicode-math}\setmathfont{TeX Gyre Termes Math}",
+             r"\labsetup{mathfont=STIX Two Math}", "STIXTwoMath"),
+        )
+        for name, preamble, setup, font in cases:
+            with self.subTest(name=name):
+                folder = self.build("maths-" + name, "$x+1$", preamble, setup=setup)
+                fonts = subprocess.run(["pdffonts", str(folder / "test.pdf")], env={**os.environ},
+                                       capture_output=True, text=True, check=True).stdout
+                self.assertIn(font, fonts)
+
 
 if __name__ == "__main__":
     unittest.main()
