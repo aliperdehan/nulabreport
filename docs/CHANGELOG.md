@@ -17,6 +17,15 @@ check an install is not stale.
 
 ---
 
+## v1.31.33 — 2026-11-12
+
+**N3.4: author lists keep their separators in the Word form and cover.** `author: [Alice, Bob]` printed "AliceBob":
+Pandoc hands a metadata list to a Lua filter as a plain `List`, which has no `.t == "MetaList"`, so `meta_list` never took
+its list branch and `stringify` joined the entries. `meta_list` in `office/nulabreport-office.lua` now also recognises
+`pandoc.utils.type(value) == "List"`; the form joins the authors with ", " (the separator of the LaTeX form since
+v1.31.x), the cover and the biochem line take them one by one. Two tests in `dependencies/test_office_lua.py` (form and
+cover) fail before the change and pass after it. The cover test needs LaTeX for the logo fragment and takes about 40 s.
+
 ## v1.31.32 — 2026-11-12
 
 **N3.3: the Word rendering follows the `biochem` layout.** With `[biochem]` the Office profile fell through to the

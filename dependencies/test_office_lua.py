@@ -88,5 +88,20 @@ class OfficeBiochemTests(unittest.TestCase):
         self.assertIn("I.  INTRODUCTION", lines)
 
 
+@unittest.skipUnless(available(), "pdfmd and pandoc are needed")
+class OfficeAuthorTests(unittest.TestCase):
+    MD = '---\ntitle: "T"\nauthor: [Alice, Bob]\ndate: "01.09.2026"\nexperiment: 3\n---\n\n# Intro\n\nText.\n'
+
+    def test_form_joins_authors_with_a_comma(self):
+        lines = text_of(build_docx(self.MD))
+        self.assertIn("Alice, Bob", lines)
+
+    def test_cover_lists_each_author(self):
+        lines = text_of(build_docx(self.MD, option="titlepage,orgchem"))
+        self.assertIn("Alice", lines)
+        self.assertIn("Bob", lines)
+        self.assertNotIn("AliceBob", lines)
+
+
 if __name__ == "__main__":
     unittest.main()

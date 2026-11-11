@@ -145,7 +145,8 @@ local function meta_list(meta, key)
   local value = meta[key]
   local out = {}
   if value == nil then return out end
-  if value.t == "MetaList" then
+  -- Pandoc hands a metadata list over as a plain `List` (type "List"), with no `.t == "MetaList"`
+  if value.t == "MetaList" or pandoc.utils.type(value) == "List" then
     for _, item in ipairs(value) do out[#out + 1] = plain(stringify(item)) end
   else
     out[1] = plain(stringify(value))
