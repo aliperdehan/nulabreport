@@ -17,6 +17,14 @@ check an install is not stale.
 
 ---
 
+## v1.31.17 — 2026-11-12
+
+**N1.2: title pages preserve the caller's furniture setting.** Removed the
+reset after the title-page group: the group already restores the previous
+value. The LaTeX regression fails on the previous code with `furniture=false`
+and checks that body furniture stays disabled or enabled as requested.
+No new threshold.
+
 ## v1.31.16 — 2026-11-12
 
 **N1.1: multiple authors use a comma separator in titles.** The form,

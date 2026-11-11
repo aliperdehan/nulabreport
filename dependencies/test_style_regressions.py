@@ -16,14 +16,14 @@ WORK = ROOT / "backups" / "style-regressions"
 @unittest.skipUnless(shutil.which("lualatex") and shutil.which("pdftotext"),
                      "needs LuaLaTeX and Poppler")
 class StyleTests(unittest.TestCase):
-    def build(self, name, body, preamble="", options="", passes=1):
+    def build(self, name, body, preamble="", options="", passes=1, setup=""):
         folder = WORK / name
         folder.mkdir(parents=True, exist_ok=True)
         package = Path(os.environ.get("STYLE_REGRESSION_PACKAGE", ROOT / "nulabreport.sty"))
         shutil.copyfile(package, folder / "nulabreport.sty")
         source = (r"\documentclass[12pt]{article}" + "\n" + preamble + "\n" +
                   rf"\usepackage[{options}]{{nulabreport}}" + "\n" +
-                  r"\begin{document}" + "\n" + body + "\n" + r"\end{document}")
+                  setup + "\n" + r"\begin{document}" + "\n" + body + "\n" + r"\end{document}")
         (folder / "test.tex").write_text(source, encoding="utf-8")
         env = {**os.environ, "TEXINPUTS": ":".join((".", str(ROOT), str(ROOT / "assets"),
                                       str(ROOT / "dependencies/vendor/chemfig"),
@@ -51,6 +51,15 @@ class StyleTests(unittest.TestCase):
         folder = self.build("authors-empty", r"\maketitle Body.",
                             r"\title{Test}\author{}\date{12 November 2026}", "prelab")
         self.assertNotIn("November", self.text(folder))
+
+    def test_titlepage_furniture(self):
+        for setting in ("false", "true"):
+            with self.subTest(setting=setting):
+                folder = self.build("furniture-" + setting,
+                                    r"\maketitle Body.",
+                                    r"\title{Test}\author{}\date{}", "titlepage",
+                                    setup=rf"\labsetup{{furniture={setting}}}")
+                self.assertEqual("Department of Chemistry" in self.text(folder), setting == "true")
 
 
 if __name__ == "__main__":
