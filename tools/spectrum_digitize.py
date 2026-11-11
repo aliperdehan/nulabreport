@@ -603,6 +603,8 @@ def calibrate(ticks, spec, what, report, reverse=False):
     of them. -> a, b, [(major px, value)], worst residual (px)."""
     first, step = parse_fs(spec, what)
     ticks = regular(sorted(ticks), what, report)
+    if len(ticks) < 2:
+        raise CalibrationError(f"{what}: found {len(ticks)} ticks (need 2); cannot calibrate")
     if len(ticks[0]) < 3:                       # fewer than 4 marks: no grid fit
         ticks = [(t[0], t[1], i) for i, t in enumerate(ticks)]
     majors, minors, gstep = split_major(ticks)

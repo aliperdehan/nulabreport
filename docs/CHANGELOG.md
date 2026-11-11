@@ -17,6 +17,18 @@ check an install is not stale.
 
 ---
 
+## v1.31.8 — 2026-11-11
+
+**N4.3: absent tick marks give a calibration diagnostic.**
+`spectrum_digitize.py` rejects fewer than two ticks before indexing the
+first mark. Its existing `CalibrationError` handler prints the axis and
+required count and exits 1, without a traceback or output CSV.
+
+Verified: zero/one-tick unit cases and an axes-only MS CLI image. The empty
+case and CLI test reproduce the old `IndexError`, then pass with the fix;
+all spectrum regression tests pass. No new threshold: a line calibration
+already requires two marks. Manual and tool notes updated.
+
 ## v1.31.7 — 2026-11-11
 
 **N4.2: NMR axes cover unlabelled tall peaks.** `spectrum_digitize.py`

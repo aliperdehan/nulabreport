@@ -16,6 +16,12 @@ import spectrum_digitize as sd
 
 
 class CalibrationTests(unittest.TestCase):
+    def test_insufficient_ticks_raise_calibration_error(self):
+        for ticks in ([], [(100, 5)]):
+            with self.subTest(ticks=ticks):
+                with self.assertRaisesRegex(sd.CalibrationError, r"need 2"):
+                    sd.calibrate(ticks, "0:1", "test ruler", [])
+
     def test_missing_major_ticks_keep_detected_period(self):
         # Ten minor grid positions per labelled step; two majors are lost.
         ticks = [(100 + 8 * k, 15 if k % 10 == 0 else 5)
@@ -82,6 +88,26 @@ class NmrOutputTests(unittest.TestCase):
                 limits = re.findall(r"ymax=([\d.]+)", (work / "plot.tex").read_text())
                 self.assertEqual(len(limits), len(names))
                 self.assertTrue(all(float(v) >= 100 for v in limits), limits)
+
+
+class MsOutputTests(unittest.TestCase):
+    def test_no_x_ticks_reports_calibration_error_without_traceback(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            work = Path(tmp)
+            image = Image.new("L", (400, 300), 255)
+            draw = ImageDraw.Draw(image)
+            draw.line((30, 250, 380, 250), fill=0, width=2)
+            draw.line((30, 20, 30, 250), fill=0, width=2)
+            image.save(work / "axes.png")
+            result = subprocess.run(
+                [sys.executable, sd.__file__, "ms", "axes.png", "--x-ticks", "0:1",
+                 "--y-ticks", "0:20", "--out", "trace.csv"],
+                cwd=work, env={**os.environ}, capture_output=True, text=True)
+            self.assertEqual(result.returncode, 1)
+            self.assertNotIn("Traceback", result.stderr)
+            self.assertIn("x (m/z)", result.stderr)
+            self.assertIn("need 2", result.stderr)
+            self.assertFalse((work / "trace.csv").exists())
 
 
 if __name__ == "__main__":

@@ -48,7 +48,7 @@
 
 \title{\textbf{\color{numaroon}nulabreport}\\[2pt]
   \large NU chemistry lab-report house style for pandoc + \LaTeX}
-\author{Version 1.31.7 --- 11 November 2026}
+\author{Version 1.31.8 --- 11 November 2026}
 \date{}
 
 \begin{document}
@@ -312,7 +312,7 @@ title page; the real current version is always whatever
 \toprule
 \textbf{Component} & \textbf{Version} & \textbf{Notes} \\
 \midrule \endhead
-\texttt{nulabreport.sty} & 1.31.7 & the version of record; bump it and add a
+\texttt{nulabreport.sty} & 1.31.8 & the version of record; bump it and add a
   \texttt{docs/CHANGELOG.md} entry in the same change \\
 \texttt{nulabreport.lua}, \texttt{update.py} & --- & no version of their own
   (the Lua header's used to be kept in step; nothing read it, so it was
@@ -2905,6 +2905,7 @@ the usual trap (three of the \textsuperscript{13}C figures start at 180 or
 major tick. \texttt{--check} compares the peaks with values read or printed
 elsewhere (exit 2 on a miss). Missing major marks retain their places on the
 detected minor-tick grid; their absence does not change the calibrated step.
+Fewer than two detected ticks stops calibration with an axis-specific diagnostic.
 
 \textbf{MS}: the sticks are aligned to whole $m/z$, fused sticks are split,
 and a label touching a stick is told apart from a neighbouring stick.

@@ -303,6 +303,7 @@ python3 spectrum_digitize.py ms  img.png --x-ticks 40:20 --y-ticks 0:10 \
   no number under it (the trap behind four wrong scales). Look at `--overlay`.
   Missing major marks keep the period detected from the minor-tick grid;
   the gaps between surviving majors do not redefine the scale.
+  Fewer than two detected ticks gives a calibration diagnostic (exit 1).
 - `--show-rulers` numbers the rulers; `--inset` values go in that order
   (rows top to bottom, each row left to right). Too few inset rulers found:
   the tool retries with shorter rulers, then with 2-tick ones (warned).
