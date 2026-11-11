@@ -517,6 +517,10 @@ python3 gc_tool.py verify NEW.RAW xcalibur_export.csv              # new instrum
   each one is wrong. It also has the validation against LR4's own tables,
   which agree closely once the anchors sit on genuine baseline and one
   sits at the 8-min oven-ramp bend.
+  Half-height interpolation requires bracketing samples on both sides.
+  An overlapping peak with no crossing has unresolved (`nan`) width and
+  triangulation area, excluded from triangulation percentages; its
+  trapezoidal area remains available.
 - **Integrate the file you plot.** The peak list's `apex_y`/`label_y` are
   on the plotted CSV's scale, so a cropped, baseline-corrected CSV needs
   its own `integrate --baseline none` run.

@@ -138,7 +138,10 @@ What the tool does, so a report can describe it in a sentence or two:
     valley between overlapping peaks: drop-line split there);
   - apex tR by a parabola through the three highest smoothed points;
     h = highest raw point within +/-3 points of the apex, minus baseline;
-    w1/2 where the corrected smoothed trace crosses h/2 (interpolated);
+    w1/2 where the corrected smoothed trace crosses half its apex height
+    (interpolated only between samples that bracket it). A valley above
+    half-height leaves the width and triangulation area unresolved (nan),
+    excluded from triangulation percentages; trapezoidal area still holds;
   - TWO area methods, both printed, from the same peak windows:
       triangulation   A = h * w1/2               (LR4 Formula 3, Table 4)
       integration     trapezoidal rule over the corrected RAW signal,
@@ -519,6 +522,8 @@ def measure_peak(t, y, ys, base, i, level, missing_left=False, missing_right=Fal
     while r < b and cs[r] > half:
         r += 1
     def cross(p, q):
+        if not min(cs[p], cs[q]) <= half <= max(cs[p], cs[q]):
+            return float("nan")     # a valley/window edge is not a crossing
         return t[p] + (half - cs[p]) * (t[q] - t[p]) / (cs[q] - cs[p]) if cs[q] != cs[p] else t[p]
     w_half = float(cross(r - 1, r) - cross(l, l + 1)) if (l < i < r) else float("nan")
     return {"i": i, "tR": float(tR), "apex_y": float(ys[i]), "h": h,

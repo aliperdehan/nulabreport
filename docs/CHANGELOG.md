@@ -17,6 +17,21 @@ check an install is not stale.
 
 ---
 
+## v1.31.10 — 2026-11-11
+
+**N5.2: GC half-height widths are interpolated, never extrapolated.**
+`gc_tool.py` requires each pair of crossing samples to bracket half-height.
+A valley above that level leaves the width and triangulation area
+unresolved (`nan`), excluded from triangulation percentages. The existing
+trapezoidal measurement remains available. No new threshold.
+
+Verified: two overlapping Gaussians reproduce a width of about 9 min on
+the previous code. With either peak tallest, the unresolved side now gives
+`nan` and no triangulation percentage, while trapezoidal areas remain
+finite and their percentages total 100. An isolated Gaussian matches its
+analytic FWHM within one sample; exact half-height endpoints also pass.
+All GC regression tests pass. Manual and tool notes updated.
+
 ## v1.31.9 — 2026-11-11
 
 **N5.1: GC exclusions no longer acquire interpolated area.** `gc_tool.py`

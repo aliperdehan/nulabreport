@@ -52,5 +52,38 @@ class MissingSamplesTests(unittest.TestCase):
                 self.assertTrue(np.isfinite(sigma))
 
 
+class HalfHeightTests(unittest.TestCase):
+    def test_overlap_without_half_height_crossing_is_unresolved(self):
+        t = np.linspace(0, 10, 10001)
+        for amplitudes, unresolved in (((1000, 600), 1), ((600, 1000), 0)):
+            with self.subTest(amplitudes=amplitudes):
+                y = (amplitudes[0] * np.exp(-0.5 * ((t - 4) / 0.08) ** 2) +
+                     amplitudes[1] * np.exp(-0.5 * ((t - 4.25) / 0.08) ** 2))
+                peaks, _ = gc.find_peaks(
+                    t, y, wanted=[(4, "first", False), (4.25, "second", False)],
+                    baseline="none")
+                p = peaks[unresolved]
+                self.assertTrue(np.isnan(p["w_half"]), p)
+                self.assertTrue(np.isnan(p["tri_area"]))
+                self.assertIsNone(p["tri_pct"])
+                self.assertTrue(all(np.isfinite(p["area"]) for p in peaks))
+                self.assertAlmostEqual(sum(p["pct"] for p in peaks), 100)
+                other = peaks[1 - unresolved]
+                self.assertGreater(other["w_half"], 0)
+                self.assertLessEqual(other["w_half"], other["end"] - other["start"])
+
+    def test_isolated_gaussian_width_and_exact_half_height_samples(self):
+        t = np.linspace(0, 10, 10001)
+        width = 0.08
+        y = 1000 * np.exp(-0.5 * ((t - 4) / width) ** 2)
+        peaks, _ = gc.find_peaks(t, y, wanted=[(4, "single", False)], baseline="none")
+        self.assertAlmostEqual(peaks[0]["w_half"], 2 * np.sqrt(2 * np.log(2)) * width,
+                               delta=t[1] - t[0])
+        self.assertEqual(peaks[0]["tri_pct"], 100)
+        ys = np.array([0., 5., 10., 5., 0.])
+        p = gc.measure_peak(np.arange(5.), ys, ys, np.zeros(5), 2, 1)
+        self.assertEqual(p["w_half"], 2)
+
+
 if __name__ == "__main__":
     unittest.main()

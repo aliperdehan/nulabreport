@@ -48,7 +48,7 @@
 
 \title{\textbf{\color{numaroon}nulabreport}\\[2pt]
   \large NU chemistry lab-report house style for pandoc + \LaTeX}
-\author{Version 1.31.9 --- 11 November 2026}
+\author{Version 1.31.10 --- 11 November 2026}
 \date{}
 
 \begin{document}
@@ -312,7 +312,7 @@ title page; the real current version is always whatever
 \toprule
 \textbf{Component} & \textbf{Version} & \textbf{Notes} \\
 \midrule \endhead
-\texttt{nulabreport.sty} & 1.31.9 & the version of record; bump it and add a
+\texttt{nulabreport.sty} & 1.31.10 & the version of record; bump it and add a
   \texttt{docs/CHANGELOG.md} entry in the same change \\
 \texttt{nulabreport.lua}, \texttt{update.py} & --- & no version of their own
   (the Lua header's used to be kept in step; nothing read it, so it was
@@ -2997,7 +2997,10 @@ trusting a file from a different instrument/software version.
 \texttt{integrate} prints both triangulation ($A = h\,w_{1/2}$) and
 trapezoidal area, as markdown tables (this is what feeds \S\ref{sec:chrom}'s peak-table
 example), with area~\% over the analytes only and, given
-\texttt{--known}, known~\% and \%~error. \textbf{Integrate the file you
+\texttt{--known}, known~\% and \%~error. A half-height width needs bracketing
+samples on both sides; an overlapping peak without them has unresolved
+(\texttt{nan}) width and triangulation area, excluded from triangulation
+percentages. Its trapezoidal area remains available. \textbf{Integrate the file you
 plot} --- a cropped/baseline-corrected CSV needs its own
 \texttt{integrate --baseline none} run, since the peak list's y-values are
 on the plotted CSV's own scale. Missing samples split the trace into finite
