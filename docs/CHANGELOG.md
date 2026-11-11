@@ -17,6 +17,15 @@ check an install is not stale.
 
 ---
 
+## v1.31.16 — 2026-11-12
+
+**N1.1: multiple authors use a comma separator in titles.** The form,
+prelab and title page locally print `\and` as ", ". The prelab tests
+whether the author is set with `\LabIfSet`, avoiding recursive expansion.
+The LaTeX regression reproduces the form and prelab errors before the fix
+and checks joined names in all three layouts, plus an empty prelab author.
+No new threshold.
+
 ## v1.31.15 — 2026-11-11
 
 **N6.6: sandbox setup installs and checks NumPy.** The smoke test uses it

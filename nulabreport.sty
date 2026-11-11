@@ -12,7 +12,7 @@
 %  Manual: texdoc nulabreport  (or docs/nulabreport-manual.pdf in this package)
 % ==============================================================================
 \NeedsTeXFormat{LaTeX2e}
-\ProvidesPackage{nulabreport}[2026/11/11 v1.31.15 NU chemistry lab-report house style]
+\ProvidesPackage{nulabreport}[2026/11/12 v1.31.16 NU chemistry lab-report house style]
 
 % ---------------------------------------------------------------------------
 %  Course options. Each one only picks the right-hand half of the footer
@@ -1727,7 +1727,7 @@
     \Lab@datelines{num}{\@date}\else\Lab@datelines{num}{\LabPerformed}\fi
   \noindent
   \makebox[\LabTBLabelA][l]{Name:}%
-  \LabField{\LabTBValueA}{\@author}%
+  \LabField{\LabTBValueA}{\begingroup\renewcommand{\and}{\unskip, }\@author\endgroup}%
   \hspace{\LabTBGap}%
   \makebox[\LabTBLabelB][l]{Date Performed:}%
   \LabField{\LabTBValueB}{\Lab@dateline{1}}\par
@@ -1787,9 +1787,9 @@
   % gates whether a byline prints at all: most prelabs set neither (see
   % LR4/prelab/prelab4.md), and a bare "-- 14 September 2026" with no name
   % would read as broken, not as "today."
-  \edef\Lab@tmp{\@author}\ifx\Lab@tmp\@empty\else
-    \vspace{2pt}\noindent{\@author\ --\ \Lab@dateprint{num}{\@date}\par}%
-  \fi
+  \LabIfSet{\@author}{%
+    \vspace{2pt}\noindent{\renewcommand{\and}{\unskip, }%
+      \@author\ --\ \Lab@dateprint{num}{\@date}\par}}
   \endgroup
   \vspace{\LabPrelabTitleSkip}%
 }
@@ -1897,7 +1897,7 @@
   \vspace{0.30in}
   \LabIfSet{\@author}{%
     {\bfseries Student:\par}\vspace{0.10in}
-    \begingroup\renewcommand{\and}{\par}\@author\par\endgroup
+    \begingroup\renewcommand{\and}{\unskip, }\@author\par\endgroup
     \vspace{0.28in}}
   \LabIfSet{\LabInstructor}{%
     {\bfseries Instructor in charge:\par}\vspace{0.08in}

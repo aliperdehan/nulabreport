@@ -1000,6 +1000,12 @@ then pass "a report with a table inside multicols builds"
 else fail "a report with a table inside multicols does not build"; sed -n '1,12p' mcol-build.txt; fi
 
 echo
+echo "== house-style regressions =="
+if python3 "$HERE/dependencies/test_style_regressions.py" > "$WORK/style-regressions.txt" 2>&1
+then pass "house-style LaTeX regressions"
+else fail "house-style LaTeX regressions"; cat "$WORK/style-regressions.txt"; fi
+
+echo
 echo "== gc_tool.py regressions =="
 need_py gc_tool numpy
 if python3 "$HERE/dependencies/test_gc_tool.py" > "$WORK/gc-regressions.txt" 2>&1

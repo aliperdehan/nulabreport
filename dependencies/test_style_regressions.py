@@ -1,0 +1,57 @@
+"""LaTeX regressions for the house style; all build files stay in the checkout.
+
+Run with Python, optionally selecting a unittest method. These are direct
+package tests, not substitutes for the smoke harness's pdfmd builds.
+"""
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import unittest
+
+ROOT = Path(__file__).resolve().parents[1]
+WORK = ROOT / "backups" / "style-regressions"
+
+
+@unittest.skipUnless(shutil.which("lualatex") and shutil.which("pdftotext"),
+                     "needs LuaLaTeX and Poppler")
+class StyleTests(unittest.TestCase):
+    def build(self, name, body, preamble="", options="", passes=1):
+        folder = WORK / name
+        folder.mkdir(parents=True, exist_ok=True)
+        package = Path(os.environ.get("STYLE_REGRESSION_PACKAGE", ROOT / "nulabreport.sty"))
+        shutil.copyfile(package, folder / "nulabreport.sty")
+        source = (r"\documentclass[12pt]{article}" + "\n" + preamble + "\n" +
+                  rf"\usepackage[{options}]{{nulabreport}}" + "\n" +
+                  r"\begin{document}" + "\n" + body + "\n" + r"\end{document}")
+        (folder / "test.tex").write_text(source, encoding="utf-8")
+        env = {**os.environ, "TEXINPUTS": ":".join((".", str(ROOT), str(ROOT / "assets"),
+                                      str(ROOT / "dependencies/vendor/chemfig"),
+                                      os.environ.get("TEXINPUTS", ""))),
+               "TEXMFVAR": str(WORK / "texmf-var"), "TEXMFCONFIG": str(WORK / "texmf-config"),
+               "XDG_CACHE_HOME": str(WORK / "cache")}
+        for _ in range(passes):
+            result = subprocess.run(["lualatex", "-interaction=nonstopmode", "-halt-on-error", "test.tex"],
+                                    cwd=folder, env=env, capture_output=True, text=True, timeout=120)
+            self.assertEqual(result.returncode, 0, (result.stdout + result.stderr)[-6000:])
+        return folder
+
+    def text(self, folder):
+        return subprocess.run(["pdftotext", "-layout", str(folder / "test.pdf"), "-"],
+                              env={**os.environ}, capture_output=True, text=True, check=True).stdout
+
+    def test_multiple_authors(self):
+        for options in ("form", "prelab", "titlepage"):
+            with self.subTest(options=options):
+                folder = self.build("authors-" + options,
+                                    r"\maketitle Body.",
+                                    r"\title{Test}\author{Student One \and Student Two}\date{12 November 2026}",
+                                    options)
+                self.assertIn("Student One, Student Two", self.text(folder))
+        folder = self.build("authors-empty", r"\maketitle Body.",
+                            r"\title{Test}\author{}\date{12 November 2026}", "prelab")
+        self.assertNotIn("November", self.text(folder))
+
+
+if __name__ == "__main__":
+    unittest.main()
