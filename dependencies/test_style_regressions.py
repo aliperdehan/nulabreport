@@ -16,9 +16,11 @@ WORK = ROOT / "backups" / "style-regressions"
 @unittest.skipUnless(shutil.which("lualatex") and shutil.which("pdftotext"),
                      "needs LuaLaTeX and Poppler")
 class StyleTests(unittest.TestCase):
-    def build(self, name, body, preamble="", options="", passes=1, setup=""):
+    def build(self, name, body, preamble="", options="", passes=1, setup="", files=None):
         folder = WORK / name
         folder.mkdir(parents=True, exist_ok=True)
+        for filename, content in (files or {}).items():
+            (folder / filename).write_text(content, encoding="utf-8")
         package = Path(os.environ.get("STYLE_REGRESSION_PACKAGE", ROOT / "nulabreport.sty"))
         shutil.copyfile(package, folder / "nulabreport.sty")
         source = (r"\documentclass[12pt]{article}" + "\n" + preamble + "\n" +
@@ -121,6 +123,24 @@ Refs: \ref{sec:roman}, \ref{sec:arabic}, \ref{sec:latex}, \ref{sec:house}.
 """)
         log = (folder / "test.log").read_text(encoding="utf-8")
         self.assertEqual(log.count("REG-AUTO-SPLIT"), 1)
+
+    def test_saved_page_bare_captions(self):
+        panels = r"\irpanel{trace.csv}{}{}\irpanel{trace.csv}{}{}"
+        folder = self.build("saved-page-captions", r"""
+\makeatletter\gdef\Lab@barefootertext{TEXTCAPTION}\makeatother
+ANCHOR.
+\irspectrumpage{""" + panels + r"""}{NEXTCAPTION}
+\irspectrumpage[][previous]{""" + panels + r"""}{PREVIOUSCAPTION}
+""", setup=r"\labsetup{furniture=false,captions=bare}",
+                            files={"trace.csv": "wavenumber,transmittance\n4000,90\n2000,60\n500,90\n"})
+        pages = [page for page in self.text(folder).split("\f") if page.strip()]
+        self.assertEqual(len(pages), 3)
+        for page, caption in zip(pages, ("PREVIOUSCAPTION", "TEXTCAPTION", "NEXTCAPTION")):
+            self.assertIn(caption, page)
+            for other in ("PREVIOUSCAPTION", "TEXTCAPTION", "NEXTCAPTION"):
+                if other != caption:
+                    self.assertNotIn(other, page)
+        self.assertIn("ANCHOR", pages[1])
 
 
 if __name__ == "__main__":

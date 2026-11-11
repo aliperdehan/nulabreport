@@ -12,7 +12,7 @@
 %  Manual: texdoc nulabreport  (or docs/nulabreport-manual.pdf in this package)
 % ==============================================================================
 \NeedsTeXFormat{LaTeX2e}
-\ProvidesPackage{nulabreport}[2026/11/12 v1.31.21 NU chemistry lab-report house style]
+\ProvidesPackage{nulabreport}[2026/11/12 v1.31.22 NU chemistry lab-report house style]
 
 % ---------------------------------------------------------------------------
 %  Course options. Each one only picks the right-hand half of the footer
@@ -4755,7 +4755,7 @@
 \newcommand{\Lab@pg@foot}[2]{%
   \ifnum#1=\@ne
     \ifLab@barecaptions
-      \gdef\Lab@barefootertext{#2}%
+      % A saved page activates its bare caption only when it ships.
     \else
       \captionof{figure}{#2}%
     \fi
@@ -4802,6 +4802,10 @@
   \Lab@pg@fit{#1}{#2}%
   % 3. the page itself
   \global\advance\Lab@pg@npages\@ne
+  \expandafter\gdef\csname Lab@pg@bare@\the\Lab@pg@npages\endcsname{}%
+  \ifLab@barecaptions\ifnum\Lab@pg@islast=\@ne
+    \expandafter\gdef\csname Lab@pg@bare@\the\Lab@pg@npages\endcsname{#3}%
+  \fi\fi
   \expandafter\newbox\csname Lab@pg@box@\the\Lab@pg@npages\endcsname
   \global\setbox\csname Lab@pg@box@\the\Lab@pg@npages\endcsname
     \vbox to\textheight{%
@@ -4881,7 +4885,11 @@
   \global\setbox\Lab@pg@hold\box\@outputbox
   \global\setbox\@outputbox\box\csname Lab@pg@box@#1\endcsname
   \global\Lab@pg@busytrue
+  % A `previous' page must also preserve the text page's pending caption.
+  \global\let\Lab@pg@holdbare\Lab@barefootertext
+  \expandafter\let\expandafter\Lab@barefootertext\csname Lab@pg@bare@#1\endcsname
   \@outputpage
+  \global\let\Lab@barefootertext\Lab@pg@holdbare
   \global\Lab@pg@busyfalse
   \global\setbox\@outputbox\box\Lab@pg@hold}
 \AddToHook{build/page/before}[nulabreport/stackpage]{%

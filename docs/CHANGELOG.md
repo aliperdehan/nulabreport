@@ -17,6 +17,16 @@ check an install is not stale.
 
 ---
 
+## v1.31.22 — 2026-11-12
+
+**N2.2: bare captions travel with their dedicated spectrum pages.**
+Caption measurement and saved-box construction no longer set the global
+bare footer. Each saved page stores its caption and activates it just
+before shipout, preserving any pending caption on the text page. The
+LaTeX regression reproduces the misplaced caption and checks both `next`
+and `previous` pages around a text page with its own bare caption.
+The irspec excerpt markers are unchanged. No new threshold.
+
 ## v1.31.21 — 2026-11-12
 
 **N2.1: explicit maths environments bypass display splitting.** Displays
