@@ -62,6 +62,14 @@ use_cache_home "$WORK/xdg-cache"
 # One date for the whole run (v1.27.10): reports print \today, and a run that crossed midnight compared a build
 # dated the 10th with one dated the 11th. TeX reads SOURCE_DATE_EPOCH for \today only with FORCE_SOURCE_DATE=1.
 export SOURCE_DATE_EPOCH="${SOURCE_DATE_EPOCH:-$(date +%s)}" FORCE_SOURCE_DATE=1
+# Resolve once so the fingerprint and the test use the same executable.
+if command -v pdfmd >/dev/null; then SPDFMD=("$(command -v pdfmd)")
+elif [ -f "$HOME/dev/python-projects/pdfmd.py" ]; then SPDFMD=(python3 "$HOME/dev/python-projects/pdfmd.py")
+else SPDFMD=(); fi
+if [ ${#SPDFMD[@]} -gt 0 ]; then
+  if [ "${SPDFMD[0]}" = python3 ]; then export SMOKE_PDFMD="${SPDFMD[1]}"
+  else export SMOKE_PDFMD="${SPDFMD[0]}"; fi
+else export SMOKE_PDFMD=""; fi
 # Nothing changed since the last pass? Then there is nothing to run (see the header).
 SMOKE_HASH="$HERE/dependencies/smoke-hash.py"
 LEVEL=full; [ "$MODE" = quick ] && LEVEL=quick
@@ -144,14 +152,10 @@ fi
 # pdfmd normally generates this from the front matter's experiment:/group: keys.
 printf '\\renewcommand{\\LabExperiment}{9}\n\\renewcommand{\\LabGroup}{1}\n' > hdr.tex
 
-if command -v pdfmd >/dev/null; then SPDFMD=(pdfmd)
-elif [ -f "$HOME/dev/python-projects/pdfmd.py" ]; then SPDFMD=(python3 "$HOME/dev/python-projects/pdfmd.py")
-else SPDFMD=(); fi
 # Which pdfmd this run uses, said once. plot_cache_check.py starts pdfmd itself, from Python, and gets the resolved path below:
 # on Windows Python and bash can find different copies of `pdfmd` on PATH, and two versions in one run went unseen.
 PC_PDFMD=("${SPDFMD[@]}")
 if [ ${#SPDFMD[@]} -gt 0 ]; then
-  [ "${SPDFMD[0]}" = pdfmd ] && PC_PDFMD[0]="$(command -v pdfmd)"
   echo "pdfmd: ${PC_PDFMD[*]} ($("${SPDFMD[@]}" --version 2>&1 | head -1))"
 fi
 # pdfmd's options, captured once: `pdfmd --help all | grep -q` fails under `pipefail` when the help is longer than the pipe's

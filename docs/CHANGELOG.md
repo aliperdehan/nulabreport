@@ -17,6 +17,15 @@ check an install is not stale.
 
 ---
 
+## v1.31.13 — 2026-11-11
+
+**N6.4: smoke passes track the selected pdfmd.** The harness resolves its
+command before taking a snapshot. The fingerprint covers the selected launcher,
+version and Python sources observed in its imports, including an installed
+console script. An unidentifiable implementation cannot reuse a cached pass.
+A regression test with an installed-only launcher fails before the fix and
+passes when its implementation changes. No new threshold.
+
 ## v1.31.12 — 2026-11-11
 
 **N6.3: updater text uses UTF-8.** Library, metadata and changelog reads,

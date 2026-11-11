@@ -40,6 +40,7 @@ Limits: it cannot see what is outside that list (an installed font, a TeX Live u
 `smoke-test.sh --force` runs regardless.
 """
 import hashlib
+import importlib.util
 import json
 import os
 import re
@@ -113,19 +114,56 @@ def tool_version(cmd):
     return ((r.stdout or r.stderr).strip().splitlines() or ["?"])[0]
 
 
-def pdfmd_path():
-    for cand in (os.path.expanduser("~/dev/python-projects/pdfmd.py"),
-                 os.path.expanduser("~/dev/py/pdfmd/pdfmd.py")):
-        if os.path.exists(cand):
-            return os.path.realpath(cand)
-    return None
+def pdfmd_files():
+    """Fingerprint the command the harness selects and its Python source.
+
+    Verbose Python imports identify the implementation even through a launcher
+    or a virtual environment. If it cannot be identified, do not reuse a pass.
+    """
+    selected = os.environ.get("SMOKE_PDFMD") or shutil.which("pdfmd")
+    fallback = os.path.expanduser("~/dev/python-projects/pdfmd.py")
+    if not selected and os.path.isfile(fallback):
+        selected = fallback
+    if not selected:
+        return {"<pdfmd>": "absent"}
+    selected = os.path.realpath(selected)
+    files = {"<pdfmd launcher>": hashlib.sha256(
+        (selected + digest(selected, False)).encode()).hexdigest()}
+    command = [sys.executable, selected] if selected == os.path.realpath(fallback) else [selected]
+    try:
+        run = subprocess.run([*command, "--version"], capture_output=True, text=True,
+                             errors="replace", env={**os.environ, "PYTHONVERBOSE": "1"})
+    except OSError:
+        run = None
+    sources = set()
+    if selected.endswith(".py"):
+        sources.add(selected)
+    if run:
+        for line in run.stderr.splitlines():
+            m = re.match(r"# .* matches (.*pdfmd[^/\\]*\.py)$", line)
+            if m and os.path.isfile(m.group(1)):
+                sources.add(m.group(1))
+            m = re.match(r"# code object from ['\"]?(.*pdfmd.*?\.pyc?)['\"]?$", line)
+            if m:
+                path = m.group(1)
+                if path.endswith(".pyc"):
+                    try:
+                        path = importlib.util.source_from_cache(path)
+                    except ValueError:
+                        path = path[:-1]
+                if os.path.isfile(path):
+                    sources.add(path)
+        files["<pdfmd version>"] = hashlib.sha256(run.stdout.encode()).hexdigest()
+    for path in sorted(sources):
+        files["<pdfmd source>/" + os.path.realpath(path)] = digest(path, False)
+    if not sources:
+        files["<pdfmd unresolved>"] = str(time.time_ns())
+    return files
 
 
 def snapshot(root=HERE):
     files = {p: digest(os.path.join(root, p), p.endswith(TEX_SUFFIX)) for p in listing(root)}
-    p = pdfmd_path()
-    if p:
-        files["<pdfmd.py>"] = digest(p, False)
+    files.update(pdfmd_files())
     irspec = os.path.expanduser("~/dev/py/irspec/src")
     if os.path.isdir(irspec):
         for d, dirs, names in os.walk(irspec):
