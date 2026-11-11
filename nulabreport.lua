@@ -208,6 +208,14 @@ local function colspec(colspecs, grid)
       widths[i] = w; total = total + w; given = given + 1
     end
   end
+  -- Pandoc measures a grid table's widths against the 72-column `--columns` default, so a short table
+  -- (`+-------+-------+`) arrives as two 0.1111 columns that sum to far less than 1. When every column has
+  -- a width, keep their proportions and scale them to the whole available width (\LabTblW). With only some
+  -- columns given, the rest are sized from what is left (below), so those are used as they are.
+  if given == n and total > 0 then
+    for i = 1, n do widths[i] = widths[i] / total end
+    total = 1
+  end
   local pipe = grid and '|' or ''
   local natural_map = grid and NATURAL_GRID or NATURAL
   local coltype_map = grid and COLTYPE_GRID or COLTYPE

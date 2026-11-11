@@ -17,6 +17,18 @@ check an install is not stale.
 
 ---
 
+## v1.31.35 — 2026-11-12
+
+**N3.6: a short grid table with explicit widths fills the text width.** Pandoc measures a grid table's column widths
+against the 72-column default, so `+-------+-------+` arrives as two 0.1111 columns; `colspec` in `nulabreport.lua`
+used them as they were and the table took a quarter of the line, squeezing its cells. When every column has a width,
+`colspec` now scales them to sum to 1 (the whole `\LabTblW`) and keeps their proportions; with only some columns given,
+the rest are still sized from what is left, as before. Pipe tables and the widths pdfmd's own table-width filter writes
+already sum to 1 and are unchanged. The case shows when pdfmd leaves the source's widths alone (`pdfmd-options:
+column-widths: keep`), which is how the tests in `dependencies/test_office_lua.py` build it (a real pdfmd build to
+`.tex`): the two columns read 0.2222 each before the change and 0.5 after it, and a 7:11 grid keeps its ratio. No
+threshold added.
+
 ## v1.31.34 — 2026-11-12
 
 **N3.5: the `unknowns` alias reaches the Word cover.** A title-page report with `unknowns: "12, 34"` lost the

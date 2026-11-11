@@ -118,5 +118,48 @@ class OfficeUnknownsTests(unittest.TestCase):
         self.assertIn("Unknowns: 12, 34", self.cover_lines('unknown: "7"\nunknowns: "12, 34"'))
 
 
+def build_tex(markdown):
+    """Build `markdown` to LaTeX through pdfmd with the package's own filter and metadata beside it; return the .tex."""
+    with tempfile.TemporaryDirectory() as tmp:
+        work = Path(tmp) / "work"
+        work.mkdir()
+        for name in ("nulabreport.sty", "nulabreport.lua", "nulabreport-pdfmd.yaml", "metadata.yaml", "chemicals.tex",
+                     "nu-labreport.csl", "nulab.bib"):
+            shutil.copy(ROOT / name, work / name)
+        (work / "preamble.tex").write_text("\\usepackage[orgchem]{nulabreport}\n", encoding="utf-8")
+        (work / "report.md").write_text(markdown, encoding="utf-8")
+        env = {**os.environ, "PDFMD_CONFIG": "",
+               "XDG_CONFIG_HOME": str(Path(tmp) / "cfg"), "XDG_CACHE_HOME": str(Path(tmp) / "cache"),
+               "XDG_DATA_HOME": str(Path(tmp) / "data")}
+        result = subprocess.run(["pdfmd", "report.md", "-o", "report.tex"], cwd=work, env=env,
+                                capture_output=True, text=True, timeout=300)
+        if result.returncode != 0 or not (work / "report.tex").exists():
+            raise AssertionError(result.stdout + result.stderr)
+        return (work / "report.tex").read_text(encoding="utf-8")
+
+
+@unittest.skipUnless(available(), "pdfmd and pandoc are needed")
+class GridWidthTests(unittest.TestCase):
+    # `column-widths: keep` leaves the widths Pandoc read from the source: for a short grid table they sum to far
+    # less than 1 (dashes against the 72-column default)
+    def widths(self, rule):
+        md = ('---\ntitle: "T"\nauthor: "S"\ntablestyle: grid\npdfmd-options:\n  column-widths: keep\n---\n\n'
+              "# Results\n\n" + rule[0] + "\n| a | b |\n" + rule[1] + "\n| 1 | 2 |\n" + rule[0] + "\n\nTable: Short.\n")
+        spec = re.search(r"\\begin\{labtabular\}\[[a-z]\]\{([^\n]*)\}", build_tex(md))
+        self.assertTrue(spec, "no labtabular found")
+        return [float(w) for w in re.findall(r"([0-9.]+)\\LabTblW", spec.group(1))]
+
+    def test_short_grid_table_fills_the_width(self):
+        widths = self.widths(("+-------+-------+", "+=======+=======+"))
+        self.assertEqual(len(widths), 2)
+        self.assertAlmostEqual(sum(widths), 1.0, places=3)
+        self.assertAlmostEqual(widths[0], widths[1], places=3)
+
+    def test_proportions_are_kept(self):
+        widths = self.widths(("+------+----------+", "+======+==========+"))
+        self.assertAlmostEqual(sum(widths), 1.0, places=3)
+        self.assertAlmostEqual(widths[0] / widths[1], 7 / 11, places=3)
+
+
 if __name__ == "__main__":
     unittest.main()
