@@ -17,6 +17,19 @@ check an install is not stale.
 
 ---
 
+## v1.31.7 — 2026-11-11
+
+**N4.2: NMR axes cover unlabelled tall peaks.** `spectrum_digitize.py`
+calculates each main/inset axis's upper limit from its full trace as well as
+its labels. The trace uses the existing unlabelled-axis headroom (10 times
+the layout unit); no new margin or threshold is introduced.
+
+Verified: synthetic CLI images containing a 100% TMS peak or an unmarked
+solvent peak and a shorter labelled peak fail on the previous code (limits
+below 100) and pass with the fix. Both inset layouts are covered, comparing
+CSV maxima with the generated lists and TeX limits. Calibration regressions
+also pass. Manual and tool notes updated.
+
 ## v1.31.6 — 2026-11-11
 
 **N4.1: missing major ticks no longer change the calibrated scale.**

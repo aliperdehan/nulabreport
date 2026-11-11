@@ -1,9 +1,15 @@
 """Synthetic regressions for spectrum calibration and plot output."""
+import csv
+import os
+import re
+import subprocess
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 
 import numpy as np
+from PIL import Image, ImageDraw
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
 import spectrum_digitize as sd
@@ -30,6 +36,52 @@ class CalibrationTests(unittest.TestCase):
         _, _, majors, _ = sd.calibrate(ticks, "0:1", "test ruler", [])
         np.testing.assert_allclose([v for _, v in majors],
                                    [k for k in range(11) if k != 5])
+
+
+class NmrOutputTests(unittest.TestCase):
+    def test_axis_limits_include_unlabelled_tallest_peak(self):
+        for case in ("reference", "solvent", "figure", "separate"):
+            with self.subTest(case=case), tempfile.TemporaryDirectory() as tmp:
+                work = Path(tmp)
+                image = Image.new("L", (700, 400), 255)
+                draw = ImageDraw.Draw(image)
+                draw.line((75, 330, 625, 330), fill=0, width=2)
+                for x in range(100, 601, 25):
+                    draw.line((x, 330, x, 342 if (x - 100) % 50 == 0 else 335),
+                              fill=0, width=2)
+                draw.line((80, 300, 620, 300), fill=0, width=2)
+                draw.line((480, 300, 480, 260), fill=0, width=2)
+                draw.line((600, 300, 600, 50), fill=0, width=2)
+                options = []
+                if case == "solvent":
+                    options = ["--solvent", "0", "--solvent-style", "none"]
+                if case in ("figure", "separate"):
+                    draw.line((130, 160, 430, 160), fill=0, width=2)
+                    for x in range(150, 401, 25):
+                        draw.line((x, 160, x, 172 if (x - 150) % 50 == 0 else 165),
+                                  fill=0, width=2)
+                    draw.line((140, 130, 420, 130), fill=0, width=2)
+                    draw.line((250, 130, 250, 20), fill=0, width=2)
+                    draw.line((350, 130, 350, 100), fill=0, width=2)
+                    options = ["--inset", "80:-2", "--solvent", "76",
+                               "--solvent-style", "none", "--inset-layout", case]
+                image.save(work / "input.png")
+                result = subprocess.run(
+                    [sys.executable, sd.__file__, "nmr", "input.png", "--x-ticks", "10:-1",
+                     "--no-integrals", "--out", "trace.csv", "--tex-out", "plot.tex",
+                     "--list-out", "peaks.list", *options],
+                    cwd=work, env={**os.environ}, capture_output=True, text=True)
+                self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+                names = [""] + (["_inset1"] if options and case != "solvent" else [])
+                for suffix in names:
+                    with (work / f"trace{suffix}.csv").open() as f:
+                        tallest = max(float(row["intensity"]) for row in csv.DictReader(f))
+                    lines = (work / f"peaks{suffix}.list").read_text().splitlines()
+                    self.assertTrue(lines[1], "the smaller peak must have a label")
+                    self.assertGreaterEqual(float(lines[0].split("=")[1]), tallest)
+                limits = re.findall(r"ymax=([\d.]+)", (work / "plot.tex").read_text())
+                self.assertEqual(len(limits), len(names))
+                self.assertTrue(all(float(v) >= 100 for v in limits), limits)
 
 
 if __name__ == "__main__":

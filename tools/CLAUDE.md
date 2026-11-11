@@ -340,6 +340,8 @@ python3 spectrum_digitize.py ms  img.png --x-ticks 40:20 --y-ticks 0:10 \
   height does not tell them apart: `--solvent-style none` per figure.
 - Labels: `--label-style follow` (default) or `top`, `--pitch` 3.8 mm,
   `--solvent-style arrow|label|none`, `--label-integrals` ('7.71 (1H)').
+  Each axis's `ymax` covers its complete trace as well as its labels,
+  including unlabelled TMS and solvent peaks.
 - Clipped lines are read just below the cut and flagged `*`. The evidence is
   one DMSO-d6 benzophenone set (Xu et al., Molecules 2023, 28, 3031); the
   CDCl3 RSC values cited in v1.28.1 were never read (404). Docstring sec. 5.

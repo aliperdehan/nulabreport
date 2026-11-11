@@ -2591,8 +2591,12 @@ def cmd_nmr(args):
             fan.append(callout(*arrow, hi_, lo_, ax["width_cm"] if ax["name"] != "main" else W,
                                args.solvent_label, trace, labels=fan, pitch_mm=args.pitch, unit=unit,
                                obstacles=obstacles))
-        ymax = round(max(e[4] + (5 * unit if e[2] is None else lpct(e[0], e[5]) + 2 * unit) for e in fan)) \
-            if fan else round(100 + 10 * unit)
+        # TMS and unmarked solvent peaks still belong to the plotted trace.
+        # Keep the existing unlabelled-trace headroom of 10 * unit even
+        # when shorter peaks have labels, on the main axis and each inset.
+        ymax = round(max([max(y_ for _, y_ in trace) + 10 * unit] +
+                         [e[4] + (5 * unit if e[2] is None else lpct(e[0], e[5]) + 2 * unit)
+                          for e in fan]))
         return fan, ymax
 
     # insets first: their boxes are obstacles for the main axis' labels

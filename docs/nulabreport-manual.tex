@@ -48,7 +48,7 @@
 
 \title{\textbf{\color{numaroon}nulabreport}\\[2pt]
   \large NU chemistry lab-report house style for pandoc + \LaTeX}
-\author{Version 1.31.6 --- 11 November 2026}
+\author{Version 1.31.7 --- 11 November 2026}
 \date{}
 
 \begin{document}
@@ -312,7 +312,7 @@ title page; the real current version is always whatever
 \toprule
 \textbf{Component} & \textbf{Version} & \textbf{Notes} \\
 \midrule \endhead
-\texttt{nulabreport.sty} & 1.31.6 & the version of record; bump it and add a
+\texttt{nulabreport.sty} & 1.31.7 & the version of record; bump it and add a
   \texttt{docs/CHANGELOG.md} entry in the same change \\
 \texttt{nulabreport.lua}, \texttt{update.py} & --- & no version of their own
   (the Lua header's used to be kept in step; nothing read it, so it was
@@ -2910,7 +2910,9 @@ detected minor-tick grid; their absence does not change the calibrated step.
 and a label touching a stick is told apart from a neighbouring stick.
 \textbf{NMR}: the ruler is followed through the scan's bends and breaks, each
 line is read at its foot (tall lines lean), the solvent and TMS lines are
-flagged and their offsets printed, never applied. A line that runs off the top
+flagged and their offsets printed, never applied. Each axis's upper limit
+clears its complete trace and labels, including unlabelled solvent and TMS.
+A line that runs off the top
 of the book's figure is read just below the cut and flagged \texttt{*}; the
 one published set this could be checked against (benzophenone in DMSO-d$_6$,
 not the figure's CDCl$_3$) agrees with that reading rather than the flat top,
