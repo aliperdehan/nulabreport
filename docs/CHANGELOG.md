@@ -17,6 +17,18 @@ check an install is not stale.
 
 ---
 
+## v1.31.27 — 2026-11-12
+
+**N5.5: an unattainable TLC size budget writes the smallest image and
+warns.** `save_under_budget()` kept the first (largest) candidate when
+none met `--target-kb`, so a 650-pixel candidate of 84 KiB lost to a
+1700-pixel one of 571 KiB. It now keeps the last candidate tried, which is
+the smallest, and prints a warning naming the budget and the actual size;
+it does not fail. A met budget prints nothing. Tests in
+`dependencies/test_tlc_contour.py` use a 1 KB budget on noise and a plain
+page. No threshold added; `--target-kb` is the existing setting.
+`nulabreport.sty`'s version string was not bumped.
+
 ## v1.31.26 — 2026-11-12
 
 **N5.4: a small TLC image no longer crashes while saving.** Every default

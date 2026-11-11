@@ -333,11 +333,15 @@ def save_under_budget(binary_arr, out_path, target_kb=TARGET_KB, widths=WIDTHS):
         buf = io.BytesIO()
         resized.save(buf, "PNG", optimize=True)
         sz_kb = len(buf.getvalue()) / 1024
-        if best is None:
-            best = (width, sz_kb, buf.getvalue())
+        # Every candidate that misses the budget replaces the previous one:
+        # the loop runs largest to smallest, so what is left when none fits
+        # is the smallest tried.
+        best = (width, sz_kb, buf.getvalue())
         if sz_kb <= target_kb:
-            best = (width, sz_kb, buf.getvalue())
             break
+    if best[1] > target_kb:
+        sys.stderr.write(f"warning: {out_path}: no width fits the {target_kb:g} KB budget; "
+                         f"wrote the smallest tried ({best[0]}px, {best[1]:.1f} KB)\n")
     with open(out_path, "wb") as f:
         f.write(best[2])
     return best[0], best[1]

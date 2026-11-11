@@ -32,6 +32,27 @@ class SaveTests(unittest.TestCase):
             self.assertEqual(width, 500)
             self.assertEqual(png_width(out), 500)
 
+    def test_unattainable_budget_writes_the_smallest_candidate_and_warns(self):
+        arr = noise(900, 700)
+        with tempfile.TemporaryDirectory() as d:
+            out = os.path.join(d, "o.png")
+            err = io.StringIO()
+            with contextlib.redirect_stderr(err):
+                width, kb = tlc.save_under_budget(arr, out, target_kb=1)
+            self.assertEqual(width, min(tlc.WIDTHS))
+            self.assertEqual(png_width(out), min(tlc.WIDTHS))
+            self.assertAlmostEqual(os.path.getsize(out) / 1024, kb, delta=0.01)
+            self.assertIn("budget", err.getvalue())
+            self.assertIn(f"{kb:.1f} KB", err.getvalue())
+
+    def test_a_met_budget_gives_no_warning(self):
+        with tempfile.TemporaryDirectory() as d:
+            err = io.StringIO()
+            with contextlib.redirect_stderr(err):
+                tlc.save_under_budget(np.full((300, 2000), 255, np.uint8),
+                                      os.path.join(d, "o.png"))
+            self.assertEqual(err.getvalue(), "")
+
 
 if __name__ == "__main__":
     unittest.main()
