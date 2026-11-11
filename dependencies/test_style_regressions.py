@@ -98,6 +98,14 @@ Refs: \ref{sec:roman}, \ref{sec:arabic}, \ref{sec:latex}, \ref{sec:house}.
         self.assertIn("Refs: I, 2, 3, IV.", self.text(folder))
         self.assertIn(r"\contentsline {section}{Unnumbered}", toc)
 
+    def test_instructor_lines(self):
+        folder = self.build("instructor-lines", r"\maketitle Body.",
+                            r"\title{Test}\author{}\date{}", "titlepage",
+                            setup=r"\renewcommand{\LabInstructor}{Instructor One, Instructor Two}")
+        lines = [line.strip() for line in self.text(folder).splitlines()]
+        self.assertIn("Instructor One", lines)
+        self.assertIn("Instructor Two", lines)
+
 
 if __name__ == "__main__":
     unittest.main()

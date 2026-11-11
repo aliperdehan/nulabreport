@@ -17,6 +17,13 @@ check an install is not stale.
 
 ---
 
+## v1.31.20 — 2026-11-12
+
+**N1.5: comma-separated instructors print on separate lines.** `\LabLines`
+expands its field once before mapping the comma list, retaining formatting
+commands inside each item. The LaTeX regression reproduces the unsplit
+instructor field and checks one instructor per output line. No new threshold.
+
 ## v1.31.19 — 2026-11-12
 
 **N1.4: section numerals agree in headings, references and contents.**

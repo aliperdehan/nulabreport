@@ -12,7 +12,7 @@
 %  Manual: texdoc nulabreport  (or docs/nulabreport-manual.pdf in this package)
 % ==============================================================================
 \NeedsTeXFormat{LaTeX2e}
-\ProvidesPackage{nulabreport}[2026/11/12 v1.31.19 NU chemistry lab-report house style]
+\ProvidesPackage{nulabreport}[2026/11/12 v1.31.20 NU chemistry lab-report house style]
 
 % ---------------------------------------------------------------------------
 %  Course options. Each one only picks the right-hand half of the footer
@@ -1863,7 +1863,7 @@
 % one comma-separated field, one name per line
 \ExplSyntaxOn
 \NewDocumentCommand{\LabLines}{m}{
-  \clist_map_inline:nn {#1} { ##1 \par }
+  \exp_args:No \clist_map_inline:nn {#1} { ##1 \par }
 }
 \ExplSyntaxOff
 
