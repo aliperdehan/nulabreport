@@ -207,7 +207,9 @@ def process(path_in, out_png, out_jpg, target_kb=195, min_paper_frac=MIN_PAPER_F
             flatten=False, flatten_dilate=FLAT_DILATE_FRAC, flatten_blur=FLAT_BLUR_FRAC,
             flatten_scale=FLAT_SCALE, flatten_floor=FLAT_BG_FLOOR, flatten_black=FLAT_BLACK,
             flatten_white=FLAT_WHITE, flatten_gamma=FLAT_GAMMA):
-    im = Image.open(path_in).convert("RGB")
+    # A phone photo stores its rotation as an EXIF tag, which neither the paper
+    # detection nor the JPEG written below keeps: turn the pixels upright first.
+    im = ImageOps.exif_transpose(Image.open(path_in)).convert("RGB")
     gray = np.array(im.convert("L"), dtype=np.float32)
 
     angle = estimate_skew_angle(gray)

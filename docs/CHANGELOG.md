@@ -17,6 +17,16 @@ check an install is not stale.
 
 ---
 
+## v1.31.29 — 2026-11-12
+
+**N5.6: phone-photo orientation is kept by `scan_clean.py`.** The EXIF
+orientation tag was never applied to the pixels and the JPEG written did not
+carry it, so a photo displayed as portrait came out sideways. The input is now
+passed through `ImageOps.exif_transpose()` before conversion, skew and
+paper-box detection. New `dependencies/test_scan_clean.py` saves a 1200x800
+photo tagged orientation 6 and expects a portrait result (it was landscape
+before). No threshold. `nulabreport.sty`'s version string was not bumped.
+
 ## v1.31.28 — 2026-11-12
 
 **N5.8: TLC pages of one PDF keep their relative pixel sizes after the final
