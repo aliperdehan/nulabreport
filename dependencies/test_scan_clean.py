@@ -40,5 +40,28 @@ class OrientationTests(unittest.TestCase):
                 self.assertGreater(o.size[1], o.size[0])   # portrait, as displayed
 
 
+class BudgetTests(unittest.TestCase):
+    def test_unmet_budget_writes_the_smallest_and_warns(self):
+        rng = np.random.default_rng(1)
+        a = rng.integers(0, 256, (900, 1300, 3), dtype=np.uint8)
+        with tempfile.TemporaryDirectory() as d:
+            src, out = Path(d, "n.png"), Path(d, "o.jpg")
+            Image.fromarray(a).save(src)
+            stdout, stderr = run(src, out, target_kb=1, min_paper_frac=0)
+            self.assertIn("budget", stderr)
+            self.assertIn("1 KB", stderr)
+            kb = out.stat().st_size / 1024
+            self.assertIn(f"{kb:.0f}", stderr)
+            with Image.open(out) as o:
+                self.assertEqual(o.size[0], min(sc.JPEG_WIDTHS))
+
+    def test_met_budget_has_no_warning(self):
+        with tempfile.TemporaryDirectory() as d:
+            src, out = Path(d, "p.png"), Path(d, "o.jpg")
+            Image.fromarray(page(1500, 1000)).save(src)
+            _, stderr = run(src, out, min_paper_frac=0)
+            self.assertNotIn("budget", stderr)
+
+
 if __name__ == "__main__":
     unittest.main()

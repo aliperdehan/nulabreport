@@ -246,7 +246,10 @@ def process(path_in, out_png, out_jpg, target_kb=195, min_paper_frac=MIN_PAPER_F
         if best:
             break
     if best is None:
+        # the loops end on the smallest width and lowest quality tried
         best = (width, q, sz_kb, buf.getvalue())
+        sys.stderr.write(f"warning: {out_jpg}: no width/quality fits the {target_kb:g} KB budget; "
+                         f"wrote the smallest tried ({width}px, q={q}, {sz_kb:.0f} KB)\n")
     Path(out_jpg).write_bytes(best[3])
     print(f"{path_in}: skew={angle:.3f}deg bbox={left},{top},{right},{bottom} "
           f"-> {out_jpg} width={best[0]} q={best[1]} size={best[2]:.0f}KB" + (" (flattened)" if flatten else ""))

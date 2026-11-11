@@ -17,6 +17,19 @@ check an install is not stale.
 
 ---
 
+## v1.31.30 — 2026-11-12
+
+**N5.7: `scan_clean.py` says so when the JPEG cannot meet `--target-kb`.**
+When every width/quality pair was over budget the last candidate was written
+silently (215 KiB against 195 KiB on a noisy photograph). That last candidate
+is the smallest tried (smallest width, lowest quality), so it is still
+written, now with a warning naming the budget and the actual size; the run
+does not fail. A met budget prints nothing. Tests in
+`dependencies/test_scan_clean.py` use noise at a 1 KB budget and a plain page.
+No threshold added (`--target-kb` is the existing setting; the width and
+quality ladders are unchanged). `nulabreport.sty`'s version string was not
+bumped.
+
 ## v1.31.29 — 2026-11-12
 
 **N5.6: phone-photo orientation is kept by `scan_clean.py`.** The EXIF
