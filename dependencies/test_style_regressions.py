@@ -106,6 +106,22 @@ Refs: \ref{sec:roman}, \ref{sec:arabic}, \ref{sec:latex}, \ref{sec:house}.
         self.assertIn("Instructor One", lines)
         self.assertIn("Instructor Two", lines)
 
+    def test_explicit_display_environments(self):
+        folder = self.build("display-environments", r"""
+\[\begin{aligned}a&=\hspace{2\linewidth}b\end{aligned}\]
+\[\begin{gathered}c=\hspace{2\linewidth}d\end{gathered}\]
+\[x=\hspace{2\linewidth}y=z\]
+\[\left( x=\hspace{2\linewidth}y \right)\]
+""", setup=r"""
+\ExplSyntaxOn
+\cs_new_eq:NN \reg_original_split:n \__lab_dsp_broken:n
+\cs_set_protected:Npn \__lab_dsp_broken:n #1
+  { \typeout{REG-AUTO-SPLIT} \reg_original_split:n {#1} }
+\ExplSyntaxOff
+""")
+        log = (folder / "test.log").read_text(encoding="utf-8")
+        self.assertEqual(log.count("REG-AUTO-SPLIT"), 1)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -17,6 +17,15 @@ check an install is not stale.
 
 ---
 
+## v1.31.21 — 2026-11-12
+
+**N2.1: explicit maths environments bypass display splitting.** Displays
+containing `\begin` go straight to the original display commands before
+measurement or splitting. Their alignment and line breaks remain intact.
+The LaTeX regression reproduces the incomplete-environment error and
+checks overwide `aligned` and `gathered` displays, ordinary automatic
+splitting and the existing `\left` scaling path. No new threshold.
+
 ## v1.31.20 — 2026-11-12
 
 **N1.5: comma-separated instructors print on separate lines.** `\LabLines`

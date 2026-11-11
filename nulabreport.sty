@@ -12,7 +12,7 @@
 %  Manual: texdoc nulabreport  (or docs/nulabreport-manual.pdf in this package)
 % ==============================================================================
 \NeedsTeXFormat{LaTeX2e}
-\ProvidesPackage{nulabreport}[2026/11/12 v1.31.20 NU chemistry lab-report house style]
+\ProvidesPackage{nulabreport}[2026/11/12 v1.31.21 NU chemistry lab-report house style]
 
 % ---------------------------------------------------------------------------
 %  Course options. Each one only picks the right-hand half of the footer
@@ -3049,6 +3049,14 @@
     \Lab@rbrack
   }
 \cs_new_protected:Npn \Lab@display #1 \]
+  {
+    % Explicit environments own their alignment and breaks. Leave them
+    % intact, including their width, before measuring or splitting tokens.
+    \tl_if_in:nnTF {#1} {\begin}
+      { \Lab@lbrack #1 \Lab@rbrack }
+      { \__lab_dsp_auto:n {#1} }
+  }
+\cs_new_protected:Npn \__lab_dsp_auto:n #1
   {
     \__lab_dsp_measure:Nn \l_tmpa_dim { #1 }
     \dim_compare:nNnTF { \l_tmpa_dim } > { \linewidth }
