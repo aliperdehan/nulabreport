@@ -123,11 +123,13 @@ def _norm(block, tex_comments):
 
 
 def parse(text, kind):
-    """kind: 'chem' (\\DeclareChemical) or 'bib' (@type{key, ...})."""
+    """kind: 'chem' (possibly indented \\DeclareChemical) or 'bib'
+    (@type{key, ...}). Duplicate keys are invalid, even if identical."""
     tex = kind == "chem"
-    pat = (re.compile(r"(?m)^\\DeclareChemical\s*\{([^}]+)\}\s*(?=\{)") if tex
+    pat = (re.compile(r"(?m)^[ \t]*\\DeclareChemical\s*\{([^}]+)\}\s*(?=\{)") if tex
            else re.compile(r"(?m)^@(\w+)\s*\{\s*([^,\s{}]+)\s*,"))
     out, pos = [], 0
+    seen = set()
     for m in pat.finditer(text):
         if m.start() < pos:
             continue
@@ -142,6 +144,9 @@ def parse(text, kind):
         end = _close_brace(text, brace, tex)
         if end < 0:
             raise ValueError(f"unbalanced braces in entry '{key}'")
+        if key in seen:
+            raise ValueError(f"duplicate key '{key}' in {kind} library")
+        seen.add(key)
         first = _with_leading_comments(text, m.start(), pos)
         body = text[m.start():end]
         out.append(Entry(key, first, end, text[first:end], _norm(body, tex)))
@@ -304,7 +309,11 @@ def sync_lib(mine_path, up_path, apply, take, version, verbose=True,
         return True
     new_text = apply_merge(mine_text, plan, take, version)
     # verify before touching disk: every old key survives, new ones arrive
-    after = {e.key for e in parse(new_text, kind)}
+    try:
+        after = {e.key for e in parse(new_text, kind)}
+    except ValueError as e:
+        bad(f"self-check failed for {mine_path}: {e} (nothing written)")
+        return False
     want = {e.key for e in parse(mine_text, kind)} | \
            {e.key for e in plan["missing"]}
     if after != want:

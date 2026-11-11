@@ -17,6 +17,22 @@ check an install is not stale.
 
 ---
 
+## v1.31.11 — 2026-11-11
+
+**N6.1: synchronisation preserves indented chemical entries and rejects
+duplicate keys.** `scripts/update.py` recognises leading spaces and tabs
+before `\DeclareChemical`. Parsing rejects duplicate chemical or bibliography
+keys in either input, including identical duplicates. The merged-output
+self-check also catches duplicates and reports failure before backups,
+temporary files or replacement writes.
+
+Verified: the new merge regression suite fails on the previous code and
+passes with the fix: spaces/tabs, comment preservation, idempotence, explicit
+`--take`, untouched release corrections, both duplicate input sides,
+duplicate proposed output, backups, and CLI refusal without a traceback or
+sync record. Existing release libraries parse without duplicate keys. No
+new threshold. Manual updated and rebuilt.
+
 ## v1.31.10 — 2026-11-11
 
 **N5.2: GC half-height widths are interpolated, never extrapolated.**

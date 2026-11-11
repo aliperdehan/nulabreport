@@ -1004,6 +1004,9 @@ else fail "gc_tool synthetic measurements"; cat "$WORK/gc-regressions.txt"; fi
 
 echo
 echo "== update.py (v1.23.0) =="
+if python3 "$HERE/dependencies/test_update.py" > "$WORK/update-regressions.txt" 2>&1
+then pass "update.py library merge regressions"
+else fail "update.py library merge regressions"; cat "$WORK/update-regressions.txt"; fi
 # A classmate's own library must survive an update: one of her compounds is
 # not in the package, one package compound is missing from hers, and one she
 # edited differs. After `sync --apply`: her extra compound is still there, her
