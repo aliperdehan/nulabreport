@@ -56,10 +56,15 @@ session can tell the difference if a new plate's output looks off.
      (confirmed this exactly matches the reference file's own encoding --
      colortype 0, bit depth 8, NOT a true 1-bit-depth PNG despite only two
      values being used -- read directly from its IHDR chunk, section 2),
-     searching downward through --widths for the largest one whose PNG
+     searching downward through the WIDTHS list for the largest one whose PNG
      (optimize=True) lands at or under --target-kb (default 25 -- the one
      surviving reference file is 30KB, so this default undercuts it
-     slightly on purpose).
+     slightly on purpose). The widths are tried on the widest page of a PDF
+     and every page is scaled by the same factor, so the pages keep their
+     relative pixel sizes (step 1); the largest shared scale at which every
+     page fits wins. A page narrower than the largest width is also tried
+     at its own width. When nothing fits, the smallest is written and a
+     warning names the budget and the size.
 
 ===============================================================================
 2. WHAT WAS ACTUALLY MEASURED FROM THE ONE SURVIVING EXAMPLE
@@ -320,38 +325,54 @@ def candidate_widths(w0, widths):
     return sorted(cands, reverse=True)
 
 
-def save_under_budget(binary_arr, out_path, target_kb=TARGET_KB, widths=WIDTHS):
-    im = Image.fromarray(binary_arr, mode="L")
-    w0 = im.size[0]
-    cands = candidate_widths(w0, widths)
+def _encode(im, width):
+    w0, h0 = im.size
+    resized = im.resize((width, max(1, int(h0 * width / w0))), Image.NEAREST) \
+        if width != w0 else im
+    buf = io.BytesIO()
+    resized.save(buf, "PNG", optimize=True)
+    return buf.getvalue()
+
+
+def save_pages_under_budget(binaries, out_paths, target_kb=TARGET_KB, widths=WIDTHS):
+    """Save every page at ONE shared scale, so pages of different physical
+    width keep their relative pixel sizes (module docstring sec. 1). The
+    candidate widths are tried on the widest page; each page is scaled by
+    the same factor. The largest scale at which every page meets the budget
+    wins; if none does, the smallest scale is written and each page over
+    budget is named in a warning. -> list of (width, size_kb)."""
+    ims = [Image.fromarray(a, mode="L") for a in binaries]
+    ref = max(im.size[0] for im in ims)
+    cands = candidate_widths(ref, widths)
     if not cands:
-        sys.exit(f"{out_path}: no output width to try for a {w0}px-wide image")
-    best = None
+        sys.exit(f"no output width to try for a {ref}px-wide image")
     for width in cands:
-        h = int(im.size[1] * width / w0)
-        resized = im.resize((width, h), Image.NEAREST) if width != w0 else im
-        buf = io.BytesIO()
-        resized.save(buf, "PNG", optimize=True)
-        sz_kb = len(buf.getvalue()) / 1024
-        # Every candidate that misses the budget replaces the previous one:
-        # the loop runs largest to smallest, so what is left when none fits
-        # is the smallest tried.
-        best = (width, sz_kb, buf.getvalue())
-        if sz_kb <= target_kb:
+        scale = width / ref
+        sized = [max(1, round(im.size[0] * scale)) for im in ims]
+        data = [_encode(im, w) for im, w in zip(ims, sized)]
+        if all(len(d) / 1024 <= target_kb for d in data):
             break
-    if best[1] > target_kb:
-        sys.stderr.write(f"warning: {out_path}: no width fits the {target_kb:g} KB budget; "
-                         f"wrote the smallest tried ({best[0]}px, {best[1]:.1f} KB)\n")
-    with open(out_path, "wb") as f:
-        f.write(best[2])
-    return best[0], best[1]
+    # the loop ends on the smallest candidate when none fits
+    result = []
+    for path, w, d in zip(out_paths, sized, data):
+        kb = len(d) / 1024
+        if kb > target_kb:
+            sys.stderr.write(f"warning: {path}: no width fits the {target_kb:g} KB budget; "
+                             f"wrote the smallest tried ({w}px, {kb:.1f} KB)\n")
+        with open(path, "wb") as f:
+            f.write(d)
+        result.append((w, kb))
+    return result
 
 
-def process_image(im, out_path, crop_mode=CROP_MODE, margin_frac=MARGIN_FRAC,
+def save_under_budget(binary_arr, out_path, target_kb=TARGET_KB, widths=WIDTHS):
+    return save_pages_under_budget([binary_arr], [out_path], target_kb, widths)[0]
+
+
+def prepare_image(im, crop_mode=CROP_MODE, margin_frac=MARGIN_FRAC,
                    line_frac=LINE_FRAC, line_dark_thresh=LINE_DARK_THRESH,
                    blur_frac=BLUR_FRAC, bin_thresh=BIN_THRESH,
-                   despeckle_min_px=DESPECKLE_MIN_PX, target_kb=TARGET_KB,
-                   widths=WIDTHS):
+                   despeckle_min_px=DESPECKLE_MIN_PX):
     gray = np.array(im.convert("L"))
     h, w = gray.shape
     if crop_mode == "lines":
@@ -365,8 +386,20 @@ def process_image(im, out_path, crop_mode=CROP_MODE, margin_frac=MARGIN_FRAC,
     binary = flatten_and_binarize(cropped, blur_frac, bin_thresh)
     if despeckle_min_px > 0:
         binary = despeckle(binary, despeckle_min_px)
-    width, sz_kb = save_under_budget(binary, out_path, target_kb, widths)
-    print(f"-> {out_path}  crop=({crop_top},{crop_bottom})  out_width={width}  size={sz_kb:.1f}KB")
+    return binary, (crop_top, crop_bottom)
+
+
+def process_images(items, target_kb=TARGET_KB, widths=WIDTHS, **kw):
+    """items: (PIL image, out_path) pairs of one document; one shared scale."""
+    prepared = [prepare_image(im, **kw) for im, _ in items]
+    paths = [p for _, p in items]
+    saved = save_pages_under_budget([b for b, _ in prepared], paths, target_kb, widths)
+    for path, (_, crop), (width, sz_kb) in zip(paths, prepared, saved):
+        print(f"-> {path}  crop=({crop[0]},{crop[1]})  out_width={width}  size={sz_kb:.1f}KB")
+
+
+def process_image(im, out_path, **kw):
+    process_images([(im, out_path)], **kw)
 
 
 def main():
@@ -395,6 +428,10 @@ def main():
     ap.add_argument("--target-kb", type=float, default=TARGET_KB)
     args = ap.parse_args()
 
+    opts = dict(crop_mode=args.crop, margin_frac=args.margin_frac, line_frac=args.line_frac,
+                line_dark_thresh=args.line_dark_thresh, blur_frac=args.blur_frac,
+                bin_thresh=args.bin_thresh, despeckle_min_px=args.despeckle_min_px,
+                target_kb=args.target_kb)
     if args.input.lower().endswith(".pdf"):
         if not args.out_dir:
             sys.exit("PDF input needs --out-dir")
@@ -402,18 +439,12 @@ def main():
             sys.exit("pdftoppm not found on PATH (poppler-utils)")
         pages = [int(p) for p in args.pages.split(",")] if args.pages else None
         os.makedirs(args.out_dir, exist_ok=True)
-        for num, im in render_pdf_pages(args.input, args.dpi, pages):
-            out_path = os.path.join(args.out_dir, f"plate-{num}_contour.png")
-            process_image(im, out_path, args.crop, args.margin_frac, args.line_frac,
-                           args.line_dark_thresh, args.blur_frac, args.bin_thresh,
-                           args.despeckle_min_px, args.target_kb)
+        process_images([(im, os.path.join(args.out_dir, f"plate-{num}_contour.png"))
+                        for num, im in render_pdf_pages(args.input, args.dpi, pages)], **opts)
     else:
         if not args.out:
             sys.exit("image input needs --out")
-        im = Image.open(args.input)
-        process_image(im, args.out, args.crop, args.margin_frac, args.line_frac,
-                       args.line_dark_thresh, args.blur_frac, args.bin_thresh,
-                       args.despeckle_min_px, args.target_kb)
+        process_image(Image.open(args.input), args.out, **opts)
 
 
 if __name__ == "__main__":

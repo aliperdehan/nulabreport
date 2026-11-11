@@ -53,6 +53,29 @@ class SaveTests(unittest.TestCase):
                                       os.path.join(d, "o.png"))
             self.assertEqual(err.getvalue(), "")
 
+    def test_pages_share_one_scale(self):
+        from PIL import Image
+        a = np.full((2708, 2550), 255, np.uint8)
+        b = np.full((3300, 1879), 255, np.uint8)
+        with tempfile.TemporaryDirectory() as d:
+            pa, pb = os.path.join(d, "a.png"), os.path.join(d, "b.png")
+            with contextlib.redirect_stdout(io.StringIO()):
+                tlc.process_images([(Image.fromarray(a), pa), (Image.fromarray(b), pb)])
+            wa, wb = png_width(pa), png_width(pb)
+            self.assertEqual(wa, 1700)
+            self.assertAlmostEqual(wb / wa, 1879 / 2550, delta=0.001)
+
+    def test_shared_scale_shrinks_until_every_page_fits(self):
+        from PIL import Image
+        wide = np.full((800, 2000), 255, np.uint8)
+        busy = noise(900, 1000)
+        with tempfile.TemporaryDirectory() as d:
+            pw, pb = os.path.join(d, "w.png"), os.path.join(d, "b.png")
+            with contextlib.redirect_stdout(io.StringIO()):
+                tlc.process_images([(Image.fromarray(wide), pw), (Image.fromarray(busy), pb)],
+                                   target_kb=60, crop_mode="none", bin_thresh=0.9)
+            self.assertAlmostEqual(png_width(pb) / png_width(pw), 1000 / 2000, delta=0.002)
+
 
 if __name__ == "__main__":
     unittest.main()

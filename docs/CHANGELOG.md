@@ -17,6 +17,20 @@ check an install is not stale.
 
 ---
 
+## v1.31.28 — 2026-11-12
+
+**N5.8: TLC pages of one PDF keep their relative pixel sizes after the final
+resize.** Pages rendered at one DPI were each searched independently from
+1700 pixels, so 2550x2708 and 1879x3300 pages both became 1700 pixels wide.
+`save_pages_under_budget()` now tries the candidate widths on the widest page
+and scales every page by the same factor, taking the largest shared scale at
+which every page meets `--target-kb`; with no fitting scale it writes the
+smallest and warns per page (N5.5). A single image behaves as before.
+`process_images()` handles a whole document, `process_image()` keeps working
+for one. The module docstring (sec. 1, step 4) says so. Tests in
+`dependencies/test_tlc_contour.py` check the 2550/1879 pair keeps its ratio.
+No threshold added. `nulabreport.sty`'s version string was not bumped.
+
 ## v1.31.27 — 2026-11-12
 
 **N5.5: an unattainable TLC size budget writes the smallest image and
