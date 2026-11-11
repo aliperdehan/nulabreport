@@ -90,7 +90,8 @@ place (P = 2..12, any phase) that are longest on average against the rest, by
 at least 3 px. A ruler can have three overlapping lengths -- Fig. 22.5's are
 5-6, 8-10 and 11-15 px, every 2, 10 and 20 ppm -- and the labelled ones are
 the longest. If none stands out (Fig. 22.12a: one 5-6 px tick per m/z), every
-tick is major.
+tick is major. Calibration keeps this detected period even when major marks
+are missing; gaps between surviving majors can span several periods.
 
   --x-ticks FIRST:STEP  value of the first (leftmost) MAJOR tick and the change
                         per major tick: 200:-20 for an NMR ruler whose first
@@ -502,7 +503,7 @@ def find_ticks(lens, offset, maxw=12, minlen=3):
 
 
 def split_major(ticks):
-    """-> (majors, minors). Majors are the ticks at every P-th place on the
+    """-> (majors, minors, period). Majors are the ticks at every P-th place on the
     tick grid (ticks carry their grid index, regular()) that stand out
     longest: the period and phase whose ticks are longest on average against
     the rest, by at least 3 px. By period, not by a length cut-off, because a
@@ -523,9 +524,10 @@ def split_major(ticks):
             if diff > best[0] + 0.5:
                 best = (diff, (P, ph))
     if best[1] is None:
-        return ticks, []
+        return ticks, [], 1
     P, ph = best[1]
-    return [t for t in ticks if (t[2] - ph) % P == 0], [t for t in ticks if (t[2] - ph) % P]
+    return ([t for t in ticks if (t[2] - ph) % P == 0],
+            [t for t in ticks if (t[2] - ph) % P], P)
 
 
 def regular(ticks, what, report):
@@ -603,7 +605,7 @@ def calibrate(ticks, spec, what, report, reverse=False):
     ticks = regular(sorted(ticks), what, report)
     if len(ticks[0]) < 3:                       # fewer than 4 marks: no grid fit
         ticks = [(t[0], t[1], i) for i, t in enumerate(ticks)]
-    majors, minors = split_major(ticks)
+    majors, minors, gstep = split_major(ticks)
     if not minors:
         report.append(f"  {what}: all {len(ticks)} ticks are one length ({min(t[1] for t in ticks)}-"
                       f"{max(t[1] for t in ticks)} px): FIRST:STEP applies to EVERY tick")
@@ -613,9 +615,8 @@ def calibrate(ticks, spec, what, report, reverse=False):
     # Values by place on the grid, not by order: a tick lost to the scan (or
     # dropped as off the grid) must not shift every value after it by a step.
     gk = np.array([t[2] for t in majors])
-    gstep = max(int(np.median(np.diff(gk))), 1)
-    if np.any((gk - gk[0]) % gstep):
-        report.append(f"  WARNING {what}: major ticks are not every {gstep} grid steps: {gk.tolist()}")
+    # Keep split_major's period: gaps between surviving majors can span
+    # several periods when a mark is missing, even with a perfect fit.
     k0 = gk[-1] if reverse else gk[0]
     sub = step / gstep
     allp = np.array([t[0] for t in ticks], float)

@@ -804,6 +804,9 @@ else fail "ms/nmr kinds probe failed to build"; grep -A3 '^!' spec.txt | head -1
 # the m/z labels printed on the MS figure, the hand read-out of the 13C one
 # (exit 0 = every check passed; the arguments are examples/tex/spectra-demo/make.sh's)
 need_py spectrum_digitize PIL numpy
+if python3 "$HERE/dependencies/test_spectrum_digitize.py" > "$WORK/sd-regressions.txt" 2>&1
+then pass "spectrum_digitize synthetic regressions"
+else fail "spectrum_digitize synthetic regressions"; cat "$WORK/sd-regressions.txt"; fi
 SD="$HERE/tools/spectrum_digitize.py"; SDI="$HERE/examples/tex/spectra-demo/img"
 if python3 "$SD" ms "$SDI/Palleros_Fig22-12a_MS_methyl-trans-cinnamate.png" --x-ticks 51:1 --y-ticks 0:20 \
      --check 51,63,77,91,103,131,162 --labels 51,63,77,91,103,131,162 --out sd-ms.csv > sd-ms.txt 2>&1

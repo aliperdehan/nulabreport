@@ -17,6 +17,18 @@ check an install is not stale.
 
 ---
 
+## v1.31.6 — 2026-11-11
+
+**N4.1: missing major ticks no longer change the calibrated scale.**
+`spectrum_digitize.py` retains the period found by `split_major()` instead of
+using the median gap between surviving majors. A lost mark can span several
+periods without changing `FIRST:STEP`. No new detection threshold.
+
+Verified: the new synthetic calibration tests fail on the previous code
+(190 instead of 180 ppm at the second major) and pass in both axis directions
+with major indices 0, 10, 30, 50; the single-length ruler case also passes.
+The tests run in the smoke harness. Manual and tool notes updated.
+
 ## v1.31.5 — 2026-11-11
 
 The manual disables hyphen ligatures in its typewriter font, so command-line
