@@ -103,5 +103,20 @@ class OfficeAuthorTests(unittest.TestCase):
         self.assertNotIn("AliceBob", lines)
 
 
+@unittest.skipUnless(available(), "pdfmd and pandoc are needed")
+class OfficeUnknownsTests(unittest.TestCase):
+    HEAD = '---\ntitle: "T"\nauthor: "Student"\ndate: "01.09.2026"\nexperiment: 3\n%s\n---\n\n# Intro\n\nText.\n'
+
+    def cover_lines(self, extra):
+        return text_of(build_docx(self.HEAD % extra, option="titlepage,orgchem"))
+
+    def test_unknowns_alias_reaches_the_cover(self):
+        self.assertIn("Unknowns: 12, 34", self.cover_lines('unknowns: "12, 34"'))
+
+    def test_unknown_still_works_and_unknowns_wins_when_both_are_given(self):
+        self.assertIn("Unknown: 7", self.cover_lines('unknown: "7"'))
+        self.assertIn("Unknowns: 12, 34", self.cover_lines('unknown: "7"\nunknowns: "12, 34"'))
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -17,6 +17,15 @@ check an install is not stale.
 
 ---
 
+## v1.31.34 — 2026-11-12
+
+**N3.5: the `unknowns` alias reaches the Word cover.** A title-page report with `unknowns: "12, 34"` lost the
+unknown-sample line, because the Office cover read only `unknown`. `nulabreport-pdfmd.yaml` maps both spellings to
+`\LabUnknown`, `unknowns` after `unknown`, so the later one wins when both are non-empty; the cover in
+`office/nulabreport-office.lua` now reads `unknowns` first and falls back to `unknown`, the same precedence. Tests in
+`dependencies/test_office_lua.py` (alias alone, `unknown` alone, both) fail before the change and pass after it; each
+builds a cover and takes about a minute. No threshold added.
+
 ## v1.31.33 — 2026-11-12
 
 **N3.4: author lists keep their separators in the Word form and cover.** `author: [Alice, Bob]` printed "AliceBob":
