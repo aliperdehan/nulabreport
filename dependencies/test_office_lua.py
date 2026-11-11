@@ -1,0 +1,71 @@
+"""Regression tests for office/nulabreport-office.lua and nulabreport.lua, through a real pdfmd build to .docx.
+
+Each test writes a small synthetic report into a temporary folder, runs `pdfmd report.md -o report.docx` with pdfmd's
+configuration, cache and data folders pointed at that folder, and reads word/document.xml. Skipped when pdfmd or
+Pandoc is not on PATH.
+"""
+import os
+from pathlib import Path
+import re
+import shutil
+import subprocess
+import tempfile
+import unittest
+import zipfile
+
+ROOT = Path(__file__).resolve().parent.parent
+
+
+def available():
+    return shutil.which("pdfmd") is not None and shutil.which("pandoc") is not None
+
+
+def build_docx(markdown, option="orgchem", extra_preamble=""):
+    """Build `markdown` to .docx beside a one-line preamble; return the text of word/document.xml."""
+    with tempfile.TemporaryDirectory() as tmp:
+        work = Path(tmp) / "work"
+        work.mkdir()
+        (work / "preamble.tex").write_text(
+            "\\usepackage[%s]{nulabreport}\n%s\n" % (option, extra_preamble), encoding="utf-8")
+        (work / "report.md").write_text(markdown, encoding="utf-8")
+        env = {**os.environ, "PDFMD_CONFIG": "",
+               "XDG_CONFIG_HOME": str(Path(tmp) / "cfg"), "XDG_CACHE_HOME": str(Path(tmp) / "cache"),
+               "XDG_DATA_HOME": str(Path(tmp) / "data")}
+        result = subprocess.run(["pdfmd", "report.md", "-o", "report.docx"], cwd=work, env=env,
+                                capture_output=True, text=True, timeout=300)
+        if result.returncode != 0 or not (work / "report.docx").exists():
+            raise AssertionError(result.stdout + result.stderr)
+        with zipfile.ZipFile(work / "report.docx") as z:
+            return z.read("word/document.xml").decode("utf-8")
+
+
+def text_of(document_xml):
+    """The paragraphs' text, one per line (tags dropped, no-break spaces kept as they are)."""
+    paragraphs = re.findall(r"<w:p[ >].*?</w:p>", document_xml, flags=re.S)
+    return ["".join(re.findall(r"<w:t[^>]*>([^<]*)</w:t>", p)) for p in paragraphs]
+
+
+FRONT = '---\ntitle: "T"\nauthor: "Student"\ndate: "01.09.2026"\nexperiment: 9\n---\n\n'
+
+
+@unittest.skipUnless(available(), "pdfmd and pandoc are needed")
+class OfficeCaptionTests(unittest.TestCase):
+    def test_standalone_captions_continue_the_table_numbering(self):
+        md = FRONT + (
+            "# Results\n\n"
+            "| a | b |\n|---|---|\n| 1 | 2 |\n\n"
+            "Table: First table.\n\n"
+            "\\LabCaptionBegin{table} Second, standalone. \\LabCaptionEnd\n\n"
+            "| c | d |\n|---|---|\n| 3 | 4 |\n\n"
+            "Table: Third table.\n\n"
+            "\\LabCaptionBegin{figure} A figure. \\LabCaptionEnd\n\n"
+            "\\LabCaptionBegin{table} Fourth, standalone. \\LabCaptionEnd\n")
+        lines = text_of(build_docx(md))
+        captions = [line.replace("\u00a0", " ") for line in lines if re.match(r"(Table|Figure)\u00a0\d", line)]
+        self.assertEqual(captions, ["Table 1. First table.", "Table 2. Second, standalone.",
+                                    "Table 3. Third table.", "Figure 1. A figure.",
+                                    "Table 4. Fourth, standalone."])
+
+
+if __name__ == "__main__":
+    unittest.main()

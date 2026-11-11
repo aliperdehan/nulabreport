@@ -272,20 +272,76 @@ local function is_marker(inline, class)
   return inline.t == "Span" and inline.classes:includes(class)
 end
 
--- \LabCaptionBegin{figure} text... \LabCaptionEnd  ->  "Figure N. text" in the template's caption style
+-- The figure and table numbers, all sources together and in document order. pdfmd has numbered the native tables, the
+-- figures and the chemicals tables already (from LaTeX's own numbers where it has them: `helpers.labels()`); this
+-- pass walks the document once, top-down, and
+--   * numbers each `\LabCaptionBegin{figure|table} text... \LabCaptionEnd` paragraph ("Figure N. text" in the
+--     template's caption style) from the label inside it, or else as the next number of its kind, and
+--   * numbers the native captions again the same way, so a standalone caption in between moves the later ones on
+--     instead of repeating a number (a caption pdfmd left alone for pandoc-crossref only moves the count).
+-- Where LaTeX gave a number (the report's .aux), that number is the one printed, as in number_caption of pdfmd.
 local function caption_paragraphs(doc, helpers)
+  local known = helpers.labels()
   local counters = {figure = 0, table = 0}
+  local function label_in(blocks, inlines)
+    local found
+    pandoc.Blocks(blocks or {pandoc.Plain(inlines or {})}):walk({Span = function(span)
+      if not found and span.classes:includes("pdfmd-anchor") then found = span.identifier end
+    end})
+    return found or ""
+  end
+  local function number_of(kind, identifier)
+    local entry = identifier ~= "" and known[identifier] or nil
+    local number
+    if entry and entry.num and entry.num ~= "" then
+      number = entry.num
+      counters[kind] = tonumber(number) or counters[kind] + 1
+    else
+      counters[kind] = counters[kind] + 1
+      number = tostring(counters[kind])
+    end
+    return number
+  end
+  -- a numbered native caption: its first inline is pdfmd's "Table\u{00A0}3. " (or pandoc-crossref's own, kept)
+  local function native(el, kind)
+    local caption = el.caption
+    if not caption or not caption.long or #caption.long == 0 then return nil end
+    local first = caption.long[1]
+    if first.t ~= "Plain" and first.t ~= "Para" then return nil end
+    local changed = false
+    local title = (kind == "table") and "Table" or "Figure"
+    local lead = first.content[1]
+    local identifier = el.identifier or (el.attr and el.attr.identifier) or ""
+    if identifier == "" then identifier = label_in(caption.long) end
+    local text = lead and lead.t == "Str" and lead.text or ""
+    local label, _, sep = text:match("^(%a+)\u{00A0}(%d+)(.*)$")
+    if label == title and sep then
+      first.content[1] = pandoc.Str(title .. "\u{00A0}" .. number_of(kind, identifier) .. sep)
+      changed = true
+    elseif identifier:match(kind == "figure" and "^fig:" or "^tbl:") then
+      local own = stringify(first.content):gsub("\u{00A0}", " ")
+      local number = own:match("^" .. title .. "%s*(%d+)")
+      if number then counters[kind] = tonumber(number) end     -- numbered by pandoc-crossref: counted, not changed
+    end
+    return changed and el or nil
+  end
   return doc:walk({
+    traverse = "topdown",
+    Table = function(t) return native(t, "table") end,
+    Figure = function(f) return native(f, "figure") end,
     Para = function(p)
       local first, last = p.content[1], p.content[#p.content]
       if first and last and is_marker(first, "lab-caption-begin") and is_marker(last, "lab-caption-end") then
         local kind = (first.attributes["kind"] or "figure"):lower()
         if kind ~= "table" then kind = "figure" end
-        counters[kind] = counters[kind] + 1
         local inlines = {}
         for i = 2, #p.content - 1 do inlines[#inlines + 1] = p.content[i] end
         while #inlines > 0 and (inlines[1].t == "Space" or inlines[1].t == "SoftBreak") do table.remove(inlines, 1) end
-        table.insert(inlines, 1, pandoc.Str((kind == "table" and "Table" or "Figure") .. "\u{00A0}" .. counters[kind] .. ".\u{00A0}"))
+        while #inlines > 0 and (inlines[#inlines].t == "Space" or inlines[#inlines].t == "SoftBreak") do
+          table.remove(inlines)
+        end
+        local number = number_of(kind, label_in(nil, inlines))
+        table.insert(inlines, 1, pandoc.Str((kind == "table" and "Table" or "Figure") .. "\u{00A0}" .. number .. ".\u{00A0}"))
         local style = (kind == "table") and "Table Caption" or "Image Caption"
         return pandoc.Div({pandoc.Para(inlines)}, pandoc.Attr("", {}, {{"custom-style", style}}))
       end

@@ -17,6 +17,19 @@ check an install is not stale.
 
 ---
 
+## v1.31.31 — 2026-11-12
+
+**N3.2: figure and table numbers in Word run in document order across every caption source.** The Word profile
+numbered a standalone `\LabCaptionBegin{table}` caption from a counter of its own, so a markdown table followed by one
+gave two "Table 1" captions, and the native, figure and chemicals-table captions went on counting without it.
+`caption_paragraphs` in `office/nulabreport-office.lua` is now one top-down pass over the document: a standalone
+caption takes LaTeX's number from its `\label` (the report's `.aux`, through pdfmd's `helpers.labels()`) or else the next
+number of its kind, and the captions pdfmd had numbered already are renumbered the same way, so a caption in between
+moves the later ones on. A caption pandoc-crossref numbered only moves the count. The first test of
+`dependencies/test_office_lua.py` (a real `pdfmd report.md -o report.docx` build, skipped without pdfmd and Pandoc)
+fails before the change (two tables read "Table 2") and passes after it. No threshold added. The `.sty` changed only in
+its version string.
+
 ## v1.31.30 — 2026-11-12
 
 **N5.7: `scan_clean.py` says so when the JPEG cannot meet `--target-kb`.**
