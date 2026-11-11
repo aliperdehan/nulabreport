@@ -17,6 +17,13 @@ check an install is not stale.
 
 ---
 
+## v1.31.15 — 2026-11-11
+
+**N6.6: sandbox setup installs and checks NumPy.** The smoke test uses it
+for scan, spectrum and geometry checks. A regression runs setup with stubbed
+package managers, reproducing the omission before the fix and checking both
+the installation request and import report afterwards. No new threshold.
+
 ## v1.31.14 — 2026-11-11
 
 **N6.5: the parts fingerprint includes its linked TeX inputs.** Changes to
