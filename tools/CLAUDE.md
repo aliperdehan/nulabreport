@@ -520,6 +520,9 @@ python3 gc_tool.py verify NEW.RAW xcalibur_export.csv              # new instrum
 - **Integrate the file you plot.** The peak list's `apex_y`/`label_y` are
   on the plotted CSV's scale, so a cropped, baseline-corrected CSV needs
   its own `integrate --baseline none` run.
+  Missing samples split the trace into independent finite segments. Peaks
+  whose boundary search reaches a gap are omitted in auto mode; requesting
+  one explicitly gives a diagnostic. Excluded time never contributes area.
 - **Saturated peaks** (LR4 groups 4 and 5: 2.6 × 10⁷ and 7.3 × 10⁷ counts, real
   and also in the lab's own export): pass `--ymax`. The tool pins the label
   and adds `restrict y to domain*`; without that, TeX overflows on every

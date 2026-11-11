@@ -48,7 +48,7 @@
 
 \title{\textbf{\color{numaroon}nulabreport}\\[2pt]
   \large NU chemistry lab-report house style for pandoc + \LaTeX}
-\author{Version 1.31.8 --- 11 November 2026}
+\author{Version 1.31.9 --- 11 November 2026}
 \date{}
 
 \begin{document}
@@ -312,7 +312,7 @@ title page; the real current version is always whatever
 \toprule
 \textbf{Component} & \textbf{Version} & \textbf{Notes} \\
 \midrule \endhead
-\texttt{nulabreport.sty} & 1.31.8 & the version of record; bump it and add a
+\texttt{nulabreport.sty} & 1.31.9 & the version of record; bump it and add a
   \texttt{docs/CHANGELOG.md} entry in the same change \\
 \texttt{nulabreport.lua}, \texttt{update.py} & --- & no version of their own
   (the Lua header's used to be kept in step; nothing read it, so it was
@@ -3000,7 +3000,10 @@ example), with area~\% over the analytes only and, given
 \texttt{--known}, known~\% and \%~error. \textbf{Integrate the file you
 plot} --- a cropped/baseline-corrected CSV needs its own
 \texttt{integrate --baseline none} run, since the peak list's y-values are
-on the plotted CSV's own scale. A saturated peak needs \texttt{--ymax}
+on the plotted CSV's own scale. Missing samples split the trace into finite
+segments; excluded time never contributes area. Auto mode omits peaks whose
+boundaries reach a gap; requesting one explicitly gives a diagnostic.
+A saturated peak needs \texttt{--ymax}
 passed explicitly, or TeX overflows on every label in the figure, not just
 that one.
 

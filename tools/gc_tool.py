@@ -153,6 +153,12 @@ CLOSEST in time within --window (default 0.08 min), never the tallest one
 in the window -- the same lesson spa_tool.py's find_peaks_manual() learned
 on IR shoulders (see tools/CLAUDE.md).
 
+Missing samples (including crop --exclude's NaNs) split the trace into
+independent finite segments for noise, smoothing, baseline and measurement.
+A peak whose boundary search reaches a gap is unresolved: auto mode omits
+it; requesting it explicitly stops with a missing-samples diagnostic. No
+area is interpolated across an exclusion.
+
 Validation, LR4 group 1, anchors 2.5,4.5,6.6,8.0,8.5,8.97,9.6 (LR4's own
 hand/earlier-session numbers in brackets):
     h:        8895 [9351]  17841 [18374]  37784 [38579]  40550 [41381]  78982 [78587]
@@ -381,6 +387,10 @@ def smooth(y, w=5):
 
 def noise_sigma(y):
     d = np.diff(y)
+    # Only adjacent observed samples contribute; never difference across a gap.
+    d = d[np.isfinite(d)]
+    if not len(d):
+        return 0.0
     return 1.4826 * np.median(np.abs(d - np.median(d))) / np.sqrt(2)
 
 
@@ -456,12 +466,13 @@ def estimate_baseline(t, ys, spec="auto", snip_min=0.6):
     return np.interp(t, anchors, ay)
 
 
-def _walk(cs, i, step, level, flat_run=3):
+def _walk(cs, i, step, level, flat_run=3, missing_edge=False):
     """From apex i, walk in direction step (+1/-1) along the baseline-
     corrected smoothed trace cs until it has stayed below `level` (~3 noise
     sigma: back at baseline) for flat_run points, or has risen again by
     more than 2*level above the lowest point passed (a valley between
-    overlapping peaks: drop-line split at that lowest point)."""
+    overlapping peaks: drop-line split at that lowest point). Returns None
+    if it reaches an edge marked as missing before either condition."""
     n = len(cs)
     j = i
     below = 0
@@ -475,15 +486,17 @@ def _walk(cs, i, step, level, flat_run=3):
         below = below + 1 if cs[j] < level else 0
         if below >= flat_run:
             return j
-    return j
+    return None if missing_edge else j
 
 
-def measure_peak(t, y, ys, base, i, level):
+def measure_peak(t, y, ys, base, i, level, missing_left=False, missing_right=False):
     """Everything about one peak whose smoothed apex index is i, measured
-    above the whole-trace baseline `base`."""
+    above the segment baseline `base`; None if its window reaches a gap."""
     cs = ys - base
-    a = _walk(cs, i, -1, level)
-    b = _walk(cs, i, +1, level)
+    a = _walk(cs, i, -1, level, missing_edge=missing_left)
+    b = _walk(cs, i, +1, level, missing_edge=missing_right)
+    if a is None or b is None:
+        return None
     # parabolic apex on the smoothed trace
     off = 0.0
     if 0 < i < len(ys) - 1:
@@ -517,21 +530,42 @@ def find_peaks(t, y, min_prominence=20.0, wanted=None, window=0.08, baseline="au
     """Auto mode (wanted=None): every candidate. Manual mode: wanted is a list
     of (tR, name, is_solvent); each takes the candidate CLOSEST in time
     within +/-window (docstring sec. 4)."""
-    ok = np.isfinite(y)          # a cropped CSV may carry nan gaps
-    t, y = t[ok], y[ok]
-    ys = smooth(y)
-    sigma = noise_sigma(y)
-    base = estimate_baseline(t, ys, baseline)
-    level = 3 * sigma / np.sqrt(5)      # 3 sigma of the 5-point-averaged trace
-    cands = candidate_apexes(ys, sigma, min_prominence if wanted is None else 3.0)
+    ok = np.isfinite(t) & np.isfinite(y)   # a cropped CSV may carry nan gaps
+    sigma = noise_sigma(np.where(ok, y, np.nan))
+    # Keep each contiguous finite run separate throughout smoothing, baseline
+    # estimation, candidate detection and integration. Masking out NaNs would
+    # join unrelated edges and integrate a straight line across excluded time.
+    edges = np.diff(np.r_[False, ok, False].astype(int))
+    cands = []
+    for start, stop in zip(np.flatnonzero(edges == 1), np.flatnonzero(edges == -1)):
+        if stop - start < 3:           # an apex needs neighbours on both sides
+            continue
+        ts, raw = t[start:stop], y[start:stop]
+        segment_sigma = noise_sigma(raw)
+        level = 3 * segment_sigma / np.sqrt(5)  # noise of the 5-point-averaged trace
+        ys = smooth(raw)
+        base = estimate_baseline(ts, ys, baseline)
+        for i, _ in candidate_apexes(ys, segment_sigma, min_prominence if wanted is None else 3.0):
+            cands.append((ts[i], start, stop, ts, raw, ys, base, i, level))
+
+    def measured(candidate):
+        _, start, stop, ts, raw, ys, base, i, level = candidate
+        p = measure_peak(ts, raw, ys, base, i, level,
+                         missing_left=start > 0, missing_right=stop < len(t))
+        if p is not None:
+            p["i"] += int(start)       # index in the input, including gaps
+        return p
+
     peaks = []
     if wanted is None:
-        for i, _ in cands:
-            p = measure_peak(t, y, ys, base, i, level)
+        for candidate in cands:
+            p = measured(candidate)
+            if p is None:
+                continue
             p.update(name="", solvent=False)
             peaks.append(p)
     else:
-        ct = np.array([t[i] for i, _ in cands])
+        ct = np.array([c[0] for c in cands])
         for want, name, solvent in wanted:
             if not len(ct):
                 raise SystemExit("no candidate peaks at all -- is this a chromatogram?")
@@ -539,7 +573,10 @@ def find_peaks(t, y, min_prominence=20.0, wanted=None, window=0.08, baseline="au
             if abs(ct[j] - want) > window:
                 raise SystemExit(f"no peak within {window} min of {want} ({name}); "
                                  f"nearest candidate is at {ct[j]:.3f} min")
-            p = measure_peak(t, y, ys, base, cands[j][0], level)
+            p = measured(cands[j])
+            if p is None:
+                raise SystemExit(f"peak near {want} ({name}) reaches missing samples; "
+                                 "its measurement is unresolved")
             p.update(name=name, solvent=solvent, requested=want)
             peaks.append(p)
     for key, pkey in (("area", "pct"), ("tri_area", "tri_pct")):

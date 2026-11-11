@@ -996,6 +996,13 @@ then pass "a report with a table inside multicols builds"
 else fail "a report with a table inside multicols does not build"; sed -n '1,12p' mcol-build.txt; fi
 
 echo
+echo "== gc_tool.py regressions =="
+need_py gc_tool numpy
+if python3 "$HERE/dependencies/test_gc_tool.py" > "$WORK/gc-regressions.txt" 2>&1
+then pass "gc_tool synthetic measurements"
+else fail "gc_tool synthetic measurements"; cat "$WORK/gc-regressions.txt"; fi
+
+echo
 echo "== update.py (v1.23.0) =="
 # A classmate's own library must survive an update: one of her compounds is
 # not in the package, one package compound is missing from hers, and one she

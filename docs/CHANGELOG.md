@@ -17,6 +17,23 @@ check an install is not stale.
 
 ---
 
+## v1.31.9 — 2026-11-11
+
+**N5.1: GC exclusions no longer acquire interpolated area.** `gc_tool.py`
+keeps contiguous finite segments separate for noise estimation, smoothing,
+baselines, apex detection and measurement. A boundary search that reaches
+missing samples is unresolved: auto mode omits that peak; manual mode gives
+a diagnostic. Returned apex indices refer to the original input. No new
+threshold: the minimum segment length follows the three samples needed for
+an apex, and the existing noise and boundary rules are retained.
+
+Verified: the new GC regression suite first reproduced the fabricated area
+and then passed. It covers peaks truncated on either side, complete peaks
+on both sides of an exclusion (matching independent segment runs under all
+four baseline modes), finite integration windows and percentages, and empty
+or isolated finite runs. The suite runs in the smoke harness. Manual and
+tool notes updated.
+
 ## v1.31.8 — 2026-11-11
 
 **N4.3: absent tick marks give a calibration diagnostic.**
