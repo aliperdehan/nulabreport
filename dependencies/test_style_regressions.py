@@ -17,7 +17,7 @@ WORK = ROOT / "backups" / "style-regressions"
 @unittest.skipUnless(shutil.which("lualatex") and shutil.which("pdftotext"),
                      "needs LuaLaTeX and Poppler")
 class StyleTests(unittest.TestCase):
-    def build(self, name, body, preamble="", options="", passes=1, setup="", files=None):
+    def build(self, name, body, preamble="", options="", passes=1, setup="", files=None, expect_error=False):
         folder = WORK / name
         folder.mkdir(parents=True, exist_ok=True)
         for filename, content in (files or {}).items():
@@ -31,12 +31,21 @@ class StyleTests(unittest.TestCase):
         env = {**os.environ, "TEXINPUTS": ":".join((".", str(ROOT), str(ROOT / "assets"),
                                       str(ROOT / "dependencies/vendor/chemfig"),
                                       os.environ.get("TEXINPUTS", ""))),
+               # The checkout may be installed through a recursive TEXMFHOME
+               # link; isolate it so builds cannot read each other's .aux files.
+               "TEXMFHOME": str(WORK / "texmf-home"),
                "TEXMFVAR": str(WORK / "texmf-var"), "TEXMFCONFIG": str(WORK / "texmf-config"),
                "XDG_CACHE_HOME": str(WORK / "cache")}
+        (folder / "test.pdf").unlink(missing_ok=True)
         for _ in range(passes):
-            result = subprocess.run(["lualatex", "-interaction=nonstopmode", "-halt-on-error", "test.tex"],
+            result = subprocess.run(["lualatex", "-interaction=nonstopmode",
+                                     *([] if expect_error else ["-halt-on-error"]), "test.tex"],
                                     cwd=folder, env=env, capture_output=True, text=True, timeout=120)
-            self.assertEqual(result.returncode, 0, (result.stdout + result.stderr)[-6000:])
+            if expect_error:
+                self.assertNotEqual(result.returncode, 0, result.stdout + result.stderr)
+                self.assertTrue((folder / "test.pdf").exists(), (result.stdout + result.stderr)[-6000:])
+            else:
+                self.assertEqual(result.returncode, 0, (result.stdout + result.stderr)[-6000:])
         return folder
 
     def text(self, folder):
@@ -165,6 +174,32 @@ ANCHOR.
         replay_folder = self.build("plot-font-replay", replay, setup=font_probe)
         actual = re.findall(r"REGFONT=(.*)", (replay_folder / "test.log").read_text(encoding="utf-8"))
         self.assertEqual(actual, expected)
+
+    def test_empty_overlay_palette(self):
+        probe = r"""
+\makeatletter
+\let\regpick\Lab@ovpick
+\renewcommand{\Lab@ovpick}[1]{\regpick{#1}\typeout{REGCOLOUR=\Lab@tc}}
+\makeatother
+"""
+        for own_colours in (True, False):
+            with self.subTest(own_colours=own_colours):
+                second = "trace color=green" if own_colours else ""
+                body = (r"\irspectrumoverlay[overlay colors={}][none]{"
+                        r"\irpanel{trace.csv}{trace color=blue}{}"
+                        r"\irpanel{trace.csv}{" + second + "}{} }{}")
+                folder = self.build("empty-palette-" + str(own_colours), body, setup=probe,
+                                    files={"trace.csv": "wavenumber,transmittance\n4000,90\n2000,60\n500,90\n"},
+                                    expect_error=not own_colours)
+                log = (folder / "test.log").read_text(encoding="utf-8")
+                self.assertEqual(re.findall(r"REGCOLOUR=(.*)", log),
+                                 ["blue", "green" if own_colours else "nuirred"])
+                if own_colours:
+                    self.assertNotIn("overlay-palette-short", log)
+                    self.assertNotIn("Package nulabreport Warning", log)
+                else:
+                    self.assertIn("Empty `overlay colors' palette", " ".join(log.split()))
+                    self.assertNotIn("Division by zero", log)
 
 
 if __name__ == "__main__":

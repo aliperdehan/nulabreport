@@ -12,7 +12,7 @@
 %  Manual: texdoc nulabreport  (or docs/nulabreport-manual.pdf in this package)
 % ==============================================================================
 \NeedsTeXFormat{LaTeX2e}
-\ProvidesPackage{nulabreport}[2026/11/12 v1.31.23 NU chemistry lab-report house style]
+\ProvidesPackage{nulabreport}[2026/11/12 v1.31.24 NU chemistry lab-report house style]
 
 % ---------------------------------------------------------------------------
 %  Course options. Each one only picks the right-hand half of the footer
@@ -3780,6 +3780,8 @@
 \tl_new:N \l__nulab_plot_tcol_tl
 \tl_new:N \l__nulab_plot_lcol_tl
 \clist_new:N \l__nulab_plot_ovcols_clist
+\cs_new_protected:Npn \Lab@ovdefaultpalette
+  { \clist_set:Nn \l__nulab_plot_ovcols_clist { black , nuirred } }
 \keys_define:nn { nulab/plot }
   {
     kind      .tl_set:N = \l__nulab_plot_kind_tl ,
@@ -3806,7 +3808,7 @@
     \tl_clear:N \l__nulab_plot_lcol_tl
     \tl_clear:N \l__nulab_plot_insets_tl
     \tl_clear:N \l__nulab_plot_integrals_tl
-    \clist_set:Nn \l__nulab_plot_ovcols_clist { black , nuirred }
+    \Lab@ovdefaultpalette
     \keys_set_known:nnN { nulab/plot } {#1} \l__nulab_plot_rest_tl
     \tl_if_blank:VT \l__nulab_plot_kind_tl
       { \msg_error:nn { nulabreport } { plot-no-kind } }
@@ -3996,12 +3998,24 @@
 % warning from \Lab@ovcheckpalette, if there are more traces than colours).
 \cs_new_protected:Npn \Lab@ovpick #1
   {
-    \tl_set:Nx \l__nulab_pick_l_tl
+    \tl_if_blank:VTF \l__nulab_panel_tcol_tl
       {
-        \clist_item:Nn \l__nulab_plot_ovcols_clist
-          { \int_eval:n { 1 + \int_mod:nn { #1 - 1 } { \clist_count:N \l__nulab_plot_ovcols_clist } } }
+        \clist_if_empty:NT \l__nulab_plot_ovcols_clist
+          {
+            \PackageError{nulabreport}{Empty~`overlay~colors'~palette}
+              {Give~overlay~colors~at~least~one~colour,~or~set~trace~color~on~every~panel.
+               ~Continuing~with~the~default~palette.}
+            \Lab@ovdefaultpalette
+          }
+        \Lab@ovcheckpalette{#1}
+        \tl_set:Nx \l__nulab_pick_l_tl
+          {
+            \clist_item:Nn \l__nulab_plot_ovcols_clist
+              { \int_eval:n { 1 + \int_mod:nn { #1 - 1 } { \clist_count:N \l__nulab_plot_ovcols_clist } } }
+          }
+        \exp_args:NV \Lab@pickcolors \l__nulab_pick_l_tl { \c_true_bool }
       }
-    \exp_args:NV \Lab@pickcolors \l__nulab_pick_l_tl { \c_true_bool }
+      { \Lab@pickcolors {} { \c_true_bool } }
   }
 \cs_new_protected:Npn \Lab@ovcheckpalette #1
   {
@@ -4488,7 +4502,6 @@
     \def\labpanel##1##2##3{\global\advance\Lab@ov@i\@ne
       \Lab@panelsplit{##2}{\Lab@ovscan}}%
     \let\irpanel\labpanel\let\chrompanel\labpanel#3}%
-  \Lab@ovcheckpalette{\the\Lab@ov@i}%
   \global\Lab@ov@i\z@
   \def\labpanel##1##2##3{\global\advance\Lab@ov@i\@ne
     \Lab@panelsplit{##2}{\Lab@ovpanel{#1}{##1}{##3}}}%

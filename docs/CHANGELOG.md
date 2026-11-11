@@ -17,6 +17,17 @@ check an install is not stale.
 
 ---
 
+## v1.31.24 — 2026-11-12
+
+**N2.4: overlays consult the palette only for panels without a trace colour.**
+An empty `overlay colors` list is harmless when every panel supplies
+`trace color`. Otherwise a specific package error names the empty option
+and restores the existing default palette before colour selection. Palette
+length warnings likewise apply only when a panel uses it. The LaTeX
+regression reproduces division by zero and checks explicit panel colours,
+the diagnostic and successful default-colour recovery in nonstop mode.
+The irspec excerpt markers are unchanged. No new threshold or palette.
+
 ## v1.31.23 — 2026-11-12
 
 **N2.3: plot cache keys and replay include the inherited font.** The
