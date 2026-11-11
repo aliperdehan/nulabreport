@@ -310,13 +310,24 @@ def despeckle(binary_arr, min_px=DESPECKLE_MIN_PX):
     return out
 
 
+def candidate_widths(w0, widths):
+    """Widths to try for an image w0 pixels wide, largest first, never
+    upscaling. An image narrower than the largest configured width is
+    also tried at its own width, so a small valid image has a candidate."""
+    cands = {w for w in widths if w <= w0}
+    if not widths or w0 < max(widths):
+        cands.add(w0)
+    return sorted(cands, reverse=True)
+
+
 def save_under_budget(binary_arr, out_path, target_kb=TARGET_KB, widths=WIDTHS):
     im = Image.fromarray(binary_arr, mode="L")
     w0 = im.size[0]
+    cands = candidate_widths(w0, widths)
+    if not cands:
+        sys.exit(f"{out_path}: no output width to try for a {w0}px-wide image")
     best = None
-    for width in widths:
-        if width > w0:
-            continue
+    for width in cands:
         h = int(im.size[1] * width / w0)
         resized = im.resize((width, h), Image.NEAREST) if width != w0 else im
         buf = io.BytesIO()

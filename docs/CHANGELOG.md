@@ -17,6 +17,17 @@ check an install is not stale.
 
 ---
 
+## v1.31.26 — 2026-11-12
+
+**N5.4: a small TLC image no longer crashes while saving.** Every default
+candidate width was at least 650 pixels, so a valid 500-pixel-wide image had
+no candidate and `save_under_budget()` raised `TypeError` after opening the
+output. An image narrower than the largest configured width is now also
+tried at its own width, and the function exits with a message before opening
+the output if no candidate exists. Wider images behave as before. New
+`dependencies/test_tlc_contour.py` saves a 500-pixel image (it raised
+before). No threshold. `nulabreport.sty`'s version string was not bumped.
+
 ## v1.31.25 — 2026-11-12
 
 **N5.3: GC batch inputs with the same file name no longer overwrite each
