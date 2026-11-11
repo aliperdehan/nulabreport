@@ -17,6 +17,13 @@ check an install is not stale.
 
 ---
 
+## v1.31.12 — 2026-11-11
+
+**N6.3: updater text uses UTF-8.** Library, metadata and changelog reads,
+merge writes and Git output decoding use UTF-8 independent of the system locale.
+The updater regression tests reproduce the failure under a simulated CP1252
+default and pass after the fix; Git decoding is checked too.
+
 ## v1.31.11 — 2026-11-11
 
 **N6.1: synchronisation preserves indented chemical entries and rejects

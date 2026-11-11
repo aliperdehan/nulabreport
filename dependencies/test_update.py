@@ -115,5 +115,29 @@ class LibraryMergeTests(unittest.TestCase):
             self.assertFalse((root / u.BACKUP_DIR).exists())
 
 
+class EncodingTests(unittest.TestCase):
+    def test_sync_reads_and_writes_utf8_under_legacy_default(self):
+        original_open = Path.open
+
+        def legacy_open(path, mode="r", *args, **kwargs):
+            if "b" not in mode and kwargs.get("encoding") in (None, "locale"):
+                kwargs["encoding"] = "cp1252"
+            return original_open(path, mode, *args, **kwargs)
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            mine, release = root / "nulab.bib", root / "release.bib"
+            mine.write_bytes("@misc{mine,title={Existing}}\n".encode("utf-8"))
+            release.write_bytes("@misc{new,title={Ł}}\n".encode("utf-8"))
+            with patch.object(Path, "open", legacy_open), contextlib.redirect_stdout(io.StringIO()):
+                self.assertTrue(u.sync_lib(mine, release, True, set(), "test"))
+            self.assertIn("Ł", mine.read_bytes().decode("utf-8"))
+
+    def test_git_decodes_utf8(self):
+        with patch.object(u.subprocess, "run") as run:
+            u.git("show", "HEAD:nulab.bib")
+        self.assertEqual(run.call_args.kwargs.get("encoding"), "utf-8")
+
+
 if __name__ == "__main__":
     unittest.main()

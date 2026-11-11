@@ -224,7 +224,7 @@ def backup(path):
 def package_version(root=PKG, text=None):
     if text is None:
         try:
-            text = (Path(root) / "nulabreport.sty").read_text(errors="replace")
+            text = (Path(root) / "nulabreport.sty").read_text(encoding="utf-8", errors="replace")
         except OSError:
             return None
     m = re.search(r"\\ProvidesPackage\{nulabreport\}\[[^\]]*?\bv(\d+\.\d+\.\d+)", text)
@@ -238,7 +238,7 @@ def vkey(v):
 def changelog_digest(since, upto, changelog_text=None):
     """Headline + first line of each bullet for versions in (since, upto]."""
     try:
-        text = changelog_text or (PKG / "docs" / "CHANGELOG.md").read_text()
+        text = changelog_text or (PKG / "docs" / "CHANGELOG.md").read_text(encoding="utf-8")
     except OSError:
         return []
     out, cur, take = [], None, False
@@ -276,8 +276,8 @@ def sync_lib(mine_path, up_path, apply, take, version, verbose=True,
              base=None):
     kind = kind_of(mine_path)
     try:
-        mine_text = Path(mine_path).read_text()
-        up_text = Path(up_path).read_text()
+        mine_text = Path(mine_path).read_text(encoding="utf-8")
+        up_text = Path(up_path).read_text(encoding="utf-8")
         plan = plan_merge(mine_text, up_text, kind, base)
     except (ValueError, OSError) as e:
         bad(f"{mine_path}: {e}")
@@ -321,7 +321,7 @@ def sync_lib(mine_path, up_path, apply, take, version, verbose=True,
         return False
     b = backup(mine_path)
     tmp = Path(str(mine_path) + ".tmp")
-    tmp.write_text(new_text)
+    tmp.write_text(new_text, encoding="utf-8")
     os.replace(tmp, mine_path)
     ok(f"written; previous copy saved as {b}")
     return True
@@ -351,7 +351,7 @@ def find_targets(paths):
 def load_record(folder):
     """What the release looked like when this folder was last synced."""
     try:
-        return json.loads((folder / SYNC_RECORD).read_text())
+        return json.loads((folder / SYNC_RECORD).read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return {}
 
@@ -400,7 +400,7 @@ def cmd_sync(a):
             failures += 1
         else:
             synced.setdefault(folder_of(t), {})[t.name] = entry_hashes(
-                (PKG / t.name).read_text(), kind_of(t))
+                (PKG / t.name).read_text(encoding="utf-8"), kind_of(t))
         touched.add(folder_of(t))
     if take - TAKEN:
         warn(f"--take: no differing entry named "
@@ -419,7 +419,7 @@ def cmd_sync(a):
             rec["version"] = ver
             rec["date"] = datetime.date.today().isoformat()
             rec.setdefault("entries", {}).update(synced.get(f, {}))
-            (f / SYNC_RECORD).write_text(json.dumps(rec, indent=0) + "\n")
+            (f / SYNC_RECORD).write_text(json.dumps(rec, indent=0) + "\n", encoding="utf-8")
     if not a.apply:
         print(f"\n  {D}Nothing was changed. Re-run with --apply to write.{O}")
     return 1 if failures else 0
@@ -430,7 +430,7 @@ def cmd_sync(a):
 # --------------------------------------------------------------------------
 def git(*args, check=False):
     return subprocess.run(["git", "-C", str(PKG), *args], text=True,
-                          capture_output=True, check=check)
+                          capture_output=True, check=check, encoding="utf-8")
 
 
 def is_git():
@@ -519,7 +519,7 @@ def cmd_pull(a):
     for name in LIBS:
         if name in mod:
             up_text = git("show", f"@{{u}}:{name}").stdout
-            plan = plan_merge((PKG / name).read_text(), up_text, kind_of(name),
+            plan = plan_merge((PKG / name).read_text(encoding="utf-8"), up_text, kind_of(name),
                               entry_hashes(git("show", f"HEAD:{name}").stdout,
                                            kind_of(name)))
             print(f"  {name} has your own edits: they will be kept. "
@@ -534,7 +534,7 @@ def cmd_pull(a):
         return 0
     saved, bases = {}, {}
     for name in mod:
-        saved[name] = (PKG / name).read_text()
+        saved[name] = (PKG / name).read_text(encoding="utf-8")
         bases[name] = entry_hashes(git("show", f"HEAD:{name}").stdout,
                                    kind_of(name))
         backup(PKG / name)
@@ -542,15 +542,15 @@ def cmd_pull(a):
     r = git("merge", "--ff-only", "@{u}")
     if r.returncode:
         for name, text in saved.items():
-            (PKG / name).write_text(text)
+            (PKG / name).write_text(text, encoding="utf-8")
         bad("could not fast-forward (local commits?). Nothing lost:")
         print(r.stderr)
         return 1
     for name, text in saved.items():
-        plan = plan_merge(text, (PKG / name).read_text(), kind_of(name),
+        plan = plan_merge(text, (PKG / name).read_text(encoding="utf-8"), kind_of(name),
                           bases[name])
         (PKG / name).write_text(apply_merge(text, plan, set(),
-                                            f"v{package_version()}"))
+                                            f"v{package_version()}"), encoding="utf-8")
         ok(f"{name}: your entries kept, release additions merged")
     ok(f"now at v{package_version()}")
     info("next: python3 scripts/update.py sync <your report folders> [--apply]")
@@ -591,7 +591,7 @@ def _pull_overlay(a, ver):
     if ver and new_ver and vkey(ver) < vkey(new_ver):
         print()
         for l in changelog_digest(ver, new_ver, (
-                src / "docs" / "CHANGELOG.md").read_text()
+                src / "docs" / "CHANGELOG.md").read_text(encoding="utf-8")
                 if (src / "docs" / "CHANGELOG.md").exists() else None)[:80]:
             print(f"    {l}")
     if not a.apply:
