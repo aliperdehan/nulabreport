@@ -92,6 +92,10 @@ def same(a, b, what, tol=0.05):
     " \\irpanel{ir/plain/reagent_plain.csv}{}{3320.8/62}}{Overlay, blue and green.}\n"
     "\\irspectrumoverlay{\\irpanel{ir/plain/product_plain.csv}{}{3279.4/75.47}\n"
     " \\irpanel{ir/plain/reagent_plain.csv}{}{3320.8/62}}{Overlay, default colours.}\n"
+    '{\\irspectrum[][none]{ir/plain/product_plain.csv}{Transmittance \\%}{}{}}\n'
+    '{\\sffamily \\irspectrum[][none]{ir/plain/product_plain.csv}{Transmittance \\%}{}{}}\n'
+    '{\\bfseries \\irspectrum[][none]{ir/plain/product_plain.csv}{Transmittance \\%}{}{}}\n'
+    '{\\itshape \\irspectrum[][none]{ir/plain/product_plain.csv}{Transmittance \\%}{}{}}\n'
     "```\n")
 
 def schemes(sep):

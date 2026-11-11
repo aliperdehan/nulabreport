@@ -17,6 +17,16 @@ check an install is not stale.
 
 ---
 
+## v1.31.23 — 2026-11-12
+
+**N2.3: plot cache keys and replay include the inherited font.** The
+shared cache context records encoding, family, series and shape alongside
+size and baseline spacing. A LaTeX regression first reproduces identical
+keys for Roman, sans, bold and italic plots, then checks distinct keys and
+replays each context to verify its complete font selection. The existing
+pdfmd cache comparison also includes these four identical plot calls.
+The irspec excerpt markers are unchanged. No new threshold.
+
 ## v1.31.22 — 2026-11-12
 
 **N2.2: bare captions travel with their dedicated spectrum pages.**

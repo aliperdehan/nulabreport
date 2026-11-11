@@ -4,6 +4,7 @@ Run with Python, optionally selecting a unittest method. These are direct
 package tests, not substitutes for the smoke harness's pdfmd builds.
 """
 import os
+import re
 from pathlib import Path
 import shutil
 import subprocess
@@ -141,6 +142,29 @@ ANCHOR.
                 if other != caption:
                     self.assertNotIn(other, page)
         self.assertIn("ANCHOR", pages[1])
+
+    def test_plot_cache_font_context(self):
+        font_probe = r"""
+\makeatletter
+\newcommand{\regfont}{\typeout{REGFONT=\f@encoding|\f@family|\f@series|\f@shape}}
+\makeatother
+"""
+        plot = r"\regfont\irspectrum[][none]{trace.csv}{Transmittance \%}{}{}"
+        body = "\n".join("{" + font + plot + "}\n" for font in
+                         ("", r"\sffamily ", r"\bfseries ", r"\itshape "))
+        folder = self.build("plot-fonts", body, r"\def\LabPlotCacheDir{missing/}",
+                            setup=font_probe,
+                            files={"trace.csv": "wavenumber,transmittance\n4000,90\n2000,60\n500,90\n"})
+        requests = [line.split("@@|@@") for line in
+                    (folder / "test.plotreq").read_text(encoding="utf-8").splitlines()]
+        self.assertEqual(len(requests), 4)
+        self.assertEqual(len({request[0] for request in requests}), 4)
+        expected = re.findall(r"REGFONT=(.*)", (folder / "test.log").read_text(encoding="utf-8"))
+        replay = "\n".join(r"\begingroup\ExplSyntaxOn" + "\n" + request[3] + "\n" +
+                           r"\ExplSyntaxOff\regfont Font.\par\endgroup" for request in requests)
+        replay_folder = self.build("plot-font-replay", replay, setup=font_probe)
+        actual = re.findall(r"REGFONT=(.*)", (replay_folder / "test.log").read_text(encoding="utf-8"))
+        self.assertEqual(actual, expected)
 
 
 if __name__ == "__main__":

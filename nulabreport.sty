@@ -12,7 +12,7 @@
 %  Manual: texdoc nulabreport  (or docs/nulabreport-manual.pdf in this package)
 % ==============================================================================
 \NeedsTeXFormat{LaTeX2e}
-\ProvidesPackage{nulabreport}[2026/11/12 v1.31.22 NU chemistry lab-report house style]
+\ProvidesPackage{nulabreport}[2026/11/12 v1.31.23 NU chemistry lab-report house style]
 
 % ---------------------------------------------------------------------------
 %  Course options. Each one only picks the right-hand half of the footer
@@ -5104,7 +5104,7 @@
 % When on, each whole plot picture -- \Lab@plotbody (single), \Lab@stackbody
 % (stack and \irspectrumpage) and \Lab@overlaybody -- is looked up by a key:
 % the md5 of the macro's name, its arguments and the layout it reads (text
-% height/width, line width, font size, float fractions). A HIT includes the PDF
+% height/width, line width, font selection and size, float fractions). A HIT includes the PDF
 % pdfmd stored for that key, at the stored size, instead of typesetting; a MISS
 % typesets exactly as before and appends the call to \jobname.plotreq, which
 % pdfmd renders afterwards in a standalone job (\LabPlotRender defined: no
@@ -5165,6 +5165,10 @@
       \noexpand\columnwidth=\the\columnwidth\space
       \noexpand\def\noexpand\topfraction{\topfraction}%
       \noexpand\def\noexpand\textfraction{\textfraction}%
+      \noexpand\fontencoding{\f@encoding}%
+      \noexpand\fontfamily{\f@family}%
+      \noexpand\fontseries{\f@series}%
+      \noexpand\fontshape{\f@shape}%
       \noexpand\fontsize{\f@size}{\f@baselineskip}\noexpand\selectfont
       \Lab@pc@state\unexpanded\expandafter{\Lab@pc@extra}}%
     \edef\Lab@pc@src{\string#1\detokenize{#3}\detokenize\expandafter{\Lab@pc@ctx}}%
