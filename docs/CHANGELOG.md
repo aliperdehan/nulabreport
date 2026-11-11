@@ -17,6 +17,14 @@ check an install is not stale.
 
 ---
 
+## v1.31.5 — 2026-11-11
+
+The manual disables hyphen ligatures in its typewriter font, so command-line
+options such as `--flatten` print and copy with both hyphens. Roman text keeps
+its usual en and em dashes. The rebuilt manual's extracted text has 32 en
+dashes, down from 141; the 109 removed were in the monospace font. A separate
+LuaLaTeX probe checked both `--` and `---` in monospace alongside roman dashes.
+
 ## v1.31.4 — 2026-11-10
 
 **`tools/scan_clean.py --flatten`: its five other numbers are options.** v1.31.2 left the scale of the paper-white
