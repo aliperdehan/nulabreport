@@ -12,7 +12,7 @@
 %  Manual: texdoc nulabreport  (or docs/nulabreport-manual.pdf in this package)
 % ==============================================================================
 \NeedsTeXFormat{LaTeX2e}
-\ProvidesPackage{nulabreport}[2026/11/12 v1.31.18 NU chemistry lab-report house style]
+\ProvidesPackage{nulabreport}[2026/11/12 v1.31.19 NU chemistry lab-report house style]
 
 % ---------------------------------------------------------------------------
 %  Course options. Each one only picks the right-hand half of the footer
@@ -503,7 +503,7 @@
 % "VII." does not collide with REFERENCES.
 % Roman numerals (I, II, III...) are one convention; plenty of students use
 % Arabic. \labsetup{secnumbers=roman|arabic|none}
-\newcommand{\LabSecNumeral}{\Roman{section}}
+\newcommand{\LabSecNumeral}{\thesection}
 \newlength{\LabSecNumW}
 \newcommand{\LabSecLabel}{%
   \settowidth{\LabSecNumW}{\LabSecNumeral.}%
@@ -522,10 +522,10 @@
       \PackageWarning{nulabreport}{secnumbers=roman applies to the house
         headings only; headings=latex keeps arabic numbering}%
     \else
-      \renewcommand{\LabSecNumeral}{\Roman{section}}\setcounter{secnumdepth}{1}%
+      \renewcommand{\thesection}{\Roman{section}}\setcounter{secnumdepth}{1}%
     \fi
   \else\ifx\Lab@sn\Lab@sn@a
-    \renewcommand{\LabSecNumeral}{\arabic{section}}%
+    \renewcommand{\thesection}{\arabic{section}}%
     \ifLab@latexheadings \setcounter{secnumdepth}{3}\else
       \setcounter{secnumdepth}{1}\fi
   \else\ifx\Lab@sn\Lab@sn@n
@@ -560,7 +560,7 @@
     {\normalfont\normalsize\bfseries}{}{0pt}{}%
   \titlespacing{\subsubsection}{0pt}{0pt}{0pt}%
   \Lab@headings@paragraph{0pt}{0.5em}%
-  \renewcommand{\LabSecNumeral}{\Roman{section}}%
+  \renewcommand{\thesection}{\Roman{section}}%
   \setcounter{secnumdepth}{1}}
 \newcommand{\Lab@headings@latex}{%
   \titleformat{\section}[block]
@@ -573,7 +573,7 @@
     {\normalfont\normalsize\bfseries}{\thesubsubsection}{1em}{}%
   \titlespacing{\subsubsection}{0pt}{3.25ex plus 1ex minus .2ex}{1.5ex plus .2ex}%
   \Lab@headings@paragraph{3.25ex plus 1ex minus .2ex}{1em}%
-  \renewcommand{\LabSecNumeral}{\arabic{section}}%
+  \renewcommand{\thesection}{\arabic{section}}%
   % Depth 2, not the article class's 3: lab reports put a bare \subsubsection
   % (Glassware, Equipment...) straight under a \section, which at depth 3
   % prints "2.0.1". secnumbers=arabic asks for the full 1.1.1.
@@ -625,6 +625,7 @@
 % biochem numbers its headings itself, arabic: "1. INTRODUCTION", "3.1 Results:".
 % Nothing needs typing in the markdown (a typed "1. " would double up).
 \newcommand{\Lab@headings@biochem}{%
+  \renewcommand{\thesection}{\arabic{section}}%
   \titleformat{\section}[block]
     {\normalfont\normalsize\bfseries}{\thesection.}{0.5em}{\MakeUppercase}%
   \titleformat{\subsection}[block]

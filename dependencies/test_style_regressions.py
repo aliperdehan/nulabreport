@@ -76,6 +76,28 @@ class StyleTests(unittest.TestCase):
                                        capture_output=True, text=True, check=True).stdout
                 self.assertIn(font, fonts)
 
+    def test_section_numerals(self):
+        folder = self.build("section-numerals", r"""
+\tableofcontents
+\section{Roman}\label{sec:roman}
+\labsetup{secnumbers=arabic}
+\section{Arabic}\label{sec:arabic}
+\labsetup{headings=latex}
+\section{Latex}\label{sec:latex}
+\labsetup{headings=house}
+\section{House}\label{sec:house}
+\labsetup{secnumbers=none}
+\section{Unnumbered}
+Refs: \ref{sec:roman}, \ref{sec:arabic}, \ref{sec:latex}, \ref{sec:house}.
+""", passes=2)
+        aux = (folder / "test.aux").read_text(encoding="utf-8")
+        toc = (folder / "test.toc").read_text(encoding="utf-8")
+        for key, numeral in (("roman", "I"), ("arabic", "2"), ("latex", "3"), ("house", "IV")):
+            self.assertIn(r"\newlabel{sec:" + key + "}{{" + numeral + "}", aux)
+            self.assertIn(r"\numberline {" + numeral + "}", toc)
+        self.assertIn("Refs: I, 2, 3, IV.", self.text(folder))
+        self.assertIn(r"\contentsline {section}{Unnumbered}", toc)
+
 
 if __name__ == "__main__":
     unittest.main()

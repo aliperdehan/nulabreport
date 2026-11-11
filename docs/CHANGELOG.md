@@ -17,6 +17,15 @@ check an install is not stale.
 
 ---
 
+## v1.31.19 — 2026-11-12
+
+**N1.4: section numerals agree in headings, references and contents.**
+House and LaTeX heading styles and `secnumbers` now set `\thesection`;
+the house label derives from it. Biochemistry retains its Arabic default.
+A two-pass regression fails on the previous Arabic references under Roman
+headings and checks labels, references and contents across style switches,
+including unnumbered headings. No new threshold.
+
 ## v1.31.18 — 2026-11-12
 
 **N1.3: an explicitly selected maths font survives the default hook.**
