@@ -17,6 +17,20 @@ check an install is not stale.
 
 ---
 
+## v1.31.32 — 2026-11-12
+
+**N3.3: the Word rendering follows the `biochem` layout.** With `[biochem]` the Office profile fell through to the
+generic experiment form (no student ID, an Experiment No. and a Title row) and gave every heading a Roman numeral, so
+`# 1. Introduction` read "I.  1. INTRODUCTION". `office/nulabreport-office.lua` now has `biochem_form` (a centred bold
+underlined title, the subtitle under it, one line "Name: ... ID: ..." with the ID at a tab stop at `\LabBiochemIDpos`
+(0.63) of the text width, "Date performed" when `performed:` is set, and a rule under the last line; the ID comes from
+`studentid:` or `id:`, and a missing one warns as the PDF does) and `biochem_headings` (arabic "1.  INTRODUCTION" and
+"1.1 Theory:" as `\Lab@headings@biochem` does; a heading the author numbered by hand is left as typed, not numbered
+twice, which is kinder than the PDF, where a typed number doubles). `paragraph` gained a `tab` property. The running
+head ("CHEM341L Fall 2026") is not drawn: it belongs to the reference template's header, outside the Lua. Tests in
+`dependencies/test_office_lua.py` fail before the change and pass after it; the other courses keep their Roman
+headings. The two figures kept (0.63 and the 9026-twip text width) are the `.sty`'s own and the cover's own.
+
 ## v1.31.31 — 2026-11-12
 
 **N3.2: figure and table numbers in Word run in document order across every caption source.** The Word profile

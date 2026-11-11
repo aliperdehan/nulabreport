@@ -100,6 +100,7 @@ local function paragraph(runs, props)
   if props.rule then
     ppr = ppr .. string.format('<w:pBdr><w:%s w:val="single" w:sz="4" w:space="1" w:color="auto"/></w:pBdr>', props.rule)
   end
+  if props.tab then ppr = ppr .. string.format('<w:tabs><w:tab w:val="left" w:pos="%d"/></w:tabs>', props.tab) end
   if props.height then   -- an empty paragraph of exactly this height (pt): a gap
     ppr = ppr .. string.format('<w:spacing w:before="0" w:after="0" w:line="%d" w:lineRule="exact"/>', props.height * 20)
   else
@@ -242,6 +243,35 @@ local function form(meta)
     table.concat(rows), "</w:tbl>"), xml(paragraph("", {after = 6}))}
 end
 
+-- the `biochem` form (nulabreport.sty, \LabBiochemTitleBlock): a centred bold underlined title, ONE line with the name at the
+-- left margin and the student ID from `\LabBiochemIDpos` (0.63) of the text width, both bold, "Date performed" under it
+-- when `performed:` is set, and a rule under the last line. No logo, no cover, no Experiment No. or Group fields.
+local BIOCHEM_ID_POS = 0.63        -- \LabBiochemIDpos of nulabreport.sty (measured on the Word reports)
+local TEXT_WIDTH = 9026            -- twips, the template's text width (the same figure as the cover's framePr)
+local function biochem_form(meta, helpers)
+  local authors = table.concat(meta_list(meta, "author"), ", ")
+  local id = meta_text(meta, "studentid")
+  if id == "" then id = meta_text(meta, "id") end
+  if id == "" then
+    helpers.warn("biochem needs a student ID: add `studentid: \"...\"' to the front matter")
+  end
+  local performed = meta_text(meta, "performed")
+  local subtitle = meta_text(meta, "subtitle")
+  local blocks = {}
+  local function add(raw) blocks[#blocks + 1] = xml(raw) end
+  add(paragraph(run(meta_text(meta, "title"), {bold = true, underline = true, size = 14}), {jc = "center", after = 4}))
+  if subtitle ~= "" then add(paragraph(run(subtitle, {size = 12}), {jc = "center", after = 4})) end
+  local has_performed = performed ~= ""
+  local line = paragraph({run("Name: " .. authors, {bold = true}), '<w:r><w:tab/></w:r>', run("ID: " .. id, {bold = true})},
+    {before = 6, after = has_performed and 2 or 6, rule = (not has_performed) and "bottom" or nil,
+     tab = math.floor(TEXT_WIDTH * BIOCHEM_ID_POS + 0.5)})
+  blocks[#blocks + 1] = xml(line)
+  if has_performed then
+    add(paragraph(run("Date performed: " .. long_date(performed), {bold = true}), {after = 6, rule = "bottom"}))
+  end
+  return blocks
+end
+
 ---------------------------------------------------------------------------
 -- headings and caption paragraphs
 
@@ -262,6 +292,30 @@ local function house_headings(doc)
       elseif h.level == 2 then
         local text = stringify(h.content)
         if not text:match("[:?]$") then table.insert(h.content, pandoc.Str(":")) end
+        return h
+      end
+    end,
+  })
+end
+
+-- `biochem` numbers its own headings, arabic: "1.  INTRODUCTION", "1.1 Theory:" (nulabreport.sty,
+-- \Lab@headings@biochem). A heading the author numbered by hand ("1. Introduction") is left as typed, not numbered twice.
+local function biochem_headings(doc)
+  local section, subsection = 0, 0
+  local function typed(content) return stringify(content):match("^%s*%d+[%.%d]*[%.%)]?%s") ~= nil end
+  return doc:walk({
+    Header = function(h)
+      if h.level == 1 then
+        section, subsection = section + 1, 0
+        local content = upper_inlines(h.content)
+        if not typed(h.content) then table.insert(content, 1, pandoc.Str(section .. ".\u{00A0}\u{00A0}")) end
+        h.content = content
+        return h
+      elseif h.level == 2 then
+        subsection = subsection + 1
+        local text = stringify(h.content)
+        if not text:match("[:?]$") then table.insert(h.content, pandoc.Str(":")) end
+        if not typed(h.content) then table.insert(h.content, 1, pandoc.Str(section .. "." .. subsection .. "\u{00A0}")) end
         return h
       end
     end,
@@ -554,7 +608,8 @@ return {
     local meta = doc.meta
     doc = caption_paragraphs(doc, helpers)
     doc = table_blocks(doc)
-    if not (options.latexheadings) then doc = house_headings(doc) end
+    if options.biochem then doc = biochem_headings(doc)
+    elseif not options.latexheadings then doc = house_headings(doc) end
     local front = {}
     -- a partial build (`report#results`) has no cover, as in the PDF: `partial-title: true` brings it back
     local partial = meta_text(meta, "pdfmd-partial") == "true" and meta_text(meta, "partial-title") ~= "true"
@@ -564,11 +619,13 @@ return {
       front = {}
     elseif options.titlepage then
       front = cover(meta, preamble, helpers)
+    elseif options.biochem then
+      front = biochem_form(meta, helpers)
     else
       front = form(meta)
     end
     if #front > 0 then
-      for _, key in ipairs({"title", "author", "date"}) do doc.meta[key] = nil end
+      for _, key in ipairs({"title", "author", "date", options.biochem and "subtitle" or "title"}) do doc.meta[key] = nil end
       local blocks = {}
       for _, b in ipairs(front) do blocks[#blocks + 1] = b end
       for _, b in ipairs(doc.blocks) do blocks[#blocks + 1] = b end

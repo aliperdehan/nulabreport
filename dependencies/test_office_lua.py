@@ -67,5 +67,26 @@ class OfficeCaptionTests(unittest.TestCase):
                                     "Table 4. Fourth, standalone."])
 
 
+@unittest.skipUnless(available(), "pdfmd and pandoc are needed")
+class OfficeBiochemTests(unittest.TestCase):
+    MD = ('---\ntitle: "Plasmid DNA"\nauthor: "Student"\nstudentid: "20123456"\ndate: "01.09.2026"\n---\n\n'
+          "# Introduction\n\nText.\n\n## Theory\n\nMore.\n\n# 2. Methods\n\nText.\n")
+
+    def test_biochem_form_and_arabic_headings(self):
+        xml = build_docx(self.MD, option="biochem")
+        lines = [line.replace("\u00a0", " ") for line in text_of(xml)]
+        self.assertTrue(any(line == "Name: StudentID: 20123456" for line in lines), lines)
+        self.assertNotIn("Experiment No.", "".join(lines))
+        self.assertIn("1.  INTRODUCTION", lines)
+        self.assertIn("1.1 Theory:", lines)
+        self.assertIn("2. METHODS", lines)         # numbered by hand: not numbered twice
+        self.assertFalse(any(re.match(r"[IVX]+\.", line) for line in lines), lines)
+        self.assertIn('w:val="left" w:pos="', xml)  # the ID sits at its tab stop
+
+    def test_other_courses_keep_roman_headings(self):
+        lines = [line.replace("\u00a0", " ") for line in text_of(build_docx(self.MD, option="orgchem"))]
+        self.assertIn("I.  INTRODUCTION", lines)
+
+
 if __name__ == "__main__":
     unittest.main()
