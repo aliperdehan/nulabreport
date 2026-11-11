@@ -17,6 +17,20 @@ check an install is not stale.
 
 ---
 
+## v1.31.25 — 2026-11-12
+
+**N5.3: GC batch inputs with the same file name no longer overwrite each
+other.** `gc_tool.py batch` named every output from the input's bare stem,
+so `A/run.RAW` and `B/run.RAW` wrote the same CSVs and both chromatograms
+read the second dataset. `batch_stems()` now gives only the colliding
+inputs the part of their path that tells them apart (`A-run`, `B-run`);
+other names stay as before, nothing depends on the processing order, and
+a note names both inputs and their new names. It refuses with a message
+when the same file is listed twice or the paths do not tell two inputs
+apart. Regression tests in `dependencies/test_gc_tool.py` cover the names,
+the refusal and a batch run with synthetic data. No threshold. The package
+version string in `nulabreport.sty` was not bumped in this commit.
+
 ## v1.31.24 — 2026-11-12
 
 **N2.4: overlays consult the palette only for panels without a trace colour.**

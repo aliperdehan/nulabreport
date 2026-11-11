@@ -379,6 +379,54 @@ def clean_stem(name):
     return os.path.splitext(os.path.basename(name))[0]
 
 
+def batch_stems(sources):
+    """-> one output stem per source, in order. A stem shared by several
+    different inputs gets the part of each input's path that tells them
+    apart (A/run.RAW and B/run.RAW -> A-run, B-run); stems that do not
+    collide stay as clean_stem() gives them. Never depends on the order.
+    Exits with a message when two inputs are the same file, or when even
+    the full paths give the same name."""
+    stems = [clean_stem(s) for s in sources]
+    paths = [os.path.realpath(s) for s in sources]
+    out = list(stems)
+    groups = {}
+    for i, st in enumerate(stems):
+        groups.setdefault(st, []).append(i)
+    for st, idx in groups.items():
+        if len(idx) < 2:
+            continue
+        if len({paths[i] for i in idx}) < len(idx):
+            sys.exit(f"error: the same input is listed twice (stem '{st}'): "
+                     + ", ".join(sorted({sources[i] for i in idx})))
+        parents = {i: os.path.dirname(paths[i]).split(os.sep) for i in idx}
+        # drop the folders every colliding input shares at the end of its path
+        while all(parents[i] for i in idx) and \
+                len({parents[i][-1] for i in idx}) == 1:
+            for i in idx:
+                parents[i] = parents[i][:-1]
+        depth = max(len(parents[i]) for i in idx)
+        for k in range(1, depth + 1):
+            names = {i: "-".join([c for c in parents[i][-k:] if c] + [st])
+                     for i in idx}
+            if len(set(names.values())) == len(idx):
+                break
+        else:
+            names = {i: st for i in idx}
+        for i in idx:
+            out[i] = names[i]
+        if len(set(names.values())) == len(idx):
+            print("note: inputs share the name '" + st + "'; writing them as "
+                  + ", ".join(f"{sources[i]} -> {names[i]}" for i in idx),
+                  file=sys.stderr)
+    seen = {}
+    for src, st in zip(sources, out):
+        if st in seen:
+            sys.exit(f"error: {seen[st]} and {src} would both be written as '{st}' "
+                     "(their paths do not tell them apart): rename one of them")
+        seen[st] = src
+    return out
+
+
 # =============================================================================
 # 3. PEAKS
 # =============================================================================
@@ -892,9 +940,9 @@ def batch(manifest, out_dir, md_path):
     plain_dir = os.path.join(out_dir, "plain")
     md_dir = os.path.dirname(os.path.abspath(md_path))
     body = []
-    for e in manifest:
+    stems = batch_stems([e["raw"] for e in manifest])
+    for e, stem in zip(manifest, stems):
         src = e["raw"]
-        stem = clean_stem(src)
         r = read_raw(src)
         write_xcalibur_csv(r["time"], r["signal"], os.path.join(csv_dir, stem + ".csv"),
                            os.path.basename(src))

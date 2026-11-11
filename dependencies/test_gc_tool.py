@@ -85,5 +85,48 @@ class HalfHeightTests(unittest.TestCase):
         self.assertEqual(p["w_half"], 2)
 
 
+class BatchNameTests(unittest.TestCase):
+    def test_colliding_stems_get_only_the_distinguishing_path(self):
+        import contextlib, io
+        err = io.StringIO()
+        with contextlib.redirect_stderr(err):
+            got = gc.batch_stems(["/x/A/run.RAW", "/x/B/run.RAW", "/x/other.RAW"])
+        self.assertEqual(got, ["A-run", "B-run", "other"])
+        self.assertIn("A-run", err.getvalue())
+        self.assertIn("B-run", err.getvalue())
+        with contextlib.redirect_stderr(io.StringIO()):
+            rev = gc.batch_stems(["/x/B/run.RAW", "/x/A/run.RAW"])
+        self.assertEqual(rev, ["B-run", "A-run"])
+        with contextlib.redirect_stderr(io.StringIO()):
+            deep = gc.batch_stems(["/x/A/s/run.RAW", "/x/B/s/run.RAW"])
+        self.assertEqual(deep, ["A-run", "B-run"])
+
+    def test_the_same_file_twice_is_refused(self):
+        with self.assertRaises(SystemExit):
+            gc.batch_stems(["/x/A/run.RAW", "/x/A/../A/run.RAW"])
+
+    def test_batch_writes_distinct_files_for_colliding_names(self):
+        import contextlib, io, tempfile, os
+        def fake_raw(src):
+            n = 50
+            sig = np.full(n, 100.0 if "/A/" in src else 900.0)
+            return {"time": np.linspace(0, 1, n), "signal": sig,
+                    "meta": {"detector": "FID"}}
+        real = gc.read_raw
+        gc.read_raw = fake_raw
+        try:
+            with tempfile.TemporaryDirectory() as d, \
+                    contextlib.redirect_stdout(io.StringIO()), \
+                    contextlib.redirect_stderr(io.StringIO()):
+                md = os.path.join(d, "o.md")
+                gc.batch([{"raw": "/x/A/run.RAW"}, {"raw": "/x/B/run.RAW"}], d, md)
+                a = open(os.path.join(d, "plain", "A-run_plain.csv")).read()
+                b = open(os.path.join(d, "plain", "B-run_plain.csv")).read()
+                self.assertNotEqual(a, b)
+                self.assertFalse(os.path.exists(os.path.join(d, "plain", "run_plain.csv")))
+        finally:
+            gc.read_raw = real
+
+
 if __name__ == "__main__":
     unittest.main()
