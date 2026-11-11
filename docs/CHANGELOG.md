@@ -17,6 +17,13 @@ check an install is not stale.
 
 ---
 
+## v1.31.14 — 2026-11-11
+
+**N6.5: the parts fingerprint includes its linked TeX inputs.** Changes to
+`examples/tex/tex/` now invalidate the split-report section's pass. The
+regression reproduces the missed invalidation and checks that unrelated
+sections remain cached. No new threshold.
+
 ## v1.31.13 — 2026-11-11
 
 **N6.4: smoke passes track the selected pdfmd.** The harness resolves its

@@ -30,5 +30,17 @@ class PdfmdFingerprintTests(unittest.TestCase):
                                 second.get("<pdfmd source>/" + str(module.resolve())))
 
 
+class PartsFingerprintTests(unittest.TestCase):
+    def test_linked_tex_input_invalidates_parts_only(self):
+        root = Path(__file__).resolve().parents[1]
+        files = {"examples/tex/tex/scheme-demo.tex": "before"}
+        before = h.section_hashes(files, str(root))
+        files["examples/tex/tex/scheme-demo.tex"] = "after"
+        after = h.section_hashes(files, str(root))
+        self.assertNotEqual(before["parts"], after["parts"])
+        self.assertEqual(before["templates"], after["templates"])
+        self.assertEqual(before["plotcache"], after["plotcache"])
+
+
 if __name__ == "__main__":
     unittest.main()
