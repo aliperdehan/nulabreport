@@ -26,6 +26,9 @@ is the smallest tried (smallest width, lowest quality), so it is still
 written, now with a warning naming the budget and the actual size; the run
 does not fail. A met budget prints nothing. Tests in
 `dependencies/test_scan_clean.py` use noise at a 1 KB budget and a plain page.
+
+The package string (`\ProvidesPackage`) catches up here: v1.31.25 to v1.31.29 changed only the tools in
+`dependencies/` and left it at v1.31.24, so it says v1.31.30 from this entry on.
 No threshold added (`--target-kb` is the existing setting; the width and
 quality ladders are unchanged). `nulabreport.sty`'s version string was not
 bumped.
