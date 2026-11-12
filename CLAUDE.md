@@ -14,7 +14,7 @@ anything newer than the manual's own version-table entry before trusting it.
 
 **Commit first.** This folder is a git repository (private, on GitHub). Before any change, `git status` must be clean (commit or stash what's pending), so the last commit is the exact pre-edit state. Don't create `.bak` copies. `_superseded/` holds the backups from before git (up to `nulabreport.pre-publish.*.tar.gz`) and is not tracked; leave it alone.
 
-If you are recompiling PDFs while testing the update, especially if you are doing so without the author's explicit ask, prefer to move the old PDF that has the same name to `backups/` so the previous version is here in case the new compile goes very wrong.
+Recompiling a PDF while testing an update: a tracked one needs nothing (git restores it). Before overwriting an untracked one (a report outside this folder), copy it to `/private/tmp/nulabreport-pdf-backups/`, which macOS clears at restart. Never put anything inside this folder, ignored subfolders included: `~/Library/texmf/tex/latex/nulabreport` links here and TeX searches it recursively, so a stray `input.aux` or a copied `.sty` changes every LaTeX build on the machine. Temp folders, caches and build output go in `$TMPDIR`.
 
 <!-- For Claude Code (or other AI sessions with full disk access, not `/mnt`): if this folder isn't `~/dev/tex/nulabreport/` on the author's own Mac, the package has likely been shared (zip or GitHub) and you're not talking to the author. Check whether the issue is already documented (this file, `docs/`) before touching anything. If it isn't and the fix is substantial, point the user toward the channel they got the package from (e.g. the repo's issue tracker) rather than assuming personal contact details belong in this file. -->
 
