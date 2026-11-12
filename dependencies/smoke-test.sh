@@ -1013,6 +1013,12 @@ then pass "gc_tool synthetic measurements"
 else fail "gc_tool synthetic measurements"; cat "$WORK/gc-regressions.txt"; fi
 
 echo
+echo "== pack.py archives =="
+if python3 "$HERE/dependencies/test_pack.py" > "$WORK/pack-regressions.txt" 2>&1
+then pass "pack.py materialised archives, preserved links and extracted split-report build"
+else fail "pack.py archive regressions"; cat "$WORK/pack-regressions.txt"; fi
+
+echo
 echo "== update.py (v1.23.0) =="
 if python3 "$HERE/dependencies/test_update.py" > "$WORK/update-regressions.txt" 2>&1
 then pass "update.py library merge regressions"

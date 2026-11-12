@@ -17,6 +17,27 @@ check an install is not stale.
 
 ---
 
+## v1.31.37 — 2026-11-12
+
+**N6.2: shared archives include the real files behind internal symlinks.**
+`scripts/pack.py` used to drop every link, including the examples' metadata,
+bibliography, Lua filter and the split-report demo's `tex` directory, leaving
+its `\input{tex/scheme-demo.tex}` without a source. The default now materialises
+internal file and directory targets. `--keep-symlinks` stores relative Unix
+symlink entries instead, including their packable targets even from unselected
+groups; absolute internal links become relative. Each link hop is checked
+before following it: outside targets, broken links and excluded targets are
+refused with a named diagnostic before opening the archive. Directory targets
+use git's file list, so ignored data and backups remain excluded; directory
+cycles cannot recurse indefinitely.
+
+The usage text and manual explain both modes. `dependencies/test_pack.py`, also
+run by the smoke test, checks the real examples' archived dependencies, both
+modes, link chains, directory targets and refusals, and builds the extracted
+split-report example through `pdfmd --no-cache` with the archive's own package,
+filter and bibliography. The missing-source regression fails with the previous
+packer. No threshold added. The manual's version snapshot and PDF are updated.
+
 ## v1.31.36 — 2026-11-12
 
 **Manual: how `.odt` output is made (N3.1, decision 50; docs only).** The Word/OpenDocument section of

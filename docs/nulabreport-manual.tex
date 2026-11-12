@@ -48,7 +48,7 @@
 
 \title{\textbf{\color{numaroon}nulabreport}\\[2pt]
   \large NU chemistry lab-report house style for pandoc + \LaTeX}
-\author{Version 1.31.11 --- 11 November 2026}
+\author{Version 1.31.37 --- 12 November 2026}
 \date{}
 
 \begin{document}
@@ -197,11 +197,32 @@ pure \LaTeX{} workflow (\texttt{templates/*/report-latex.tex}) \TeX{} Live alone
 enough, no pandoc or \texttt{pdfmd} at all. Their own
 \texttt{chemicals.tex} and \texttt{nulab.bib} are then theirs to grow.
 
+\paragraph{Packing a shareable archive.} Run \texttt{scripts/pack.py} from the
+checkout to include the core package, or add groups of supporting files:
+
+\begin{code}
+python3 scripts/pack.py --with examples -o nulabreport.zip
+python3 scripts/pack.py --all -o nulabreport.zip
+python3 scripts/pack.py --with examples --keep-symlinks -o nulabreport.zip
+python3 scripts/pack.py --list
+\end{code}
+
+By default, internal symbolic links become real files and folders in the zip,
+including the examples' metadata, bibliography, filter and linked source
+directories. Use \texttt{--keep-symlinks} for a smaller archive that stores
+relative symbolic links instead; their targets are included even if they belong
+to a group you did not select, and absolute internal links are made relative.
+Extract that archive with a tool that restores symbolic links. In both modes,
+a link that leaves the repository is refused with a message naming it, before
+the archive is written; broken links and excluded targets are refused too.
+Directory targets use the same git file list as the rest of the archive:
+ignored data, dotfiles and backup folders remain excluded.
+
 \begin{note}
 \texttt{CLAUDE.md}, \texttt{tools/CLAUDE.md} and \texttt{docs/LOCAL-NOTES.md}
 are development notes for an AI session working on the package, not part of
 what a classmate needs --- delete all three first (\texttt{docs/LOCAL-NOTES.md}'s
-own header says the same). A zip additionally carries whatever the
+own header says the same). A zip made by hand additionally carries whatever the
 \texttt{.gitignore}d \texttt{\_superseded/}/\texttt{backups/} folders hold on
 your own machine, which a git clone correctly leaves out --- prefer handing
 over a git repository, or a zip made from a fresh clone, over zipping your
@@ -314,7 +335,7 @@ title page; the real current version is always whatever
 \toprule
 \textbf{Component} & \textbf{Version} & \textbf{Notes} \\
 \midrule \endhead
-\texttt{nulabreport.sty} & 1.31.11 & the version of record; bump it and add a
+\texttt{nulabreport.sty} & 1.31.37 & the version of record; bump it and add a
   \texttt{docs/CHANGELOG.md} entry in the same change \\
 \texttt{nulabreport.lua}, \texttt{update.py} & --- & no version of their own
   (the Lua header's used to be kept in step; nothing read it, so it was
