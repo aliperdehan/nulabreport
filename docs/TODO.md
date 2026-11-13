@@ -105,6 +105,15 @@ Last reorganised 2026-10-29.
 
 ## Tooling
 
+- **The plot-cache check fails since v1.31.23 (N2.3, inherited fonts); found 2026-11-13.** Three of its
+  checks fail: the second `--cache-plots` build stores plots again, and its pages differ from the uncached
+  build (86 of 1241 words, picture difference 135/255). The difference is all on the two pages holding
+  the four identical plots inside `\sffamily`/`\bfseries`/`\itshape` groups that N2.3 added to the check
+  (`dependencies/plot_cache_check.py`, the `975-hidden-state.md` part). The cold cached build matches the
+  reference exactly; the warm one draws those plots at another size. So the font context in the key is
+  probably not the same from one build to the next. It reproduces alone on v1.31.37 (a worktree at
+  `1f835d1`, 1710 s) as well as on v1.31.38, so it is not the gel work. No full pass has been recorded
+  since 2026-11-10.
 - **Warn about report-local copies of shared files.** A report folder that holds
   its own `chemicals.tex`, `nulab.bib` or `nulabreport.lua` instead of the
   package's silently ignores later corrections to the master. It cost real time
