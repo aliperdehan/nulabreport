@@ -44,6 +44,7 @@ CROPS = {
     "table-booktabs":     (EX / "tables-schemes-demo.pdf", 1, (0.85, 7.6), ("between", "two table styles", "0.72", 1)),
     "table-grid":         (EX / "tables-schemes-demo.pdf", 1, (0.85, 7.6), ("between", "ruled grid", "table 2.", 1)),
     "sidefigure":         (EX / "tables-schemes-demo.pdf", 1, (0.85, 7.6), ("between", "potassium hydrogen", "two table styles", 1, "excl")),
+    "gelfigure":          (EX / "gel-demo.pdf", 1, (0.9, 7.4), ("between", "default: beside the prose", "on the left, with the ladder", 1, "excl")),
     "equation":           (EX / "latex-quickstart.pdf", 3, (0.9, 7.4), ("between", "numbered equations", "the reaction", 1, "excl")),
     "ir-single":          (EX / "ir-spectrum-demo.pdf", 1, (0.9, 7.45), ("above", "Figure 1.", 4.3)),
     "ir-compare":         (EX / "ir-spectrum-demo.pdf", 2, (0.9, 7.45), ("above", "Figure 3.", 4.45)),

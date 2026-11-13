@@ -1,0 +1,15 @@
+{
+  "note": "SYNTHETIC gel from make_gel.py (not real data), mirrored: ladder in lane 6; make.sh copies this into a temporary folder and runs gel_tool.py there",
+  "photo": "photo.jpg",
+  "out_dir": ".",
+  "search_box": [0, 0, 1200, 1000],
+  "lanes": {
+    "count": 6,
+    "names": {"6": "Ladder", "5": "Protein A", "3": "Protein B", "2": "Protein C"},
+    "window": 0.6
+  },
+  "bands": {"prominence": 0.03, "distance": 0.015},
+  "ladder": {"lane": 6, "sizes": [245, 180, 135, 100, 75, 63, 48, 35, 25, 20, 17, 11], "anchors": [75, 25],
+             "fit": "linear", "reference_channel": "red"},
+  "figure": {"target_kb": 120}
+}

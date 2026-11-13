@@ -48,7 +48,7 @@
 
 \title{\textbf{\color{numaroon}nulabreport}\\[2pt]
   \large NU chemistry lab-report house style for pandoc + \LaTeX}
-\author{Version 1.31.37 --- 12 November 2026}
+\author{Version 1.31.38 --- 13 November 2026}
 \date{}
 
 \begin{document}
@@ -335,7 +335,7 @@ title page; the real current version is always whatever
 \toprule
 \textbf{Component} & \textbf{Version} & \textbf{Notes} \\
 \midrule \endhead
-\texttt{nulabreport.sty} & 1.31.37 & the version of record; bump it and add a
+\texttt{nulabreport.sty} & 1.31.38 & the version of record; bump it and add a
   \texttt{docs/CHANGELOG.md} entry in the same change \\
 \texttt{nulabreport.lua}, \texttt{update.py} & --- & no version of their own
   (the Lua header's used to be kept in step; nothing read it, so it was
@@ -346,7 +346,7 @@ title page; the real current version is always whatever
   \texttt{prelab-metadata.yaml}, \texttt{preamble.tex} & --- & no independent
   version number; tracked entirely through \texttt{docs/CHANGELOG.md} dated
   entries (a compound addition, a bib fix, a metadata key) \\
-\texttt{tools/*.py} (fifteen scripts) & --- & no semver either; each script's own
+\texttt{tools/*.py} (sixteen scripts) & --- & no semver either; each script's own
   module docstring is its standing documentation, and
   \texttt{docs/CHANGELOG.md} entries record when a script's behaviour changed
   --- see the Tools section \\
@@ -1046,6 +1046,52 @@ a page and collide with the footer. Like \cs{irspectrum}, it must be called
 from inside a \texttt{\{=latex\}} fence --- a bare call in markdown is
 truncated at the first mandatory brace group (\S\ref{sec:rawlatex}).
 \end{note}
+
+% ============================================================================
+\subsection{Gel photos: \cs{gelfigure}}\label{sec:gel}
+
+An SDS-PAGE gel is shown with its lane numbers above it and the ladder's masses
+beside it, typeset in the report's own font rather than drawn onto the photo.
+Nothing about where they go is typed by hand: \texttt{tools/gel\_tool.py}
+(\S\ref{sec:geltool}) straightens the photo, measures the gel and writes the
+image together with a label file, and \cs{gelfigure} reads both:
+
+\begin{code}
+```{=latex}
+\gelfigure[width=0.36\linewidth]{gel/gel.png}{SDS-PAGE of the four samples.
+Lane 1, prestained ladder; ... \label{fig:gel}}
+```
+\end{code}
+
+\render{gelfigure}{\texttt{examples/gel-demo.pdf} (synthetic gels): the default
+placement, the prose wrapping on the left; crowded ladder sizes are pushed apart
+and joined to their bands by leaders.}
+
+\begin{itemize}
+\item \texttt{width} is the \emph{image's} width (default
+  $0.4\,$\cs{linewidth}); the labels sit outside it, so the figure is a little
+  wider.
+\item \texttt{place}: \texttt{r} (the default), \texttt{l}, \texttt{R} or
+  \texttt{L} set it beside the prose exactly as \texttt{sidefigure} does: write
+  the call \emph{before} the paragraph it should sit beside, not in the last few
+  lines of a page. \texttt{place=full} gives a centred, non-floating figure across the
+  column.
+\item \texttt{labels}: the label file, by default the image's name with
+  \texttt{\_labels.csv} (\texttt{gel/gel.png} $\to$ \texttt{gel/gel\_labels.csv}).
+  Without one the image is shown bare, with a warning.
+\item \texttt{unit} (default \texttt{kDa}; empty for none) heads the marks;
+  \texttt{font} (default \cs{footnotesize}), \texttt{tick} and \texttt{leader}
+  (3\,pt and 5\,pt) set their look.
+\end{itemize}
+
+The label file is \texttt{kind,x,y,text}, positions as fractions of the image
+from its top-left corner: \texttt{lane} rows are written above the image,
+\texttt{mark} rows beside it (left when $x=0$, right when $x=1$, so a ladder in
+the last lane gets its masses on the right), \texttt{arrow} rows as a short arrow
+pointing at a band. The text is printed as it stands; a \TeX{} command in it is
+not run. Like every multi-argument macro the call needs the
+\texttt{\{=latex\}} fence (\S\ref{sec:rawlatex}), and the caption, being a
+macro argument, is not seen by citeproc: cite in the prose instead.
 
 \subsection{IR spectra}\label{sec:ir}
 
@@ -2612,6 +2658,7 @@ omitted --- call the wrapper, not the internals it dispatches to.
 \cs{proclist}, \cs{procheader}, \cs{proccleanup} & the surrounding list environment and header/cleanup helpers \\
 \multicolumn{2}{@{}l}{\textbf{Tables, figures, misc.}} \\
 \cs{LabScanFigure\{path\}[caption]} & a scanned worksheet page \\
+\cs{gelfigure[keys]\{image\}\{caption\}} & a gel photo with lane numbers and kDa marks from \texttt{gel\_tool.py}'s label file (\S\ref{sec:gel}) \\
 \cs{sample\{n\}} & ``Sample No.\ n'' heading; resets the property counter \\
 \cs{physical\{label\}\{value\}} & one numbered physical-property line \\
 \cs{sbsnext} & separator inside \texttt{sidebyside} \\
@@ -2696,8 +2743,8 @@ comment beside it updated, rather than overridden per report.
 % ============================================================================
 \section{Tools}\label{sec:tools}
 
-Fourteen standalone scripts in \texttt{tools/} turn a raw instrument export into
-the CSV that \cs{irspectrum}, \cs{chromatogram} and \cs{labplot} read. None of
+Sixteen standalone scripts in \texttt{tools/} turn a raw instrument export (or a
+photo) into the CSV or image that \cs{irspectrum}, \cs{chromatogram} and \cs{labplot} read. None of
 them are part of building a PDF --- run them once per instrument file, ahead
 of writing the report. Each script's own module docstring is its full
 standing documentation (every gotcha, every validated convention); this
@@ -3097,6 +3144,50 @@ Scan PDF page is already cropped to the document, so cropping again between
 detected baseline/front lines cuts off real content (lane labels, a solvent
 front sitting well below the top) rather than removing background. Needs
 \texttt{pdftoppm} (poppler-utils) on PATH for PDF input.
+
+\subsection{\texttt{gel\_tool.py} --- SDS-PAGE gel photo $\to$ figure, bands and masses}\label{sec:geltool}
+
+\begin{code}
+python3 tools/gel_tool.py all gel/gel.json      # or one stage:
+python3 tools/gel_tool.py straighten|lanes|bands|calibrate|figure gel/gel.json
+\end{code}
+
+Everything chosen by hand lives in one JSON config beside the output (the photo,
+a box around the gel, lane names, the ladder's sizes; the module docstring,
+section~2, lists every key), so one command regenerates all of it. What is
+missing on the first run (the gel's four corners, the ladder assignment) is
+proposed and written into the config, to be checked on \texttt{preview\_grid.png}
+and \texttt{check.png} (every lane, origin, front and detected band drawn on the
+straightened gel) and edited. In order:
+
+\begin{itemize}
+\item \textbf{straighten}: a perspective warp of the gel's four corners (the
+  bottoms of the wells along the top) to a rectangle.
+\item \textbf{lanes}: loaded lanes from the red channel (Coomassie absorbs near
+  595\,nm); empty lanes are placed on the lattice the loaded ones fix, so a blank
+  lane keeps its number.
+\item \textbf{bands}: each lane's dye front is read in the empty strips on either
+  side of it (on a real gel the front is not straight), its origin (the top of the
+  resolving gel) a measured distance above that front, and
+  $R_f = (y - y_\text{origin})/(y_\text{front} - y_\text{origin})$. Bands are
+  peaks of the lane's profile; ones at the front, and pairs too close to be told
+  apart, are flagged.
+\item \textbf{calibrate}: the ladder's sizes are tied to band positions, the two
+  coloured reference bands (75 and 25\,kDa on the BLUeye ladder) found in the blue
+  channel, where Coomassie-blue bands hardly show. $\log_{10} M$ against $R_f$ is
+  fitted linearly, quadratically or point to point (\texttt{ladder.fit}); all three
+  are printed side by side with the ladder's residuals, and \texttt{estimates.csv}
+  gives every sample band's mass. No protein names are attached: that is the
+  report's call.
+\item \textbf{figure}: \texttt{gel.png} (a palette PNG within a size budget) and
+  \texttt{gel\_labels.csv} for \cs{gelfigure} (\S\ref{sec:gel}).
+\end{itemize}
+
+Heights and areas only rank bands (a phone photo is not a densitometer);
+positions are what it measures. The docstring records what was measured on the
+CHEM341L Lab~5 photo and why each default is what it is;
+\texttt{examples/gel-demo/} runs it on a synthetic gel whose masses it gives back
+within 0.2\,\%. Needs numpy, scipy and Pillow.
 
 \subsection{\texttt{scan\_clean.py} --- phone/camera scan cleanup}
 

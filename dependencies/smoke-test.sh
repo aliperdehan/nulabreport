@@ -499,6 +499,90 @@ then pass "scan_clean --flatten: shadowed paper prints white and its ink dark ($
 else fail "scan_clean flatten_paper: $(tr '\n' ';' < "$WORK/sc-flat.out")"; fi
 echo
 
+# tools/gel_tool.py and \gelfigure (v1.31.38) on the demo's SYNTHETIC gels (examples/tex/gel-demo/make_gel.py: every
+# band planted on one log10(kDa)-vs-Rf line, set into a white bench at a slight perspective). The tool must number the
+# lanes from the lattice (lane 3 is empty, so the loaded ones are 1, 2, 4, 5), assign the ladder from the two
+# blue-channel reference bands, and give back the planted masses; the mirrored gel's marks go to the right (x = 1).
+# \gelfigure: one build with the right, left and full placements and a missing label file. Every lane and mark label
+# must be in the text (the numbers on the page = the label rows), each caption where its placement puts it, and the
+# missing file a warning, not an error. Seconds plus one lualatex run, so --quick runs it too.
+echo "== gel_tool.py and \\gelfigure (v1.31.38) =="
+need_py gel_tool PIL numpy scipy
+GD="$HERE/examples/tex/gel-demo"
+gel_ok=1
+for side in left right; do
+  mkdir -p "$WORK/gel-$side"
+  if [ "$side" = right ]; then gmirror=(--mirror); else gmirror=(); fi
+  if python3 "$GD/make_gel.py" "$WORK/gel-$side/photo.jpg" "${gmirror[@]}" \
+     && cp "$GD/gel-$side.json" "$WORK/gel-$side/gel.json" \
+     && python3 "$HERE/tools/gel_tool.py" all "$WORK/gel-$side/gel.json" > "$WORK/gel-$side/run.out" 2>&1
+  then :
+  else gel_ok=0; fail "gel_tool.py ($side): $(tail -3 "$WORK/gel-$side/run.out" 2>/dev/null | tr '\n' ' ')"; fi
+done
+if [ "$gel_ok" = 1 ]; then
+  if grep -q 'humps are lanes 1, 2, 4, 5;' "$WORK/gel-left/run.out" && grep -q 'humps are lanes 2, 3, 5, 6;' "$WORK/gel-right/run.out"
+  then pass "gel_tool.py numbers the loaded lanes from the lattice (1, 2, 4, 5; mirrored 2, 3, 5, 6), empty lanes skipped"
+  else fail "gel_tool.py lane numbering: $(grep -h 'humps are' "$WORK"/gel-*/run.out | tr '\n' ' ')"; fi
+  for side in left right; do
+    if [ "$side" = right ]; then gmirror=(--mirror); else gmirror=(); fi
+    python3 "$GD/make_gel.py" --planted "${gmirror[@]}" > "$WORK/gel-$side/planted.json"
+    if python3 - "$WORK/gel-$side" > "$WORK/gel-$side/check.out" 2>&1 <<'PY'
+import csv, json, sys
+d = sys.argv[1]
+planted = json.load(open(d + "/planted.json"))
+cfg = json.load(open(d + "/gel.json"))
+assign = cfg["ladder"]["assign"]
+est = [r for r in csv.DictReader(open(d + "/estimates.csv")) if r["at_front"] == "0"]
+worst = 0.0
+for lane, masses in planted.items():
+    got = [float(r["est_kDa"]) for r in est if r["lane"] == lane]
+    for m in masses:
+        e = min(got, key=lambda g: abs(g - m))
+        worst = max(worst, abs(e - m) / m)
+r2 = [l for l in open(d + "/calibration.csv") if l.startswith("# fit")][0]
+marks = [r for r in csv.DictReader(open(d + "/gel_labels.csv")) if r["kind"] == "mark"]
+ok = (sorted(float(k) for k in assign) == sorted([245, 180, 135, 100, 75, 63, 48, 35, 25])
+      and worst < 0.01 and len(marks) == 9)
+print(f"assigned {sorted(assign, key=float, reverse=True)}; worst error {100 * worst:.2f} %; {len(marks)} marks "
+      f"at x {sorted({m['x'] for m in marks})}; {r2.strip()}")
+sys.exit(0 if ok else 1)
+PY
+    then pass "gel_tool.py ($side): ladder 245-25 kDa assigned, planted masses back within 1 % ($(cat "$WORK/gel-$side/check.out"))"
+    else fail "gel_tool.py ($side): $(tr '\n' ' ' < "$WORK/gel-$side/check.out")"; fi
+  done
+  if grep -q '^mark,1.0000,' "$WORK/gel-right/gel_labels.csv" && ! grep -q '^mark,0.0000,' "$WORK/gel-right/gel_labels.csv" \
+     && grep -q '^mark,0.0000,' "$WORK/gel-left/gel_labels.csv"
+  then pass "gel_tool.py: a ladder in the right half gets its marks at x = 1, one in the left half at x = 0"
+  else fail "gel_tool.py: marks on the wrong side"; fi
+  for side in left right; do mkdir -p "$WORK/gf/$side"; cp "$WORK/gel-$side/gel.png" "$WORK/gel-$side/gel_labels.csv" "$WORK/gf/$side/"; done
+  gwords="Words beside the figure that wrap around it and run on past it, again and again."
+  {
+    printf '%s\n' '\documentclass{article}\usepackage[qca]{nulabreport}\labsetup{furniture=false}\pagestyle{empty}' \
+      '\begin{document}' '\gelfigure[width=0.35\linewidth]{left/gel.png}{CAPA}'
+    for _ in 1 2 3 4 5 6 7 8; do printf '%s ' "$gwords"; done
+    printf '\n\n%s\n' '\gelfigure[place=l,width=0.3\linewidth]{right/gel.png}{CAPB}'
+    for _ in 1 2 3 4 5 6 7 8; do printf '%s ' "$gwords"; done
+    printf '\n\n%s\n%s\n%s\n' '\gelfigure[place=full,width=0.5\linewidth]{left/gel.png}{CAPC}' \
+      '\gelfigure[place=full,labels=none.csv]{left/gel.png}{CAPD}' '\end{document}'
+  } > "$WORK/gf/gf.tex"
+  if (cd "$WORK/gf" && lualatex -interaction=nonstopmode -halt-on-error gf.tex > gf.txt 2>&1); then
+    nimg=$(pdfimages -list "$WORK/gf/gf.pdf" | awk 'NR > 2' | wc -l | tr -d ' ')
+    # numbers on the page: every lane and mark label of three labelled figures (15 rows each), nothing else;
+    # a caption is centred under its figure, so the right one starts past the middle of the page (306 pt on
+    # letter paper) and the left one before it
+    nnum=$(pdftotext -raw "$WORK/gf/gf.pdf" - | tr -s '[:space:]' '\n' | grep -cE '^[0-9]+$' || true)
+    nrows=$(( 2 * $(grep -cE '^(lane|mark),' "$WORK/gf/left/gel_labels.csv") + $(grep -cE '^(lane|mark),' "$WORK/gf/right/gel_labels.csv") ))
+    pdftotext -bbox "$WORK/gf/gf.pdf" "$WORK/gf/gf-bbox.html"
+    capx() { sed -n "s/.*xMin=\"\([0-9.]*\)\".*>$1<.*/\1/p" "$WORK/gf/gf-bbox.html" | head -1; }
+    xa=$(capx CAPA); xb=$(capx CAPB)
+    if [ "$nimg" = 4 ] && [ "$nnum" = "$nrows" ] && grep -q 'no label file' "$WORK/gf/gf.log" \
+       && [ -n "$xa" ] && [ -n "$xb" ] && awk -v a="$xa" -v b="$xb" 'BEGIN { exit !(a > 306 && b < 306) }'
+    then pass "\\gelfigure: 4 images, all $nrows lane/mark labels typeset, right/left captions at x $xa/$xb pt, a missing label file only warns"
+    else fail "\\gelfigure: $nimg images (want 4), $nnum numbers (want $nrows), captions at x '$xa'/'$xb', warning: $(grep -c 'no label file' "$WORK/gf/gf.log")"; fi
+  else fail "\\gelfigure test document did not build"; sed -n '/^!/,+6p' "$WORK/gf/gf.log" | head -12; fi
+fi
+echo
+
 # The eight IR tools moved to irspec; tools/NAME.py only forwards (to irspec when it is installed or
 # checked out at ~/dev/py/irspec, else to tools/_superseded/NAME.py, with one note on stderr). Each old
 # command line must still print what the original prints, and spectrum_digitize's

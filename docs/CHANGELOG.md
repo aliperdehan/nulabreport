@@ -17,6 +17,52 @@ check an install is not stale.
 
 ---
 
+## v1.31.38 — 2026-11-13
+
+**`\gelfigure` and `tools/gel_tool.py`: an SDS-PAGE gel photo, its bands and their masses
+(CHEM341L Lab 5).** A patch bump at the author's request ("build it under the current 1.31"),
+although it adds a macro and a tool.
+
+`tools/gel_tool.py` (Pillow, numpy, scipy) takes a phone photo of a gel and one JSON config
+and writes everything from it: `all`, or a stage (`straighten`, `lanes`, `bands`, `calibrate`,
+`figure`). It proposes what is missing on the first run (the gel's corners, the ladder
+assignment) into the config, to be checked on `preview_grid.png` and `check.png`. The module
+docstring is its manual, with what was measured on the Lab 5 photo. The rules came from that
+photo, each after the obvious one failed on it:
+
+- Corners: the top edge is the bottoms of the wells. Hole filling took it 45 px up onto the comb
+  fingers, which had flopped over and closed the wells.
+- Lanes: the 98th percentile of each column's OD, not the mean (a lane with one band was missed),
+  fitted to a lattice so empty lanes keep their numbers (lane 3, creatine, is blank).
+- Front and origin: not straight across the gel (15-18 px higher over lanes 1-5 than over 6-10),
+  so each lane's front is read in the empty gaps beside it, and its origin is a measured run
+  (484 px, IQR 478-487 over 680 band-free columns) above it. A warning when that spread is wide.
+- Background: from the same gaps, with the front closed over. Dividing the front out carved the
+  ladder's 25 kDa band, which runs on the front line, into two false peaks.
+- Ladder: assigned by position, not peak number, and anchored on the 75 and 25 kDa reference bands
+  found in the blue channel (blue OD 0.40 and 0.68 against <= 0.12 for every Coomassie-blue band).
+- Fit: linear, quadratic or point-to-point; all three printed, as on Lab 5 the straight line bows
+  (residuals -22 to +22 %, r^2 0.968; quadratic 0.987).
+- Figure: a 256-colour palette PNG within a size budget (fewer colours merged the near-black
+  reference bands into the blue ones), and `gel_labels.csv`, positions as fractions of the image.
+
+`\gelfigure[keys]{image}{caption}` draws that image with the lane numbers, the ladder's masses
+(left of the image, or right for a ladder in the last lane) and a unit heading in the document's
+font, every position read from the label file. Crowded masses are pushed apart with leaders.
+`place=r|l|R|L` wraps it like `sidefigure` (built in a box inside a group, the wrapfigure opened
+after it, as wrapfig needs); `place=full` centres it across the column. A missing label file
+gives the bare image and a warning. Checked in biochem mode through `pdfmd`.
+
+Verified: on the Lab 5 photo the ladder's nine bands 245-25 kDa are found and assigned. The other
+pair's gel on the same photo (a cross-check, not report data; its origin set by hand) gives the
+clean bands within 0.2-1.8 % of Ali's. `examples/gel-demo/` (new; `make.sh`, `make_gel.py`) draws
+a synthetic gel with every band on one line, and the tool gives its masses back within 0.22 %. The
+smoke test's new section runs it plain and mirrored and builds the three placements and a missing
+label file: lanes 1, 2, 4, 5 numbered, the ladder assigned, masses within 1 %, marks on the right
+side for the mirrored gel, all 45 labels typeset, each caption on its side, the missing file only
+a warning. Manual: "Gel photos: \gelfigure" (with a crop of the demo), a Tools subsection, the
+command table; `tools/CLAUDE.md` has the tool's entry; irspec's excerpt regenerated.
+
 ## v1.31.37 — 2026-11-12
 
 **N6.2: shared archives include the real files behind internal symlinks.**

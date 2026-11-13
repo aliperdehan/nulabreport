@@ -1,0 +1,51 @@
+% gel-demo.tex
+%
+% Standalone demo of \gelfigure (nulabreport v1.31.38) and of tools/gel_tool.py, which writes the
+% image and the label file \gelfigure reads. The gels are SYNTHETIC (make_gel.py: drawn, with every
+% band planted on log10(kDa) = 2.4783 - 1.1137 Rf), not real data. `bash make.sh` regenerates
+% left/ and right/ (the second gel is the first one mirrored, ladder in lane 6).
+% Compile with lualatex (or xelatex; needs fontspec).
+\documentclass[12pt]{article}
+\usepackage[a4paper,margin=1in]{geometry}
+\usepackage[qca]{nulabreport}
+
+\begin{document}
+
+\section*{\texttt{\textbackslash gelfigure} --- demo (synthetic gels)}
+
+\subsection*{The default: beside the prose, on the right}
+
+\gelfigure{left/gel.png}{A synthetic SDS-PAGE gel. Lane 1, prestained ladder (kDa at left);
+lanes 2, 4 and 5, proteins A, B and C; lanes 3 and 6 empty.\label{fig:gel-demo}}
+Figure~\ref{fig:gel-demo} is \verb|\gelfigure{left/gel.png}{caption}| and nothing else:
+the lane numbers, the ladder's sizes and the ``kDa'' heading come from
+\texttt{left/gel\_labels.csv}, which \texttt{tools/gel\_tool.py} wrote beside the image, as
+fractions of the image measured on the gel. The width given (\texttt{width}, default
+$0.4\,$\verb|\linewidth|) is the image's; the labels sit outside it. Where ladder bands
+crowd, here 245, 180 and 135\,kDa, the sizes are pushed down one under the other and joined to
+their bands by slanted leaders. The arrow at lane~4 is an \texttt{arrow} row of the label file,
+written because \texttt{gel-left.json} lists that band under \texttt{figure.arrows}.
+
+The masses \texttt{gel\_tool.py} estimates for proteins A, B and C (\texttt{left/estimates.csv})
+are within 0.2\,\% of the planted 66, 78, 45, 150 and 50\,kDa: a check of the method on a gel whose
+answer is known, not a claim about real gels, whose ladders bow away from a straight line.
+
+\subsection*{On the left, with the ladder on the right}
+
+\gelfigure[place=l, width=0.34\linewidth]{right/gel.png}{The same gel mirrored: the ladder is in
+lane 6, so its sizes are drawn on the right.}
+With the ladder in the right-hand half of the gel, \texttt{gel\_tool.py} writes its marks at
+$x = 1$ and \verb|\gelfigure| draws them, and the heading, on the right of the image.
+\verb|place=l| sets the figure against the left margin; \verb|r|, \verb|l|, \verb|R| and \verb|L|
+are \texttt{sidefigure}'s own placements (capitals let it move), so the same rules apply: call
+it \emph{before} the paragraph it should sit beside, and not in the last few lines of a page.
+Some more text so that the paragraph runs past the figure and the wrap can be seen to end where
+the figure does, as it does for any \texttt{sidefigure}.
+
+\subsection*{Across the column}
+
+\gelfigure[place=full, width=0.6\linewidth, unit={$M$ / kDa}]{left/gel.png}{\texttt{place=full}:
+a centred figure that does not float, here 0.6\,\texttt{\textbackslash linewidth} wide, with
+\texttt{unit=\{\$M\$ / kDa\}}.}
+
+\end{document}

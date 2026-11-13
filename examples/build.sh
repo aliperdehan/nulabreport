@@ -68,6 +68,7 @@ JOBS=(
   "tools-walkthrough|latex|tools-walkthrough|irspectrum-demo.tex|tools-walkthrough"
   "digitize-demo|latex|digitize-demo|digitize-demo.tex|digitize-demo"
   "spectra-demo|latex|spectra-demo|spectra-demo.tex|spectra-demo"
+  "gel-demo|latex|gel-demo|gel-demo.tex|gel-demo"
 )
 
 if [ "$LIST" = 1 ]; then

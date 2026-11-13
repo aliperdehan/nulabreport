@@ -620,6 +620,24 @@ Needs `pdftoppm` (poppler-utils) on PATH for PDF input. Otherwise stdlib +
 `numpy`/`Pillow`, plus `scipy` only if despeckling (skipped with a warning,
 not a hard failure, if scipy isn't installed).
 
+## `gel_tool.py` — SDS-PAGE gel photo → figure, bands, masses (v1.31.38)
+
+Written 2026-11-12/13 for CHEM341L Lab 5 from `~/Downloads/Lab5/HANDOFF_gel_tool.md`. One JSON config holds every
+hand-made choice; `python3 tools/gel_tool.py all CONFIG` (plain `python3`: scipy is in the user site, `-I` hides it).
+Stages `straighten`, `lanes`, `bands`, `calibrate`, `figure`; outputs into the config's `out_dir` (refused inside
+`photos/` or `sources/`), never deletes. Missing corners or ladder assignment are proposed INTO the config. Its
+`gel.png` + `gel_labels.csv` are what `\gelfigure` reads. The docstring is the manual (sec. 4: measured on Lab 5).
+
+- Every rule there replaced an obvious one that failed on the Lab 5 photo: well-bottom top edge (no hole filling),
+  98th-percentile lane signal + lattice (empty lanes keep their numbers), per-lane front from the flanking gaps and
+  origin = front - measured run, background from the gaps with the front closed over (dividing it out carved the
+  25 kDa band), ladder assigned by POSITION and anchored on the blue-channel reference bands. Read the docstring
+  before "simplifying" any of them.
+- `ladder.fit` linear / quadratic / point-to-point: the choice is the report's (Lab 5's line bows ±22 %).
+- The smoke test runs it on `examples/tex/gel-demo/make_gel.py`'s synthetic gels (planted masses must come back
+  within 1 %, 0.22 % now). Re-run `bash examples/tex/gel-demo/make.sh` and the smoke test after any change.
+- A second gel on another photo may need `blue_min` (pale gel) or `bands.origin` (when the run-spread warning fires).
+
 ## `scan_clean.py` — phone/camera scan cleanup
 
 Straightens, crops, and contrast-cleans a phone photo of a paper page so it
@@ -662,7 +680,7 @@ section checks the spelled-out defaults, `--flatten-gamma 3` and a refused black
 
 ## Dependencies
 
-`numpy`, `scipy` (peak-finding; not `gc_tool.py` or `ir_digitize.py`, which are numpy-only; `ir_digitize.py` also needs `Pillow`), `matplotlib` (legacy plot mode and
+`numpy`, `scipy` (peak-finding, `gel_tool.py`; not `gc_tool.py` or `ir_digitize.py`, which are numpy-only; `ir_digitize.py` also needs `Pillow`), `matplotlib` (legacy plot mode and
 `scan_clean.py`'s own image handling doesn't need it, but is listed
 separately), `Pillow` (`scan_clean.py`, `tlc_contour.py`), `olefile`
 (`parse_vqud.py`, `vspd_tool.py`; installed for the system python3 with `pip install --user --break-system-packages olefile`, 2026-11-05, at the author's request; `python3 -I` does not see it). None of these are unusual; a plain `pip install numpy

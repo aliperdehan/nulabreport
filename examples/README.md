@@ -68,8 +68,9 @@ Sources are named in the table below relative to `tex/`.
 | `tools-walkthrough/` (built to `tools-walkthrough.pdf`) | A real, runnable `tools/jdx_tool.py` → CSV → `\irspectrum` pipeline on a small honest synthetic JCAMP-DX fixture |
 | `digitize-demo/` (built to `digitize-demo.pdf`) | **`ir_digitize.py --palleros` and `--omnic`** (v1.26.2): four real spectra (two Palleros figures, two OMNIC screenshots), each as original image / traced curve drawn back on it / enlarged detail / `\irspectrum` plot. `bash make.sh` in that folder regenerates the CSVs; the images are copies of the book's figures and of the instructor's screenshots (lossless .bmp → .png) |
 | `spectra-demo/` (built to `spectra-demo.pdf`) | **`spectrum_digitize.py ms`/`nmr` and the `ms`/`nmr` plot kinds** (v1.28.2): five real Palleros figures (an EI mass spectrum; three 13C; one 1H), each as original image / what the tool found on it / drawing. Every NMR drawing is the `\labplot` call the tool writes (`--tex-out`), `\input` here: both NMR label styles, the solvent callout, insets drawn inside the plot as the book has them (the default) and as separate plots, and 1H with its integrals and multiplets. `bash make.sh` in that folder regenerates everything |
+| `gel-demo/` (built to `gel-demo.pdf`) | **`\gelfigure` and `tools/gel_tool.py`** (v1.31.38): a SYNTHETIC gel photo (`make_gel.py`, every band planted on one log10(kDa)-vs-Rf line) run through the tool, then shown with the default right-hand wrap, `place=l` with the ladder in the last lane (marks on the right), and `place=full`, plus an `arrow` label. `bash make.sh` in that folder regenerates `left/` and `right/` |
 
-All synthetic data (the GC and titration CSVs, the JCAMP-DX fixture; not `digitize-demo/` or `spectra-demo/`, which are real) is
+All synthetic data (the GC and titration CSVs, the JCAMP-DX fixture, the gel photos; not `digitize-demo/` or `spectra-demo/`, which are real) is
 clearly marked as such in each file's own header comment — none of it is
 real instrument output, and none of it is presented as if it were. Real
 instrument data is what `tools/` is for; see `docs/nulabreport-manual.tex`'s

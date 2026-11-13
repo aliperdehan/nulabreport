@@ -12,7 +12,7 @@
 %  Manual: texdoc nulabreport  (or docs/nulabreport-manual.pdf in this package)
 % ==============================================================================
 \NeedsTeXFormat{LaTeX2e}
-\ProvidesPackage{nulabreport}[2026/11/12 v1.31.37 NU chemistry lab-report house style]
+\ProvidesPackage{nulabreport}[2026/11/13 v1.31.38 NU chemistry lab-report house style]
 
 % ---------------------------------------------------------------------------
 %  Course options. Each one only picks the right-hand half of the footer
@@ -2350,6 +2350,225 @@
   \IfValueT{#2}{\LabCaptionBegin{figure} #2\LabCaptionEnd}%
   \end{figure}%
 }
+
+% A gel photo with its lane numbers and molecular-mass marks typeset in the
+% document's own font (v1.31.38, CHEM341L Lab 5, SDS-PAGE). tools/gel_tool.py
+% writes the image and a label file next to it; every position is in that
+% file, as FRACTIONS of the image from its top-left corner, never typed by hand:
+%
+%   ```{=latex}
+%   \gelfigure[width=0.36\linewidth]{gel/gel.png}{SDS-PAGE of ... \label{fig:gel}}
+%   ```
+%
+% (A fence, like every multi-argument macro: pandoc truncates a bare call.)
+% gel_labels.csv is `kind,x,y,text`: `lane` (x = lane centre; drawn above the
+% image), `mark` (y = a ladder band; x = 0 puts it left of the image, 1 right,
+% with a tick and the size), `arrow` (a short arrow pointing left at x,y, its
+% text to the right). The text is printed as it stands (read as a string, so
+% %, _ or & need no escaping and a TeX command is NOT run).
+%
+% Keys: width (the IMAGE's width, default 0.4\linewidth; the labels sit
+% outside it, so the figure is wider), labels (default: <image name>_labels.csv
+% beside the image), place (r, l, R or L: a sidefigure the prose wraps around,
+% the default r; full: a centred figure[H] across the column), unit (the
+% heading over the marks, default kDa; empty for none), font (default
+% \footnotesize), tick and leader (3pt, 5pt). Marks closer together than a
+% line of the label font are pushed DOWN the page, top first, each joined to
+% its band by a slanted leader: on Lab 5, at 0.36\linewidth, the 245, 180 and
+% 135 kDa bands are 3 to 4 pt apart. (Only downwards: a crowd at the bottom
+% would run below the image.)
+%
+% The side placements are \Lab@sidewrap with `auto` width, i.e. sidefigure: the
+% picture is built in a box INSIDE a group first, and the wrapfigure is opened
+% only after that group has closed, because wrapfig starts wrapping with
+% \aftergroup (the v1.17.0 note above sidefigure).
+\ExplSyntaxOn
+\ior_new:N \g__nulab_gel_ior
+\box_new:N \g__nulab_gel_pic_box
+\box_new:N \l__nulab_gel_img_box
+\tl_new:N \g__nulab_gel_place_tl
+\tl_new:N \l__nulab_gel_draw_tl
+\tl_new:N \l__nulab_gel_kind_tl
+\tl_new:N \l__nulab_gel_x_tl
+\tl_new:N \l__nulab_gel_y_tl
+\tl_new:N \l__nulab_gel_text_tl
+\seq_new:N \l__nulab_gel_row_seq
+\str_new:N \l__nulab_gel_dir_str
+\str_new:N \l__nulab_gel_base_str
+\str_new:N \l__nulab_gel_ext_str
+\dim_new:N \l__nulab_gel_w_dim
+\dim_new:N \l__nulab_gel_h_dim
+\dim_new:N \l__nulab_gel_sep_dim
+\dim_new:N \l__nulab_gel_lastl_dim
+\dim_new:N \l__nulab_gel_lastr_dim
+\dim_new:N \l__nulab_gel_y_dim
+\dim_new:N \l__nulab_gel_ylab_dim
+\bool_new:N \l__nulab_gel_markl_bool
+\bool_new:N \l__nulab_gel_markr_bool
+\keys_define:nn { nulabreport / gelfigure }
+  {
+    width  .tl_set:N  = \l__nulab_gel_width_tl ,
+    width  .initial:n = 0.4\linewidth ,
+    labels .tl_set:N  = \l__nulab_gel_labels_tl ,
+    labels .initial:n = ,
+    place  .tl_set:N  = \l__nulab_gel_place_tl ,
+    place  .initial:n = r ,
+    unit   .tl_set:N  = \l__nulab_gel_unit_tl ,
+    unit   .initial:n = kDa ,
+    font   .tl_set:N  = \l__nulab_gel_font_tl ,
+    font   .initial:n = \footnotesize ,
+    tick   .dim_set:N = \l__nulab_gel_tick_dim ,
+    tick   .initial:n = 3pt ,
+    leader .dim_set:N = \l__nulab_gel_leader_dim ,
+    leader .initial:n = 5pt ,
+  }
+% x and y of the current row, in pt from the image's bottom-left corner (TikZ's
+% y runs up, the file's y runs down)
+\cs_new:Npn \__nulab_gel_x: { \fp_eval:n { (\l__nulab_gel_x_tl) * \dim_to_fp:n { \l__nulab_gel_w_dim } } pt }
+\cs_new:Npn \__nulab_gel_y: { \fp_eval:n { (1 - (\l__nulab_gel_y_tl)) * \dim_to_fp:n { \l__nulab_gel_h_dim } } pt }
+\cs_new_protected:Npn \__nulab_gel_row:n #1
+  {
+    \seq_set_split:Nnn \l__nulab_gel_row_seq { , } {#1}
+    \int_compare:nNnT { \seq_count:N \l__nulab_gel_row_seq } > { 3 }
+      {
+        \tl_set:Nx \l__nulab_gel_kind_tl { \seq_item:Nn \l__nulab_gel_row_seq { 1 } }
+        \tl_set:Nx \l__nulab_gel_x_tl    { \seq_item:Nn \l__nulab_gel_row_seq { 2 } }
+        \tl_set:Nx \l__nulab_gel_y_tl    { \seq_item:Nn \l__nulab_gel_row_seq { 3 } }
+        \tl_set:Nx \l__nulab_gel_text_tl { \seq_item:Nn \l__nulab_gel_row_seq { 4 } }
+        \str_if_eq:VnT \l__nulab_gel_kind_tl { lane }  { \__nulab_gel_lane: }
+        \str_if_eq:VnT \l__nulab_gel_kind_tl { mark }  { \__nulab_gel_mark: }
+        \str_if_eq:VnT \l__nulab_gel_kind_tl { arrow } { \__nulab_gel_arrow: }
+      }
+  }
+\cs_new_protected:Npn \__nulab_gel_lane:
+  {
+    \tl_put_right:Nx \l__nulab_gel_draw_tl
+      {
+        \exp_not:N \node [ anchor = south , inner~sep = 1.5pt ]
+          at ( \__nulab_gel_x: , \dim_use:N \l__nulab_gel_h_dim ) { \exp_not:V \l__nulab_gel_text_tl } ;
+      }
+  }
+% #1 l or r, #2 its last-label dim, #3 -1 (left) or 1 (right), #4 the x of the
+% image edge, #5 the label's anchor
+\cs_new_protected:Npn \__nulab_gel_mark_side:nNnnn #1#2#3#4#5
+  {
+    \dim_set:Nn \l__nulab_gel_y_dim { \__nulab_gel_y: }
+    \dim_set:Nn \l__nulab_gel_ylab_dim
+      { \dim_min:nn { \l__nulab_gel_y_dim } { #2 - \l__nulab_gel_sep_dim } }
+    \dim_set_eq:NN #2 \l__nulab_gel_ylab_dim
+    \tl_put_right:Nx \l__nulab_gel_draw_tl
+      {
+        \exp_not:N \draw [ line~width = 0.4pt ]
+          ( #4 , \dim_use:N \l__nulab_gel_y_dim )
+          -- ++ ( \dim_eval:n { #3 \l__nulab_gel_tick_dim } , 0pt )
+          -- ( \dim_eval:n { #4 + #3 \l__nulab_gel_tick_dim + #3 \l__nulab_gel_leader_dim } ,
+               \dim_use:N \l__nulab_gel_ylab_dim ) ;
+        \exp_not:N \node [ anchor = #5 , inner~sep = 1pt ]
+          at ( \dim_eval:n { #4 + #3 \l__nulab_gel_tick_dim + #3 \l__nulab_gel_leader_dim } ,
+               \dim_use:N \l__nulab_gel_ylab_dim ) { \exp_not:V \l__nulab_gel_text_tl } ;
+      }
+  }
+\cs_new_protected:Npn \__nulab_gel_mark:
+  {
+    \fp_compare:nNnTF { \l__nulab_gel_x_tl } < { 0.5 }
+      {
+        \bool_set_true:N \l__nulab_gel_markl_bool
+        \__nulab_gel_mark_side:nNnnn { l } \l__nulab_gel_lastl_dim { - } { 0pt } { east }
+      }
+      {
+        \bool_set_true:N \l__nulab_gel_markr_bool
+        \__nulab_gel_mark_side:nNnnn { r } \l__nulab_gel_lastr_dim { } { \dim_use:N \l__nulab_gel_w_dim } { west }
+      }
+  }
+\cs_new_protected:Npn \__nulab_gel_arrow:
+  {
+    \tl_put_right:Nx \l__nulab_gel_draw_tl
+      {
+        \exp_not:N \draw [ -stealth , line~width = 0.6pt ]
+          ( \dim_eval:n { \__nulab_gel_x: + 7pt } , \__nulab_gel_y: ) -- ( \__nulab_gel_x: , \__nulab_gel_y: ) ;
+        \exp_not:N \node [ anchor = west , inner~sep = 1pt ]
+          at ( \dim_eval:n { \__nulab_gel_x: + 7pt } , \__nulab_gel_y: ) { \exp_not:V \l__nulab_gel_text_tl } ;
+      }
+  }
+\NewDocumentCommand \gelfigure { O{} m m }
+  {
+    \group_begin:
+      \keys_set:nn { nulabreport / gelfigure } {#1}
+      \tl_if_empty:NT \l__nulab_gel_labels_tl
+        {
+          \file_parse_full_name:nNNN {#2}
+            \l__nulab_gel_dir_str \l__nulab_gel_base_str \l__nulab_gel_ext_str
+          \tl_set:Nx \l__nulab_gel_labels_tl
+            {
+              \str_if_empty:NF \l__nulab_gel_dir_str { \l__nulab_gel_dir_str / }
+              \l__nulab_gel_base_str _labels.csv
+            }
+        }
+      \hbox_set:Nn \l__nulab_gel_img_box
+        { \includegraphics [ width = \l__nulab_gel_width_tl ] {#2} }
+      \dim_set:Nn \l__nulab_gel_w_dim { \box_wd:N \l__nulab_gel_img_box }
+      \dim_set:Nn \l__nulab_gel_h_dim
+        { \box_ht:N \l__nulab_gel_img_box + \box_dp:N \l__nulab_gel_img_box }
+      % one line of the label font: 1.35 times the height of a digit
+      \hbox_set:Nn \l_tmpa_box { \l__nulab_gel_font_tl 0 }
+      \dim_set:Nn \l__nulab_gel_sep_dim { 1.35 \box_ht:N \l_tmpa_box }
+      \dim_set:Nn \l__nulab_gel_lastl_dim { \l__nulab_gel_h_dim + \l__nulab_gel_sep_dim }
+      \dim_set_eq:NN \l__nulab_gel_lastr_dim \l__nulab_gel_lastl_dim
+      \tl_clear:N \l__nulab_gel_draw_tl
+      \file_if_exist:nTF { \l__nulab_gel_labels_tl }
+        {
+          \ior_open:Nn \g__nulab_gel_ior { \l__nulab_gel_labels_tl }
+          \ior_str_map_inline:Nn \g__nulab_gel_ior { \__nulab_gel_row:n {##1} }
+          \ior_close:N \g__nulab_gel_ior
+        }
+        {
+          \PackageWarning { nulabreport }
+            { \string\gelfigure: ~ no ~ label ~ file ~ `\l__nulab_gel_labels_tl'; ~ the ~ image ~ is ~ shown ~ bare }
+        }
+      \hbox_gset:Nn \g__nulab_gel_pic_box
+        {
+          \begin{tikzpicture} [ font = \l__nulab_gel_font_tl ]
+            \node [ anchor = south~west , inner~sep = 0pt ] at ( 0pt , 0pt )
+              { \box_use:N \l__nulab_gel_img_box } ;
+            \tl_use:N \l__nulab_gel_draw_tl
+            \tl_if_empty:NF \l__nulab_gel_unit_tl
+              {
+                \bool_if:NT \l__nulab_gel_markl_bool
+                  {
+                    \node [ anchor = south~east , inner~sep = 1.5pt ]
+                      at ( \dim_eval:n { - \l__nulab_gel_tick_dim - \l__nulab_gel_leader_dim + 1pt } ,
+                           \dim_use:N \l__nulab_gel_h_dim ) { \l__nulab_gel_unit_tl } ;
+                  }
+                \bool_if:NT \l__nulab_gel_markr_bool
+                  {
+                    \node [ anchor = south~west , inner~sep = 1.5pt ]
+                      at ( \dim_eval:n { \l__nulab_gel_w_dim + \l__nulab_gel_tick_dim
+                                         + \l__nulab_gel_leader_dim - 1pt } ,
+                           \dim_use:N \l__nulab_gel_h_dim ) { \l__nulab_gel_unit_tl } ;
+                  }
+              }
+          \end{tikzpicture}
+        }
+      \tl_gset_eq:NN \g__nulab_gel_place_tl \l__nulab_gel_place_tl
+    \group_end:
+    \str_if_eq:VnTF \g__nulab_gel_place_tl { full }
+      {
+        \begin{figure}[H]
+          \centering
+          \box_use_drop:N \g__nulab_gel_pic_box
+          \tl_if_blank:nF {#3} { \caption {#3} }
+        \end{figure}
+      }
+      { \exp_args:NV \__nulab_gel_side:nn \g__nulab_gel_place_tl {#3} }
+  }
+\cs_new_protected:Npn \__nulab_gel_side:nn #1#2
+  {
+    \begin{sidefigure} {#1} { auto }
+      \box_use_drop:N \g__nulab_gel_pic_box
+      \tl_if_blank:nF {#2} { \caption {#2} }
+    \end{sidefigure}
+  }
+\ExplSyntaxOff
 
 % ---------------------------------------------------------------------------
 % 10. Compound library

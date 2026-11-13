@@ -1,0 +1,15 @@
+{
+  "note": "SYNTHETIC gel from make_gel.py (not real data); make.sh copies this into a temporary folder and runs gel_tool.py there",
+  "photo": "photo.jpg",
+  "out_dir": ".",
+  "search_box": [0, 0, 1200, 1000],
+  "lanes": {
+    "count": 6,
+    "names": {"1": "Ladder", "2": "Protein A", "4": "Protein B", "5": "Protein C"},
+    "window": 0.6
+  },
+  "bands": {"prominence": 0.03, "distance": 0.015},
+  "ladder": {"lane": 1, "sizes": [245, 180, 135, 100, 75, 63, 48, 35, 25, 20, 17, 11], "anchors": [75, 25],
+             "fit": "linear", "reference_channel": "red"},
+  "figure": {"target_kb": 120, "arrows": [{"lane": 4, "peak": 1, "text": "B2"}]}
+}
