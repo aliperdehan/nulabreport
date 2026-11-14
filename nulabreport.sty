@@ -12,7 +12,7 @@
 %  Manual: texdoc nulabreport  (or docs/nulabreport-manual.pdf in this package)
 % ==============================================================================
 \NeedsTeXFormat{LaTeX2e}
-\ProvidesPackage{nulabreport}[2026/11/13 v1.31.38 NU chemistry lab-report house style]
+\ProvidesPackage{nulabreport}[2026/11/13 v1.31.39 NU chemistry lab-report house style]
 
 % ---------------------------------------------------------------------------
 %  Course options. Each one only picks the right-hand half of the footer
@@ -2281,6 +2281,49 @@
   {\endwraptable}
 \newenvironment{sidefigure}[2]{\Lab@sidewrap{wrapfigure}{#1}{#2}}%
   {\endwrapfigure}
+
+% A side figure TALLER than the prose beside it hangs on below that prose, and
+% wrapfig narrows only paragraphs (it sets their \parshape): the figure itself
+% is a box with no height, so a full-width table or [H] figure that comes next
+% was set straight across it (v1.31.39, CHEM341L Lab 5: Table 3 printed over
+% the gel photo, and the paragraph after the table was still wrapped). Such a
+% block now starts BELOW the figure: \LabEndWrap skips the lines the figure
+% still needs (wrapfig's own count, \c@WF@wrappedlines, is the lines left + 1)
+% and ends the wrap. Those lines beside the figure stay blank, so it warns:
+% more prose before the table fills them. With no wrap pending it does
+% nothing; a side figure not yet placed (no paragraph between it and the
+% table) is left alone, as before.
+%
+% It runs from the env/<name>/before hooks, which come BEFORE \begin opens
+% the environment's group. Called inside that group, \WF@finale's local
+% resets (\parshape, \par, \linewidth, \everypar) would be undone at its end,
+% leaving the wrap half-ended for whatever follows. longtable is hooked as
+% well, for a raw longtable at the top level of the text. (Pandoc's own
+% longtable, without nulabreport.lua, can sit in a brace group: the skip
+% still goes in, the wrap ends at the next paragraph. Not tested.) The [H] figures call
+% it themselves (\Lab@placeplot, \LabScanFigure, \gelfigure place=full).
+% It also works by hand, in raw LaTeX, before any other block that is not a
+% paragraph.
+\newcommand{\LabEndWrap}{%
+  \par
+  \ifx\parshape\WF@fudgeparshape
+    \ifnum\c@WF@wrappedlines>\@ne
+      \PackageWarning{nulabreport}{A table or figure comes
+        \the\numexpr\c@WF@wrappedlines-\@ne\relax\space lines before the
+        side figure beside the text ends. It is set below the figure, and
+        those lines are left blank; more text before it would fill them}%
+      \nobreak\vskip\numexpr\c@WF@wrappedlines-\@ne\relax\baselineskip
+    \fi
+    \global\c@WF@wrappedlines\z@
+    \WF@finale
+  \fi}
+\AddToHook{env/labtable/before}{\LabEndWrap}
+\AddToHook{env/labtabular/before}{\LabEndWrap}
+\AddToHook{env/labtabularbt/before}{\LabEndWrap}
+\AddToHook{env/chemicalstable/before}{\LabEndWrap}
+\AddToHook{env/prelabphysicaltable/before}{\LabEndWrap}
+\AddToHook{env/prelabhazardtable/before}{\LabEndWrap}
+\AddToHook{env/longtable/before}{\LabEndWrap}
 \makeatother
 
 % A table and a figure side by side, each with its own caption — the layout
@@ -2344,6 +2387,7 @@
 \define@key{labsetup}{scanheight}{\renewcommand{\LabScanMaxHeight}{#1}}
 \makeatother
 \NewDocumentCommand{\LabScanFigure}{mo}{%
+  \LabEndWrap
   \begin{figure}[H]
   \centering
   \includegraphics[width=\textwidth,height=\LabScanMaxHeight,keepaspectratio]{#1}%
@@ -2553,6 +2597,7 @@
     \group_end:
     \str_if_eq:VnTF \g__nulab_gel_place_tl { full }
       {
+        \LabEndWrap
         \begin{figure}[H]
           \centering
           \box_use_drop:N \g__nulab_gel_pic_box
@@ -4380,6 +4425,7 @@
     \end{center}
   }{%
     \ifstrequal{#1}{H}{%
+      \LabEndWrap % below a side figure still hanging (v1.31.39), before measuring the room
       \Lab@hcheck{#2}%
       \ifLab@hdemote
         \PackageWarning{nulabreport}{A plot placed [H] would not fit the

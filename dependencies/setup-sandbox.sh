@@ -40,6 +40,8 @@ PIP_PACKAGES=(
   pypdf                 # page sizes and /Rotate — how landscape pages are checked
   pillow                # pixel measurement of rendered pages
   numpy                 # scan, spectrum and geometry checks
+  scipy                 # tools/gel_tool.py (peak finding), its smoke-test section
+  pdfplumber            # rules and word boxes of a built PDF (the split grid table check)
   citeproc-py-styles    # ~2500 CSL styles offline, if another one is ever needed
 )
 
@@ -86,7 +88,7 @@ for tool in pandoc lualatex xelatex pdflatex pdftoppm; do
   command -v "$tool" >/dev/null && echo "  ok   $tool" || echo "  MISS $tool"
 done
 python3 - <<'PY'
-for m in ("pypdf", "PIL", "numpy"):
+for m in ("pypdf", "PIL", "numpy", "scipy", "pdfplumber"):
     try:
         __import__(m); print(f"  ok   python {m}")
     except ImportError:

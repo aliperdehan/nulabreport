@@ -367,10 +367,18 @@ local function table_grid(tbl, ncols, caption_latex)
   latex[#latex + 1] = string.format('\\LabTblSetW{%d}', ncols)
   latex[#latex + 1] = string.format('\\begin{labtabular}[%s]{%s}', placement, spec)
 
+  -- The header repeats on every page the table runs onto, with its own top
+  -- rule (v1.31.39). The first head's top rule is the `\hline` that
+  -- labtabular writes right after \begin{longtable}, so it belongs to the
+  -- first page only; the repeated head needs one of its own, as the
+  -- Chemicals table's `\hline \LabChemHeader \endhead` and the booktabs
+  -- path's `\toprule` have. Without it, a grid table split across pages
+  -- went on with no rule above its header (CHEM341L Lab 5, Tables 1 and 2).
   local head = render_rows(tbl.head.rows, true, true)
   if head ~= '' then
     latex[#latex + 1] = head
     latex[#latex + 1] = '\\endfirsthead'
+    latex[#latex + 1] = '\\hline'
     latex[#latex + 1] = head
     latex[#latex + 1] = '\\endhead'
   end

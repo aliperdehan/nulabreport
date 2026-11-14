@@ -10,7 +10,7 @@
 #      bash build.sh                       # build everything
 #      bash build.sh ir-overlay-demo       # just that demo (names without .tex)
 #      bash build.sh --list                # what can be built
-#      bash build.sh --no-cleanup          # keep .aux/.log/... and pdfmd's backup/
+#      bash build.sh --no-cleanup          # keep .aux/.log/...
 #      bash build.sh --no-move             # leave the PDFs in tex/
 #      bash build.sh --no-cleanup --no-move tables-schemes-demo   # debug one
 #
@@ -97,8 +97,12 @@ if command -v pdfmd >/dev/null; then PDFMD=(pdfmd)
 elif [ -f "$HOME/dev/python-projects/pdfmd.py" ]; then PDFMD=(python3 "$HOME/dev/python-projects/pdfmd.py")
 else PDFMD=(); fi
 
-# pdfmd snapshots the .md into backup/ on every run; remove it afterwards only
-# if THIS run created it.
+# pdfmd runs with --no-backup --no-stamp: it writes no snapshot of the .md and no
+# stamp history (.backups/, one per folder of a report in parts). Since pdfmd named
+# that folder .backups, the cleanup below (written for its old backup/) missed it, and
+# a rebuild left four of them inside the package folder, on TeX's search path
+# (v1.31.39). The PDF is the same either way (compared page by page). The old
+# backup/ is still removed afterwards if THIS run created it, for an older pdfmd.
 BACKUP_PREEXISTED=0
 [ -d "$TEX/backup" ] && BACKUP_PREEXISTED=1
 
@@ -132,7 +136,7 @@ for j in "${JOBS[@]}"; do
       built="$work/$pdf.pdf" ;;
     markdown)
       if [ ${#PDFMD[@]} -eq 0 ]; then echo "SKIP (pdfmd not found)"; continue; fi
-      ( cd "$work" && run "${PDFMD[@]}" "$src" ) && ok=1
+      ( cd "$work" && run "${PDFMD[@]}" --no-backup --no-stamp "$src" ) && ok=1
       built="$work/${src%.md}.pdf" ;;
   esac
   if [ $ok = 1 ] && [ -f "$built" ]; then

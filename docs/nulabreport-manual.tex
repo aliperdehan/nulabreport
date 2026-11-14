@@ -48,7 +48,7 @@
 
 \title{\textbf{\color{numaroon}nulabreport}\\[2pt]
   \large NU chemistry lab-report house style for pandoc + \LaTeX}
-\author{Version 1.31.38 --- 13 November 2026}
+\author{Version 1.31.39 --- 13 November 2026}
 \date{}
 
 \begin{document}
@@ -335,7 +335,7 @@ title page; the real current version is always whatever
 \toprule
 \textbf{Component} & \textbf{Version} & \textbf{Notes} \\
 \midrule \endhead
-\texttt{nulabreport.sty} & 1.31.38 & the version of record; bump it and add a
+\texttt{nulabreport.sty} & 1.31.39 & the version of record; bump it and add a
   \texttt{docs/CHANGELOG.md} entry in the same change \\
 \texttt{nulabreport.lua}, \texttt{update.py} & --- & no version of their own
   (the Lua header's used to be kept in step; nothing read it, so it was
@@ -868,7 +868,7 @@ properties of the reagents used are summarised in Table~1
 markdown tables (below) do not have this restriction.
 \end{note}
 
-\subsection{Other tables}
+\subsection{Other tables}\label{sec:othertables}
 
 Write an ordinary markdown table. The filter renders it in house style: fully
 ruled grid, bold header row that repeats across a page break, centred italic
@@ -964,6 +964,17 @@ Keep display equations and headings out of the lines the wrap covers: a
 display inside it is centred in the narrowed column, number and all. Moving
 the figure to a longer paragraph is the fix; before v1.17.0 the figure did
 not wrap at all and silently went to the end of the document.
+
+A figure taller than the prose beside it hangs on below that prose. A table or
+an \texttt{[H]} figure that comes next (a markdown table, \cs{chemicals},
+\cs{labplot}, \cs{LabScanFigure}, \cs{gelfigure} with \texttt{place=full})
+starts \emph{below} the side figure, never across it, and the text after it
+is full width again (v1.31.39). The lines beside the rest of the figure are
+then left blank; more prose before the table fills them. The LaTeX log says
+how many (\texttt{A table or figure comes $n$ lines before the side figure
+beside the text ends}: seven on the Lab~5 gel), but pdfmd does not print it
+and keeps no log, so look at the page. \cs{LabEndWrap} does the same by hand, in raw \LaTeX{},
+before any other block that is not a paragraph.
 
 For a table you need to build by hand --- merged cells, an unusual column set ---
 use \texttt{labtable}, where you give the column specification yourself and end
@@ -1075,7 +1086,8 @@ and joined to their bands by leaders.}
   \texttt{L} set it beside the prose exactly as \texttt{sidefigure} does: write
   the call \emph{before} the paragraph it should sit beside, not in the last few
   lines of a page. \texttt{place=full} gives a centred, non-floating figure across the
-  column.
+  column. A table after a side gel starts below the gel when the
+  paragraph beside it is shorter (\S\ref{sec:othertables}, \texttt{sidefigure}).
 \item \texttt{labels}: the label file, by default the image's name with
   \texttt{\_labels.csv} (\texttt{gel/gel.png} $\to$ \texttt{gel/gel\_labels.csv}).
   Without one the image is shown bare, with a warning.
@@ -2659,6 +2671,7 @@ omitted --- call the wrapper, not the internals it dispatches to.
 \multicolumn{2}{@{}l}{\textbf{Tables, figures, misc.}} \\
 \cs{LabScanFigure\{path\}[caption]} & a scanned worksheet page \\
 \cs{gelfigure[keys]\{image\}\{caption\}} & a gel photo with lane numbers and kDa marks from \texttt{gel\_tool.py}'s label file (\S\ref{sec:gel}) \\
+\cs{LabEndWrap} & ends a side figure's wrap: what follows starts below the figure (tables and \texttt{[H]} figures do it themselves, \S\ref{sec:othertables}) \\
 \cs{sample\{n\}} & ``Sample No.\ n'' heading; resets the property counter \\
 \cs{physical\{label\}\{value\}} & one numbered physical-property line \\
 \cs{sbsnext} & separator inside \texttt{sidebyside} \\
@@ -2689,7 +2702,7 @@ omitted --- call the wrapper, not the internals it dispatches to.
 \texttt{labtabular\{cols\}} & the same without a caption (used by the filter's grid-table path) \\
 \texttt{labtabularbt\{cols\}} & booktabs table, caption above (used by the filter's default path) \\
 \texttt{sidetable\{r\}\{width\}} & table set in the margin, prose flowing beside it; width may be \texttt{auto} \\
-\texttt{sidefigure\{r\}\{width\}} & the same for a figure \\
+\texttt{sidefigure\{r\}\{width\}} & the same for a figure; a table or \texttt{[H]} figure after it starts below it \\
 \texttt{landscape} & a true landscape page \\
 \texttt{sidebyside\{w1\}\{w2\}} & two columns, each with its own caption \\
 \bottomrule

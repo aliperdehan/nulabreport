@@ -121,7 +121,8 @@ Last reorganised 2026-10-29.
   reference exactly; the warm one draws those plots at another size. So the font context in the key is
   probably not the same from one build to the next. It reproduces alone on v1.31.37 (a worktree at
   `1f835d1`, 1710 s) as well as on v1.31.38, so it is not the gel work. No full pass has been recorded
-  since 2026-11-10.
+  since 2026-11-10. Then the full run of v1.31.39 (2026-11-13, parallel, 1213 s) passed all of it
+  (largest picture difference 43/255): intermittent, not fixed, so this stays open.
 - **Warn about report-local copies of shared files.** A report folder that holds
   its own `chemicals.tex`, `nulab.bib` or `nulabreport.lua` instead of the
   package's silently ignores later corrections to the master. It cost real time

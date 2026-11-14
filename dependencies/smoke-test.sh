@@ -565,7 +565,7 @@ PY
     printf '\n\n%s\n%s\n%s\n' '\gelfigure[place=full,width=0.5\linewidth]{left/gel.png}{CAPC}' \
       '\gelfigure[place=full,labels=none.csv]{left/gel.png}{CAPD}' '\end{document}'
   } > "$WORK/gf/gf.tex"
-  if (cd "$WORK/gf" && lualatex -interaction=nonstopmode -halt-on-error gf.tex > gf.txt 2>&1); then
+  if (cd "$WORK/gf" && TEXINPUTS="$WORK:" lualatex -interaction=nonstopmode -halt-on-error gf.tex > gf.txt 2>&1); then
     nimg=$(pdfimages -list "$WORK/gf/gf.pdf" | awk 'NR > 2' | wc -l | tr -d ' ')
     # numbers on the page: every lane and mark label of three labelled figures (15 rows each), nothing else;
     # a caption is centred under its figure, so the right one starts past the middle of the page (306 pt on
@@ -581,6 +581,83 @@ PY
     else fail "\\gelfigure: $nimg images (want 4), $nnum numbers (want $nrows), captions at x '$xa'/'$xb', warning: $(grep -c 'no label file' "$WORK/gf/gf.log")"; fi
   else fail "\\gelfigure test document did not build"; sed -n '/^!/,+6p' "$WORK/gf/gf.log" | head -12; fi
 fi
+echo
+
+# A side figure taller than the prose beside it (v1.31.39): the table or [H] figure that follows starts BELOW it
+# instead of being set across it, the paragraph after the table is full width again, and the log says how many
+# lines were left blank (\LabEndWrap). And a grid table (`tablestyle: grid`) split across pages repeats its header
+# WITH the rule above it. Positions from pdftotext -bbox, the rule from pdfplumber. TEXINPUTS points at $WORK, so
+# a build in a subfolder still reads the package copied there, not the installed one. Seconds, so --quick runs it.
+echo "== side figure before a table; split grid table (v1.31.39) =="
+need_py "split grid table" pdfplumber
+mkdir -p "$WORK/wrap"
+wtext="Prose after the table runs across the full width of the text again, past the figure."
+{
+  printf '%s\n' '\documentclass{article}\usepackage{nulabreport}\labsetup{furniture=false,scanheight=1.4in}\pagestyle{empty}' \
+    '\begin{document}' \
+    '\begin{sidefigure}{r}{auto}\rule{1.8in}{2.6in}\caption{CAPX}\end{sidefigure}' \
+    'Two short lines of prose beside the figure, which is much taller than they are, so that it still hangs below them.' '' \
+    '\begin{labtabular}{|l|l|}TBLTOP & cell \\ \hline\end{labtabular}' ''
+  for _ in 1 2 3 4 5 6; do printf '%s ' "$wtext"; done
+  printf '\n\n%s\n%s\n' '\newpage' '\begin{sidefigure}{r}{auto}\rule{1.8in}{2.6in}\caption{CAPY}\end{sidefigure}'
+  printf '%s\n\n' 'Two short lines of prose beside the second figure, which is again much taller than they are.'
+  printf '%s\n%s\n' '\LabScanFigure{example-image}[CAPH]' '\end{document}'
+} > "$WORK/wrap/wrap.tex"
+if (cd "$WORK/wrap" && TEXINPUTS="$WORK:" lualatex -interaction=nonstopmode -halt-on-error wrap.tex > wrap.txt 2>&1); then
+  pdftotext -bbox "$WORK/wrap/wrap.pdf" "$WORK/wrap/wrap.html"
+  if python3 - "$WORK/wrap/wrap.html" > "$WORK/wrap/check.out" 2>&1 <<'PY'
+import re, sys
+pages = open(sys.argv[1]).read().split("<page ")[1:]
+def words(page):
+    return [(float(a), float(b), float(c), float(d), t) for a, b, c, d, t in
+            re.findall(r'xMin="([\d.]+)" yMin="([\d.]+)" xMax="([\d.]+)" yMax="([\d.]+)">([^<]*)<', page)]
+def one(ws, text):
+    hit = [w for w in ws if w[4] == text]
+    return hit[0] if hit else None
+p1, p2 = words(pages[0]), words(pages[1])
+capx, top, capy, caph = one(p1, "CAPX"), one(p1, "TBLTOP"), one(p2, "CAPY"), one(p2, "CAPH")
+after = [w for w in p1 if top and w[1] > top[3]]
+reach = max((w[2] for w in after), default=0)
+ok = (capx and top and capy and caph and top[1] > capx[3] and reach > capx[0]
+      and caph[1] - capy[3] > 1.4 * 72)
+print(f"table top {top and top[1]:.1f} below caption bottom {capx and capx[3]:.1f}; prose after it reaches x {reach:.1f} "
+      f"(figure caption starts at {capx and capx[0]:.1f}); [H] scan caption {caph and caph[1] - capy[3]:.1f} pt below the side caption")
+sys.exit(0 if ok else 1)
+PY
+  then pass "a table or [H] figure after a side figure taller than its prose starts below it ($(cat "$WORK/wrap/check.out"))"
+  else fail "side figure before a table: $(tr '\n' ' ' < "$WORK/wrap/check.out")"; fi
+  nwarn=$(grep -c 'A table or figure comes' "$WORK/wrap/wrap.log" || true)
+  if [ "$nwarn" = 2 ]; then pass "the log says twice how many lines were left blank beside the figure"
+  else fail "$nwarn warnings about the lines left blank (want 2)"; fi
+else fail "side-figure test document did not build"; sed -n '/^!/,+6p' "$WORK/wrap/wrap.log" | head -12; fi
+
+{ printf -- '---\ntitle: T\n---\n\n| HEADA | HEADB |\n|---|---|\n'
+  for i in $(seq 1 70); do printf '| row %d | x |\n' "$i"; done
+  printf '\nTable: Long. {#tbl:long}\n'; } > "$WORK/wrap/split.md"
+if (cd "$WORK" && TEXINPUTS="$WORK:" pandoc wrap/split.md -M tablestyle=grid --lua-filter=nulabreport.lua --metadata-file=metadata.yaml \
+     --include-in-header=preamble.tex --include-in-header=hdr.tex --pdf-engine=lualatex \
+     -o wrap/split.pdf > wrap/split.txt 2>&1); then
+  if python3 - "$WORK/wrap" > "$WORK/wrap/split.out" 2>&1 <<'PY'
+import sys
+import pdfplumber
+pdf = pdfplumber.open(sys.argv[1] + "/split.pdf")
+if len(pdf.pages) < 2:
+    print(f"{len(pdf.pages)} page(s), the table did not split"); sys.exit(1)
+p = pdf.pages[1]
+ws = {w["text"]: w for w in p.extract_words()}
+a, b = ws.get("HEADA"), ws.get("HEADB")
+if not (a and b):
+    print("no repeated header on page 2"); sys.exit(1)
+# a horizontal rule spanning both header cells, in the 15 pt above the header text
+rules = [r for r in p.rects + p.lines if r["height"] < 2 and r["x0"] <= a["x0"] and r["x1"] >= b["x1"]
+         and a["top"] - 15 < r["top"] < a["top"]]
+print(f"{len(pdf.pages)} pages; page 2 header at y {a['top']:.1f} pt, rule above it: "
+      + (f"at y {rules[0]['top']:.1f}" if rules else "none"))
+sys.exit(0 if rules else 1)
+PY
+  then pass "a grid table split across pages repeats its header with the rule above it ($(cat "$WORK/wrap/split.out"))"
+  else fail "split grid table: $(tr '\n' ' ' < "$WORK/wrap/split.out")"; fi
+else fail "split grid table did not build"; tail -12 "$WORK/wrap/split.txt"; fi
 echo
 
 # The eight IR tools moved to irspec; tools/NAME.py only forwards (to irspec when it is installed or

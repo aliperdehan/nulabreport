@@ -17,6 +17,51 @@ check an install is not stale.
 
 ---
 
+## v1.31.39 — 2026-11-13
+
+**A table or `[H]` figure after a side figure starts below it, and a grid table split across pages keeps
+the rule above its repeated header (CHEM341L Lab 5).** Both seen by the author on the Lab 5 report.
+
+- **A side figure taller than the prose beside it.** wrapfig narrows only paragraphs (it sets their
+  `\parshape`); the figure itself is a box with no height. So a full-width block that came while lines
+  of the wrap were still left was set straight across the figure. On Lab 5 the nine lines beside
+  the `\gelfigure` ran out first: Table 3 printed over the gel's lower bands and its caption, and the
+  paragraph after the table was still wrapped, stopping at the figure's edge with nothing beside it.
+  New `\LabEndWrap`: when a wrap is pending it skips the lines the figure still needs (wrapfig's own
+  count, `\c@WF@wrappedlines`, less one), ends the wrap, and warns in the LaTeX log ("A table or figure comes n
+  lines before the side figure beside the text ends ..."; 7 lines on Lab 5; pdfmd prints no package
+  warnings, so it shows only in a direct LaTeX build). It runs from the `env/<name>/before` hooks of
+  `labtable`, `labtabular`, `labtabularbt`, `chemicalstable`, the two prelab tables and `longtable`,
+  which come before `\begin` opens the environment's group (`\WF@finale`'s resets are local, and
+  undone at the group's end they left the wrap half-ended), and before the `[H]` figures:
+  `\Lab@placeplot` (`\labplot`, `\irspectrum`, `\chromatogram`), `\LabScanFigure`,
+  `\gelfigure[place=full]`. On Lab 5 Table 3 now starts 38 pt below the Figure 1 caption (16 pt is
+  the usual gap between text and a table; the rest is wrapfig's own clearance, the point where text
+  would go full width again) and the paragraph after it is full width. The lines beside the lower half
+  of the gel are blank; prose moved above the table would fill them. Left as before: a side figure
+  not yet placed (no paragraph between it and the table), floats that are not `[H]` (a pandoc image
+  is `htbp`), and headings, which are paragraphs and wrap.
+- **A split grid table.** `table_grid()` in `nulabreport.lua` repeated the header row for `\endhead`
+  without a rule above it. The first page's top rule is the `\hline` that `labtabular` writes after
+  `\begin{longtable}`, so it belonged to that page only, and every later page began with the header's
+  text and no top border (Lab 5 Tables 1 and 2; genchem's grid tables the same). The repeated head now
+  starts with `\hline`, as the Chemicals table's (`\hline \LabChemHeader \endhead`) and the booktabs
+  path's `\toprule` already did, and as Word's "repeat as header row" does.
+- **`examples/build.sh`** runs pdfmd with `--no-backup --no-stamp`. pdfmd's folder for them is
+  `.backups/` now (one in each folder of a report in parts); the cleanup, written for `backup/`,
+  missed it, and a full rebuild left four inside the package folder, on TeX's search path. The
+  PDFs are the same (compared page by page).
+- **Checks.** Smoke test, new section "side figure before a table; split grid table": a table and an
+  `[H]` scan after side figures taller than their prose start below them, the prose after the table
+  reaches past the figure's edge, the log has both warnings, and a 70-row grid table's page-2 header
+  has a rule in the 15 pt above it (pdfplumber). All three fail on v1.31.38's files. That section and
+  the `\gelfigure` one build with `TEXINPUTS=$WORK:`: from a subfolder TeX otherwise read the
+  installed package, not the copy under test. `dependencies/setup-sandbox.sh` installs pdfplumber,
+  and scipy, which `gel_tool.py` has needed since v1.31.38. Unchanged where no wrap is pending: of
+  the 17 demos, all but `gel-demo` render pixel-identical to v1.31.38's. In `gel-demo` the
+  `place=full` figure moves down below Figure 2, a side figure still hanging beside the heading above
+  it.
+
 ## v1.31.38 — 2026-11-13
 
 **`\gelfigure` and `tools/gel_tool.py`: an SDS-PAGE gel photo, its bands and their masses

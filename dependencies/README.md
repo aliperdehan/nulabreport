@@ -63,6 +63,9 @@ Only for *checking* output, never for building.
 |---|---|
 | `pypdf` | page sizes and `/Rotate` — how a true landscape page is distinguished from a rotated one |
 | `pillow` | pixel measurement of rendered pages, the method every constant in the style came from |
+| `numpy` | scan, spectrum and geometry checks |
+| `scipy` | `tools/gel_tool.py` (peak finding) and its smoke-test section |
+| `pdfplumber` | rules and word boxes of a built PDF (the split grid table check, v1.31.39) |
 | `citeproc-py-styles` | ~2500 CSL styles offline. `nu-labreport.csl` is the `apa-numeric-superscript-brackets` style from this package; install it if a different style is ever wanted, rather than downloading one. |
 
 ---

@@ -65,9 +65,12 @@ REGIONS = [
 
 # Between `labsetup' and the other regions: the excerpt has no page furniture,
 # so the key exists only so that a document written for the full package
-# (\labsetup{furniture=false, captions=bare}) loads here unchanged.
+# (\labsetup{furniture=false, captions=bare}) loads here unchanged. And
+# \LabEndWrap, which section 15's [H] placement calls (v1.31.39) so a plot starts
+# below a side figure still hanging: the excerpt has no side figures, so it is empty.
 SHIM_AFTER_LABSETUP = (
     "\\define@key{labsetup}{furniture}{}%  no furniture in this excerpt: accepted, ignored\n"
+    "\\providecommand{\\LabEndWrap}{}%  no side figures in this excerpt, so no wrap to end\n"
 )
 
 PACKAGES = ["keyval", "xcolor", "etoolbox", "graphicx", "caption", "eso-pic"]
