@@ -14,20 +14,22 @@ you learn something new about one of these formats (a new file layout, a
 convention the author states explicitly), the fix goes in the script's own
 docstring, not only in this file or in chat.
 
-## The IR tools now live in irspec (2026-10-16)
+## The spectroscopy tools now live in irspec (IR: 2026-10-16; GC and UV-Vis: 2026-11-14)
 
 `spa_tool.py`, `spa_peaks.py`, `jdx_tool.py`, `ir_digitize.py`, `ir_organize.py`,
-`ir_corr.py`, `absorbance_to_transmittance.py` and `absorptivity_to_absorbance.py`
-moved to the public `irspec` package (`~/dev/py/irspec`, command `irspec`). Edit them
-THERE (its `src/irspec/`), never here. The file at each old path only forwards, so every
+`ir_corr.py`, `absorbance_to_transmittance.py`, `absorptivity_to_absorbance.py`,
+`gc_tool.py`, `vspd_tool.py` and `parse_vqud.py` moved to the public `irspec` package
+(`~/dev/py/irspec`, command `irspec`). Edit them THERE (its `src/irspec/`), never here. The file at each old path only forwards, so every
 old command line, HOWTO recipe and `import ir_digitize` (`spectrum_digitize.py` uses
 its helpers) keeps working: to irspec when it is installed or on `PYTHONPATH`, else to
 the previous copy in `_superseded/` (the code as it was when they moved; it says so once on stderr).
 The sections below still describe what each tool does and its gotchas; they are the
 history, and irspec's README and module docstrings are the current source. The smoke
-test's "IR tools forwarding" section checks the forwarding (and runs in `--quick`).
+test's "spectroscopy tools forwarding" section checks the forwarding (and runs in `--quick`).
 Not moved (out of irspec's scope): `palleros_figs.py`, `spectrum_digitize.py`,
-`gc_tool.py`, `tlc_contour.py`, `scan_clean.py`, `parse_vqud.py`, `vspd_tool.py`.
+`tlc_contour.py`, `scan_clean.py`.
+`parse_vqud.py` forwards to `irspec.vqud_tool` (the module name changed); its fallback
+is still `_superseded/parse_vqud.py`. GC moved in irspec 0.3.0, UV-Vis in 0.2.3.
 
 ## Release chain: only after the author confirms it works
 
@@ -488,6 +490,9 @@ an unfamiliar folder.
 
 ## `gc_tool.py` — Thermo Xcalibur `.RAW` gas chromatograms
 
+Now in irspec 0.3.0: `src/irspec/gc_tool.py`, command `irspec gc`.
+This path only forwards; edit the implementation in irspec.
+
 Written 2026-09-26 for CHEM211L LR4 (TRACE GC Ultra, FID). **numpy only**,
 no scipy (see Dependencies below for why that matters on the author's Mac).
 
@@ -539,6 +544,9 @@ python3 gc_tool.py verify NEW.RAW xcalibur_export.csv              # new instrum
 
 ## `parse_vqud.py` — UV-Vis `.vqud`/`.vqum`/`.vqut` quantitation files
 
+Now in irspec 0.2.3: `src/irspec/vqud_tool.py`, command `irspec vqud`.
+This path only forwards; edit the implementation in irspec.
+
 Shimadzu UVProbe/LabSolutions quantitation: `.vqud` data, `.vqum` method (parameters), `.vqut` template. OLE2
 containers. Usage: `python3 parse_vqud.py input.vqud output_prefix` (CSVs: standard/sample, full and summary, and
 `_calibration.csv`), `python3 parse_vqud.py info FILE` (a `.vqum`'s parameter list; a `.vqud`/`.vqut`'s history, stored
@@ -550,13 +558,16 @@ extending. Needs `olefile`.
 
 ## `vspd_tool.py` — UV-Vis `.vspd` spectra → CSV (v1.31.0)
 
+Now in irspec 0.2.3: `src/irspec/vspd_tool.py`, command `irspec vspd`.
+This path only forwards; edit the implementation in irspec.
+
 `info`, `convert` (`wavelength,absorbance`, ascending, what `\labplot[kind=uvvis]` reads), `peaks` (the picks made in
 LabSolutions + the `ymax` for a window), `verify X.vspd X.txt` (against the instrument's text export; exit 1 on a
 difference; run it on every new software version). Reverse-engineered from ONE file; the docstring says what is
 decoded and what is not (the header flags, a %T file). Needs `olefile`.
 
-**Where these will go:** the author plans to merge the UV-Vis and GC tools into one spectroscopy package with a GUI
-and make nulabreport depend on it (nulabreport v2): `docs/TODO.md`, "Split the tools out".
+**The next step:** GC and UV-Vis now live in irspec alongside IR. The planned GUI and reversal of the plotting
+dependency (nulabreport v2) remain in `docs/TODO.md`, "Split the tools out".
 
 ## `tlc_contour.py` — TLC plate photo/scan → small black-line "contour" PNG
 

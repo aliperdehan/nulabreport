@@ -17,6 +17,36 @@ check an install is not stale.
 
 ---
 
+## v1.32.1 — 2026-11-14
+
+**GC and UV-Vis tools forward to irspec, as the eight IR tools already do.**
+`tools/gc_tool.py` and `tools/vspd_tool.py` now load `irspec.gc_tool` (`irspec gc`,
+irspec 0.3.0) and `irspec.vspd_tool` (`irspec vspd`, 0.2.3); `tools/parse_vqud.py`
+loads `irspec.vqud_tool` (`irspec vqud`, 0.2.3). The module name and the old filename
+are separate in the forwarders so the renamed quantitation reader keeps its old path.
+The implementations were moved with `git mv` to `tools/_superseded/`, byte for byte.
+Old command lines and imports use irspec when installed or on `PYTHONPATH`; otherwise
+they load the preserved copy with one note on stderr. Imports return the implementation
+module itself, including private helpers. `tools/CLAUDE.md` lists all eleven moved tools
+and names the implementation beside each newly moved tool's usage notes.
+
+**Checks.** In scratch copies of `tools/`, with `PYTHONPATH` pointing to irspec's source
+and, separately, to an empty folder (confirmed no irspec importable): all three imports
+resolve to the expected implementation and the fallback note names the original file;
+all three preserved originals match their pre-change git blobs. Both routes match exit
+status, stdout, stderr apart from the note, and every generated file on 27 commands:
+18 GC cases from irspec's recorded fixtures on `gc_lab4.RAW`, seven spectrum commands
+on `uvvis.vspd` (including successful and failed `verify`), and quantitation `info` and
+five-CSV export on `quant_510nm.vqud`. The eight synthetic GC regression tests pass
+through each route. The smoke test's forwarding section now checks all eleven CLI
+paths and the three new imports (15 checks, passed through each route); the renamed
+module is mapped explicitly. `bash -n` passes; ShellCheck reports only its three
+pre-existing warnings. The GC regression `test_the_same_file_twice_is_refused` remains
+unchanged: irspec's planned acceptance of duplicate RAW inputs will need that assertion
+reviewed. Written as v1.31.40 and renumbered after v1.32.0. Reviewed outside the sandbox:
+`smoke-test.sh --quick` passes but for the irspec excerpt check, which this version's
+regeneration of irspec's fallback style answers.
+
 ## v1.32.0 — 2026-11-14
 
 **A table beside a side figure waits for the next paragraph; a split grid table keeps two rows on each

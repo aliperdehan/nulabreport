@@ -765,19 +765,20 @@ if v132_md rows && v132_md head; then
 else fail "row/heading documents did not convert"; tail -5 "$WORK/v132/rows.pandoc.txt" "$WORK/v132/head.pandoc.txt"; fi
 echo
 
-# The eight IR tools moved to irspec; tools/NAME.py only forwards (to irspec when it is installed or
-# checked out at ~/dev/py/irspec, else to tools/_superseded/NAME.py, with one note on stderr). Each old
+# The eleven spectroscopy tools moved to irspec; tools/NAME.py only forwards (to irspec when it is installed or
+# on PYTHONPATH, else to tools/_superseded/NAME.py, with one note on stderr). Each old
 # command line must still print what the original prints, and spectrum_digitize's
 # `from ir_digitize import _runs, ...` must resolve. Seconds, so --quick runs it too.
-echo "== IR tools forwarding =="
+echo "== spectroscopy tools forwarding =="
 IRSPEC_SRC="${IRSPEC_SRC:-$HOME/dev/py/irspec/src}"
 if [ -d "$IRSPEC_SRC" ]; then via="irspec checkout"; else via="_superseded copy: no irspec here"; fi
-for t in spa_tool spa_peaks jdx_tool ir_digitize ir_organize ir_corr absorbance_to_transmittance absorptivity_to_absorbance; do
+for pair in spa_tool spa_peaks jdx_tool ir_digitize ir_organize ir_corr absorbance_to_transmittance absorptivity_to_absorbance gc_tool vspd_tool parse_vqud:vqud_tool; do
+  t="${pair%%:*}"; module="${pair#*:}"
   old_rc=0; new_rc=0
   # the reference: irspec's own module when it is here (the files forward to it and it has moved on from the
   # original since: ir_organize's --pdfmd help changed in irspec 0.1.0), else the previous copy they fall back to
   if [ -d "$IRSPEC_SRC" ]; then
-    python3 -c "import sys, importlib; sys.path.insert(0, sys.argv[1]); sys.argv = [sys.argv[2] + '.py', '--help']; importlib.import_module('irspec.' + sys.argv[0][:-3]).main()" "$IRSPEC_SRC" "$t" > "$WORK/fw-old.out" 2> "$WORK/fw-old.err" || old_rc=$?
+    python3 -c "import sys, importlib; sys.path.insert(0, sys.argv[1]); m = importlib.import_module('irspec.' + sys.argv[3]); sys.argv = [sys.argv[2] + '.py', '--help']; m.main()" "$IRSPEC_SRC" "$t" "$module" > "$WORK/fw-old.out" 2> "$WORK/fw-old.err" || old_rc=$?
   else
     python3 "$HERE/tools/_superseded/$t.py" --help > "$WORK/fw-old.out" 2> "$WORK/fw-old.err" || old_rc=$?
   fi
@@ -796,6 +797,21 @@ assert callable(ir_digitize._runs) and spectrum_digitize.components is ir_digiti
 else
   cat "$WORK/fw-import.out"; fail "spectrum_digitize cannot import ir_digitize's helpers"
 fi
+for pair in gc_tool:gc_tool vspd_tool:vspd_tool parse_vqud:vqud_tool; do
+  t="${pair%%:*}"; module="${pair#*:}"
+  if PYTHONPATH="$IRSPEC_SRC${PYTHONPATH:+:$PYTHONPATH}" python3 - "$HERE/tools" "$t" "$module" <<'PY' > "$WORK/fw-import.out" 2>&1
+import importlib, importlib.util, pathlib, sys
+sys.path.insert(0, sys.argv[1])
+m = importlib.import_module(sys.argv[2])
+assert callable(m.main)
+if importlib.util.find_spec("irspec") is not None:
+    assert m is importlib.import_module("irspec." + sys.argv[3])
+else:
+    assert pathlib.Path(m.__file__).resolve() == pathlib.Path(sys.argv[1], "_superseded", sys.argv[2] + ".py").resolve()
+PY
+  then pass "import $t resolves to its implementation, private names included"
+  else cat "$WORK/fw-import.out"; fail "import $t cannot resolve its implementation"; fi
+done
 if python3 -c "import irspec" 2>/dev/null; then
   echo "  (irspec is installed for python3: the forwarding files use it)"
 else
