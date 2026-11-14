@@ -101,9 +101,61 @@ class BatchNameTests(unittest.TestCase):
             deep = gc.batch_stems(["/x/A/s/run.RAW", "/x/B/s/run.RAW"])
         self.assertEqual(deep, ["A-run", "B-run"])
 
-    def test_the_same_file_twice_is_refused(self):
-        with self.assertRaises(SystemExit):
-            gc.batch_stems(["/x/A/run.RAW", "/x/A/../A/run.RAW"])
+    def test_repeated_file_stems_follow_the_loaded_implementation(self):
+        sources = ["/x/A/run.RAW", "/x/A/../A/run.RAW"]
+        if gc.__name__ == "irspec.gc_tool":
+            self.assertEqual(gc.batch_stems(sources), ["run", "run"])
+        else:
+            # The preserved implementation predates irspec 0.3.4's full-run/crop policy.
+            with self.assertRaises(SystemExit):
+                gc.batch_stems(sources)
+
+    @unittest.skipUnless(gc.__name__ == "irspec.gc_tool",
+                         "superseded gc_tool refuses repeated RAW files (before irspec 0.3.4)")
+    def test_repeated_file_entries_share_csvs(self):
+        import contextlib, io, tempfile
+        from unittest.mock import patch
+
+        def fake_raw(src):
+            t = np.linspace(0, 1, 101)
+            return {"time": t, "signal": 100 + 500 * np.exp(-0.5 * ((t - 0.5) / 0.03) ** 2),
+                    "meta": {"detector": "FID"}}
+
+        for crop in (None, {"xmin": 0.2, "xmax": 0.8}):
+            with self.subTest(crop=crop), tempfile.TemporaryDirectory() as d, \
+                    contextlib.redirect_stdout(io.StringIO()), \
+                    contextlib.redirect_stderr(io.StringIO()), \
+                    patch.object(gc, "read_raw", side_effect=fake_raw), \
+                    patch.object(gc, "write_xcalibur_csv", wraps=gc.write_xcalibur_csv) as archival, \
+                    patch.object(gc, "write_plain_csv", wraps=gc.write_plain_csv) as plain:
+                work = Path(d)
+                manifest = [{"raw": "/x/A/run.RAW"}, {"raw": "/x/A/../A/run.RAW"}]
+                if crop is not None:
+                    manifest[1]["crop"] = crop
+                gc.batch(manifest, d, str(work / "o.md"))
+                archival.assert_called_once()
+                plain.assert_called_once()
+                self.assertEqual({p.name for p in (work / "csv").iterdir()}, {"run.csv"})
+                expected = {"run_plain.csv", "run_crop.csv"} if crop else {"run_plain.csv"}
+                self.assertEqual({p.name for p in (work / "plain").iterdir()}, expected)
+                md = (work / "o.md").read_text()
+                self.assertEqual(md.count(r"\chromatogram"), 2)
+                self.assertEqual(md.count("{plain/run_plain.csv}"), 1 if crop else 2)
+                self.assertEqual(md.count("{plain/run_crop.csv}"), 1 if crop else 0)
+
+    @unittest.skipUnless(gc.__name__ == "irspec.gc_tool",
+                         "superseded gc_tool refuses repeated RAW files (before irspec 0.3.4)")
+    def test_two_crops_of_the_same_file_are_refused(self):
+        import tempfile
+        from unittest.mock import patch
+
+        with tempfile.TemporaryDirectory() as d, patch.object(gc, "read_raw") as reader:
+            manifest = [{"raw": "/x/A/run.RAW", "crop": {"xmin": 0.1, "xmax": 0.9}},
+                        {"raw": "/x/A/../A/run.RAW", "crop": {"xmin": 0.2, "xmax": 0.8}}]
+            with self.assertRaisesRegex(SystemExit, "has two crop entries"):
+                gc.batch(manifest, d, str(Path(d) / "o.md"))
+            reader.assert_not_called()
+            self.assertEqual(list(Path(d).iterdir()), [])
 
     def test_batch_writes_distinct_files_for_colliding_names(self):
         import contextlib, io, tempfile, os

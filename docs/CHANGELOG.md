@@ -17,6 +17,25 @@ check an install is not stale.
 
 ---
 
+## v1.32.3 — 2026-11-15
+
+**GC regressions follow irspec 0.3.4's repeated-run policy.**
+`dependencies/test_gc_tool.py` now checks which implementation `import gc_tool`
+returned. With `irspec.gc_tool`, two paths to the same RAW file share a stem;
+batch entries reuse one archival/full-plain CSV pair, including a full run plus
+one crop. Two crops of that same file must fail with "has two crop entries"
+before reading data or writing output. The new checks assert both markdown
+references, the output filenames and that the shared pair is written only once.
+The existing distinct-input collision checks remain unchanged.
+
+Without irspec, the preserved copy's original repeated-file refusal is still
+asserted; the two new batch checks skip with an explicit reason because that
+copy predates irspec 0.3.4. **Checks:** direct `python3` runs of the GC suite with
+irspec 0.3.12 on `PYTHONPATH` pass all 10 tests; with no irspec importable,
+eight pass and those two skip. `git diff --check` passes. This test-only change
+needs no additional LaTeX rendering check; the full smoke run, manual PDF rebuild
+and fallback-style regeneration remain for review.
+
 ## v1.32.2 — 2026-11-15
 
 **Spectrum digitization, TLC, gel and scan tools forward to irspec.**
