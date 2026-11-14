@@ -105,6 +105,14 @@ Last reorganised 2026-10-29.
 
 ## Tooling
 
+- **The style-regression test writes its output onto TeX's search path; found 2026-11-13.**
+  `dependencies/test_style_regressions.py` (and `smoke-test.sh`) write each case to
+  `backups/style-regressions/<case>/`, copies of `nulabreport.sty` and `test.aux` among them. The checkout
+  is on kpathsea's path (`~/Library/texmf/tex/latex/nulabreport` links to it, searched recursively, ignored
+  folders too): `kpsewhich -all nulabreport.sty` lists ten copies and `kpsewhich test.aux` finds one in
+  the backups. The real style is still found first, but any file name that only the copies have lands in
+  test output (the hazard of the stray `input.aux` of 2026-11-12). Write the cases to `$TMPDIR` (or
+  outside the TeX tree), then move the folder to the Trash. (pdfmd notes: 3fn.)
 - **The plot-cache check fails since v1.31.23 (N2.3, inherited fonts); found 2026-11-13.** Three of its
   checks fail: the second `--cache-plots` build stores plots again, and its pages differ from the uncached
   build (86 of 1241 words, picture difference 135/255). The difference is all on the two pages holding
