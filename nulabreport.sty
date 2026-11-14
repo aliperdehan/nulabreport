@@ -12,7 +12,7 @@
 %  Manual: texdoc nulabreport  (or docs/nulabreport-manual.pdf in this package)
 % ==============================================================================
 \NeedsTeXFormat{LaTeX2e}
-\ProvidesPackage{nulabreport}[2026/11/13 v1.31.39 NU chemistry lab-report house style]
+\ProvidesPackage{nulabreport}[2026/11/14 v1.32.0 NU chemistry lab-report house style]
 
 % ---------------------------------------------------------------------------
 %  Course options. Each one only picks the right-hand half of the footer
@@ -2145,6 +2145,9 @@
 \define@key{labsetup}{gridcolsep}{\renewcommand{\LabGridColsep}{#1}}
 \define@key{labsetup}{gridstretch}{\renewcommand{\LabGridStretch}{#1}}
 \newenvironment{labtabular}[2][l]{%
+  % straight after a heading? (\LabHlineNobreakFirst, v1.32.0; read before
+  % anything here could start a paragraph and clear the flag)
+  \if@nobreak\Lab@tblafterheadtrue\else\Lab@tblafterheadfalse\fi
   \par\vspace{\LabTableSkip}%
   \begingroup
   \LabGridFont\setlength{\tabcolsep}{\LabGridColsep}\renewcommand{\arraystretch}{\LabGridStretch}%
@@ -2303,9 +2306,10 @@
 % still goes in, the wrap ends at the next paragraph. Not tested.) The [H] figures call
 % it themselves (\Lab@placeplot, \LabScanFigure, \gelfigure place=full).
 % It also works by hand, in raw LaTeX, before any other block that is not a
-% paragraph.
-\newcommand{\LabEndWrap}{%
-  \par
+% paragraph. Since v1.32.0 it first places any markdown table still waiting
+% beside the figure (\LabDefer below), so tables keep their order.
+\newcommand{\LabEndWrap}{\par\LabFlushDeferred\Lab@endwrap}
+\newcommand{\Lab@endwrap}{%
   \ifx\parshape\WF@fudgeparshape
     \ifnum\c@WF@wrappedlines>\@ne
       \PackageWarning{nulabreport}{A table or figure comes
@@ -2324,6 +2328,146 @@
 \AddToHook{env/prelabphysicaltable/before}{\LabEndWrap}
 \AddToHook{env/prelabhazardtable/before}{\LabEndWrap}
 \AddToHook{env/longtable/before}{\LabEndWrap}
+
+% A markdown table that comes while a side figure is still hanging WAITS for
+% the next paragraph, which then fills the lines beside the figure, and is
+% placed after it (v1.32.0, the author's choice after CHEM341L Lab 5): the
+% same idea as a LaTeX float, which is held back while the text after it is
+% set, but bounded, because the package keeps things in the order they are
+% written (a real float drifts away from its text: the LR3 \irspectrum note).
+% So a table waits for at most ONE paragraph: at that paragraph's end it is
+% placed, below the figure if the wrap is still not over (\Lab@endwrap's
+% blank lines and warning). It never waits past anything that is not a
+% paragraph: nulabreport.lua writes \LabFlushDeferred before a heading, list,
+% raw block, figure ... that follows a waiting table, and \LabEndWrap (every
+% table environment, the [H] figures), \clearpage and the end of the document
+% flush the queue too. Two tables in a row wait together, in order, so their
+% numbers stay in order. On Lab 5 this sets "A straight line of log10(MW)..."
+% beside the gel and Table 3 under it, as moving that paragraph by hand did.
+%
+% What waits: the tables nulabreport.lua writes (`\LabDefer{...}`; a table
+% whose caption carries `{.here}` does not). Not the [H] plots or
+% \gelfigure[place=full]: their settings are read when they are drawn, so
+% holding one back could draw it with another call's; they go below the
+% figure as in v1.31.39. \labsetup{sidewait=false} turns waiting off.
+%
+% How: \LabDefer runs its argument at once unless a wrap is pending (or a
+% table is already waiting), else it appends it to \g__nulab_defer_tl. The
+% end of the next paragraph is wrapfig's \WF@mypar, the \par it installs while
+% it wraps; it is wrapped here to flush the queue after a paragraph that
+% really ended (TeX in horizontal mode; a \par between blocks is not one).
+% The flush empties the queue BEFORE running it, so the \par inside a queued
+% table cannot flush it again. A table's LaTeX is held as a macro argument:
+% fine for what the filter writes, not for \verb inside a cell.
+\newif\ifLab@sidewait \Lab@sidewaittrue
+\define@key{labsetup}{sidewait}{%
+  \ifstrequal{#1}{false}{\Lab@sidewaitfalse}{\Lab@sidewaittrue}}
+\ExplSyntaxOn
+\tl_new:N \g__nulab_defer_tl
+\tl_new:N \l__nulab_defer_tl
+\prg_new_conditional:Npnn \__nulab_wrap_pending: { TF }
+  {
+    \if_meaning:w \parshape \WF@fudgeparshape
+      \int_compare:nNnTF { \c@WF@wrappedlines } > { 1 }
+        { \prg_return_true: } { \prg_return_false: }
+    \else:
+      \prg_return_false:
+    \fi:
+  }
+\cs_new_protected:Npn \__nulab_defer_add:n #1
+  {
+    \tl_gput_right:Nn \g__nulab_defer_tl {#1}
+    \PackageInfo { nulabreport }
+      { A~ table~ waits~ for~ the~ next~ paragraph~ beside~ the~ side~ figure }
+  }
+\NewDocumentCommand \LabDefer { +m }
+  {
+    \par
+    \legacy_if:nTF { Lab@sidewait }
+      {
+        \tl_if_empty:NTF \g__nulab_defer_tl
+          { \__nulab_wrap_pending:TF { \__nulab_defer_add:n {#1} } {#1} }
+          { \__nulab_defer_add:n {#1} }
+      }
+      {#1}
+  }
+\NewDocumentCommand \LabFlushDeferred { }
+  {
+    \tl_if_empty:NF \g__nulab_defer_tl
+      {
+        \tl_set_eq:NN \l__nulab_defer_tl \g__nulab_defer_tl
+        \tl_gclear:N \g__nulab_defer_tl
+        \par
+        \Lab@endwrap
+        \tl_use:N \l__nulab_defer_tl
+      }
+  }
+\ExplSyntaxOff
+\let\Lab@WF@mypar\WF@mypar
+\def\WF@mypar{\ifhmode\expandafter\Lab@WF@parflush\else\expandafter\Lab@WF@mypar\fi}
+\def\Lab@WF@parflush{\Lab@WF@mypar\LabFlushDeferred}
+\pretocmd{\clearpage}{\LabFlushDeferred}{}%
+  {\PackageWarning{nulabreport}{Could not patch \string\clearpage: a table
+   waiting beside a side figure is not placed before a page break}}
+\AddToHook{enddocument}{\LabFlushDeferred}
+
+% A grid table's rule that the page may NOT break at (v1.32.0). longtable
+% puts a page-break point after every \hline, in the \noalign that follows
+% its rule (\LT@sep: \penalty-\@lowpenalty, a break it slightly prefers), so
+% `\\*` cannot hold two grid rows together, unlike booktabs rows. Here
+% \@lowpenalty is -10000 for that one \hline, which makes the penalty
+% +10000, no break; it is set back right after (globally: \noalign is a
+% group). nulabreport.lua ends with it the second-to-last body row of a grid
+% table, so a split never leaves the last row alone on the next page
+% (CHEM341L Lab 5's Table 1 left TEMED alone on page 2), and the first row
+% with \LabHlineNobreakFirst, so the first page has two rows as well, except
+% right after a heading: longtable keeps a table's header with its first
+% unbreakable piece and breaks before the table when that does not fit, so
+% with rows 1 and 2 tied, Lab 5's "3.1 Observations for each step" heading
+% was left alone at the bottom of page 2. Right after a heading the first
+% row may stand alone with the header, as before v1.32.0. (A heading left
+% behind by a whole table that does not fit is longtable's behaviour for any
+% table: not changed here.) `{.keep}` on the caption keeps the whole table
+% together, `{.nokeep}` lets it split anywhere, as before.
+\newcount\Lab@lowpen
+\newcommand{\LabHlineNobreak}{%
+  \noalign{\global\Lab@lowpen\@lowpenalty\global\@lowpenalty-\@M}%
+  \hline
+  \noalign{\global\@lowpenalty\Lab@lowpen}}
+\newif\ifLab@tblafterhead
+\newcommand{\LabHlineNobreakFirst}{%
+  \ifLab@tblafterhead\expandafter\hline\else\expandafter\LabHlineNobreak\fi}
+
+% A heading directly above a grid table goes to the next page WITH the table
+% (v1.32.0). longtable starts a table on a new page when its header and first
+% row do not fit what is left of the page, and the heading above it stays
+% behind, alone at the bottom (CHEM341L Lab 5: "3. Observations and results"
+% and "3.1 Observations for each step" over Table 2). That is decided only
+% once the heading is on the page, too late to move it, so nulabreport.lua
+% writes \LabTableNeed{k}{ncols}{colspec}{header}{rows} in front of the k
+% headings: the header and the rows the table must start with, set here as a
+% plain tabular with the grid's own font, padding and widths, and measured
+% exactly. When they, the table's skips and 2\baselineskip for each heading
+% do not fit, the page ends before the headings (needspace's rule). The
+% heading allowance is an estimate (a one-line heading here takes about
+% 1.3\baselineskip with its spacing), so it errs towards moving.
+\newcommand{\LabTableNeed}[5]{%
+  \par
+  \begingroup
+    \setbox\z@\vbox{%
+      \LabGridFont\setlength{\tabcolsep}{\LabGridColsep}%
+      \renewcommand{\arraystretch}{\LabGridStretch}%
+      \LabTblSetW{#2}%
+      \begin{tabular}{#3}\hline #4#5\end{tabular}}%
+    \dimen@\dimexpr\ht\z@+\dp\z@+\LabTableSkip+\LTpre+#1\dimexpr2\baselineskip\relax\relax
+    \dimen@ii\pagegoal \advance\dimen@ii-\pagetotal
+    \ifdim\pagegoal<\maxdimen
+      \ifdim\dimen@>\dimen@ii
+        \ifdim\dimen@ii>\z@\vfil\fi
+        \break
+      \fi
+    \fi
+  \endgroup}
 \makeatother
 
 % A table and a figure side by side, each with its own caption — the layout

@@ -118,6 +118,13 @@ local COLTYPE_GRID = {
 -- longtable allows a break after every `\hline` row and `\\*` cannot stop it.
 local KEEP_WHOLE_ROWS = 10
 
+-- What a table that may wait beside a side figure starts with (Table() and
+-- DeferBarriers(), v1.32.0).
+local DEFER_OPEN = '\\LabDefer{'
+-- A grid table's first piece (header and first row) by the table's LaTeX, for
+-- \LabTableNeed before headings directly above it (DeferBarriers, v1.32.0).
+local PROBE_FOR = {}
+
 -- 'booktabs' (default, orgchem's house style) or 'grid' (genchem's), read
 -- from the document/course metadata.yaml's `tablestyle` key.
 --
@@ -358,7 +365,14 @@ end
 --  opens with `\hline` and already does its own `\addtocounter{table}{-1}`
 --  on close (see nulabreport.sty), so the counter is exactly right by the
 --  time \captionof steps it here — no correction needed on this side.
-local function table_grid(tbl, ncols, caption_latex)
+-- A grid row whose rule the page may not break at: ` \\ \hline` becomes
+-- ` \\* \LabHlineNobreak` (nulabreport.sty: longtable's \hline is itself a
+-- page-break point, so `\\*` alone cannot hold grid rows together).
+local function nobreak_row(line, variant)
+  return (line:gsub(' \\\\ \\hline$', ' \\\\* \\LabHlineNobreak' .. (variant or '')))
+end
+
+local function table_grid(tbl, ncols, caption_latex, keep)
   local spec, placement = colspec(tbl.colspecs, true)
   local latex = {}
   -- See the identical comment in table_booktabs() above -- same bug, same
@@ -374,7 +388,43 @@ local function table_grid(tbl, ncols, caption_latex)
   -- Chemicals table's `\hline \LabChemHeader \endhead` and the booktabs
   -- path's `\toprule` have. Without it, a grid table split across pages
   -- went on with no rule above its header (CHEM341L Lab 5, Tables 1 and 2).
+  --
+  -- Where the page may break (v1.32.0, CHEM341L Lab 5's Table 1 left its
+  -- last row alone on page 2): never before the last body row, so the last
+  -- page of a split table has at least two rows; and not after the first
+  -- one either, so the first page has two (\LabHlineNobreakFirst), EXCEPT
+  -- right after a heading. longtable keeps a table's header with its first
+  -- unbreakable piece and, when that does not fit, breaks before the table:
+  -- with rows 1 and 2 tied, Lab 5's "3.1 Observations" heading was left
+  -- alone at the bottom of page 2 (nulabreport.sty, \LabHlineNobreakFirst).
+  -- The header itself needs nothing: longtable keeps it with the first row.
+  -- `keep` is the table's own attribute, nil without one: `{.nokeep}` (0)
+  -- breaks anywhere, as before; `{.keep}`, or `{keep=N}` with at most N
+  -- rows, keeps it whole. The document's `tablekeep` stays a booktabs setting.
+  local body_rows = {}
+  for _, body in ipairs(tbl.bodies) do
+    for _, row in ipairs(body.body) do body_rows[#body_rows + 1] = render_row(row, false, true) end
+  end
+  for _, row in ipairs(tbl.foot.rows) do body_rows[#body_rows + 1] = render_row(row, false, true) end
+  local n = #body_rows
+  -- the rows longtable has to start the table with, for the probe below,
+  -- taken before their endings change
+  local whole = keep ~= 0 and ((keep and n <= keep) or n == 2)
+  local probe_rows = whole and table.concat(body_rows, '\n') or (body_rows[1] or '')
+  if keep ~= 0 then
+    if keep and n <= keep then
+      for i = 1, n - 1 do body_rows[i] = nobreak_row(body_rows[i]) end
+    elseif n >= 2 then
+      body_rows[n - 1] = nobreak_row(body_rows[n - 1])
+      if n >= 3 then body_rows[1] = nobreak_row(body_rows[1], 'First') end
+    end
+  end
+
   local head = render_rows(tbl.head.rows, true, true)
+  -- What longtable must fit below a heading before it starts the table: the
+  -- header and the first body row (not tied to the second after a heading),
+  -- or every row of a table kept whole.
+  local probe = string.format('{%d}{%s}{%s}{%s}', ncols, spec, head, probe_rows)
   if head ~= '' then
     latex[#latex + 1] = head
     latex[#latex + 1] = '\\endfirsthead'
@@ -382,13 +432,7 @@ local function table_grid(tbl, ncols, caption_latex)
     latex[#latex + 1] = head
     latex[#latex + 1] = '\\endhead'
   end
-
-  for _, body in ipairs(tbl.bodies) do
-    local rows = render_rows(body.body, false, true)
-    if rows ~= '' then latex[#latex + 1] = rows end
-  end
-  local foot = render_rows(tbl.foot.rows, false, true)
-  if foot ~= '' then latex[#latex + 1] = foot end
+  if n > 0 then latex[#latex + 1] = table.concat(body_rows, '\n') end
 
   latex[#latex + 1] = '\\end{labtabular}'
   if caption_latex then
@@ -409,7 +453,7 @@ local function table_grid(tbl, ncols, caption_latex)
   -- would). Two genchem tables in a row without this looked like an
   -- unrelated heading-indentation bug at first glance.
   latex[#latex + 1] = '\\par\\vspace{\\LabTableSkip}'
-  return latex
+  return latex, probe
 end
 
 --- Inside \begin{multicols}: longtable cannot be used there ("longtable not in
@@ -507,26 +551,37 @@ function Table(tbl)
   -- pandoc 3 reads off the caption line: `Table: caption {.keep}`,
   -- `{.nokeep}` or `{keep=6}`.
   local keep_rows = KEEP_WHOLE_ROWS
+  local keep_own            -- the table's own attribute only (grid tables)
+  local here = false
   local at = tbl.attr
   if at then
     for _, c in ipairs(at.classes) do
-      if c == 'keep' then keep_rows = math.huge
-      elseif c == 'nokeep' then keep_rows = 0 end
+      if c == 'keep' then keep_rows = math.huge; keep_own = math.huge
+      elseif c == 'nokeep' then keep_rows = 0; keep_own = 0
+      elseif c == 'here' then here = true end
     end
     local n = tonumber(at.attributes.keep or '')
-    if n then keep_rows = n end
+    if n then keep_rows = n; keep_own = n end
   end
 
-  local latex
+  local latex, probe
   if at and at.attributes.multicols then
     latex = table_flat(tbl, ncols, caption_latex)
+    return { pandoc.RawBlock('latex', table.concat(latex, '\n')) }
   elseif table_style == 'grid' then
-    latex = table_grid(tbl, ncols, caption_latex)
+    latex, probe = table_grid(tbl, ncols, caption_latex, keep_own)
   else
     latex = table_booktabs(tbl, ncols, caption_latex, keep_rows)
   end
 
-  return { pandoc.RawBlock('latex', table.concat(latex, '\n')) }
+  -- \LabDefer (v1.32.0): beside a side figure that is still hanging, the
+  -- table waits for the next paragraph, which fills the lines beside the
+  -- figure (nulabreport.sty, above \LabDefer). With no side figure it is
+  -- placed at once, exactly as before. `{.here}` on the caption: never wait.
+  local code = table.concat(latex, '\n')
+  if not here then code = DEFER_OPEN .. code .. '}' end
+  if probe then PROBE_FOR[code] = probe end
+  return { pandoc.RawBlock('latex', code) }
 end
 
 -- Above/below asymmetry around a display equation (`\begin{equation}` or a
@@ -861,6 +916,64 @@ end
 -- this can't be one filter defining both `Meta` and `Table` as globals.
 -- NumberUnitSpace runs before Table, so table cells get it too.
 -- MovedBlocks goes right after Meta so every later pass sees the final tree.
+-- A table waiting beside a side figure (\LabDefer, v1.32.0) waits for ONE
+-- paragraph: TeX places it at the end of the next paragraph. Anything else
+-- that follows it at the top level (a heading, list, raw block, figure, code,
+-- the references) gets a \LabFlushDeferred in front, so the table is placed
+-- before it, below the side figure, and never ends up in the next section.
+-- Only written where a table may be waiting; with nothing queued the command
+-- does nothing anyway. Runs after Table, so a table is already raw LaTeX.
+local function is_deferred(b)
+  return b.t == 'RawBlock' and b.text:sub(1, #DEFER_OPEN) == DEFER_OPEN
+end
+
+local function contains_deferred(b)
+  local found = false
+  b:walk({ RawBlock = function(r) if is_deferred(r) then found = true end end })
+  return found
+end
+
+--
+-- And a heading (or a run of them) directly above a grid table gets
+-- \LabTableNeed{headings}{probe} in front: longtable starts a table on the
+-- next page when its header and first row do not fit, which leaves the
+-- heading alone at the bottom of the page (CHEM341L Lab 5, "3.1 Observations
+-- for each step" over Table 2); \LabTableNeed moves the heading along first.
+function DeferBarriers(doc)
+  if not (FORMAT and FORMAT:match('latex')) then return nil end
+  local out, pending, changed = pandoc.List(), false, false
+  local blocks = doc.blocks
+  for i, b in ipairs(blocks) do
+    if b.t == 'Header' and (i == 1 or blocks[i - 1].t ~= 'Header') then
+      local j = i
+      while blocks[j] and blocks[j].t == 'Header' do j = j + 1 end
+      local nxt = blocks[j]
+      local probe = nxt and nxt.t == 'RawBlock' and PROBE_FOR[nxt.text]
+      if probe then
+        if pending then
+          out:insert(pandoc.RawBlock('latex', '\\LabFlushDeferred'))
+          pending = false
+        end
+        out:insert(pandoc.RawBlock('latex', string.format('\\LabTableNeed{%d}', j - i) .. probe))
+        changed = true
+      end
+    end
+    if is_deferred(b) then
+      pending = true
+    elseif b.t == 'Para' or b.t == 'Plain' then
+      pending = false
+    else
+      if pending then
+        out:insert(pandoc.RawBlock('latex', '\\LabFlushDeferred'))
+        changed = true
+      end
+      pending = contains_deferred(b)
+    end
+    out:insert(b)
+  end
+  if changed then return pandoc.Pandoc(out, doc.meta) end
+end
+
 return {
   { Meta = readMeta },
   { Pandoc = NumberReferencesHeading },
@@ -869,4 +982,5 @@ return {
   { Pandoc = MarkMulticols },
   { Table = Table },
   { Para = FixDisplaySpacing },
+  { Pandoc = DeferBarriers },
 }

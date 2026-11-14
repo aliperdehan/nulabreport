@@ -48,7 +48,7 @@
 
 \title{\textbf{\color{numaroon}nulabreport}\\[2pt]
   \large NU chemistry lab-report house style for pandoc + \LaTeX}
-\author{Version 1.31.39 --- 13 November 2026}
+\author{Version 1.32.0 --- 14 November 2026}
 \date{}
 
 \begin{document}
@@ -335,7 +335,7 @@ title page; the real current version is always whatever
 \toprule
 \textbf{Component} & \textbf{Version} & \textbf{Notes} \\
 \midrule \endhead
-\texttt{nulabreport.sty} & 1.31.39 & the version of record; bump it and add a
+\texttt{nulabreport.sty} & 1.32.0 & the version of record; bump it and add a
   \texttt{docs/CHANGELOG.md} entry in the same change \\
 \texttt{nulabreport.lua}, \texttt{update.py} & --- & no version of their own
   (the Lua header's used to be kept in step; nothing read it, so it was
@@ -911,8 +911,19 @@ for one table:
 \end{itemize}
 
 This applies to the booktabs tables only. A \texttt{tablestyle: grid} table
-always breaks wherever it falls: \texttt{longtable} allows a break after every
-\texttt{\textbackslash hline} row, and the no-break row end cannot stop it.
+(genchem, biochem) has its own rule (v1.32.0): it may split, but never leaves
+one row alone on a page, so each page of a split table has at least two
+rows, and a table of three rows or fewer moves whole. Right after a heading
+the first page may hold just the header and the first row, so the heading is
+not left alone at the bottom. And a heading directly above a grid table goes
+to the next page with it when the table's header and first row would not fit
+under it. On a grid table's caption, \texttt{\{.keep\}} keeps the whole table
+together, \texttt{\{keep=4\}} does so for up to four rows, and
+\texttt{\{.nokeep\}} lets it break anywhere, as before v1.32.0;
+\texttt{tablekeep:} stays a booktabs setting. (Behind it: \texttt{longtable}
+puts a page-break point after every \texttt{\textbackslash hline}, which the
+no-break row end cannot stop, so the rule under a row that must stay with the
+next one is a \cs{LabHlineNobreak}.)
 
 Column widths depend on which kind of markdown table you wrote, and this is
 worth knowing:
@@ -965,16 +976,27 @@ display inside it is centred in the narrowed column, number and all. Moving
 the figure to a longer paragraph is the fix; before v1.17.0 the figure did
 not wrap at all and silently went to the end of the document.
 
-A figure taller than the prose beside it hangs on below that prose. A table or
-an \texttt{[H]} figure that comes next (a markdown table, \cs{chemicals},
-\cs{labplot}, \cs{LabScanFigure}, \cs{gelfigure} with \texttt{place=full})
-starts \emph{below} the side figure, never across it, and the text after it
-is full width again (v1.31.39). The lines beside the rest of the figure are
-then left blank; more prose before the table fills them. The LaTeX log says
-how many (\texttt{A table or figure comes $n$ lines before the side figure
-beside the text ends}: seven on the Lab~5 gel), but pdfmd does not print it
-and keeps no log, so look at the page. \cs{LabEndWrap} does the same by hand, in raw \LaTeX{},
-before any other block that is not a paragraph.
+A figure taller than the prose beside it hangs on below that prose. A
+markdown table that comes while it still hangs \emph{waits} for the next
+paragraph, which fills the lines beside the figure, and is placed after it
+(v1.32.0): the idea of a \LaTeX{} float, which is held back while the text
+after it is set, but limited to one paragraph so a table stays next to the
+text about it. On Lab~5 this sets the paragraph after Table~3 beside the gel
+and the table under it, as moving that paragraph by hand did. A table never
+waits past anything that is not a paragraph (a heading, a list, a page
+break, another figure); two tables in a row wait together, in order.
+\texttt{Table: Caption. \{.here\}} keeps one table where it is written, and
+\cs{labsetup\{sidewait=false\}} turns waiting off.
+
+A table or figure that does not wait (\cs{chemicals}, a \texttt{labtable},
+\cs{labplot}, \cs{LabScanFigure}, \cs{gelfigure} with \texttt{place=full},
+or a markdown table whose paragraph was not long enough) starts \emph{below}
+the side figure, never across it, and the text after it is full width again
+(v1.31.39). The lines beside the rest of the figure are then left blank. The
+LaTeX log says how many (\texttt{A table or figure comes $n$ lines before the
+side figure beside the text ends}), but pdfmd does not print it and keeps no
+log, so look at the page. \cs{LabEndWrap} does the same by hand, in raw
+\LaTeX{}, before any other block that is not a paragraph.
 
 For a table you need to build by hand --- merged cells, an unusual column set ---
 use \texttt{labtable}, where you give the column specification yourself and end
@@ -2733,6 +2755,7 @@ omitted --- call the wrapper, not the internals it dispatches to.
 \multicolumn{3}{@{}l}{\textbf{Tables \& chemicals}} \\
 \texttt{chembleed} & \texttt{0pt} & how far the chemicals table may spill into the margins \\
 \texttt{tablecapwidth} & \texttt{0.5} & fraction of \cs{linewidth} a natural-width table's caption wraps to \\
+\texttt{sidewait} & \texttt{true} & \texttt{false}: a markdown table no longer waits for the next paragraph beside a side figure; it goes below the figure (v1.32.0, \S\ref{sec:othertables}) \\
 \multicolumn{3}{@{}l}{\textbf{Spacing (v1.12.0)}} \\
 \texttt{displayskip} & existing value & space above \emph{and} below an equation/reaction/\texttt{\$\$}, symmetric by construction \\
 \texttt{tableskip} & existing value & the same, around a table \\

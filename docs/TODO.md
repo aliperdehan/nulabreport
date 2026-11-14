@@ -123,6 +123,16 @@ Last reorganised 2026-10-29.
   `1f835d1`, 1710 s) as well as on v1.31.38, so it is not the gel work. No full pass has been recorded
   since 2026-11-10. Then the full run of v1.31.39 (2026-11-13, parallel, 1213 s) passed all of it
   (largest picture difference 43/255): intermittent, not fixed, so this stays open.
+- **Headings and captions that a table leaves behind** (found 2026-11-13/14, v1.31.39-v1.32.0). Two cases,
+  both longtable's own behaviour, not fixed:
+  1. A booktabs table that does not fit under a heading (a kept-whole table, or one whose caption, header
+     and first row do not fit) starts on the next page and the heading stays at the bottom of this one.
+     v1.32.0 fixed it for grid tables only (`\LabTableNeed`, written by the filter before the headings);
+     the booktabs probe would also have to measure the caption row.
+  2. A grid table's caption comes after `\end{longtable}`, which ends with a `\penalty\z@`: when the table
+     just fits, the caption alone goes to the next page (forced with a 6-row table at 0.76-0.78 of the
+     page). Tying it means a caption inside the table (a last row) or patching `\endlongtable`; both change
+     every grid table's look or longtable internals, so decide first.
 - **Warn about report-local copies of shared files.** A report folder that holds
   its own `chemicals.tex`, `nulab.bib` or `nulabreport.lua` instead of the
   package's silently ignores later corrections to the master. It cost real time

@@ -17,6 +17,58 @@ check an install is not stale.
 
 ---
 
+## v1.32.0 — 2026-11-14
+
+**A table beside a side figure waits for the next paragraph; a split grid table keeps two rows on each
+page; a heading above a grid table moves with it (CHEM341L Lab 5).** Minor: it adds `\labsetup{sidewait}`
+and the `{.here}` caption class. All three chosen by the author after v1.31.39.
+
+- **A markdown table waits one paragraph beside a hanging side figure.** v1.31.39 set such a table below
+  the figure and left the lines beside the figure blank (7 on Lab 5). Now the table is held back and the
+  next paragraph fills them, as a LaTeX float is held back while the text after it is set, but for one
+  paragraph only: the package keeps things in the order they are written (the LR3 `\irspectrum` note on
+  floats that drifted). Lab 5: "A straight line of log10(MW)..." beside the gel, Table 3 under it, the
+  result of moving that paragraph by hand. `nulabreport.lua` writes each table as `\LabDefer{...}`, which
+  runs it at once unless a wrap is pending (or a table is already waiting), else queues it.
+  - **When it is placed:** at the end of the next paragraph. The `\par` that wrapfig installs while it
+    wraps (`\WF@mypar`) is wrapped to flush the queue after a paragraph that really ended (horizontal
+    mode). If the wrap is still pending there, the table goes below the figure as in v1.31.39.
+  - **What stops the wait:** the filter writes `\LabFlushDeferred` before a heading, list, raw block,
+    figure ... that follows a waiting table at the top level. `\LabEndWrap` (the table environments, the
+    `[H]` figures), `\clearpage` and the end of the document flush the queue too, so tables keep their
+    order. Two tables in a row wait together.
+  - **What does not wait:** `{.here}` on a table's caption, `\labsetup{sidewait=false}`, and the `[H]`
+    plots and `\gelfigure[place=full]`, whose settings are read when they are drawn (holding one back could
+    draw it with another call's): they go below the figure as before.
+  - Checked that it does nothing without a side figure: the 17 demos and four real reports (CHEM220L LR3,
+    LR4, LR5, genchem; CHEM341L Lab 4, biochem) render pixel-identical to v1.31.39.
+- **A grid table split across pages leaves at least two rows on each page.** Lab 5's Table 1 left TEMED
+  alone on page 2; it now splits 4 + 2. longtable puts a page-break point after every `\hline` (the
+  `\penalty-\@lowpenalty` in the `\noalign` after its rule), which `\\*` cannot stop: booktabs rows can be
+  held together that way, grid rows could not. New `\LabHlineNobreak`: an `\hline` with `\@lowpenalty` set
+  to -10000 around it, so that penalty is +10000 (set back after; tested by forcing a 6-row table across
+  a page break at five positions: with it all rows move together, without it the table splits anywhere
+  from 5 + 1 to 1 + 5). The filter ends the second-to-last row with it and the first row with
+  `\LabHlineNobreakFirst`, which is a plain `\hline` right after a heading (see the next item); a table
+  of three rows or fewer moves whole. On a grid table's caption, `{.keep}` / `{keep=N}` keep it whole and
+  `{.nokeep}` lets it break anywhere, as before; `tablekeep:` stays a booktabs setting.
+- **A heading directly above a grid table moves to the next page with it.** longtable starts a table on a
+  new page when its header and first row do not fit (a forced `\vfil\break` in `\LT@start`), and the
+  heading above it stays behind. In Lab 5 this happened once page 2 held one more row of Table 1: "3.
+  Observations and results" and "3.1 Observations for each step" were left at the bottom of page 2 and
+  Table 2 began page 3. It cannot be undone once the heading is on the page, and a break before the
+  heading while longtable's output routine is active would print the table's header above the heading, so
+  it is decided before: the filter writes `\LabTableNeed{k}{...}` in front of the k headings, which sets the
+  table's header and first row as a plain `tabular` (the grid's font, padding, widths), measures it, and
+  ends the page before the headings when it, the table skips and 2\baselineskip for each heading do not
+  fit (needspace's rule). The first row is not tied to the second right after a heading, so this piece
+  stays small. Booktabs tables can still leave a heading behind (`docs/TODO.md`).
+- **Checks.** Smoke test, new section "tables beside a side figure, grid table rows and headings": the
+  waiting table comes after the next paragraph and before a heading; a 6-row grid table pushed down the
+  page at six positions never leaves a row alone; headings move with a grid table at those positions and
+  stay when there is room. Each fails on v1.31.39's files, and the heading stop also fails with the
+  filter's stop pass removed. irspec excerpt regenerated (header only).
+
 ## v1.31.39 — 2026-11-13
 
 **A table or `[H]` figure after a side figure starts below it, and a grid table split across pages keeps

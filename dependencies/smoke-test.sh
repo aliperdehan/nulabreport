@@ -660,6 +660,111 @@ PY
 else fail "split grid table did not build"; tail -12 "$WORK/wrap/split.txt"; fi
 echo
 
+# v1.32.0. A markdown table that comes while a side figure still hangs waits for the next paragraph,
+# which fills the lines beside the figure, and a heading after it stops the wait (the table is placed
+# before the heading); a grid table split across pages leaves at least two rows on each page; headings
+# directly above a grid table move to the next page with it, and stay put when there is room. Word
+# positions from pdftotext -bbox; the documents are converted once by pandoc with the filter, then
+# compiled with the space before the table in steps. Each check fails on v1.31.39's files. Under a minute.
+echo "== tables beside a side figure, grid table rows and headings (v1.32.0) =="
+mkdir -p "$WORK/v132"
+# words: python3 words.py PDF -> "TEXT page x0 top x1 bottom" per word
+cat > "$WORK/v132/words.py" <<'PY'
+import re, subprocess, sys
+html = subprocess.run(["pdftotext", "-bbox", sys.argv[1], "-"], capture_output=True, text=True).stdout
+for n, page in enumerate(html.split("<page ")[1:], 1):
+    for a, b, c, d, t in re.findall(r'xMin="([\d.]+)" yMin="([\d.]+)" xMax="([\d.]+)" yMax="([\d.]+)">([^<]*)<', page):
+        print(t.rstrip(':'), n, a, b, c, d)
+PY
+v132_md() { # md NAME: build $WORK/v132/NAME.md to NAME.tex (standalone) with the filter, as a report is built
+  (cd "$WORK" && pandoc "v132/$1.md" -s -M tablestyle=grid --lua-filter=nulabreport.lua --metadata-file=metadata.yaml \
+     --include-in-header=preamble.tex --include-in-header=hdr.tex -o "v132/$1.tex" 2> "v132/$1.pandoc.txt")
+}
+v132_tex() { # tex NAME: lualatex it in $WORK/v132, reading the package copy in $WORK
+  (cd "$WORK/v132" && TEXINPUTS="$WORK:" lualatex -interaction=nonstopmode -halt-on-error "$1.tex" > "$1.out" 2>&1)
+}
+filler="Words beside the figure that wrap around it and run on, again and again, line after line."
+
+# 1. A table that comes while a side figure still hangs waits for the next paragraph (BBB), and a
+#    heading stops the wait: the table before it is placed, below the figure, before the heading.
+{ printf -- '---\ntitle: T\n---\n\n'
+  printf '%s\n\n' '```{=latex}' '\begin{sidefigure}{r}{auto}\rule{1.8in}{2.4in}\caption{CAPW}\end{sidefigure}' '```'
+  printf 'AAA two short lines beside the figure, which is much taller than they are.\n\n'
+  printf '| HW1 | HW2 |\n|---|---|\n| WROW | x |\n\nTable: TCAPW.\n\nBBB '
+  for _ in 1 2 3 4 5 6 7 8 9 10; do printf '%s ' "$filler"; done
+  # shellcheck disable=SC2016  # the backticks are a markdown fence, not a command
+  printf '\n\n```{=latex}\n\\newpage\n```\n\n'
+  printf '%s\n\n' '```{=latex}' '\begin{sidefigure}{r}{auto}\rule{1.8in}{2.4in}\caption{CAPZ}\end{sidefigure}' '```'
+  printf 'DDD two short lines beside the figure, which is much taller than they are.\n\n'
+  printf '| HZ1 | HZ2 |\n|---|---|\n| ZROW | x |\n\nTable: TCAPZ.\n\n## HEADZ\n\nAfter the heading.\n'
+} > "$WORK/v132/wait.md"
+if v132_md wait && v132_tex wait; then
+  python3 "$WORK/v132/words.py" "$WORK/v132/wait.pdf" > "$WORK/v132/wait.words"
+  if python3 - "$WORK/v132/wait.words" > "$WORK/v132/wait.check" 2>&1 <<'PY'
+import sys
+w = {}
+for line in open(sys.argv[1]):
+    t, p, a, b, c, d = line.split()
+    w.setdefault(t, (int(p), float(a), float(b), float(c), float(d)))
+need = ["CAPW", "BBB", "WROW", "CAPZ", "ZROW", "HEADZ"]
+miss = [k for k in need if k not in w]
+if miss:
+    print("missing words:", miss); sys.exit(1)
+key = lambda k: (w[k][0], w[k][2])            # (page, top)
+ok1 = key("BBB") < key("WROW") and w["WROW"][0] == w["CAPW"][0] and w["WROW"][2] > w["CAPW"][4]
+ok2 = key("ZROW") < key("HEADZ") and w["ZROW"][2] > w["CAPZ"][4]
+print(f"BBB at {key('BBB')}, table row at {key('WROW')} (figure caption bottom {w['CAPW'][4]:.1f}); "
+      f"second table row at {key('ZROW')}, heading at {key('HEADZ')}")
+sys.exit(0 if ok1 and ok2 else 1)
+PY
+  then pass "a table beside a hanging side figure waits for the next paragraph, and is placed before a heading ($(cat "$WORK/v132/wait.check"))"
+  else fail "waiting table: $(tr '\n' ' ' < "$WORK/v132/wait.check")"; fi
+else fail "waiting-table document did not build"; tail -5 "$WORK/v132/wait.pandoc.txt" "$WORK/v132/wait.out"; fi
+
+# 2. A 6-row grid table pushed down the page in steps never leaves one row alone on either page.
+# 3. Headings directly above a grid table go to the next page with it, and stay where they are
+#    when there is room.
+# shellcheck disable=SC2016  # the backticks are a markdown fence, not a command
+{ printf -- '---\ntitle: T\n---\n\n```{=latex}\n\\vspace*{VSPACEX\\textheight}\n```\n\n'
+  printf '| RH1 | RH2 |\n|---|---|\n'
+  for i in 1 2 3 4 5 6; do printf '| R%d | x |\n' "$i"; done
+  printf '\nTable: Six rows.\n'; } > "$WORK/v132/rows.md"
+# shellcheck disable=SC2016  # the backticks are a markdown fence, not a command
+{ printf -- '---\ntitle: T\n---\n\nSTART\n\n```{=latex}\n\\vspace*{VSPACEX\\textheight}\n```\n\n# HEADA\n\n## HEADK\n\n'
+  printf '| KH1 | KH2 |\n|---|---|\n| K1 %s | x |\n' "$filler $filler $filler"
+  for i in 2 3 4 5 6; do printf '| K%d | x |\n' "$i"; done
+  printf '\nTable: After headings.\n'; } > "$WORK/v132/head.md"
+if v132_md rows && v132_md head; then
+  rows_bad=""; head_bad=""; nrun=0
+  for x in 0.72 0.75 0.78 0.81 0.84 0.87; do
+    for d in rows head; do
+      sed "s/VSPACEX/$x/" "$WORK/v132/$d.tex" > "$WORK/v132/$d-$x.tex"
+      v132_tex "$d-$x" || { [ $d = rows ] && rows_bad="$rows_bad $x:build" || head_bad="$head_bad $x:build"; continue; }
+      python3 "$WORK/v132/words.py" "$WORK/v132/$d-$x.pdf" > "$WORK/v132/$d-$x.words"
+    done
+    nrun=$((nrun + 1))
+    # rows: count R1..R6 per page; a page with exactly one is a lone row
+    per=$(awk '$1 ~ /^R[1-6]$/ {n[$2]++} END {for (p in n) printf "%s:%d ", p, n[p]}' "$WORK/v132/rows-$x.words")
+    case " $per" in *":1 "*) rows_bad="$rows_bad $x($per)";; esac
+    # head: HEADK on the same page as the table header KH1
+    hp=$(awk '$1 == "HEADK" {print $2; exit}' "$WORK/v132/head-$x.words")
+    tp=$(awk '$1 == "KH1" {print $2; exit}' "$WORK/v132/head-$x.words")
+    [ -n "$hp" ] && [ "$hp" = "$tp" ] || head_bad="$head_bad $x(heading p$hp, table p$tp)"
+  done
+  # with room to spare the headings stay on the page they start on (START's)
+  sed "s/VSPACEX/0.30/" "$WORK/v132/head.tex" > "$WORK/v132/head-room.tex"
+  if v132_tex head-room; then
+    python3 "$WORK/v132/words.py" "$WORK/v132/head-room.pdf" > "$WORK/v132/head-room.words"
+    [ "$(awk '$1 == "HEADK" {print $2; exit}' "$WORK/v132/head-room.words")" = \
+      "$(awk '$1 == "START" {print $2; exit}' "$WORK/v132/head-room.words")" ] || head_bad="$head_bad 0.30(moved)"
+  else head_bad="$head_bad 0.30:build"; fi
+  if [ -z "$rows_bad" ]; then pass "a 6-row grid table split at $nrun positions never leaves a row alone on a page"
+  else fail "a grid table left a row alone:$rows_bad"; fi
+  if [ -z "$head_bad" ]; then pass "headings directly above a grid table move with it ($nrun positions) and stay put when there is room"
+  else fail "heading above a grid table:$head_bad"; fi
+else fail "row/heading documents did not convert"; tail -5 "$WORK/v132/rows.pandoc.txt" "$WORK/v132/head.pandoc.txt"; fi
+echo
+
 # The eight IR tools moved to irspec; tools/NAME.py only forwards (to irspec when it is installed or
 # checked out at ~/dev/py/irspec, else to tools/_superseded/NAME.py, with one note on stderr). Each old
 # command line must still print what the original prints, and spectrum_digitize's
