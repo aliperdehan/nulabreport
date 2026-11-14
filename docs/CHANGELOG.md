@@ -17,6 +17,38 @@ check an install is not stale.
 
 ---
 
+## v1.32.2 — 2026-11-15
+
+**Spectrum digitization, TLC, gel and scan tools forward to irspec.**
+`tools/spectrum_digitize.py`, `tools/tlc_contour.py`, `tools/gel_tool.py` and
+`tools/scan_clean.py` now load the same-named irspec modules (`irspec spectrum`,
+`tlc`, `gel`, `scan`), following v1.32.1's forwarders. The originals were moved with
+`git mv` into `tools/_superseded/`, byte for byte. Old commands and imports use
+irspec when installed or on `PYTHONPATH`; otherwise they use the preserved copy
+with one note on stderr. Imports return the implementation module, including
+private helpers; the preserved spectrum digitizer still imports its sibling
+`ir_digitize` helpers. `tools/CLAUDE.md` lists all fifteen moved tools and the new
+implementation locations beside each tool's usage notes.
+
+**Regression checks follow both routes.** The spectrum tests invoke the public
+forwarding script for CLI checks: irspec's module file has a relative import and
+cannot be run as a standalone script. Scan smoke checks ignore only the exact
+fallback note when checking for no warnings. The forwarding section adds the four
+CLI comparisons and implementation imports; the preserved scan module exposes
+`process`, with its CLI in the main guard rather than a `main` function.
+
+**Checks.** With irspec 0.3.12 on `PYTHONPATH` and separately with no irspec
+importable: all 13 spectrum/TLC/scan regression tests pass, as do the extracted
+forwarding section (23 checks), scan checks and Python-only gel checks (both
+synthetic orientations, planted masses within 1 %). The real MS and 13C figure
+checks, floating-integral check, and 1H integral values/five curve CSV segments
+pass through both routes. All four originals match their pre-change git blobs;
+CLI and import stderr contain exactly the fallback note without irspec and are
+empty with it. `bash -n` passes and ShellCheck adds no diagnostics. No regression
+needs an unavailable module-level name. LaTeX rendering checks (including
+`\gelfigure`, NMR insets and drawn integral curves), the manual PDF rebuild and
+irspec fallback-style regeneration remain for review outside the sandbox.
+
 ## v1.32.1 — 2026-11-14
 
 **GC and UV-Vis tools forward to irspec, as the eight IR tools already do.**

@@ -434,12 +434,13 @@ then
   if grep -qF "the paper box 10,508,989,526 covers 2.2 %" "$WORK/sc-tiny.err" && grep -qF "bbox=0,0,1000,800 " "$WORK/sc-tiny.out"
   then pass "scan_clean: an 18-row paper box (2.2 % of the frame) is named in a warning and the whole frame used"
   else fail "scan_clean: the tiny box was not caught: $(cat "$WORK/sc-tiny.out" "$WORK/sc-tiny.err" | tr '\n' ' ')"; fi
+  # Ignore only the forwarder's fallback note; any actual scan warning still fails these checks.
   python3 "$SC" "$WORK/sc-tiny.png" --no-png "$WORK/sc-tiny0.jpg" --min-paper-frac 0 > "$WORK/sc-tiny0.out" 2> "$WORK/sc-tiny0.err"
-  if [ ! -s "$WORK/sc-tiny0.err" ] && grep -qF "bbox=10,508,989,526 " "$WORK/sc-tiny0.out"
+  if [ -z "$(sed '/^note: irspec is not installed; running tools\/_superseded\/scan_clean.py$/d' "$WORK/sc-tiny0.err")" ] && grep -qF "bbox=10,508,989,526 " "$WORK/sc-tiny0.out"
   then pass "scan_clean --min-paper-frac 0: the check is off (the box is kept, no warning)"
   else fail "scan_clean --min-paper-frac 0 did not keep the box: $(cat "$WORK/sc-tiny0.out" "$WORK/sc-tiny0.err" | tr '\n' ' ')"; fi
   python3 "$SC" "$WORK/sc-page.png" --no-png "$WORK/sc-page.jpg" > "$WORK/sc-page.out" 2> "$WORK/sc-page.err"
-  if [ ! -s "$WORK/sc-page.err" ] && grep -qF "bbox=130,88,889,731 " "$WORK/sc-page.out"
+  if [ -z "$(sed '/^note: irspec is not installed; running tools\/_superseded\/scan_clean.py$/d' "$WORK/sc-page.err")" ] && grep -qF "bbox=130,88,889,731 " "$WORK/sc-page.out"
   then pass "scan_clean: a page on a desk keeps its box, no warning"
   else fail "scan_clean: the page's box changed: $(cat "$WORK/sc-page.out" "$WORK/sc-page.err" | tr '\n' ' ')"; fi
   python3 "$SC" "$WORK/sc-page.png" --no-png "$WORK/sc-page-flat.jpg" --flatten > "$WORK/sc-flat-cli.out" 2>&1
@@ -765,14 +766,14 @@ if v132_md rows && v132_md head; then
 else fail "row/heading documents did not convert"; tail -5 "$WORK/v132/rows.pandoc.txt" "$WORK/v132/head.pandoc.txt"; fi
 echo
 
-# The eleven spectroscopy tools moved to irspec; tools/NAME.py only forwards (to irspec when it is installed or
+# The fifteen spectroscopy and image tools moved to irspec; tools/NAME.py only forwards (to irspec when it is installed or
 # on PYTHONPATH, else to tools/_superseded/NAME.py, with one note on stderr). Each old
 # command line must still print what the original prints, and spectrum_digitize's
 # `from ir_digitize import _runs, ...` must resolve. Seconds, so --quick runs it too.
 echo "== spectroscopy tools forwarding =="
 IRSPEC_SRC="${IRSPEC_SRC:-$HOME/dev/py/irspec/src}"
 if [ -d "$IRSPEC_SRC" ]; then via="irspec checkout"; else via="_superseded copy: no irspec here"; fi
-for pair in spa_tool spa_peaks jdx_tool ir_digitize ir_organize ir_corr absorbance_to_transmittance absorptivity_to_absorbance gc_tool vspd_tool parse_vqud:vqud_tool; do
+for pair in spa_tool spa_peaks jdx_tool ir_digitize ir_organize ir_corr absorbance_to_transmittance absorptivity_to_absorbance gc_tool vspd_tool parse_vqud:vqud_tool spectrum_digitize tlc_contour gel_tool scan_clean; do
   t="${pair%%:*}"; module="${pair#*:}"
   old_rc=0; new_rc=0
   # the reference: irspec's own module when it is here (the files forward to it and it has moved on from the
@@ -797,13 +798,14 @@ assert callable(ir_digitize._runs) and spectrum_digitize.components is ir_digiti
 else
   cat "$WORK/fw-import.out"; fail "spectrum_digitize cannot import ir_digitize's helpers"
 fi
-for pair in gc_tool:gc_tool vspd_tool:vspd_tool parse_vqud:vqud_tool; do
+for pair in gc_tool:gc_tool vspd_tool:vspd_tool parse_vqud:vqud_tool spectrum_digitize tlc_contour gel_tool scan_clean; do
   t="${pair%%:*}"; module="${pair#*:}"
   if PYTHONPATH="$IRSPEC_SRC${PYTHONPATH:+:$PYTHONPATH}" python3 - "$HERE/tools" "$t" "$module" <<'PY' > "$WORK/fw-import.out" 2>&1
 import importlib, importlib.util, pathlib, sys
 sys.path.insert(0, sys.argv[1])
 m = importlib.import_module(sys.argv[2])
-assert callable(m.main)
+# The preserved scan_clean has its CLI in the main guard, not a main function.
+assert callable(m.process if sys.argv[2] == "scan_clean" else m.main)
 if importlib.util.find_spec("irspec") is not None:
     assert m is importlib.import_module("irspec." + sys.argv[3])
 else:

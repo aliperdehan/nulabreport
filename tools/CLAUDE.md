@@ -14,11 +14,12 @@ you learn something new about one of these formats (a new file layout, a
 convention the author states explicitly), the fix goes in the script's own
 docstring, not only in this file or in chat.
 
-## The spectroscopy tools now live in irspec (IR: 2026-10-16; GC and UV-Vis: 2026-11-14)
+## The spectroscopy tools now live in irspec (IR: 2026-10-16; GC and UV-Vis: 2026-11-14; image tools: 2026-11-15)
 
 `spa_tool.py`, `spa_peaks.py`, `jdx_tool.py`, `ir_digitize.py`, `ir_organize.py`,
 `ir_corr.py`, `absorbance_to_transmittance.py`, `absorptivity_to_absorbance.py`,
-`gc_tool.py`, `vspd_tool.py` and `parse_vqud.py` moved to the public `irspec` package
+`gc_tool.py`, `vspd_tool.py`, `parse_vqud.py`, `spectrum_digitize.py`,
+`tlc_contour.py`, `gel_tool.py` and `scan_clean.py` moved to the public `irspec` package
 (`~/dev/py/irspec`, command `irspec`). Edit them THERE (its `src/irspec/`), never here. The file at each old path only forwards, so every
 old command line, HOWTO recipe and `import ir_digitize` (`spectrum_digitize.py` uses
 its helpers) keeps working: to irspec when it is installed or on `PYTHONPATH`, else to
@@ -26,8 +27,7 @@ the previous copy in `_superseded/` (the code as it was when they moved; it says
 The sections below still describe what each tool does and its gotchas; they are the
 history, and irspec's README and module docstrings are the current source. The smoke
 test's "spectroscopy tools forwarding" section checks the forwarding (and runs in `--quick`).
-Not moved (out of irspec's scope): `palleros_figs.py`, `spectrum_digitize.py`,
-`tlc_contour.py`, `scan_clean.py`.
+Not moved (out of irspec's scope): `palleros_figs.py`.
 `parse_vqud.py` forwards to `irspec.vqud_tool` (the module name changed); its fallback
 is still `_superseded/parse_vqud.py`. GC moved in irspec 0.3.0, UV-Vis in 0.2.3.
 
@@ -285,6 +285,9 @@ python3 ir_digitize.py convert img/X.jpg --name X --out csv/X.csv \
   `LR6/palleros/figures.tsv`.
 
 ## `spectrum_digitize.py` — MS or NMR spectrum published only as an image → CSV
+
+Now in irspec 0.3.6: `src/irspec/spectrum_digitize.py`, command `irspec spectrum`.
+This path only forwards; edit the implementation in irspec.
 
 For the Palleros MS, ¹³C and ¹H figures every CHEM212L report interprets
 (v1.28.0 MS/¹³C, v1.28.1 labels, v1.28.2 ¹H and the book's layout). NMR: let
@@ -571,6 +574,9 @@ dependency (nulabreport v2) remain in `docs/TODO.md`, "Split the tools out".
 
 ## `tlc_contour.py` — TLC plate photo/scan → small black-line "contour" PNG
 
+Now in irspec 0.3.7: `src/irspec/tlc_contour.py`, command `irspec tlc`.
+This path only forwards; edit the implementation in irspec.
+
 Turns a photographed or scanned hand-annotated TLC plate (pencil baseline,
 solvent front, spot outlines) into a small (~20-30KB), pure black-on-white
 PNG for a report figure:
@@ -633,6 +639,9 @@ not a hard failure, if scipy isn't installed).
 
 ## `gel_tool.py` — SDS-PAGE gel photo → figure, bands, masses (v1.31.38)
 
+Now in irspec 0.3.8: `src/irspec/gel_tool.py`, command `irspec gel`.
+This path only forwards; edit the implementation in irspec.
+
 Written 2026-11-12/13 for CHEM341L Lab 5 from `~/Downloads/Lab5/HANDOFF_gel_tool.md`. One JSON config holds every
 hand-made choice; `python3 tools/gel_tool.py all CONFIG` (plain `python3`: scipy is in the user site, `-I` hides it).
 Stages `straighten`, `lanes`, `bands`, `calibrate`, `figure`; outputs into the config's `out_dir` (refused inside
@@ -650,6 +659,9 @@ Stages `straighten`, `lanes`, `bands`, `calibrate`, `figure`; outputs into the c
 - A second gel on another photo may need `blue_min` (pale gel) or `bands.origin` (when the run-spread warning fires).
 
 ## `scan_clean.py` — phone/camera scan cleanup
+
+Now in irspec 0.3.9: `src/irspec/scan_clean.py`, command `irspec scan`.
+This path only forwards; edit the implementation in irspec.
 
 Straightens, crops, and contrast-cleans a phone photo of a paper page so it
 reads like a flatbed scan, then writes a full-resolution PNG and a

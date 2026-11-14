@@ -11,7 +11,8 @@ from pathlib import Path
 import numpy as np
 from PIL import Image, ImageDraw
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
+TOOLS = Path(__file__).resolve().parents[1] / "tools"
+sys.path.insert(0, str(TOOLS))
 import spectrum_digitize as sd
 
 
@@ -73,7 +74,7 @@ class NmrOutputTests(unittest.TestCase):
                                "--solvent-style", "none", "--inset-layout", case]
                 image.save(work / "input.png")
                 result = subprocess.run(
-                    [sys.executable, sd.__file__, "nmr", "input.png", "--x-ticks", "10:-1",
+                    [sys.executable, str(TOOLS / "spectrum_digitize.py"), "nmr", "input.png", "--x-ticks", "10:-1",
                      "--no-integrals", "--out", "trace.csv", "--tex-out", "plot.tex",
                      "--list-out", "peaks.list", *options],
                     cwd=work, env={**os.environ}, capture_output=True, text=True)
@@ -100,7 +101,7 @@ class MsOutputTests(unittest.TestCase):
             draw.line((30, 20, 30, 250), fill=0, width=2)
             image.save(work / "axes.png")
             result = subprocess.run(
-                [sys.executable, sd.__file__, "ms", "axes.png", "--x-ticks", "0:1",
+                [sys.executable, str(TOOLS / "spectrum_digitize.py"), "ms", "axes.png", "--x-ticks", "0:1",
                  "--y-ticks", "0:20", "--out", "trace.csv"],
                 cwd=work, env={**os.environ}, capture_output=True, text=True)
             self.assertEqual(result.returncode, 1)
