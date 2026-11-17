@@ -27,7 +27,12 @@ by-option:
   qca:
     replace: {NULAB-KICKER: "Quantitative Chemical Analysis Laboratory Report"}
   biochem:
-    replace: {NULAB-KICKER: "Biochemistry Laboratory Report"}
+    # Generated from the same template, changing only header1.xml (no letterhead).
+    reference-doc: nulabreport-biochem-reference.dotx
+    replace:
+      NULAB-KICKER: "Biochemistry Laboratory Report"
+      NULAB-RUNNING-HEAD: "$nulab-running-head$"
+      NULAB-HEADFONT: "$headfont$"
   titlepage:
     title-page: true
 pick:

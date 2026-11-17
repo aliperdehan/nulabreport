@@ -161,6 +161,108 @@ local function package_options(preamble)
   return set
 end
 
+-- Port of nulabreport.sty's \__lab_date_parse:N, used by \Lab@termfrom.
+-- Parse the WHOLE value, filling missing months/years backwards; the first date
+-- decides the term. Slashes and non-date prose are deliberately not recognised.
+local function first_date(text)
+  if text == "\\today" then
+    local now = os.date("*t")
+    return now.day, now.month, now.year
+  end
+  local months = {jan=1, january=1, feb=2, february=2, mar=3, march=3, apr=4, april=4,
+    may=5, jun=6, june=6, jul=7, july=7, aug=8, august=8, sep=9, sept=9, september=9,
+    oct=10, october=10, nov=11, november=11, dec=12, december=12}
+  -- Pandoc's smart reader inserts a no-break space after abbreviations such as Aug.
+  text = pandoc.text.lower(text):gsub("\u{00A0}", " "):gsub("–", "-")
+  for _, suffix in ipairs({"st", "nd", "rd", "th"}) do
+    text = text:gsub("(%d)" .. suffix .. "%f[%W]", "%1")
+  end
+  text = text:gsub("(%a+%.?)%s+(%d%d?)%s*,%s*(%d%d%d%d)", function(m, d, y)
+    return months[m:gsub("%.$", "")] and (d .. " " .. m .. " " .. y) or (m .. " " .. d .. ", " .. y)
+  end)
+  local dates, range = {}, false
+  local function fill(key, value)
+    for _, date in ipairs(dates) do if not date[key] then date[key] = value end end
+  end
+  local function push(d, m, y)
+    dates[#dates + 1] = {d=tonumber(d), m=tonumber(m), y=tonumber(y)}
+    if m then fill("m", tonumber(m)) end
+    if y then fill("y", tonumber(y)) end
+    range = false
+  end
+  while text ~= "" do
+    local gap = text:match("^[%s,&]+") or text:match("^and")
+    if gap then text = text:sub(#gap + 1)
+    else
+      local token, d, m, y
+      token, d, m, y = text:match("^((%d%d?)%.(%d%d?)%.(%d%d%d%d))")
+      if not token then
+        token, y, m, d = text:match("^((%d%d%d%d)%-(%d%d?)%-(%d%d?))")
+      end
+      if not token then token, d, m, y = text:match("^((%d%d?)%-(%d%d?)%-(%d%d%d%d))") end
+      if not token then token, d, m = text:match("^((%d%d?)%.(%d%d?))") end
+      if token then push(d, m, y)
+      else
+        token = text:match("^%d%d%d%d")
+        if token then
+          local missing = false
+          for _, date in ipairs(dates) do if not date.y then missing = true end end
+          if not missing then return nil end
+          fill("y", tonumber(token))
+        else
+          token = text:match("^%d%d?")
+          if token then push(token)
+          elseif text:sub(1, 1) == "-" then
+            if range or #dates == 0 then return nil end
+            token, range = "-", true
+          else
+            local month
+            for name, number in pairs(months) do
+              local found = text:match("^" .. name .. "%.?")
+              if found and (not token or #found > #token) then token, month = found, number end
+            end
+            if not month then return nil end
+            local missing = false
+            for _, date in ipairs(dates) do if not date.m then missing = true end end
+            if not missing then return nil end
+            fill("m", month)
+          end
+        end
+      end
+      text = text:sub(#token + 1)
+    end
+  end
+  if range or #dates == 0 then return nil end
+  for _, date in ipairs(dates) do
+    if not date.m or not date.y or date.d < 1 or date.d > 31 or date.m < 1 or date.m > 12 then return nil end
+  end
+  return dates[1].d, dates[1].m, dates[1].y
+end
+
+local function biochem_running_head(meta, preamble, helpers)
+  local course = meta.course ~= nil and meta_text(meta, "course") or plain(macro(preamble, "LabCourse"))
+  if course == "" then course = "CHEM341L" end  -- \LabBiochemCourseDefault
+  local term = meta_text(meta, "term")
+  if term == "" then
+    local date = meta_text(meta, "performed")
+    if date == "" then date = meta.date ~= nil and meta_text(meta, "date") or "\\today" end
+    local d, m, y = first_date(date)
+    if d then
+      -- Registrar-calendar break midpoints; same measured boundaries as \Lab@termfrom.
+      local md = 100 * m + d
+      if md >= 1226 then term = "Spring " .. (y + 1)
+      elseif md >= 805 then term = "Fall " .. y
+      elseif md >= 520 then term = "Summer " .. y
+      else term = "Spring " .. y end
+    else
+      helpers.warn("the term cannot be worked out from `" .. date .. "'; set `term:'")
+    end
+  end
+  meta["nulab-running-head"] = pandoc.MetaString(course .. (term ~= "" and (" " .. term) or ""))
+  -- Word names the requested font; availability/substitution is the reader's font system's job.
+  if meta_text(meta, "headfont") == "" then meta.headfont = pandoc.MetaString("Algerian") end
+end
+
 ---------------------------------------------------------------------------
 -- the cover and the form
 
@@ -611,6 +713,8 @@ return {
     local meta = doc.meta
     doc = caption_paragraphs(doc, helpers)
     doc = table_blocks(doc)
+    -- Capture date before the form/partial-build code removes Pandoc's title metadata.
+    if options.biochem then biochem_running_head(doc.meta, preamble, helpers) end
     if options.biochem then doc = biochem_headings(doc)
     elseif not options.latexheadings then doc = house_headings(doc) end
     local front = {}

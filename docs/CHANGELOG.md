@@ -17,6 +17,34 @@ check an install is not stale.
 
 ---
 
+## v1.32.4 — 2026-11-17
+
+**Biochem Word reports carry the PDF's running head.** The office profile sets
+`nulab-running-head` before removing the form's title metadata: `course:` (else
+CHEM341L), followed by `term:` or the term derived from `performed:` (else
+`date:`). Its date parser follows `\Lab@termfrom`, including date lists/ranges,
+the first date deciding, May 20 / August 5 / December 26 boundaries and the
+next Spring year in late December. An unreadable date warns and leaves just
+the course, as in the PDF.
+
+The biochem option selects `office/nulabreport-biochem-reference.dotx`, generated
+by `scripts/make-biochem-reference.py` from the departmental reference: only
+`word/header1.xml` differs; every other part is byte-identical. Its placeholder
+is filled from the profile's metadata by pdfmd's office `replace:` expansion.
+The header is flush right, 14 pt, bold italic, naming `headfont:` or Algerian
+by default (Word supplies font substitution when unavailable). Orgchem and
+genchem retain the original logo header; `NULAB-KICKER` remains footer wording.
+This needs a pdfmd release with metadata expansion in office replacement values.
+
+**Checks:** the office regression suite uses this checkout's staged package and
+office files with the development pdfmd launcher. Built Word header XML checks
+cover explicit term, performed/date fallback, custom course and font, XML
+escaping, alignment and size; orgchem/genchem headers match the original bytes.
+The date probe covers the LaTeX smoke test's spellings, month ends and seven days
+either side of all three term boundaries. The template generator reproduces
+the variant byte-for-byte. Full smoke testing and irspec fallback regeneration
+remain for review; no PDF layout code changed.
+
 ## v1.32.3 — 2026-11-15
 
 **GC regressions follow irspec 0.3.4's repeated-run policy.**
