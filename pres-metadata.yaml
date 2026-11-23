@@ -1,0 +1,12 @@
+# Geometry and type size follow the reference Beamer deck.
+aspectratio: 169
+fontsize: 11pt
+classoption: [t]
+# Keep Beamer's native margins and suppress pdfmd's article margin default.
+geometry: []
+nulab-presentation: true
+bibliography: nulab.bib
+csl: nu-labreport.csl
+link-citations: true
+pdfmd-options:
+  numbered-references: false

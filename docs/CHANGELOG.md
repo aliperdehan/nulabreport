@@ -17,6 +17,19 @@ check an install is not stale.
 
 ---
 
+## v1.33.0 — 2026-11-23
+
+**A Beamer presentation kit mode.** Build the skeleton in
+`templates/pres/slides.md` with `pdfmd -p --kit nulabreport:pres slides.md`.
+The aliases are `nulabpres` and `slides`. Frames use the reference deck's
+16:9 ratio and 11 pt size, the house typefaces, colours and title logo, and
+a frame number. Use a final `::: source` div for a credit line. Markdown
+tables use ruled, wrapping columns and stay on one frame. Citations use
+the shared bibliography and the house superscript brackets.
+
+The Beamer theme and report package share the house identity, unit and
+chemistry settings. Notes blocks are dropped during the slide build.
+
 ## v1.32.4 — 2026-11-17
 
 **Biochem Word reports carry the PDF's running head.** The office profile sets

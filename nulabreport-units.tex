@@ -1,0 +1,42 @@
+% Unit settings shared by reports and slides.
+\RequirePackage{siunitx}
+\sisetup{output-decimal-marker={.}, group-separator={,}}
+% Units siunitx has no built-in for. Borrowed from the NU CHEM101L class
+% (github lab-report-template). \molar is the one that matters for titrations:
+%   \SI{0.152}{\molar}   \SI{1.0}{\atm}   \SI{760}{\torr}
+\DeclareSIUnit[quantity-product = \,]{\atm}{atm}
+\DeclareSIUnit[quantity-product = \,]{\torr}{torr}
+\DeclareSIUnit[quantity-product = \,]{\molar}{M}
+
+% Shortcuts for the unit combinations that come up constantly. Each expands to
+% exactly the siunitx spelling it replaces, so the output is identical — they
+% only save typing. Borrowed wholesale from the NU CHEM101L class.
+\newcommand{\lmols}{\liter\per\mole\per\second}
+\newcommand{\gcm}{\gram\per\centi\meter\cubed}
+\newcommand{\gml}{\gram\per\milli\liter}
+\newcommand{\kgm}{\kilo\gram\per\meter\cubed}
+\newcommand{\jmol}{\joule\per\mole}
+\newcommand{\jg}{\joule\per\gram}
+\newcommand{\jmolk}{\joule\per\mole\per\kelvin}
+\newcommand{\jmolc}{\joule\per\mole\per\celsius}
+\newcommand{\jgc}{\joule\per\gram\per\celsius}
+\newcommand{\jgk}{\joule\per\gram\per\kelvin}
+\newcommand{\kj}{\kilo\joule}
+\newcommand{\kjmol}{\kilo\joule\per\mole}
+\newcommand{\kjg}{\kilo\joule\per\gram}
+\newcommand{\kjmolk}{\kilo\joule\per\mole\per\kelvin}
+\newcommand{\kjmolc}{\kilo\joule\per\mole\per\celsius}
+\newcommand{\kjgc}{\kilo\joule\per\gram\per\celsius}
+\newcommand{\kjgk}{\kilo\joule\per\gram\per\kelvin}
+\newcommand{\mets}{\meter\per\second}
+\newcommand{\kmh}{\kilo\meter\per\hour}
+\newcommand{\kpa}{\kilo\pascal}
+\newcommand{\mpa}{\mega\pascal}
+\newcommand{\moll}{\mole\per\liter}
+\newcommand{\moldm}{\mole\per\deci\meter\cubed}
+\newcommand{\molls}{\mole\per\liter\per\second}
+\newcommand{\js}{\joule\second}
+\newcommand{\cmol}{\coulomb\per\mole}
+\newcommand{\gmol}{\gram\per\mole}
+\newcommand{\kgmol}{\kilo\gram\per\mole}
+\newcommand{\ev}{\electronvolt}
