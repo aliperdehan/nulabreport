@@ -48,7 +48,7 @@
 
 \title{\textbf{\color{numaroon}nulabreport}\\[2pt]
   \large NU chemistry lab-report house style for pandoc + \LaTeX}
-\author{Version 1.32.0 --- 14 November 2026}
+\author{Version 1.33.0 --- 24 November 2026}
 \date{}
 
 \begin{document}
@@ -335,7 +335,7 @@ title page; the real current version is always whatever
 \toprule
 \textbf{Component} & \textbf{Version} & \textbf{Notes} \\
 \midrule \endhead
-\texttt{nulabreport.sty} & 1.32.0 & the version of record; bump it and add a
+\texttt{nulabreport.sty} & 1.33.0 & the version of record; bump it and add a
   \texttt{docs/CHANGELOG.md} entry in the same change \\
 \texttt{nulabreport.lua}, \texttt{update.py} & --- & no version of their own
   (the Lua header's used to be kept in step; nothing read it, so it was
@@ -2468,6 +2468,46 @@ captions take; the course wording by option; the colour variants) and \texttt{of
 house headings, tags and the \cs{chemicals} recipe) are the package's own and ship with it; \texttt{nulabreport-pdfmd.yaml}
 holds the front-matter keys pdfmd turns into \cs{renewcommand} lines. A report can override any of the yaml's keys under
 \texttt{pdfmd-options: \{office: ...\}} in its \texttt{metadata.yaml}.
+
+\subsection{Slides (pres mode)}\label{sec:slides}
+
+A 16:9 slide deck in the reports' look comes from the same kind of markdown, through the kit mode
+\texttt{nulabreport:pres} (aliases \texttt{slides}, \texttt{nulabpres}). Start from \texttt{templates/pres/slides.md}:
+
+\begin{code}
+pdfmd slides.md      # front matter: pdfmd-options: {kit: nulabreport:pres}
+\end{code}
+
+The mode turns pdfmd's presentation output on, so no \texttt{-p} is needed; it needs \texttt{pdfmd} 3.34.33 or later. One
+\texttt{\#} heading is one slide.
+
+\paragraph{What you get.} Beamer at 16:9 and 11\,pt in STIX Two, black text, \texttt{nuirred} only for links and citations,
+bold frame titles, round bullets. The title slide has the NU logo, the title and subtitle between two rules,
+``Student:'' and the author, \texttt{course:} $\cdot$ \texttt{instructor:} when either is set, and the date at the foot.
+Every other slide has a bottom row: the logo, the slide's source line and a black badge with the slide number, all as
+tall as two lines of the source.
+
+\paragraph{The logo.} \texttt{slidelogo: full} (default), \texttt{shield} (the shield alone) or \texttt{none};
+\texttt{slidelogopos: bottom-left} (default), \texttt{bottom-right}, \texttt{top-right} (beside the frame title, which
+stops before it) or \texttt{top-left} (above the frame title, so logo, title and text share one left edge; this costs
+about 0.7\,cm of every slide). The same keys work in \cs{labsetup}. The badge takes the bottom corner the logo leaves
+free, and with the shield it is as wide as the shield. The full logo's right edge is ragged (NAZARBAYEV runs further
+than UNIVERSITY), so the right-hand corners suit the shield better. An unknown value is a warning, and the default is
+used.
+
+\paragraph{Sources, tables, schemes, notes.} A \texttt{::: source} block puts its text in the slide's bottom row; two
+lines fit, and a longer one is a warning naming the slide. A markdown table becomes a booktabs table, its caption in
+italics above it, unnumbered, shrunk to the slide when it is wider; dash lengths in the header line set the column
+proportions, as in a report. \cs{labfit}\texttt{\{...\}} shrinks a scheme the same way, only when it is wider than the
+line. \texttt{:::: columns} with \texttt{::: column} inside sets two columns. \texttt{::: notes} holds speaker notes,
+printed on pages of their own with \texttt{pdfmd-options: \{slide-notes: show\}}. The references go on a slide of their
+own, \texttt{::: \{\#refs\}}, in the house citation style.
+
+\paragraph{What a deck does not load.} Under the \texttt{pres} option the package reads only its shared part --- the
+fonts, colours, logo, \cs{labsetup}, the units (\cs{qty}, \cs{SI}, \cs{molar}) and the chemistry (\cs{ce}, \cs{chemfig},
+schemes with arrows sized to their labels) --- and stops before the report layout. The page furniture, headings,
+\cs{chemicals}, the IR and plot macros and \cs{procstep} are not there; the \cs{labsetup} keys of the report layout
+either do nothing in a deck or are unknown there.
 
 % ============================================================================
 \section{Writing directly in \LaTeX}\label{sec:latex}

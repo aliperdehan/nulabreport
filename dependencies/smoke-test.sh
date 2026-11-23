@@ -409,6 +409,49 @@ else
 fi
 echo
 
+# Slides (v1.33.0): templates/pres/slides.md builds through the kit mode nulabreport:pres -- five pages, the bold face
+# embedded, the citation resolved on the references slide, a table as a tabular (a longtable cannot sit in a frame) --
+# and the slide branch defines nuirred with the value section 15 does (two definitions, one value: section 15's sits in
+# irspec's excerpt, which a deck never reads). One lualatex run, so --quick runs it too. The build is skipped without
+# pdfmd or STIX Two Text, which the mode names.
+echo "== slides, pres mode (v1.33.0) =="
+NUIRRED="$(grep -o '\\definecolor{nuirred}{HTML}{[0-9A-Fa-f]*}' "$HERE/nulabreport.sty" | sort -u)"
+if [ "$(grep -c 'definecolor{nuirred}' "$HERE/nulabreport.sty")" = 2 ] && [ "$(printf '%s\n' "$NUIRRED" | wc -l | tr -d ' ')" = 1 ]; then
+  pass "nuirred is the same in the slide branch and in section 15: $NUIRRED"
+else
+  fail "nuirred: expected two equal definitions in nulabreport.sty, found: $NUIRRED"
+fi
+if [ ${#SPDFMD[@]} -eq 0 ]; then
+  echo "  skip the deck (no pdfmd)"
+elif ! have_font "STIX Two Text"; then
+  echo "  skip the deck (no STIX Two Text, which the pres mode names)"
+else
+  mkdir -p "$WORK/pres"
+  cp "$HERE/templates/pres/slides.md" "$WORK/pres/"
+  if ( cd "$WORK/pres" && "${SPDFMD[@]}" "${NOCACHE[@]}" slides.md > build.log 2>&1 ); then
+    pass "templates/pres/slides.md builds with the kit mode nulabreport:pres"
+    pages="$(pdfinfo "$WORK/pres/slides.pdf" 2>/dev/null | awk '/^Pages:/ {print $2}')"
+    if [ "$pages" = 5 ]; then pass "the template deck has 5 pages"
+    else fail "the template deck has ${pages:-no} pages, not 5"; fi
+    if pdffonts "$WORK/pres/slides.pdf" 2>/dev/null | grep 'STIXTwoText-Bold' | grep -q ' yes '; then
+      pass "STIX Two Text Bold is embedded in the deck"
+    else fail "STIX Two Text Bold is not embedded in the deck"; fi
+    if pdftotext -f 5 -l 5 "$WORK/pres/slides.pdf" - 2>/dev/null | grep -q 'Palleros'; then
+      pass "the references slide lists the cited source"
+    else fail "the references slide (page 5) does not list Palleros"; fi
+    if ( cd "$WORK/pres" && "${SPDFMD[@]}" "${NOCACHE[@]}" --stop-at tex slides.md -o slides.tex > tex.log 2>&1 ); then
+      if grep -q 'longtable' "$WORK/pres/slides.tex"; then fail "a slide table came out as a longtable"
+      else pass "a slide table is a tabular, not a longtable"; fi
+    else
+      fail "the template deck's --stop-at tex failed (see $WORK/pres/tex.log)"
+    fi
+  else
+    sed -n '1,12p' "$WORK/pres/build.log"
+    fail "templates/pres/slides.md does not build"
+  fi
+fi
+echo
+
 # tools/scan_clean.py on synthetic pages (v1.31.1). A detected paper box under --min-paper-frac of the frame (a strong
 # shadow once gave a 9-pixel-high box and a 3 KB JPEG, silently) is named on stderr and the whole frame is used; a page
 # on a desk keeps its box. --flatten (v1.31.2; its levels are options since v1.31.4) is checked below. Seconds, so

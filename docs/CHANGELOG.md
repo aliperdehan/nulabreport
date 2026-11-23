@@ -17,6 +17,58 @@ check an install is not stale.
 
 ---
 
+## v1.33.0 — 2026-11-24
+
+**Slides: `pdfmd slides.md` builds a 16:9 Beamer deck in the reports' look.**
+- **Kit mode:** `nulabreport:pres` (aliases `slides`, `nulabpres`) sets everything a deck needs in its own `metadata:`:
+  - Beamer, 16:9, 11 pt, top-aligned frames, lualatex, presentation on;
+  - STIX Two, the house CSL and `nulab.bib`;
+  - `nulab-slides: true` for the filter.
+  The mode needs pdfmd 3.34.33, which takes `presentation` from a kit mode and no longer escapes raw LaTeX groups or
+  adds a page margin under Beamer. The report modes still need only 3.31.34.
+- **Template:** `templates/pres/slides.md`; the manual has a section "Slides (pres mode)".
+
+**The look (§2b of the `.sty`, read only under the `pres` option):**
+- Black on white, with `nuirred` (B03A2E, the same value as §15; the smoke test compares the two) only for links and
+  citations. Bold `\large` frame titles, round bullets, 0.7 cm side margins.
+- **Bottom row** on every slide but the title: the NU logo, the slide's source line and a black badge with the slide
+  number. The row is drawn on the page and is exactly as tall as two lines of the `\footnotesize` source, measured from
+  the font, so the logo, the badge and a two-line source share their top and bottom edges.
+- **The logo is adjustable:**
+  - `slidelogo:` `full`, `shield` (cropped from the same file at 0.8112 of its width) or `none`;
+  - `slidelogopos:` `bottom-left`, `bottom-right`, `top-right` (beside the frame title) or `top-left` (above it, so the
+    logo, the title and the text share one left edge);
+  - also as `\labsetup` keys and pdfmd `latex-keys`;
+  - with the shield, the badge is as wide as the shield.
+- **Title slide:** the logo, the title and subtitle between two rules, "Student:" and the author, the
+  `course` · `instructor` line when either is set, and the date at the foot. There is no university-name line, since
+  the logo carries it. The space left over goes 1:2 above the logo and above the date.
+- **Commands:** `\LabSlideSource{...}` (a longer source than two lines warns, naming the slide) and `\labfit{...}`
+  (shrinks to the line only when wider).
+
+**Filter, Beamer with `nulab-slides` only:**
+- `::: source` becomes `\LabSlideSource`.
+- A table becomes a booktabs `tabular` inside `\labfit`: bold header, italic caption above, unnumbered, columns from the
+  dash widths or the alignment. A `longtable` cannot sit in a frame.
+- The slide branch loads booktabs itself, because Pandoc loads it only for documents that still have tables.
+- An HTML block (`<!-- ... -->`) is dropped. Beamer prints nothing for it, but one placed before the first `#` heading
+  still opened an empty frame: the template's own comment did, and the smoke test caught it.
+
+**Measured on the way:**
+- In a `[t]` frame a `\vfill` only shares Beamer's own bottom fill, so the title slide uses `plus 1filll`.
+- Beamer adds 4 pt to the footline box: `\footheight` was 28.2 pt for a 0.85 cm box.
+- Pandoc's template sets its link colours after the package, so the deck sets them `\AtBeginDocument`, as the reports
+  do.
+
+**Checks:**
+- A 13-page probe deck built in all 9 logo settings. The author's first review (title block too high, bottom row not
+  lining up, title pushed right by a top-left logo) is what shaped the row, the top-left position and the title
+  slide's spacing.
+- A filter test deck covers a pipe table, a table with over-wide dash widths, a captioned table, a source frame
+  followed by one without, a four-line source (the warning fires) and `slide-notes: show`.
+- LR9-10, LR8 and the smoke sample are still pixel-identical to the v1.32.4 baselines.
+- `smoke-test.sh --quick` builds the template (5 pages, Bold embedded, the reference listed, no `longtable`).
+
 ## v1.32.5 — 2026-11-24
 
 **Units and chemistry load before the report layout.** siunitx with the house

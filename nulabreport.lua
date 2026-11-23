@@ -142,7 +142,11 @@ local PROBE_FOR = {}
 -- table. This is pandoc's own documented fix for exactly this ordering
 -- problem, not a workaround invented here.
 local table_style = 'booktabs'
+-- A slide deck of the kit mode nulabreport:pres (v1.33.0): its metadata sets `nulab-slides: true`, and a Beamer
+-- build then takes the slide path below (SlideSource, table_slide). Every other build leaves it false.
+local SLIDES = false
 local function readMeta(meta)
+  if meta['nulab-slides'] and pandoc.utils.stringify(meta['nulab-slides']) == 'true' then SLIDES = true end
   if meta.tablestyle then
     table_style = pandoc.utils.stringify(meta.tablestyle)
   end
@@ -513,7 +517,70 @@ function MarkMulticols(doc)
   return doc
 end
 
+-- Slides (v1.33.0, Beamer with `nulab-slides`). A frame holds no longtable and needs no page-break logic, so a
+-- table is a plain booktabs `tabular` inside \labfit (shrunk to the line only when wider): \toprule, a bold
+-- header, \midrule, \bottomrule, no vertical rules, as the reports' booktabs tables. Columns with widths in the
+-- markdown (dash lengths) keep their proportions across the whole line, as in the reports' colspec(); without
+-- widths they are l/c/r from the alignment. The caption, if any, stands above in italics, unnumbered (a slide
+-- has no list of tables to number for). The column types are spelt out (>{\raggedright...}p{...}) because the
+-- reports' L/C/R types are defined in a part of nulabreport.sty that slides do not load.
+local SLIDE_ALIGN = {
+  AlignLeft = '\\raggedright', AlignRight = '\\raggedleft', AlignCenter = '\\centering', AlignDefault = '\\raggedright',
+}
+local function table_slide(tbl)
+  local n = #tbl.colspecs
+  if n == 0 then return nil end
+  local widths, total, given = {}, 0, 0
+  for i, cs in ipairs(tbl.colspecs) do
+    local w = cs[2]
+    if type(w) == 'number' and w > 0 then widths[i] = w; total = total + w; given = given + 1 end
+  end
+  local spec = {}
+  for i, cs in ipairs(tbl.colspecs) do
+    if given == n then
+      spec[i] = string.format('>{%s\\arraybackslash}p{\\dimexpr%.4f\\linewidth-2\\tabcolsep\\relax}',
+                              SLIDE_ALIGN[cs[1]] or '\\raggedright', widths[i] / total)
+    elseif given > 0 then
+      local w = widths[i] or math.max(0.05, 1 - total) / math.max(n - given, 1)
+      spec[i] = string.format('>{%s\\arraybackslash}p{\\dimexpr%.4f\\linewidth-2\\tabcolsep\\relax}',
+                              SLIDE_ALIGN[cs[1]] or '\\raggedright', w)
+    else
+      spec[i] = NATURAL[cs[1]] or 'l'
+    end
+  end
+  local out = { '\\par{\\centering' }
+  local caption = tbl.caption and tbl.caption.long
+  if caption and #caption > 0 then
+    out[#out + 1] = '{\\itshape ' .. blocks_to_latex(caption) .. '\\par}\\smallskip'
+  end
+  out[#out + 1] = '\\labfit{\\begin{tabular}{' .. table.concat(spec) .. '}'
+  out[#out + 1] = '\\toprule'
+  local head = render_rows(tbl.head.rows, true)
+  if head ~= '' then out[#out + 1] = head; out[#out + 1] = '\\midrule' end
+  for _, body in ipairs(tbl.bodies) do
+    for _, row in ipairs(body.body) do out[#out + 1] = render_row(row, false) end
+  end
+  for _, row in ipairs(tbl.foot.rows) do out[#out + 1] = render_row(row, false) end
+  out[#out + 1] = '\\bottomrule'
+  out[#out + 1] = '\\end{tabular}}\\par}'
+  return { pandoc.RawBlock('latex', table.concat(out, '\n')) }
+end
+
+-- Slides: `::: source` holds the frame's source line, which \LabSlideSource sets in the bottom row.
+function SlideSource(div)
+  if not (FORMAT == 'beamer' and SLIDES and div.classes:includes('source')) then return nil end
+  return pandoc.RawBlock('latex', '\\LabSlideSource{' .. blocks_to_latex(div.content) .. '}')
+end
+
+-- Slides: an HTML block (an `<!-- ... -->` comment) prints nothing in Beamer, but one before the first `#` heading
+-- still opened an empty frame (the template's own comment did, v1.33.0). Dropped here, before the slides are cut.
+function SlideDropHtml(raw)
+  if FORMAT == 'beamer' and SLIDES and raw.format == 'html' then return {} end
+  return nil
+end
+
 function Table(tbl)
+  if FORMAT == 'beamer' and SLIDES then return table_slide(tbl) end
   -- LaTeX only: the rewrite below is raw LaTeX, which Word/HTML/Typst writers drop (the table with it).
   -- For those the table stays a Pandoc table: pdfmd turns it into a native, editable one (nulabreport-office.lua)
   if not (FORMAT and FORMAT:match('latex')) then return nil end
@@ -976,6 +1043,7 @@ end
 
 return {
   { Meta = readMeta },
+  { Div = SlideSource, RawBlock = SlideDropHtml },
   { Pandoc = NumberReferencesHeading },
   { Pandoc = MovedBlocks },
   { Inlines = NumberUnitSpace },

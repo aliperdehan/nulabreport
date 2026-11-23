@@ -90,6 +90,11 @@ Put `options: {kit: nulabreport:qca}` in the course folder's `.pdfmd/config.yaml
 its own `report.md` (what is personal, such as your name, goes in `.pdfmd/metadata.yaml`). `pdfmd --kits nulabreport`
 shows it. Nothing has to be installed beyond the package itself, and a folder with its own `metadata/` builds as before.
 
+**Slides (pdfmd 3.34.33 or newer).** The kit's `pres` mode builds a 16:9 Beamer deck in the reports' look:
+`pdfmd slides.md` with `pdfmd-options: {kit: nulabreport:pres}` in its front matter. Start from
+`templates/pres/slides.md`; the manual's section "Slides (pres mode)" has the keys (`slidelogo`, `slidelogopos`,
+`course`, `instructor`) and the `::: source` block.
+
 A long report in parts can be built one section at a time, which is much
 faster while you are writing:
 

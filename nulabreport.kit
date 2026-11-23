@@ -1,4 +1,4 @@
-# pdfmd kit for this package (pdfmd >= 3.31.34). `pdfmd --kits nulabreport` shows it and checks it.
+# pdfmd kit for this package (pdfmd >= 3.31.34; the pres mode >= 3.34.33). `pdfmd --kits nulabreport` shows it and checks it.
 #
 # Choose it in a folder's `.pdfmd/config.yaml` (`options: {kit: nulabreport:qca}`), in a report's front matter
 # (`pdfmd-options: {kit: nulabreport:orgchem}`) or for one run (`pdfmd --kit nulabreport:qca report.md`).
@@ -44,6 +44,23 @@ modes:
     options: [prelab]
     defaults: prelab-metadata.yaml
     latex: ['\input{chemicals}']
+  pres:
+    # slides: a 16:9 Beamer deck in the reports' look (v1.33.0); see the manual's slide section
+    aliases: [nulabpres, slides]
+    options: [pres]
+    metadata:
+      aspectratio: 169
+      fontsize: 11pt
+      classoption: [t]
+      lang: en-GB
+      mainfont: "STIX Two Text"
+      mathfont: "STIX Two Math"
+      monofont: "JetBrains Mono"
+      csl: nu-labreport.csl
+      bibliography: nulab.bib
+      link-citations: true
+      nulab-slides: true
+      pdfmd-options: {presentation: true, pdf-engine: lualatex}
 
 # Each report mode's `latex:` starts with \input{chemicals} (until v1.32.5 a kit-wide line; pdfmd writes kit-wide
 # lines before a mode's, so the order is unchanged): the compound library needs the report macros, which a

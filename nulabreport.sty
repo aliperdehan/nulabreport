@@ -12,7 +12,7 @@
 %  Manual: texdoc nulabreport  (or docs/nulabreport-manual.pdf in this package)
 % ==============================================================================
 \NeedsTeXFormat{LaTeX2e}
-\ProvidesPackage{nulabreport}[2026/11/24 v1.32.5 NU chemistry lab-report house style]
+\ProvidesPackage{nulabreport}[2026/11/24 v1.33.0 NU chemistry lab-report house style]
 
 % ---------------------------------------------------------------------------
 %  Course options. Each one only picks the right-hand half of the footer
@@ -631,9 +631,224 @@
 %  2b. Slides: under the `pres' option the package ends here, and the report layout (section 3 on) is
 %      never read.
 % ---------------------------------------------------------------------------
+%      Only primitive conditionals in here: TeX skips the whole branch for a report, and while skipping it does
+%      not know a \newif made inside it, so that conditional's \fi would end the skip early.
 \ifLab@pres
   \@ifclassloaded{beamer}{}{\PackageError{nulabreport}{The pres option needs the Beamer class}
     {Build the slides with pdfmd and the kit mode nulabreport:pres.}}
+  % The report fields a deck's front matter may fill (pdfmd's latex-keys \renewcommand them after the package).
+  \providecommand{\LabCourse}{}
+  \providecommand{\LabInstructor}{}
+  % booktabs for the filter's slide tables: Pandoc loads it only for a document with tables, and the filter
+  % has made them raw LaTeX by then (the reports load it in section 9, which slides never reach).
+  \RequirePackage{booktabs}
+  % nuirred, the reports' citation red (B03A2E, measured on LR9-10 p. 2). Section 15 defines the same value inside
+  % irspec's excerpt, which a deck never reads; the smoke test compares the two.
+  \definecolor{nuirred}{HTML}{B03A2E}
+  % At \begin{document}, as in the reports (section 13): Pandoc's template sets its own link colours after the
+  % package, Blue for URLs among them.
+  \AtBeginDocument{\hypersetup{colorlinks=true,linkcolor=nuirred,citecolor=nuirred,urlcolor=nuirred,
+    filecolor=nuirred}}
+  % Black on white at the report's own weight: bold black frame titles at \large, round bullets, "1." numbers.
+  % Design choices, not measured (there are no house slides to measure).
+  \setbeamertemplate{navigation symbols}{}
+  \setbeamercolor{normal text}{fg=black,bg=white}
+  \setbeamercolor{structure}{fg=black}
+  \setbeamercolor{frametitle}{fg=black}
+  \setbeamercolor{title}{fg=black}
+  \setbeamerfont{frametitle}{size=\large,series=\bfseries}
+  \setbeamertemplate{itemize items}{\textbullet}
+  \setbeamertemplate{enumerate item}{\insertenumlabel.}
+  \setbeamersize{text margin left=0.7cm,text margin right=0.7cm}% design choice, not measured
+  %
+  % The logo: \LabSlideLogo full | shield | none, \LabSlideLogoPos bottom-left | top-left | top-right | bottom-right
+  % (front matter slidelogo:/slidelogopos:, or \labsetup). The file is the report's \LabLogoFile. The shield is
+  % the part left of the wordmark: in nu-logo-black.pdf (507.9 x 116.6 bp) the wordmark starts at 117 bp and the
+  % cut is at 96 bp, so 412/507.9 = 0.8112 of the width is trimmed off (measured 2026-11-23). A fraction, so any
+  % logo file of the same artwork crops the same way.
+  \newcommand{\LabSlideLogo}{full}
+  \newcommand{\LabSlideLogoPos}{bottom-left}
+  \define@key{labsetup}{slidelogo}{\renewcommand{\LabSlideLogo}{#1}}
+  \define@key{labsetup}{slidelogopos}{\renewcommand{\LabSlideLogoPos}{#1}}
+  \def\Lab@sl@w@full{full}\def\Lab@sl@w@shield{shield}\def\Lab@sl@w@none{none}
+  \def\Lab@sl@w@bl{bottom-left}\def\Lab@sl@w@tl{top-left}\def\Lab@sl@w@tr{top-right}\def\Lab@sl@w@br{bottom-right}
+  \newlength{\Lab@sl@logoH}\newlength{\Lab@sl@logoW}\newlength{\Lab@sl@badgeW}\newlength{\Lab@sl@trim}
+  \newlength{\Lab@sl@x}\newlength{\Lab@sl@y}\newlength{\Lab@sl@w}\newlength{\Lab@sl@rowH}\newlength{\Lab@sl@capH}
+  \newsavebox{\Lab@sl@tbox}\newsavebox{\Lab@sl@srcbox}\newsavebox{\Lab@sl@fitbox}
+  \newcommand{\Lab@sl@fullpic}[1]{\includegraphics[height=#1]{\LabLogoFile}}
+  \newcommand{\Lab@sl@shieldpic}[1]{%
+    \settowidth{\Lab@sl@trim}{\includegraphics{\LabLogoFile}}%
+    \setlength{\Lab@sl@trim}{0.8112\Lab@sl@trim}%
+    \edef\Lab@tmp{\noexpand\includegraphics[trim=0 0 \the\Lab@sl@trim\space 0,clip,height=#1]{\LabLogoFile}}%
+    \Lab@tmp}
+  \newcommand{\Lab@sl@pic}{\ifnum\Lab@sl@form=2 \Lab@sl@shieldpic{\Lab@sl@logoH}\else\Lab@sl@fullpic{\Lab@sl@logoH}\fi}
+  % \Lab@sl@resolve{<what to do with a complaint>} sets \Lab@sl@form (0 none, 1 full, 2 shield), \Lab@sl@pos
+  % (1 bottom-left, 2 top-left, 3 top-right, 4 bottom-right), and the logo's height and width and the badge's width
+  % on this page. In the bottom row the logo and the badge are as tall as the row (\Lab@sl@rowH, below), so their
+  % edges line up with a two-line source. In a top corner the full logo is 0.45 cm high and the shield 0.62 cm
+  % (beside or above a \large title); the badge is 0.6 cm wide, or as wide as the shield, so their edges line up.
+  % The top sizes and the 0.6 cm are design choices, not measured.
+  \newcommand{\Lab@sl@resolve}[1]{%
+    \edef\Lab@tmp{\LabSlideLogo}%
+    \ifx\Lab@tmp\Lab@sl@w@shield \def\Lab@sl@form{2}%
+    \else\ifx\Lab@tmp\Lab@sl@w@none \def\Lab@sl@form{0}%
+    \else \def\Lab@sl@form{1}%
+      \ifx\Lab@tmp\Lab@sl@w@full\else
+        #1{slidelogo `\Lab@tmp' is not full, shield or none;\MessageBreak full is used}\fi
+    \fi\fi
+    \edef\Lab@tmp{\LabSlideLogoPos}%
+    \ifx\Lab@tmp\Lab@sl@w@tl \def\Lab@sl@pos{2}%
+    \else\ifx\Lab@tmp\Lab@sl@w@tr \def\Lab@sl@pos{3}%
+    \else\ifx\Lab@tmp\Lab@sl@w@br \def\Lab@sl@pos{4}%
+    \else \def\Lab@sl@pos{1}%
+      \ifx\Lab@tmp\Lab@sl@w@bl\else
+        #1{slidelogopos `\Lab@tmp' is not bottom-left, top-left,\MessageBreak
+          top-right or bottom-right; bottom-left is used}\fi
+    \fi\fi\fi
+    \setlength{\Lab@sl@badgeW}{0.6cm}%
+    \ifcase\Lab@sl@form\relax
+      \setlength{\Lab@sl@logoH}{0pt}\setlength{\Lab@sl@logoW}{0pt}%
+    \or
+      \setlength{\Lab@sl@logoH}{\Lab@sl@rowH}%
+      \ifnum\Lab@sl@pos=2 \setlength{\Lab@sl@logoH}{0.45cm}\fi
+      \ifnum\Lab@sl@pos=3 \setlength{\Lab@sl@logoH}{0.45cm}\fi
+      \settowidth{\Lab@sl@logoW}{\Lab@sl@fullpic{\Lab@sl@logoH}}%
+    \or
+      \setlength{\Lab@sl@logoH}{\Lab@sl@rowH}%
+      \ifnum\Lab@sl@pos=2 \setlength{\Lab@sl@logoH}{0.62cm}\fi
+      \ifnum\Lab@sl@pos=3 \setlength{\Lab@sl@logoH}{0.62cm}\fi
+      \settowidth{\Lab@sl@logoW}{\Lab@sl@shieldpic{\Lab@sl@logoH}}%
+      \setlength{\Lab@sl@badgeW}{\Lab@sl@logoW}%
+    \fi}
+  % The bottom row is exactly as tall as two lines of a \footnotesize source: the capital height plus one
+  % \baselineskip of the body font at \footnotesize (STIX Two Text at 9/11 pt: 5.9 + 11 = 16.9 pt, about 0.59 cm),
+  % measured from the font when the document starts, so another mainfont keeps the row true.
+  \AtBeginDocument{%
+    \begingroup\normalfont\footnotesize
+      \global\Lab@sl@capH=\fontcharht\font`H\relax
+      \global\Lab@sl@rowH=\dimexpr\Lab@sl@capH+\baselineskip\relax
+    \endgroup
+    \Lab@sl@resolve{\PackageWarningNoLine{nulabreport}}}
+  %
+  % \LabSlideSource{<text>}: the frame's source line, set in the bottom row between the logo and the badge
+  % (\footnotesize, ragged right). Its first line's capitals start at the row's top edge and two lines end on its
+  % bottom edge, level with the logo and the badge (the author, 2026-11-24: a source centred on a shorter row "not
+  % lining up" with them); a longer one gets a warning, ends on the bottom edge and grows upwards. It holds for
+  % the page being built and is cleared once that page is shipped. \labfit{<material>}
+  % shrinks a scheme or a table to the line, only when it is wider.
+  \gdef\Lab@sl@source{}
+  \gdef\Lab@sl@ontitle{0}
+  \newcommand{\LabSlideSource}[1]{\gdef\Lab@sl@source{#1}}
+  \AddToHook{shipout/after}{\gdef\Lab@sl@source{}\gdef\Lab@sl@ontitle{0}}
+  \newcommand{\labfit}[1]{\sbox{\Lab@sl@fitbox}{#1}%
+    \ifdim\wd\Lab@sl@fitbox>\linewidth\resizebox{\linewidth}{!}{\usebox{\Lab@sl@fitbox}}%
+    \else\usebox{\Lab@sl@fitbox}\fi}
+  %
+  % Frame title: bold black \large, ragged right, its box 0.4 cm below the top edge, so the ink of its first line
+  % starts 0.58 cm below the edge (0.18 cm into the box, measured at 300 dpi). A top logo's top is level with that
+  % ink. Top-right: the logo sits beside the title, which stops 0.3 cm before it, and the title row is at least as
+  % deep as the logo, so it costs no content height. Top-left: the logo sits ABOVE the title, 0.25 cm clear, so the
+  % logo, the title and the text share one left edge (the author, 2026-11-24: a title shifted right of the logo
+  % did not line up with the text below); this costs the logo's height plus 0.25 cm on every frame. The 0.4 cm and
+  % the gaps are design choices, not measured.
+  \setbeamertemplate{frametitle}{%
+    \Lab@sl@resolve\@gobble
+    \setlength{\Lab@sl@w}{\textwidth}%
+    \ifnum\Lab@sl@form>0 \ifnum\Lab@sl@pos=3 \addtolength{\Lab@sl@w}{-\dimexpr\Lab@sl@logoW+0.3cm\relax}\fi\fi
+    \vskip 0.4cm\relax
+    \ifnum\Lab@sl@form>0 \ifnum\Lab@sl@pos=2 \vskip\dimexpr\Lab@sl@logoH+0.25cm\relax\relax\fi\fi
+    \sbox{\Lab@sl@tbox}{\parbox[t]{\Lab@sl@w}{\raggedright
+      \usebeamerfont{frametitle}\usebeamercolor[fg]{frametitle}\insertframetitle\par}}%
+    \setlength{\Lab@sl@x}{\dimexpr\Lab@sl@logoH+0.18cm-\ht\Lab@sl@tbox-\dp\Lab@sl@tbox\relax}%
+    \hbox{\usebox{\Lab@sl@tbox}}%
+    \ifnum\Lab@sl@form>0 \ifnum\Lab@sl@pos=3 \ifdim\Lab@sl@x>0pt \vskip\Lab@sl@x\fi\fi\fi
+    \vskip 0.1cm}
+  %
+  % The bottom row and a top logo, drawn on the page (the background template), outside the text area. The row
+  % stands 0.3 cm above the bottom edge, 0.7 cm from the sides (the text margins); the badge takes the bottom
+  % corner the logo does not; the source line fills what lies between, 0.3 cm from each. Nothing on the title
+  % page. Design choices, not measured. The footline only keeps the row free: Beamer adds 4 pt to the footline
+  % box (\footheight 28.2 pt for a 0.85 cm box, measured), so a 0.95 cm box ends the text area 1.09 cm above the
+  % bottom edge, 0.2 cm clear of the row's top (0.3 + 0.59 cm).
+  \setbeamertemplate{footline}{\vbox to 0.95cm{}}
+  \newcommand{\Lab@sl@badge}{\tikz\node[fill=black,text=white,font=\scriptsize,inner sep=0pt,
+    minimum width=\Lab@sl@badgeW,minimum height=\Lab@sl@rowH]{\insertframenumber};}
+  \setbeamertemplate{background}{%
+    \ifnum\Lab@sl@ontitle=0
+    \Lab@sl@resolve\@gobble
+    % the source line's left edge (\Lab@sl@x) and width (\Lab@sl@w)
+    \setlength{\Lab@sl@x}{0.7cm}%
+    \ifnum\Lab@sl@pos=1 \ifnum\Lab@sl@form>0 \addtolength{\Lab@sl@x}{\dimexpr\Lab@sl@logoW+0.3cm\relax}\fi\fi
+    \ifnum\Lab@sl@pos=4 \addtolength{\Lab@sl@x}{\dimexpr\Lab@sl@badgeW+0.3cm\relax}\fi
+    \setlength{\Lab@sl@w}{\dimexpr\paperwidth-\Lab@sl@x-0.7cm\relax}%
+    \ifnum\Lab@sl@pos=4
+      \ifnum\Lab@sl@form>0 \addtolength{\Lab@sl@w}{-\dimexpr\Lab@sl@logoW+0.3cm\relax}\fi
+    \else \addtolength{\Lab@sl@w}{-\dimexpr\Lab@sl@badgeW+0.3cm\relax}\fi
+    % a \vtop: its baseline is the first line's, which goes one capital height below the row's top edge
+    \setbox\Lab@sl@srcbox\vtop{\hsize=\Lab@sl@w\footnotesize\raggedright\noindent\strut\Lab@sl@source\strut\par
+      \xdef\Lab@sl@lines{\the\prevgraf}}%
+    \setlength{\Lab@sl@y}{\dimexpr0.3cm+\Lab@sl@rowH-\Lab@sl@capH\relax}%
+    \ifnum\Lab@sl@lines>2 % more than the row holds: the last line on the bottom edge (a \vbox's baseline)
+      \setbox\Lab@sl@srcbox\vbox{\unvbox\Lab@sl@srcbox}\setlength{\Lab@sl@y}{0.3cm}\fi
+    \ifx\Lab@sl@source\@empty\else\ifnum\Lab@sl@lines>2
+      \PackageWarningNoLine{nulabreport}{The source line of frame \insertframenumber\space runs to
+        \Lab@sl@lines\space lines;\MessageBreak two fit the bottom row}\fi\fi
+    \begin{tikzpicture}
+      \useasboundingbox (0,0) rectangle (\the\paperwidth,\the\paperheight);
+      \ifnum\Lab@sl@form>0
+        \ifcase\Lab@sl@pos\or
+          \node[anchor=south west,inner sep=0pt] at (0.7cm,0.3cm) {\Lab@sl@pic};\or
+          \node[anchor=north west,inner sep=0pt] at (0.7cm,\the\paperheight-0.58cm) {\Lab@sl@pic};\or
+          \node[anchor=north east,inner sep=0pt] at (\the\paperwidth-0.7cm,\the\paperheight-0.58cm) {\Lab@sl@pic};\or
+          \node[anchor=south east,inner sep=0pt] at (\the\paperwidth-0.7cm,0.3cm) {\Lab@sl@pic};\fi
+      \fi
+      \ifnum\Lab@sl@pos=4
+        \node[anchor=south west,inner sep=0pt] at (0.7cm,0.3cm) {\Lab@sl@badge};
+      \else
+        \node[anchor=south east,inner sep=0pt] at (\the\paperwidth-0.7cm,0.3cm) {\Lab@sl@badge};
+      \fi
+      \ifx\Lab@sl@source\@empty\else
+        \node[anchor=base west,inner sep=0pt] at (\the\Lab@sl@x,\the\Lab@sl@y) {\usebox{\Lab@sl@srcbox}};
+      \fi
+    \end{tikzpicture}\fi}
+  %
+  % Title page: the report cover without the university's name (the logo carries it): the full logo centred,
+  % 1.15 cm high; the title (bold, \Large) and the subtitle (bold) between two rules 0.6 \paperwidth long;
+  % "Student:" and the author; the course and the instructor when either is set; the date at the foot. The space
+  % left over goes 1:2 above the logo (at least 0.45 cm) and above the date, so the block sits a third of the way
+  % down whatever the title's length (the author found the mockup's 0.95 cm logo 0.1 cm from the top "slightly too
+  % small and slightly too high", and the next draft, logo 0.45 cm from the top, still "a bit too high").
+  % Design choices, not measured.
+  % Each item is a centred box stacked with \nointerlineskip, so the gaps are exactly the \vskips (the logo and
+  % the rules set as paragraph lines each added a baselineskip, and the first draft ran off the page).
+  \newcommand{\Lab@sl@tpline}[1]{\par\nointerlineskip\hbox to\textwidth{\hss#1\hss}}
+  \setbeamertemplate{title page}{%
+    \gdef\Lab@sl@ontitle{1}%
+    \vskip 0.49cm plus 1filll% 0.49: the logo's top lands 0.45 cm below the edge (0.45 put it at 0.41, measured)
+    \Lab@sl@tpline{\Lab@sl@fullpic{1.15cm}}%
+    \vskip 0.4cm
+    \Lab@sl@tpline{\rule{0.6\paperwidth}{0.5pt}}%
+    \vskip 0.35cm
+    \Lab@sl@tpline{\parbox{0.6\paperwidth}{\centering\usebeamercolor[fg]{title}\Large\bfseries\inserttitle}}%
+    \@ifundefined{insertsubtitle}{}{\ifx\insertsubtitle\@empty\else
+      \vskip 0.2cm
+      \Lab@sl@tpline{\parbox{0.6\paperwidth}{\centering\normalsize\bfseries\insertsubtitle}}\fi}%
+    \vskip 0.35cm
+    \Lab@sl@tpline{\rule{0.6\paperwidth}{0.5pt}}%
+    \vskip 0.4cm
+    \Lab@sl@tpline{\small\bfseries\strut Student:}%
+    \Lab@sl@tpline{\small\strut\insertauthor}%
+    \protected@edef\Lab@tmp{\LabCourse\LabInstructor}%
+    \ifx\Lab@tmp\@empty\else
+      \vskip 0.15cm
+      \Lab@sl@tpline{\small\strut\LabCourse
+        \protected@edef\Lab@tmp{\LabCourse}\ifx\Lab@tmp\@empty\else
+          \protected@edef\Lab@tmp{\LabInstructor}\ifx\Lab@tmp\@empty\else\ \textperiodcentered\ \fi\fi
+        \LabInstructor}%
+    \fi
+    % filll: a [t] frame ends with Beamer's own fill, which a \vfill would only share (the date stopped halfway)
+    \vskip 0pt plus 2filll
+    \Lab@sl@tpline{\small\strut\insertdate}}
 \expandafter\endinput\fi
 
 % ---------------------------------------------------------------------------
