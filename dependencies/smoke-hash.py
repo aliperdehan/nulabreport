@@ -52,11 +52,9 @@ import time
 HERE = os.environ.get("SMOKE_HASH_ROOT") or os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 STAMPS = os.path.join(HERE, "dependencies", ".smoke-stamps")
 ROOT_FILES = re.compile(r"^(nulabreport\.(sty|lua|kit)|nu-labreport\.csl|chemicals\.tex|nulab\.bib|"
-                        r"nulabreport-(identity|units|chemistry)\.tex|beamerthemenulabreport\.sty|"
                         r"[\w-]*metadata\.yaml|preamble\.tex)$")
 TOP_DIRS = ("assets", "dependencies", "examples", "scripts", "templates", "tools")
 CORE = re.compile(r"^(nulabreport\.(sty|lua|kit)|nu-labreport\.csl|chemicals\.tex|nulab\.bib|"
-                  r"nulabreport-(identity|units|chemistry)\.tex|beamerthemenulabreport\.sty|"
                   r"[\w-]*metadata\.yaml|preamble\.tex|assets/.*)$")
 # what each slow section reads besides the core files (prefixes of repository-relative paths)
 SECTIONS = {

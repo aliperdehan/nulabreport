@@ -118,7 +118,6 @@ fi
 
 cd "$WORK"
 cp "$HERE"/{nulabreport.sty,nulabreport.lua,nu-labreport.csl,chemicals.tex,nulab.bib,metadata.yaml,preamble.tex} .
-cp "$HERE"/nulabreport-{identity,units,chemistry}.tex .
 cp "$HERE"/dependencies/LR_sample.md .
 cp "$HERE"/dependencies/LR_sample_plots.md "$HERE"/dependencies/LR_sample_prelab.md "$HERE"/dependencies/LR_sample_peer.md .
 cp "$HERE"/dependencies/plots-preamble.tex "$HERE"/dependencies/prelab-preamble.tex "$HERE"/dependencies/peer-preamble.tex .
@@ -386,35 +385,11 @@ if [ "$MODE" = parallel ]; then
   start_slow "plot cache" section_plotcache plotcache
 fi
 
-echo "== Beamer presentation kit =="
-if [ ${#SPDFMD[@]} -eq 0 ] || ! grep -q -- "--kit " <<< "$PDFMD_HELP" \
-   || ! command -v pdfinfo >/dev/null || ! command -v pdffonts >/dev/null \
-   || ! command -v pdftotext >/dev/null || ! have_font "STIX Two Text"; then
-  echo "  skip (needs pdfmd with kits, Poppler and STIX Two Text)"
-else
-  PRES="$WORK/pres"
-  mkdir -p "$PRES"
-  cp "$HERE/templates/pres/slides.md" "$PRES/slides.md"
-  if (cd "$PRES" && TEXINPUTS="$HERE//:${TEXINPUTS-}" \
-        "${SPDFMD[@]}" --no-cache -p --kit nulabreport:pres slides.md > build.log 2>&1) \
-     && pdfinfo "$PRES/slides.pdf" | grep -Eq '^Pages:[[:space:]]+5$' \
-     && pdffonts "$PRES/slides.pdf" \
-        | awk '$1 ~ /STIXTwoText-Bold$/ && $(NF - 4) == "yes" {found=1} END {exit !found}' \
-     && pdftotext -f 5 -l 5 "$PRES/slides.pdf" "$PRES/refs.txt" \
-     && grep -q 'Palleros' "$PRES/refs.txt"; then
-    pass "the presentation template builds five frames with STIX Two Bold and a references slide"
-  else
-    fail "the Beamer presentation kit did not build its five-frame template"
-    cat "$PRES/build.log"
-  fi
-fi
-echo
-
 # irspec's fallback style file is cut out of nulabreport.sty at the irspec-excerpt markers; a change near a
 # marker that was not followed by regenerating it would leave irspec drawing a different figure than this
 # package does. Seconds, so --quick runs it too. Skipped on a machine without the irspec checkout.
 echo "== irspec excerpt (v1.28.9) =="
-IRSPEC_STY="${IRSPEC_STY:-$HOME/dev/py/irspec/src/irspec/data/irspec-ir.sty}"
+IRSPEC_STY="$HOME/dev/py/irspec/src/irspec/data/irspec-ir.sty"
 if [ ! -f "$IRSPEC_STY" ]; then
   echo "  skip (no irspec checkout at ~/dev/py/irspec)"
 elif python3 "$HERE/dependencies/make-irspec-excerpt.py" --check "$IRSPEC_STY" > "$WORK/irspec-excerpt.out" 2>&1; then

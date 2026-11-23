@@ -12,7 +12,7 @@
 %  Manual: texdoc nulabreport  (or docs/nulabreport-manual.pdf in this package)
 % ==============================================================================
 \NeedsTeXFormat{LaTeX2e}
-\ProvidesPackage{nulabreport}[2026/11/23 v1.33.0 NU chemistry lab-report house style]
+\ProvidesPackage{nulabreport}[2026/11/17 v1.32.4 NU chemistry lab-report house style]
 
 % ---------------------------------------------------------------------------
 %  Course options. Each one only picks the right-hand half of the footer
@@ -143,20 +143,9 @@
 \newif\ifLab@nostandalone \Lab@nostandalonefalse
 \newif\ifLab@standalone   \Lab@standalonefalse
 \DeclareOption{nostandalone}{\Lab@nostandalonetrue}
-\newif\ifLab@pres
-\DeclareOption{pres}{\Lab@prestrue}
 \DeclareOption*{\PackageWarning{nulabreport}{Unknown option `\CurrentOption'}}
 \ExecuteOptions{orgchem}
 \ProcessOptions\relax
-
-% A kit always loads this package. Dispatch before the report's layout code.
-\ifLab@pres
-  \@ifclassloaded{beamer}
-    {\RequirePackage{beamerthemenulabreport}}
-    {\PackageError{nulabreport}{The pres option needs Beamer}
-       {Build with pdfmd -p --kit nulabreport:pres.}}
-  \expandafter\endinput
-\fi
 
 % ---------------------------------------------------------------------------
 %  0. Standalone defaults -- what pandoc's LaTeX template does for a markdown
@@ -235,7 +224,7 @@
 % Any part can still be overridden afterwards:
 %   \labsetup{scheme=gold, footerbg=E0B154, footertext=black}
 %   \labsetup{logo=my-logo.pdf}
-\input{nulabreport-identity.tex}
+\definecolor{numaroon}{HTML}{943734}   % measured from word/footer1.xml w:shd
 % >>> irspec-excerpt:nugold
 \definecolor{nugold}{HTML}{E0B154}     % official shield
 % <<< irspec-excerpt:nugold
@@ -243,12 +232,14 @@
 % R's own names, so a figure and an R plot of the same report agree (v1.29.0)
 \definecolor{steelblue}{HTML}{4682B4}   % R "steelblue"
 \definecolor{firebrick}{HTML}{B22222}   % R "firebrick"
+\definecolor{LabFooterBg}{HTML}{000000}
 % Word's own hyperlink colour, for scheme=word (v1.28.12). Measured, not recalled:
 % the Hyperlink character style of the departmental CHEM101L and CHEM211L .dotx
 % (word/styles.xml) is <w:color w:val="0000FF" w:themeColor="hyperlink"/> with
 % <w:u w:val="single"/>, and the theme's <a:hlink> is srgbClr 0000FF in both.
 \definecolor{LabWordLink}{HTML}{0000FF}
 \newcommand{\LabPageNumColour}{white}
+\newcommand{\LabLogoFile}{nu-logo-black}
 % Hyperlink/citation colour — see \S12's \hypersetup, which reads this rather
 % than a literal colour name so it can follow the scheme. Default (black/gold
 % schemes) is nuirred, defined in \S12; word/genchem overrides it below to the
@@ -270,6 +261,7 @@
 % it rather than a literal `black`. It is only read, so setting it
 % (\renewcommand{\LabBodyColour}{...} in preamble.tex) recolours those links
 % and nothing else; it does not recolour the body text itself.
+\newcommand{\LabBodyColour}{black}
 \newcommand{\LabRefColour}{\LabLinkColour}
 \newcommand{\LabCiteColour}{\LabLinkColour}
 \newcommand{\LabUrlColour}{\LabLinkColour}
@@ -337,6 +329,7 @@
 %  either case the maths simply keeps whatever face was already in effect.
 %  Override with \labsetup{mathfont=...}; set it to "none" to leave maths alone.
 % ---------------------------------------------------------------------------
+\newcommand{\LabMathFont}{STIX Two Math}
 \newif\ifLab@mathfontoverride
 % unicode-math records a main-font selection even when it happened before
 % this package loaded (as in pandoc's template). Check at the end so a later
@@ -369,6 +362,7 @@
 %     inches off the reference PDFs; anything that has to adapt to a different
 %     \textwidth is derived from it at use time.
 % ---------------------------------------------------------------------------
+\newlength{\LabLogoH}      \setlength{\LabLogoH}{0.377in}    % wp:extent cy=344802 EMU; PDF ink 0.4900-0.8633 in
 \newlength{\LabHeaderTop}  \setlength{\LabHeaderTop}{0.49in} % w:header=709 twip=0.4924 in; PDF ink top 0.4900 in
 % Badge width: footer1.xml gridCol 621 twip = 0.4313 in; the PDFs measure
 % 0.4300 in on every portrait AND landscape page of LR1/LR4/LR7. Height is NOT
@@ -428,6 +422,22 @@
 % Changing mainfont usually wants a matching mathfont; the package pairs
 % STIX Two Math with the default, it cannot guess for another family.
 % v1.23.0.
+\newcommand{\Lab@setfont}[2]{%
+  \ifPDFTeX
+    \PackageWarning{nulabreport}{`#1font' needs XeTeX or LuaTeX; ignored
+      under pdfLaTeX}%
+  \else
+    \RequirePackage{fontspec}%
+    \IfFontExistsTF{#2}%
+      {\csname set#1font\endcsname{#2}%
+       % babel switches fonts per language and forgets a bare \setmainfont
+       % (pandoc's template pairs the two the same way)
+       \def\Lab@fk{#1}\def\Lab@fk@m{main}%
+       \ifx\Lab@fk\Lab@fk@m\@ifpackageloaded{babel}%
+         {\@ifundefined{babelfont}{}{\babelfont{rm}{#2}}}{}\fi}%
+      {\PackageWarning{nulabreport}{Font `#2' not found; keeping the
+         current #1 font}}%
+  \fi}
 \define@key{labsetup}{mainfont}{\Lab@setfont{main}{#1}}
 \define@key{labsetup}{sansfont}{\Lab@setfont{sans}{#1}}
 \define@key{labsetup}{monofont}{\Lab@setfont{mono}{#1}}
@@ -439,8 +449,8 @@
 % came out about 1 px taller than the markdown route's (bisected: the same
 % body set the font before the package and matched pixel for pixel).
 \ifLab@standalone
-  \Lab@setfont{main}{\LabMainFont}
-  \Lab@setfont{mono}{\LabMonoFont}
+  \Lab@setfont{main}{STIX Two Text}
+  \Lab@setfont{mono}{JetBrains Mono}
 \fi
 \define@key{labsetup}{chembleed}{\setlength{\LabChemBleed}{#1}}
 \define@key{labsetup}{scheme}{\LabScheme{#1}}
@@ -2020,8 +2030,47 @@
 \RequirePackage{booktabs}
 \RequirePackage{multirow}
 \RequirePackage{multicol}
-\input{nulabreport-units.tex}
+\RequirePackage{siunitx}
+\sisetup{output-decimal-marker={.}, group-separator={,}}
+% Units siunitx has no built-in for. Borrowed from the NU CHEM101L class
+% (github lab-report-template). \molar is the one that matters for titrations:
+%   \SI{0.152}{\molar}   \SI{1.0}{\atm}   \SI{760}{\torr}
+\DeclareSIUnit[quantity-product = \,]{\atm}{atm}
+\DeclareSIUnit[quantity-product = \,]{\torr}{torr}
+\DeclareSIUnit[quantity-product = \,]{\molar}{M}
 
+% Shortcuts for the unit combinations that come up constantly. Each expands to
+% exactly the siunitx spelling it replaces, so the output is identical — they
+% only save typing. Borrowed wholesale from the NU CHEM101L class.
+\newcommand{\lmols}{\liter\per\mole\per\second}
+\newcommand{\gcm}{\gram\per\centi\meter\cubed}
+\newcommand{\gml}{\gram\per\milli\liter}
+\newcommand{\kgm}{\kilo\gram\per\meter\cubed}
+\newcommand{\jmol}{\joule\per\mole}
+\newcommand{\jg}{\joule\per\gram}
+\newcommand{\jmolk}{\joule\per\mole\per\kelvin}
+\newcommand{\jmolc}{\joule\per\mole\per\celsius}
+\newcommand{\jgc}{\joule\per\gram\per\celsius}
+\newcommand{\jgk}{\joule\per\gram\per\kelvin}
+\newcommand{\kj}{\kilo\joule}
+\newcommand{\kjmol}{\kilo\joule\per\mole}
+\newcommand{\kjg}{\kilo\joule\per\gram}
+\newcommand{\kjmolk}{\kilo\joule\per\mole\per\kelvin}
+\newcommand{\kjmolc}{\kilo\joule\per\mole\per\celsius}
+\newcommand{\kjgc}{\kilo\joule\per\gram\per\celsius}
+\newcommand{\kjgk}{\kilo\joule\per\gram\per\kelvin}
+\newcommand{\mets}{\meter\per\second}
+\newcommand{\kmh}{\kilo\meter\per\hour}
+\newcommand{\kpa}{\kilo\pascal}
+\newcommand{\mpa}{\mega\pascal}
+\newcommand{\moll}{\mole\per\liter}
+\newcommand{\moldm}{\mole\per\deci\meter\cubed}
+\newcommand{\molls}{\mole\per\liter\per\second}
+\newcommand{\js}{\joule\second}
+\newcommand{\cmol}{\coulomb\per\mole}
+\newcommand{\gmol}{\gram\per\mole}
+\newcommand{\kgmol}{\kilo\gram\per\mole}
+\newcommand{\ev}{\electronvolt}
 \newcolumntype{M}[1]{>{\centering\arraybackslash}m{#1}}
 \newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
 \newcolumntype{C}[1]{>{\centering\arraybackslash}p{#1}}
@@ -3192,7 +3241,99 @@
 % ---------------------------------------------------------------------------
 % 11. Chemistry
 % ---------------------------------------------------------------------------
-\input{nulabreport-chemistry.tex}
+\RequirePackage[version=4]{mhchem}
+\RequirePackage{chemmacros}
+\chemsetup{formula=mhchem}
+\chemsetup[reactions]{own-counter=false}
+  % Formula / Equation / Reaction / Equilibrium all share the amsmath
+  % `equation` counter: \begin{equation} for maths, \begin{reaction} for
+  % transformations, and refer to either as "Formula N" / "Reaction N".
+  % Use \[ ... \] for a display that nothing refers to — the corpus leaves
+  % those unnumbered (LR1 p4).
+\RequirePackage{chemfig}
+% 30 degrees, so [1]..[12] are the clock positions a chemist actually wants and
+% [3] is straight up (equivalently [:90]). chemfig's own default of 45 makes
+% every substituent angle a guess.
+\setchemfig{atom sep=2.2em, angle increment=30}
+% bonds are not joined automatically by default; this setting fixes it
+% the default 1.5ex cram width is too thick; 0.6ex is a good compromise
+\setchemfig{cram width=0.6ex, bond join}
+
+% mol2chemfig's wavy bond (v1.28.11), the "either" stereo bond. mol2chemfig
+% writes it as a chemfig bond with the TikZ style `mcfwavy` (`-[,,,,mcfwavy]`)
+% and defines the style in its own preamble; a scheme pasted from it failed
+% here with "I do not know the key '/tikz/mcfwavy'". Values are mol2chemfig's.
+% The snake decoration comes from decorations.pathmorphing, which pgfplots
+% happens to load too; asked for here so this does not depend on that.
+\usetikzlibrary{decorations.pathmorphing}
+\tikzset{
+  mcfwavy/.style={
+    decorate,
+    decoration={
+      snake,
+      amplitude=0.4mm,
+      segment length=2mm,
+      post length=0mm,
+      pre length=0mm
+    }
+  }
+}
+
+% Reaction-scheme arrows sized to their labels (v1.17.0). chemfig draws a
+% scheme arrow at `arrow coeff` x `compound sep` (default 1 x 5em), minus
+% `arrow offset` (1em) at each end, and never looks at the labels: under the
+% \footnotesize a scheme normally sits in, that is ~27pt of arrow under a
+% ~45pt "CH3OH, 0 degC" label, which spilled onto both molecules (LR4-5's
+% first compile). A per-call length factor, \arrow{...}[,2.6], cured it but
+% had to be guessed per arrow and came out too long (Reaction 2 then
+% overflowed the text width by 11.6pt and pushed its number onto its own
+% line). Raising the default `arrow coeff` has the same problem globally.
+% Instead: when an \arrow is horizontal and has NO explicit length, its
+% above/below labels are measured and the length becomes whatever makes the
+% visible shaft \LabArrowLabelPad longer than the wider label at each end,
+% never shorter than chemfig's own default. An explicit [,<coeff>] still wins.
+% The labels are measured in the same font as `compound sep`'s em, so the
+% ratio holds at any \footnotesize/\small the scheme is set in. Hooks
+% chemfig's internal \CF_arrowf (#1 angle, #2 length coeff, #3/#4 anchors;
+% identical in the vendored v1.71 and TeX Live 2026); if a future chemfig
+% renames it, the hook is skipped with a warning and arrows are just
+% chemfig's defaults again.
+\newcommand{\LabArrowLabelPad}{0.5em}
+\makeatletter
+\begingroup\catcode`\_=11
+\gdef\Lab@cf@grablabels#1[#2][#3]#4\Lab@nil{%
+  \def\Lab@cf@above{#2}\def\Lab@cf@below{#3}}
+\ifdefined\CF_arrowf
+  \global\let\Lab@CF@arrowf\CF_arrowf
+  \gdef\CF_arrowf#1#2#3#4{%
+    \def\Lab@cf@len{#2}%
+    \ifx\Lab@cf@len\@empty
+      \edef\Lab@cf@ang{\ifx\relax#1\relax\CF_arrowangle\else#1\fi}%
+      \pgfmathparse{abs(sin(\Lab@cf@ang))<0.01}%
+      \ifnum\pgfmathresult=\@ne
+        \expandafter\Lab@cf@grablabels\CF_currentarrowtype[][]\Lab@nil
+        % inside a tikzpicture the font is \nullfont; interrupt to measure
+        \pgfinterruptpicture
+          \global\setbox\@ne\hbox{\Lab@cf@above}%
+          \global\setbox\tw@\hbox{\Lab@cf@below}%
+          \global\dimen@\dimexpr\ifdim\wd\@ne>\wd\tw@\wd\@ne\else\wd\tw@\fi
+            +2\dimexpr\CF_arrowoffset\relax
+            +2\dimexpr\LabArrowLabelPad\relax\relax
+          \global\dimen@i\dimexpr\CF_compoundsep\relax
+        \endpgfinterruptpicture
+        \pgfmathparse{max(\CF_arrowlength,\the\dimen@/\the\dimen@i)}%
+        \let\Lab@cf@len\pgfmathresult
+      \fi
+    \fi
+    \edef\Lab@cf@next{\noexpand\Lab@CF@arrowf{\unexpanded{#1}}%
+      {\unexpanded\expandafter{\Lab@cf@len}}{\unexpanded{#3}}{\unexpanded{#4}}}%
+    \Lab@cf@next}
+\else
+  \PackageWarningNoLine{nulabreport}{chemfig has no \string\CF_arrowf;
+    scheme arrows keep chemfig's default length}
+\fi
+\endgroup
+\makeatother
 
 % Overlong unnumbered displays break themselves (v1.17.0). A `$$...$$`
 % (pandoc writes \[...\]) wider than the line used to run into the margin and

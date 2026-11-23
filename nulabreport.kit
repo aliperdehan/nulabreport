@@ -10,7 +10,7 @@
 # nulabreport-pdfmd.yaml. The file is named nulabreport.kit, not .kit, because scripts/pack.py skips dotfiles.
 kit-format: 1
 name: nulabreport
-description: NU Department of Chemistry house-style lab reports and slides
+description: NU Department of Chemistry house-style lab reports
 package: nulabreport
 default-mode: genchem
 
@@ -18,18 +18,16 @@ modes:
   genchem:
     aliases: [101, 102, chem101, chem101l]
     options: [genchem]
-    latex: ['\input{chemicals}']
     defaults: genchem-metadata.yaml
   qca:
     aliases: [220, chem220, chem220l]
     options: [qca]
-    latex: ['\input{chemicals}']
     defaults: genchem-metadata.yaml
   orgchem:
     aliases: [211, 212, chem211, chem212, chem212l]
     options: [orgchem, titlepage]
     defaults: metadata.yaml
-    latex: ['\input{chemicals}', '\labsetup{chembleed=0.35in}']
+    latex: ['\labsetup{chembleed=0.35in}']
   biochem:
     aliases: [341, chem341, chem341l]
     options: [biochem]
@@ -39,19 +37,15 @@ modes:
     # footer badge, so no 1.17 in bottom margin either. The bottom margin is 1.15 in, not Word's 1 in, so the grey
     # footer rule (67 pt above the edge) has a clear line of air under the last text line instead of 5 pt (v1.30.4);
     # footskip 34 pt keeps the page number where it was (1.15 in - 34 pt = 49 pt above the edge)
-    latex: ['\input{chemicals}', '\geometry{left=0.75in,right=0.75in,bottom=1.15in,footskip=34pt}']
+    latex: ['\geometry{left=0.75in,right=0.75in,bottom=1.15in,footskip=34pt}']
   prelab:
     options: [prelab]
-    latex: ['\input{chemicals}']
     defaults: prelab-metadata.yaml
 
-  pres:
-    aliases: [nulabpres, slides]
-    options: [pres]
-    defaults: pres-metadata.yaml
+# written after \usepackage{nulabreport}, for every mode
+latex: ['\input{chemicals}']
 lua: [nulabreport.lua]
 
 # what an attached source takes along, so a restored report builds with no kit and no install
 # (the Lua filter is left out on purpose: the source embeds it, and a carried nulabreport.lua would be applied again by name)
-carry: [nulabreport.sty, nulabreport-pdfmd.yaml, chemicals.tex, assets/,
-        nulabreport-identity.tex, nulabreport-units.tex, nulabreport-chemistry.tex, beamerthemenulabreport.sty]
+carry: [nulabreport.sty, nulabreport-pdfmd.yaml, chemicals.tex, assets/]

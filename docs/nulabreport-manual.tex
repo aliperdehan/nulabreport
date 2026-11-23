@@ -48,7 +48,7 @@
 
 \title{\textbf{\color{numaroon}nulabreport}\\[2pt]
   \large NU chemistry lab-report house style for pandoc + \LaTeX}
-\author{Version 1.33.0 --- 23 November 2026}
+\author{Version 1.32.0 --- 14 November 2026}
 \date{}
 
 \begin{document}
@@ -335,7 +335,7 @@ title page; the real current version is always whatever
 \toprule
 \textbf{Component} & \textbf{Version} & \textbf{Notes} \\
 \midrule \endhead
-\texttt{nulabreport.sty} & 1.33.0 & the version of record; bump it and add a
+\texttt{nulabreport.sty} & 1.32.0 & the version of record; bump it and add a
   \texttt{docs/CHANGELOG.md} entry in the same change \\
 \texttt{nulabreport.lua}, \texttt{update.py} & --- & no version of their own
   (the Lua header's used to be kept in step; nothing read it, so it was
@@ -444,31 +444,6 @@ folder does not have.
 
 A prelab folder differs only in linking \texttt{prelab-metadata.yaml} instead of
 \texttt{metadata.yaml}, and a genchem folder \texttt{genchem-metadata.yaml}.
-
-\subsection{Building a presentation}\label{sec:presentation}
-
-Copy \texttt{templates/pres/slides.md} to start a 16:9 deck and build it with:
-
-\begin{code}
-pdfmd -p --kit nulabreport:pres slides.md
-\end{code}
-
-The \texttt{-p} flag selects Beamer. The kit mode is \texttt{pres}, also
-called \texttt{nulabpres} or \texttt{slides}. To select the mode for every slide
-deck in a folder, put \verb|options: {kit: nulabreport:pres}| in
-\texttt{.pdfmd/config.yaml}. In one deck's front matter, use
-\verb|pdfmd-options: {kit: nulabreport:pres}|. Both forms still use \texttt{-p}.
-
-Use \texttt{\#\#} headings for frames and Pandoc's \texttt{columns} div for
-side-by-side content. Place a \texttt{::: source} div as the last block of
-a frame, after any columns, and write the source or credit inside it.
-The theme puts it at the foot of the frame. Chemistry and TikZ can go in
-a \verb|{=latex}| code fence. Keep Markdown tables small enough to fit
-on one frame. For citations, use \texttt{[@key]} with keys from
-\texttt{nulab.bib}, then a \texttt{\#\# References} heading containing an
-empty \verb|::: {#refs}| div as in the template. The superscript brackets
-leave room in the body and match the numbered reference entries.
-Keep that list short enough for one slide.
 
 \subsection{Starting from a template}\label{sec:templates}
 

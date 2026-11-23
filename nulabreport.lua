@@ -142,10 +142,7 @@ local PROBE_FOR = {}
 -- table. This is pandoc's own documented fix for exactly this ordering
 -- problem, not a workaround invented here.
 local table_style = 'booktabs'
-local presentation = false
 local function readMeta(meta)
-  presentation = FORMAT == 'beamer' and meta['nulab-presentation'] == true
-  if presentation then return end
   if meta.tablestyle then
     table_style = pandoc.utils.stringify(meta.tablestyle)
   end
@@ -516,51 +513,7 @@ function MarkMulticols(doc)
   return doc
 end
 
--- Frames use an unnumbered booktabs table. X columns wrap at the frame
--- or column width, and all rows stay together.
-local SLIDE_COLTYPE = {
-  AlignLeft = '>{\\raggedright\\arraybackslash}X',
-  AlignDefault = '>{\\raggedright\\arraybackslash}X',
-  AlignRight = '>{\\raggedleft\\arraybackslash}X',
-  AlignCenter = '>{\\centering\\arraybackslash}X',
-}
-local function slide_table(tbl)
-  local columns = {}
-  for _, spec in ipairs(tbl.colspecs) do
-    columns[#columns + 1] = SLIDE_COLTYPE[spec[1]]
-  end
-  local latex = {'\\par\\begingroup'}
-  if tbl.caption and #tbl.caption.long > 0 then
-    latex[#latex + 1] = '{\\itshape ' .. blocks_to_latex(tbl.caption.long) .. '\\par}\\smallskip'
-  end
-  latex[#latex + 1] = '\\noindent\\begin{tabularx}{\\linewidth}{@{}' .. table.concat(columns) .. '@{}}'
-  latex[#latex + 1] = '\\toprule'
-  if #tbl.head.rows > 0 then
-    latex[#latex + 1] = render_rows(tbl.head.rows, true, false)
-    latex[#latex + 1] = '\\midrule'
-  end
-  for _, body in ipairs(tbl.bodies) do
-    latex[#latex + 1] = render_rows(body.head, true, false)
-    latex[#latex + 1] = render_rows(body.body, false, false)
-  end
-  latex[#latex + 1] = render_rows(tbl.foot.rows, false, false)
-  latex[#latex + 1] = '\\bottomrule\n\\end{tabularx}\\par\\endgroup'
-  return pandoc.RawBlock('latex', table.concat(latex, '\n'))
-end
-
-local function slide_div(div)
-  if not presentation then return nil end
-  if div.classes:includes('notes') then return {} end
-  if div.classes:includes('source') then
-    local blocks = pandoc.Blocks{pandoc.RawBlock('latex', '\\begin{LabSlideSource}')}
-    blocks:extend(div.content)
-    blocks:insert(pandoc.RawBlock('latex', '\\end{LabSlideSource}'))
-    return blocks
-  end
-end
-
 function Table(tbl)
-  if presentation and #tbl.colspecs > 0 then return slide_table(tbl) end
   -- LaTeX only: the rewrite below is raw LaTeX, which Word/HTML/Typst writers drop (the table with it).
   -- For those the table stays a Pandoc table: pdfmd turns it into a native, editable one (nulabreport-office.lua)
   if not (FORMAT and FORMAT:match('latex')) then return nil end
@@ -1023,7 +976,6 @@ end
 
 return {
   { Meta = readMeta },
-  { Div = slide_div },
   { Pandoc = NumberReferencesHeading },
   { Pandoc = MovedBlocks },
   { Inlines = NumberUnitSpace },
