@@ -17,6 +17,36 @@ check an install is not stale.
 
 ---
 
+## v1.32.5 — 2026-11-24
+
+**Units and chemistry load before the report layout.** siunitx with the house
+units (from §9) and mhchem, chemmacros and chemfig with the scheme-arrow hook
+(from §11) now sit in a new §2a, right after the fonts, colours, logo and
+`\labsetup`. The code is unchanged, in the same order relative to itself and
+to the fonts chemfig measures. The `\makeatletter`/`\makeatother` pair around
+the arrow hook is gone: @ is already a letter at that point, and the
+`\makeatother` would have switched it off for §3 on.
+
+**A `pres` option for slides (no look yet).** `\usepackage[pres]{nulabreport}`
+under Beamer reads §0 to §2a and stops at §2b, so a deck shares the house
+fonts, colours, logo, units and chemistry without the report page layout.
+Without Beamer it is an error. Under `pres`, xcolor is required without
+`[table]`, because Beamer has already loaded it. The slide look and the kit
+mode `nulabreport:pres` follow in v1.33.0.
+
+**Kit:** `\input{chemicals}` moved from the kit-wide `latex:` to the first line
+of each report mode's `latex:`. pdfmd writes kit-wide lines first, so the order
+is unchanged. The library needs report macros, which a deck does not load.
+
+**Checks:**
+
+- LR9-10 (19 pages), LR8 (16) and the smoke sample (5) were built with pdfmd
+  3.34.33 before and after the change and rendered at 150 dpi; every page is
+  identical. Two builds before the change were already identical, so the
+  comparison is deterministic.
+- `smoke-test.sh --quick` passes on all three engines.
+- A one-frame Beamer deck with `[pres]` builds with `\ce`, `\SI` and `\chemfig`.
+
 ## v1.32.4 — 2026-11-17
 
 **Biochem Word reports carry the PDF's running head.** The office profile sets
