@@ -17,6 +17,13 @@ check an install is not stale.
 
 ---
 
+## v1.33.1 — 2026-11-24
+
+**Compound declarations and lookup load before the report layout.**
+- The library fields, `\DeclareChemical` and the key-list collector with its unknown-compound warning move
+  unchanged from §10 to §2a. §10 still renders the report tables.
+- **Checks:** The five-page orgchem smoke sample has identical layout text and 150 dpi renders before and after.
+
 ## v1.33.0 — 2026-11-24
 
 **Slides: `pdfmd slides.md` builds a 16:9 Beamer deck in the reports' look.**

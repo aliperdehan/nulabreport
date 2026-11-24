@@ -12,7 +12,7 @@
 %  Manual: texdoc nulabreport  (or docs/nulabreport-manual.pdf in this package)
 % ==============================================================================
 \NeedsTeXFormat{LaTeX2e}
-\ProvidesPackage{nulabreport}[2026/11/24 v1.33.0 NU chemistry lab-report house style]
+\ProvidesPackage{nulabreport}[2026/11/24 v1.33.1 NU chemistry lab-report house style]
 
 % ---------------------------------------------------------------------------
 %  Course options. Each one only picks the right-hand half of the footer
@@ -483,13 +483,14 @@
 % <<< irspec-excerpt:labsetup
 
 % ---------------------------------------------------------------------------
-%  2a. Shared with the slides: units and chemistry (moved here in v1.32.5)
+%  2a. Shared with the slides: units, chemistry and the compound library
 %      A Beamer deck built with the `pres' option reads the package down to the end of this section and
 %      stops at the slide branch (2b), so whatever a slide shares with a report has to come before it: the
 %      fonts, colours, logo and \labsetup above, and the units and chemistry here. The units came from
 %      section 9 and the chemistry from section 11, unchanged; they still load after the fonts, which chemfig
 %      measures (see \Lab@setfont). Report output did not change: LR9-10, LR8 and the smoke sample were
-%      compared page by page at 150 dpi before and after the move.
+%      compared page by page at 150 dpi before and after the v1.32.5 move. The compound declarations and
+%      lookup moved here from section 10 in v1.33.1; the report tables still live there.
 % ---------------------------------------------------------------------------
 \RequirePackage{siunitx}
 \sisetup{output-decimal-marker={.}, group-separator={,}}
@@ -626,6 +627,103 @@
     scheme arrows keep chemfig's default length}
 \fi
 \endgroup
+
+% Field values live in \Lab@ch@<field> while a compound is being declared or
+% rendered; \DeclareChemical parses the key=value list once and stores each
+% field as \Lab@chem@<key>@<field>.
+% Every assignment below is GLOBAL on purpose. \chemical is expanded at the
+% start of an alignment cell, and TeX groups each cell: a local \def or \let
+% made there is undone the moment the first "&" ends that cell, so every later
+% cell in the row would see stale values. Rows are fully reloaded on each call,
+% so nothing leaks between them.
+\newcommand{\Lab@ch@reset}{%
+  \gdef\Lab@ch@name{}\gdef\Lab@ch@mm{}\gdef\Lab@ch@mp{}\gdef\Lab@ch@bp{}%
+  \gdef\Lab@ch@mpbp{}\gdef\Lab@ch@density{}\gdef\Lab@ch@solubility{}%
+  \gdef\Lab@ch@flammability{}\gdef\Lab@ch@hazards{}\gdef\Lab@ch@source{}%
+  \gdef\Lab@ch@form{}}
+\Lab@ch@reset
+\define@key{labchem}{name}{\gdef\Lab@ch@name{#1}}
+\define@key{labchem}{mm}{\gdef\Lab@ch@mm{#1}}
+\define@key{labchem}{mp}{\gdef\Lab@ch@mp{#1}}
+\define@key{labchem}{bp}{\gdef\Lab@ch@bp{#1}}
+\define@key{labchem}{mpbp}{\gdef\Lab@ch@mpbp{#1}}
+\define@key{labchem}{density}{\gdef\Lab@ch@density{#1}}
+\define@key{labchem}{solubility}{\gdef\Lab@ch@solubility{#1}}
+\define@key{labchem}{flammability}{\gdef\Lab@ch@flammability{#1}}
+\define@key{labchem}{hazards}{\gdef\Lab@ch@hazards{#1}}
+\define@key{labchem}{source}{\gdef\Lab@ch@source{#1}}
+% form: NOT in \Lab@ch@eachfield (never stored per compound). The \newline is
+% baked into the value here, so the name cell needs no \if to decide whether
+% a second line exists -- see the long comment on \chemical for why a row
+% macro must not branch.
+\define@key{labchem}{form}{\gdef\Lab@ch@form{\newline #1}}
+
+% store: \Lab@chem@<key>@<field> := \Lab@ch@<field>
+\newcommand{\Lab@ch@store}[2]{%
+  \expandafter\let\expandafter\Lab@ch@tmp\csname Lab@ch@#2\endcsname
+  \global\expandafter\let\csname Lab@chem@#1@#2\endcsname\Lab@ch@tmp}
+% load: \Lab@ch@<field> := \Lab@chem@<key>@<field>
+\newcommand{\Lab@ch@load}[2]{%
+  \expandafter\let\expandafter\Lab@ch@tmp\csname Lab@chem@#1@#2\endcsname
+  \global\expandafter\let\csname Lab@ch@#2\endcsname\Lab@ch@tmp}
+\newcommand{\Lab@ch@eachfield}[2]{%
+  #1{#2}{name}#1{#2}{mm}#1{#2}{mp}#1{#2}{bp}#1{#2}{mpbp}%
+  #1{#2}{density}#1{#2}{solubility}#1{#2}{flammability}%
+  #1{#2}{hazards}#1{#2}{source}}
+
+\newcommand{\DeclareChemical}[2]{%
+  \begingroup
+    \Lab@ch@reset
+    \setkeys{labchem}{#2}%
+    \Lab@ch@eachfield\Lab@ch@store{#1}%
+  \endgroup}
+
+\ExplSyntaxOn
+\tl_new:N \l__nulab_chemrows_tl
+\tl_new:N \l__nulab_chemid_tl
+% The existence check + \PackageWarning run HERE, one \clist_map_inline
+% pass before the table even opens — not inside \chemical's own row (see the
+% comment on \chemical's unknown-chemical branch above for why a warning
+% fired from inside a longtable row corrupts its multi-pass remeasurement
+% the moment two rows share that shape).
+%
+% Shared by \chemicals, \prelabphysical and \prelabhazards (v1.18.0):
+%   #1 row macro, #2 unknown-id row macro, #3 the key list.
+% Each item is "key" or "key[form]". \__nulab_chem_item:NNw splits it with a
+% delimited parameter: the item is followed by a sentinel "[\q_nil]", so a
+% bare key leaves \q_nil as the form and a key[form] leaves the real value
+% (up to its first top-level ]). A key with a form becomes
+% \row[form={...}]{key}, reusing the existing per-call override syntax; a
+% key without one becomes \row{key}, byte-for-byte what v1.17.0 emitted.
+\cs_new_protected:Npn \__nulab_chem_collect:NNn #1#2#3
+  {
+    \tl_clear:N \l__nulab_chemrows_tl
+    \clist_map_inline:nn {#3}
+      { \__nulab_chem_item:NNw #1 #2 ##1 [ \q_nil ] \q_stop }
+  }
+\cs_new_protected:Npn \__nulab_chem_item:NNw #1#2#3 [ #4 ] #5 \q_stop
+  {
+    \tl_set:Nx \l__nulab_chemid_tl { \tl_trim_spaces:n {#3} }
+    \cs_if_exist:cTF { Lab@chem@ \l__nulab_chemid_tl @name }
+      {
+        \quark_if_nil:nTF {#4}
+          {
+            \tl_put_right:Nx \l__nulab_chemrows_tl
+              { \exp_not:N #1 { \l__nulab_chemid_tl } }
+          }
+          {
+            \tl_put_right:Nx \l__nulab_chemrows_tl
+              { \exp_not:N #1 [ form = { \exp_not:n {#4} } ] { \l__nulab_chemid_tl } }
+          }
+      }
+      {
+        \PackageWarning{nulabreport}{Unknown~chemical~`\l__nulab_chemid_tl';~
+          declare~it~with~\string\DeclareChemical\space in~chemicals.tex}
+        \tl_put_right:Nx \l__nulab_chemrows_tl
+          { \exp_not:N #2 { \l__nulab_chemid_tl } }
+      }
+  }
+\ExplSyntaxOff
 
 % ---------------------------------------------------------------------------
 %  2b. Slides: under the `pres' option the package ends here, and the report layout (section 3 on) is
@@ -3127,55 +3225,7 @@
 %         v1.18.0. Works the same in \prelabphysical/\prelabhazards.
 % ---------------------------------------------------------------------------
 \makeatletter
-% Field values live in \Lab@ch@<field> while a compound is being declared or
-% rendered; \DeclareChemical parses the key=value list once and stores each
-% field as \Lab@chem@<key>@<field>.
-% Every assignment below is GLOBAL on purpose. \chemical is expanded at the
-% start of an alignment cell, and TeX groups each cell: a local \def or \let
-% made there is undone the moment the first "&" ends that cell, so every later
-% cell in the row would see stale values. Rows are fully reloaded on each call,
-% so nothing leaks between them.
-\newcommand{\Lab@ch@reset}{%
-  \gdef\Lab@ch@name{}\gdef\Lab@ch@mm{}\gdef\Lab@ch@mp{}\gdef\Lab@ch@bp{}%
-  \gdef\Lab@ch@mpbp{}\gdef\Lab@ch@density{}\gdef\Lab@ch@solubility{}%
-  \gdef\Lab@ch@flammability{}\gdef\Lab@ch@hazards{}\gdef\Lab@ch@source{}%
-  \gdef\Lab@ch@form{}}
-\Lab@ch@reset
-\define@key{labchem}{name}{\gdef\Lab@ch@name{#1}}
-\define@key{labchem}{mm}{\gdef\Lab@ch@mm{#1}}
-\define@key{labchem}{mp}{\gdef\Lab@ch@mp{#1}}
-\define@key{labchem}{bp}{\gdef\Lab@ch@bp{#1}}
-\define@key{labchem}{mpbp}{\gdef\Lab@ch@mpbp{#1}}
-\define@key{labchem}{density}{\gdef\Lab@ch@density{#1}}
-\define@key{labchem}{solubility}{\gdef\Lab@ch@solubility{#1}}
-\define@key{labchem}{flammability}{\gdef\Lab@ch@flammability{#1}}
-\define@key{labchem}{hazards}{\gdef\Lab@ch@hazards{#1}}
-\define@key{labchem}{source}{\gdef\Lab@ch@source{#1}}
-% form: NOT in \Lab@ch@eachfield (never stored per compound). The \newline is
-% baked into the value here, so the name cell needs no \if to decide whether
-% a second line exists -- see the long comment on \chemical for why a row
-% macro must not branch.
-\define@key{labchem}{form}{\gdef\Lab@ch@form{\newline #1}}
-
-% store: \Lab@chem@<key>@<field> := \Lab@ch@<field>
-\newcommand{\Lab@ch@store}[2]{%
-  \expandafter\let\expandafter\Lab@ch@tmp\csname Lab@ch@#2\endcsname
-  \global\expandafter\let\csname Lab@chem@#1@#2\endcsname\Lab@ch@tmp}
-% load: \Lab@ch@<field> := \Lab@chem@<key>@<field>
-\newcommand{\Lab@ch@load}[2]{%
-  \expandafter\let\expandafter\Lab@ch@tmp\csname Lab@chem@#1@#2\endcsname
-  \global\expandafter\let\csname Lab@ch@#2\endcsname\Lab@ch@tmp}
-\newcommand{\Lab@ch@eachfield}[2]{%
-  #1{#2}{name}#1{#2}{mm}#1{#2}{mp}#1{#2}{bp}#1{#2}{mpbp}%
-  #1{#2}{density}#1{#2}{solubility}#1{#2}{flammability}%
-  #1{#2}{hazards}#1{#2}{source}}
-
-\newcommand{\DeclareChemical}[2]{%
-  \begingroup
-    \Lab@ch@reset
-    \setkeys{labchem}{#2}%
-    \Lab@ch@eachfield\Lab@ch@store{#1}%
-  \endgroup}
+% The compound declarations and lookup live in section 2a (moved there in v1.33.1 so the slides share them).
 
 % One row of the chemicals table. The optional argument overrides any field for
 % this report only:  \chemical[bp={158 (dec.)}]{phosphoric-acid}
@@ -3306,51 +3356,7 @@
 % table. Running the mapper inside the alignment leaves expl3's loop machinery
 % between rows, which longtable reads as the start of an extra empty row.
 \ExplSyntaxOn
-\tl_new:N \l__nulab_chemrows_tl
-\tl_new:N \l__nulab_chemid_tl
-% The existence check + \PackageWarning run HERE, one \clist_map_inline
-% pass before the table even opens — not inside \chemical's own row (see the
-% comment on \chemical's unknown-chemical branch above for why a warning
-% fired from inside a longtable row corrupts its multi-pass remeasurement
-% the moment two rows share that shape).
-%
-% Shared by \chemicals, \prelabphysical and \prelabhazards (v1.18.0):
-%   #1 row macro, #2 unknown-id row macro, #3 the key list.
-% Each item is "key" or "key[form]". \__nulab_chem_item:NNw splits it with a
-% delimited parameter: the item is followed by a sentinel "[\q_nil]", so a
-% bare key leaves \q_nil as the form and a key[form] leaves the real value
-% (up to its first top-level ]). A key with a form becomes
-% \row[form={...}]{key}, reusing the existing per-call override syntax; a
-% key without one becomes \row{key}, byte-for-byte what v1.17.0 emitted.
 \makeatletter
-\cs_new_protected:Npn \__nulab_chem_collect:NNn #1#2#3
-  {
-    \tl_clear:N \l__nulab_chemrows_tl
-    \clist_map_inline:nn {#3}
-      { \__nulab_chem_item:NNw #1 #2 ##1 [ \q_nil ] \q_stop }
-  }
-\cs_new_protected:Npn \__nulab_chem_item:NNw #1#2#3 [ #4 ] #5 \q_stop
-  {
-    \tl_set:Nx \l__nulab_chemid_tl { \tl_trim_spaces:n {#3} }
-    \cs_if_exist:cTF { Lab@chem@ \l__nulab_chemid_tl @name }
-      {
-        \quark_if_nil:nTF {#4}
-          {
-            \tl_put_right:Nx \l__nulab_chemrows_tl
-              { \exp_not:N #1 { \l__nulab_chemid_tl } }
-          }
-          {
-            \tl_put_right:Nx \l__nulab_chemrows_tl
-              { \exp_not:N #1 [ form = { \exp_not:n {#4} } ] { \l__nulab_chemid_tl } }
-          }
-      }
-      {
-        \PackageWarning{nulabreport}{Unknown~chemical~`\l__nulab_chemid_tl';~
-          declare~it~with~\string\DeclareChemical\space in~chemicals.tex}
-        \tl_put_right:Nx \l__nulab_chemrows_tl
-          { \exp_not:N #2 { \l__nulab_chemid_tl } }
-      }
-  }
 \NewDocumentCommand{\chemicals}{mm}{
   \__nulab_chem_collect:NNn \chemical \Lab@chem@unknown {#1}
   \begin{chemicalstable}{#2}
