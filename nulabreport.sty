@@ -12,7 +12,7 @@
 %  Manual: texdoc nulabreport  (or docs/nulabreport-manual.pdf in this package)
 % ==============================================================================
 \NeedsTeXFormat{LaTeX2e}
-\ProvidesPackage{nulabreport}[2026/11/24 v1.33.1 NU chemistry lab-report house style]
+\ProvidesPackage{nulabreport}[2026/11/24 v1.33.2 NU chemistry lab-report house style]
 
 % ---------------------------------------------------------------------------
 %  Course options. Each one only picks the right-hand half of the footer
@@ -841,6 +841,39 @@
   \newcommand{\labfit}[1]{\sbox{\Lab@sl@fitbox}{#1}%
     \ifdim\wd\Lab@sl@fitbox>\linewidth\resizebox{\linewidth}{!}{\usebox{\Lab@sl@fitbox}}%
     \else\usebox{\Lab@sl@fitbox}\fi}
+  %
+  % Slide hazards (v1.33.2) follow table_slide in nulabreport.lua. The template's table
+  % measured 10.95 pt type, 6 pt tabcolsep, a 3 pt caption skip and 0.876/0.548 pt rules.
+  % Those settings come from the frame and booktabs. Use the three Z proportions from
+  % section 10, subtracting both column paddings as table_slide does.
+  \newcommand{\Lab@sl@hazardrow}[2][]{%
+    \Lab@ch@reset
+    \Lab@ch@eachfield\Lab@ch@load{#2}%
+    \setkeys{labchem}{#1}%
+    \Lab@ch@name\Lab@ch@form & \Lab@ch@flammability & \Lab@ch@hazards \\}
+  \newcommand{\Lab@sl@hazardunknown}[1]{%
+    \textbf{?? unknown chemical `\texttt{#1}'} & & \\}
+  \ExplSyntaxOn
+  \NewDocumentCommand{\prelabhazards}{mm}{
+    \par {
+      \centering
+      \__nulab_chem_collect:NNn \Lab@sl@hazardrow \Lab@sl@hazardunknown {#1}
+      \tl_if_blank:nF {#2} { {\itshape #2 \par} \smallskip }
+      \labfit{
+        \begin{tabular}{
+          >{\raggedright\arraybackslash}p{\dimexpr .251\linewidth-2\tabcolsep\relax}
+          >{\raggedright\arraybackslash}p{\dimexpr .201\linewidth-2\tabcolsep\relax}
+          >{\raggedright\arraybackslash}p{\dimexpr .548\linewidth-2\tabcolsep\relax}}
+          \toprule
+          \textbf{Compound} & \textbf{Flammability} & \textbf{Hazards} \\ \midrule
+          \tl_use:N \l__nulab_chemrows_tl
+          \bottomrule
+        \end{tabular}
+      }
+      \par
+    }
+  }
+  \ExplSyntaxOff
   %
   % Frame title: bold black \large, ragged right, its box 0.4 cm below the top edge, so the ink of its first line
   % starts 0.58 cm below the edge (0.18 cm into the box, measured at 300 dpi). A top logo's top is level with that

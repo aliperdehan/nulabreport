@@ -17,6 +17,19 @@ check an install is not stale.
 
 ---
 
+## v1.33.2 — 2026-11-24
+
+**Slides: `\prelabhazards{keys}{caption}` reads the shared compound library.**
+- **Kit and template:** `nulabreport:pres` loads `chemicals.tex`, and the template includes a hazards slide.
+  A key can carry a bracketed form, as in a report, and an unknown key gives the shared warning.
+- **The look (§2b):** a booktabs `tabular` with Compound, Flammability and Hazards, and an italic, unnumbered
+  caption above it. The table uses `\labfit` and the layout of the Markdown slide tables, with the column
+  proportions from the report hazards table.
+- **Measured on the template’s Markdown table:** 10.95 pt type, 6 pt column padding, a 3 pt caption skip
+  and 0.876/0.548 pt booktabs rules. The hazards table inherits those settings.
+- **Checks:** the template builds to six pages, with the library’s values on page 5. The five-page orgchem
+  sample has identical layout text and 150 dpi renders. The manual’s slides section includes the new call.
+
 ## v1.33.1 — 2026-11-24
 
 **Compound declarations and lookup load before the report layout.**

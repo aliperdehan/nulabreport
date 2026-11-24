@@ -48,6 +48,7 @@ modes:
     # slides: a 16:9 Beamer deck in the reports' look (v1.33.0); see the manual's slide section
     aliases: [nulabpres, slides]
     options: [pres]
+    latex: ['\input{chemicals}']
     metadata:
       aspectratio: 169
       fontsize: 11pt
@@ -62,9 +63,8 @@ modes:
       nulab-slides: true
       pdfmd-options: {presentation: true, pdf-engine: lualatex}
 
-# Each report mode's `latex:` starts with \input{chemicals} (until v1.32.5 a kit-wide line; pdfmd writes kit-wide
-# lines before a mode's, so the order is unchanged): the compound library needs the report macros, which a
-# slide deck does not load.
+# Each mode's `latex:` starts with \input{chemicals}. The declarations load in both reports and slide decks
+# (section 2a), and the slide version of \prelabhazards reads them in pres mode (v1.33.2).
 lua: [nulabreport.lua]
 
 # what an attached source takes along, so a restored report builds with no kit and no install

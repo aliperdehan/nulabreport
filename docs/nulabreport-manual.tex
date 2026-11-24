@@ -48,7 +48,7 @@
 
 \title{\textbf{\color{numaroon}nulabreport}\\[2pt]
   \large NU chemistry lab-report house style for pandoc + \LaTeX}
-\author{Version 1.33.0 --- 24 November 2026}
+\author{Version 1.33.2 --- 24 November 2026}
 \date{}
 
 \begin{document}
@@ -335,7 +335,7 @@ title page; the real current version is always whatever
 \toprule
 \textbf{Component} & \textbf{Version} & \textbf{Notes} \\
 \midrule \endhead
-\texttt{nulabreport.sty} & 1.33.0 & the version of record; bump it and add a
+\texttt{nulabreport.sty} & 1.33.2 & the version of record; bump it and add a
   \texttt{docs/CHANGELOG.md} entry in the same change \\
 \texttt{nulabreport.lua}, \texttt{update.py} & --- & no version of their own
   (the Lua header's used to be kept in step; nothing read it, so it was
@@ -2503,7 +2503,12 @@ line. \texttt{:::: columns} with \texttt{::: column} inside sets two columns. \t
 printed on pages of their own with \texttt{pdfmd-options: \{slide-notes: show\}}. The references go on a slide of their
 own, \texttt{::: \{\#refs\}}, in the house citation style.
 
-\paragraph{What a deck does not load.} Under the \texttt{pres} option the package reads only its shared part --- the
+\paragraph{Compound hazards.} Put \cs{prelabhazards}\texttt{\{keys\}\{caption\}} in a raw \texttt{\{=latex\}}
+block. The \texttt{pres} kit loads \texttt{chemicals.tex} for the Compound, Flammability and Hazards columns.
+Separate the keys with commas and add \texttt{[form]} after a key for a second line in its Compound cell,
+as in a report. The caption goes above the table in italics and the table fits the frame width.
+
+\paragraph{What a deck does not load.} Under the \texttt{pres} option the package reads the slide definitions and its shared part --- the
 fonts, colours, logo, \cs{labsetup}, the units (\cs{qty}, \cs{SI}, \cs{molar}) and the chemistry (\cs{ce}, \cs{chemfig},
 schemes with arrows sized to their labels) --- and stops before the report layout. The page furniture, headings,
 \cs{chemicals}, the IR and plot macros and \cs{procstep} are not there; the \cs{labsetup} keys of the report layout

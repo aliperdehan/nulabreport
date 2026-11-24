@@ -49,6 +49,12 @@ Table: [Caption, or delete this line]
 | [a]      | [b]      |      1.0 |
 | [c]      | [d]      |      2.0 |
 
+# [Compound hazards]
+
+```{=latex}
+\prelabhazards{ethanol, hydrochloric-acid}{[Flammability and hazards of the compounds used]}
+```
+
 # References
 
 ::: {#refs}

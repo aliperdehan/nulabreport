@@ -409,8 +409,8 @@ else
 fi
 echo
 
-# Slides (v1.33.0): templates/pres/slides.md builds through the kit mode nulabreport:pres -- five pages, the bold face
-# embedded, the citation resolved on the references slide, a table as a tabular (a longtable cannot sit in a frame) --
+# Slides: templates/pres/slides.md builds through the kit mode nulabreport:pres -- six pages, the bold face embedded,
+# hazards drawn from the compound library (v1.33.2), a resolved citation and a tabular (a longtable cannot sit in a frame) --
 # and the slide branch defines nuirred with the value section 15 does (two definitions, one value: section 15's sits in
 # irspec's excerpt, which a deck never reads). One lualatex run, so --quick runs it too. The build is skipped without
 # pdfmd or STIX Two Text, which the mode names.
@@ -431,14 +431,18 @@ else
   if ( cd "$WORK/pres" && "${SPDFMD[@]}" "${NOCACHE[@]}" slides.md > build.log 2>&1 ); then
     pass "templates/pres/slides.md builds with the kit mode nulabreport:pres"
     pages="$(pdfinfo "$WORK/pres/slides.pdf" 2>/dev/null | awk '/^Pages:/ {print $2}')"
-    if [ "$pages" = 5 ]; then pass "the template deck has 5 pages"
-    else fail "the template deck has ${pages:-no} pages, not 5"; fi
+    if [ "$pages" = 6 ]; then pass "the template deck has 6 pages"
+    else fail "the template deck has ${pages:-no} pages, not 6"; fi
     if pdffonts "$WORK/pres/slides.pdf" 2>/dev/null | grep 'STIXTwoText-Bold' | grep -q ' yes '; then
       pass "STIX Two Text Bold is embedded in the deck"
     else fail "STIX Two Text Bold is not embedded in the deck"; fi
-    if pdftotext -f 5 -l 5 "$WORK/pres/slides.pdf" - 2>/dev/null | grep -q 'Palleros'; then
+    hazards="$(pdftotext -f 5 -l 5 -layout "$WORK/pres/slides.pdf" - 2>/dev/null)"
+    if grep -Fq 'Ethanol (95%)' <<< "$hazards" && grep -Fq 'Highly flammable' <<< "$hazards"; then
+      pass "the hazards slide shows the library's ethanol name and hazard text"
+    else fail "the hazards slide (page 5) is missing the library's ethanol name or hazard text"; fi
+    if pdftotext -f 6 -l 6 "$WORK/pres/slides.pdf" - 2>/dev/null | grep -q 'Palleros'; then
       pass "the references slide lists the cited source"
-    else fail "the references slide (page 5) does not list Palleros"; fi
+    else fail "the references slide (page 6) does not list Palleros"; fi
     if ( cd "$WORK/pres" && "${SPDFMD[@]}" "${NOCACHE[@]}" --stop-at tex slides.md -o slides.tex > tex.log 2>&1 ); then
       if grep -q 'longtable' "$WORK/pres/slides.tex"; then fail "a slide table came out as a longtable"
       else pass "a slide table is a tabular, not a longtable"; fi
