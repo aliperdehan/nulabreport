@@ -2268,3 +2268,427 @@
   hazards      = {Not classified under GHS (PubChem); may form combustible dust (SDS)},
   source       = {pubchem-sodium-acetate, crc97, sds-sodium-acetate},
 }
+
+% ==============================================================================
+%  Cetirizine route (Reiter 2012), 2026-11-24 -- hazards slide of the CHEM 212
+%  Lab presentation on the Egis synthesis of cetirizine dihydrochloride
+%  (Reiter et al., Org. Process Res. Dev. 2012, 16, 1279-1282, Experimental
+%  Section). Chemicals the paper uses that were already in this file are not
+%  repeated: toluene, sodium-borohydride, magnesium-sulphate, sodium-chloride,
+%  propanol-2, hydrochloric-acid, acetone, sodium-hydroxide, methanol,
+%  dichloromethane, ethyl-acetate, water. PubChem PUG-View records fetched with
+%  fetch.py (CIDs 8653, 21218, 24386, 7677, 8401, 241584, 22391914, 22391908,
+%  55182, 23968, 10942334, 75886, 3283, 674, 1119, 783). Fisher SDSs (Dec 2025
+%  revisions) fill the gaps and give the OSHA HazCom 2024 classification;
+%  crc97 was NOT used: the PDF behind pubchem/CRC_Handbook_..._97.pdf is not on
+%  disk on 2026-11-24, so crc.py row cannot be run (its text-layer `find` is
+%  not reliable for values, see pubchem/CLAUDE.md). The paper's own melting
+%  points are not in any field below (the paper is not in nulab.bib); they are
+%  in the comments of the three isolated compounds.
+% ==============================================================================
+
+\DeclareChemical{chlorobenzophenone-4}{
+  % Step 1 starting material (compound 12 of the paper, 150 kg). CID 8653,
+  % CAS 134-85-0. Field by field:
+  %   - mm: PubChem 216.66 (computed); sds 216.67.
+  %   - mp: PubChem 78 (one entry); sds-chlorobenzophenone-4 (Section 9)
+  %     75--77. 78 is given.
+  %   - bp: PubChem 332, no pressure stated; the SDS says 330--332 at
+  %     17 mmHg, so 332 may be a reduced-pressure figure. Given as on the
+  %     record; treat as uncertain.
+  %   - density: none on PubChem, SDS "No data available": ---.
+  %   - solubility: PubChem has only qualitative organic solvents; SDS water
+  %     solubility "Insoluble".
+  %   - flammability: SDS flash point 143 degC (Section 9, method not stated);
+  %     none on PubChem.
+  %   - hazards: PubChem GHS (52 reports): 80.8 % (42 of 52) say it does not
+  %     meet the criteria; the other 10 notify H400/H410 (11.5 %) very toxic to
+  %     aquatic life. SDS (Acros AC108690050, OSHA HazCom 2024, Section 2): skin
+  %     irritant Cat. 2, eye irritant Cat. 2, STOT SE 3 (respiratory), Warning.
+  %     Different frameworks; both given.
+  name         = 4-Chloro\-benzo\-phenone,
+  mm           = 216.66,
+  mp           = 78,
+  bp           = 332,
+  density      = ---,
+  solubility   = insoluble,
+  flammability = {143\,\si{\celsius} flash point},
+  hazards      = {Skin, eye and respiratory irritant (SDS); PubChem GHS: mostly not classified, very toxic to aquatic life in a minority of reports},
+  source       = {pubchem-chlorobenzophenone-4, sds-chlorobenzophenone-4},
+}
+
+\DeclareChemical{methyltrioctylammonium-chloride}{
+  % Step 1 phase-transfer catalyst, "methyltrioctylammonium chloride" (2.5 kg).
+  % CID 21218 (PubChem title "Trioctylmethylammonium chloride"), CAS 5137-55-3,
+  % the single compound. Field by field, all from PubChem unless said:
+  %   - mm 404.2 (computed); mp -20; bp 225 at 760 mmHg; density 0.884 at
+  %     25 degC (all one entry each, "Alfa Aesar MSDS" on the record).
+  %   - solubility: not on the record: ---.
+  %   - flammability: not on the record: ---. The Aliquat 336 SDS gives a flash
+  %     point of 132 degC, but that is the commercial MIXTURE, not this compound
+  %     (see below), so it is not used.
+  %   - hazards: PubChem GHS (191 reports): Danger; H301 toxic if swallowed
+  %     (79.6 %; H302 20.4 %), H315 skin irritation (83.2 %; H314 severe burns
+  %     16.8 %), H319 eye irritation (60.2 %; H318 eye damage 39.8 %), H400 and
+  %     H410 very toxic to aquatic life (39.8 %). The most severe level of each
+  %     is given.
+  %   - sds-methyltrioctylammonium-chloride (Acros AC194970010, the Aliquat 336 sheet, rev. 19-Dec-2025) is for ALIQUAT 336,
+  %     a mixture (">75 %" tri-C8-10-alkylmethylammonium chlorides, CAS 63393-96-4,
+  %     with 1-octanol 2-7 % and 1-decanol 3-7 %), NOT for CAS 5137-55-3, which
+  %     Fisher sells only under Sigma-Aldrich (other vendor, no SDS taken). As
+  %     for the phenanthroline entry, only its hazard classification is used:
+  %     OSHA HazCom 2024 acute oral Cat. 3, skin corrosion Cat. 1C, serious eye
+  %     damage Cat. 1, STOT SE 3 (respiratory), Danger. It agrees with the
+  %     PubChem hazards above and adds respiratory irritation. The paper does not
+  %     say whether pure compound or Aliquat 336 was meant.
+  name         = {Methyltri\-octyl\-ammonium chloride},
+  mm           = 404.2,
+  mp           = $-20$,
+  bp           = 225,
+  density      = {0.884 (25\,\si{\celsius})},
+  solubility   = ---,
+  flammability = ---,
+  hazards      = {Toxic if swallowed; causes severe skin burns and eye damage; very toxic to aquatic life (PubChem GHS; SDS of Aliquat 336 adds respiratory irritation)},
+  source       = {pubchem-methyltrioctylammonium-chloride, sds-methyltrioctylammonium-chloride},
+}
+
+\DeclareChemical{thionyl-chloride}{
+  % Step 2 chlorinating agent (63 L, 870 mol). CID 24386, CAS 7719-09-7. Field
+  % by field:
+  %   - mm: PubChem 118.97 (computed); sds 118.97.
+  %   - mp: PubChem -104.5 (twice), -105, -156 degF (= -104.4); sds-thionyl-
+  %     chloride -105. -104.5 is given.
+  %   - bp: PubChem 76 (several), 78.8; sds 76 at 760 mmHg. 76 is given.
+  %   - density: PubChem 1.638 at 20 degC (also 1.676 at 0, 1.655 at 10, 1.64
+  %     unspecified); sds 1.640. The 20 degC figure is given.
+  %   - solubility: reacts with water (PubChem: "hydrolyzed by water forming
+  %     sulfur dioxide and hydrochloric acid"; sds "Reacts with water").
+  %   - flammability: no flash point on PubChem or in the SDS ("No information
+  %     available"); PubChem fire entries say noncombustible. Not a number.
+  %   - hazards: PubChem GHS, 727-report block: Danger; H314 (100 %), H302
+  %     (85.1 %), H331 toxic if inhaled (45.7 %) / H332 harmful (48.7 %), H335
+  %     (38.4 %), H318 (29.4 %). sds (Thermo Fisher A/AA41868, OSHA HazCom 2024):
+  %     acute oral Cat. 4, acute inhalation (vapours) Cat. 3, skin corrosion
+  %     Cat. 1A, eye damage Cat. 1, STOT SE 3. The two agree.
+  name         = \ce{SOCl2},
+  mm           = 118.97,
+  mp           = $-104.5$,
+  bp           = 76,
+  density      = {1.638 (20\,\si{\celsius})},
+  solubility   = {reacts (gives \ce{SO2} and \ce{HCl})},
+  flammability = {non-combustible; reacts with water},
+  hazards      = {Causes severe skin burns and eye damage; toxic if inhaled; harmful if swallowed; may cause respiratory irritation},
+  source       = {pubchem-thionyl-chloride, sds-thionyl-chloride},
+}
+
+\DeclareChemical{hydroxyethylpiperazine-1}{
+  % Step 3 amine, N-(2-hydroxyethyl)piperazine (compound 11, 200 kg, 3 equiv.).
+  % CID 7677, CAS 103-76-4. The PubChem record has NO mp, bp, density,
+  % solubility or flash point (only a physical description), so those come
+  % from sds-hydroxyethylpiperazine-1 (Thermo Fisher A17215, Section 9):
+  %   - mm: PubChem 130.19 (computed); sds 130.19.
+  %   - mp -38.5; bp 245--246 at 760 mmHg; density 1.060 (no temperature);
+  %     water solubility "Miscible"; flash point 135 degC (method not stated).
+  %     (The text layer of crc97 shows 259 for the bp, unverified because
+  %     crc.py row cannot be run, see the batch note above; not used.)
+  %   - hazards: PubChem GHS (260 reports): Danger; H315 (80 %), H318 (76.5 %),
+  %     H319 (18.8 %), H335 (19.6 %). SDS (OSHA HazCom 2024): skin irritant
+  %     Cat. 2, serious eye damage Cat. 1, Danger. Same two hazards.
+  name         = {$N$-(2-Hydroxy\-ethyl)\-piper\-azine},
+  mm           = 130.19,
+  mp           = $-38.5$,
+  bp           = {245--\allowbreak 246},
+  density      = 1.060,
+  solubility   = miscible,
+  flammability = {135\,\si{\celsius} flash point},
+  hazards      = {Causes serious eye damage; causes skin irritation},
+  source       = {pubchem-hydroxyethylpiperazine-1, sds-hydroxyethylpiperazine-1},
+}
+
+\DeclareChemical{chlorobenzhydrol-4}{
+  % Step 1 product (compound 13), 4-chlorobenzhydrol, 1-(4-chlorophenyl)-
+  % phenylmethanol. NOT isolated: used as its toluene solution. CID 8401, CAS
+  % 119-56-2. PubChem has only the molecular weight and GHS; the rest is from
+  % sds-chlorobenzhydrol-4 (Thermo Fisher B23691, Section 9):
+  %   - mm: PubChem 218.68 (computed); sds 218.53.
+  %   - mp: sds 58--62; bp, density, solubility, flash point: none anywhere
+  %     ("No data available" / "No information available").
+  %   - hazards: PubChem GHS has only 3 reports: H302 (66.7 %), H412 (33.3 %).
+  %     The SDS (OSHA HazCom 2024) says the product is not considered hazardous.
+  %     Both given.
+  name         = 4-Chloro\-benz\-hydrol,
+  mm           = 218.68,
+  mp           = 58--\allowbreak 62,
+  bp           = ---,
+  density      = ---,
+  solubility   = ---,
+  flammability = ---,
+  hazards      = {Not hazardous under OSHA HazCom 2024 (SDS); PubChem GHS (3 reports only): harmful if swallowed},
+  source       = {pubchem-chlorobenzhydrol-4, sds-chlorobenzhydrol-4},
+}
+
+\DeclareChemical{chlorobenzhydryl-chloride-4}{
+  % Step 2 product (compound 10), 4-chlorobenzhydryl chloride. NOT isolated:
+  % used as its toluene solution (the benzhydryl chloride that alkylates the
+  % piperazine). CID 241584, CAS 134-83-8. PubChem has the molecular weight and
+  % GHS only; the rest is from sds-chlorobenzhydryl-chloride-4 (Thermo Fisher
+  % B22778, Section 9):
+  %   - mm: PubChem 237.12 (computed); sds 237.13.
+  %   - mp: none ("No data available"). bp 159--160 at 2 mmHg (reduced
+  %     pressure, so not a normal boiling point); density 1.240 (no
+  %     temperature); "immiscible with water"; flash point > 113 degC.
+  %     The SDS also says "Moisture sensitive" (Section 10).
+  %   - hazards: PubChem GHS (50 reports): Danger; H314 (98 %), H318 (80 %),
+  %     H335 (80 %), H317 (12 %), H400/H410 (10--12 %). SDS (OSHA HazCom 2024):
+  %     skin corrosion Cat. 1B, serious eye damage Cat. 1.
+  name         = 4-Chloro\-benz\-hydryl chloride,
+  mm           = 237.12,
+  mp           = ---,
+  bp           = {159--\allowbreak 160 (2 mmHg)},
+  density      = 1.240,
+  solubility   = immiscible,
+  flammability = {$>$113\,\si{\celsius} flash point},
+  hazards      = {Causes severe skin burns and eye damage; may cause respiratory irritation (PubChem GHS); moisture sensitive (SDS)},
+  source       = {pubchem-chlorobenzhydryl-chloride-4, sds-chlorobenzhydryl-chloride-4},
+}
+
+\DeclareChemical{piperazinylethanol-dihydrochloride-hydrate}{
+  % Step 3 product (compound 5 of the paper), 2-{4-[(4-chlorophenyl)(phenyl)-
+  % methyl]piperazin-1-yl}ethanol dihydrochloride HYDRATE (5.2HCl.H2O), the
+  % crystalline form the paper isolates (170--210 kg, 60--68 %); compound 5
+  % itself is an oil and is not isolated. FORM: CID 22391914, C19H27Cl3N2O2,
+  % 421.8, CAS 1168142-45-7, whose formula matches the paper's calculated
+  % C19H27Cl3N2O2 (421.80) exactly. Not used: CID 24720930 (anhydrous
+  % dihydrochloride, CAS 164726-80-1) and CID 3419898 (free base, CAS
+  % 109806-71-5, not fetched). The record carries a molecular weight and
+  % nothing else: no mp, bp, density, solubility, flash point or GHS. No SDS
+  % (Fisher does not list it). The paper's mp, 190--194 degC dec. (Buchi,
+  % uncorrected), is not in the table (the paper is not in nulab.bib).
+  name         = {Piperazinyl\-ethanol {$\cdot$}2\,HCl{$\cdot$}\ce{H2O} (\textbf{5})},
+  mm           = 421.80,
+  mp           = ---,
+  bp           = ---,
+  density      = ---,
+  solubility   = ---,
+  flammability = ---,
+  hazards      = {No GHS classification on the PubChem record},
+  source       = pubchem-piperazinylethanol-dihydrochloride-hydrate,
+}
+
+\DeclareChemical{argon}{
+  % Step 4 inert atmosphere ("under argon atmosphere"). CID 23968, CAS
+  % 7440-37-1. A gas, so the values are for the gas:
+  %   - mm 39.9 (computed). mp -189.2 (two entries; -189.4 and a triple point of
+  %     -186.36 at 69 kPa also listed). bp -185.9 (-185.847 and -185.7 also
+  %     listed). Density 1.633 g/L, gas (two entries). Solubility in water
+  %     3.4 mL/100 mL at 20 degC (another entry: 33.6 cm3/kg).
+  %   - flammability: PubChem calls it a noncombustible gas.
+  %   - hazards: PubChem GHS (643 reports): Warning; H280 gas under pressure
+  %     (68 %), H281 refrigerated gas (33.3 %, the liquid); 0.6 % say not
+  %     classified. PubChem's description adds asphyxiant by displacement of
+  %     air. No Fisher SDS found for argon.
+  name         = Argon,
+  mm           = 39.9,
+  mp           = $-189.2$,
+  bp           = $-185.9$,
+  density      = {1.633 (g/L, gas)},
+  solubility   = {3.4\,\si{\milli\litre}/100\,\si{\milli\litre} (20\,\si{\celsius})},
+  flammability = non-flammable,
+  hazards      = {Gas under pressure; asphyxiant by displacement of air},
+  source       = pubchem-argon,
+}
+
+\DeclareChemical{sodium-methoxide}{
+  % Step 4 base (compound: solid "sodium methoxide", 50 kg, 930 mol, added as a
+  % suspension in refluxing toluene; the powder, not the methanol solution).
+  % CID 10942334, CAS 124-41-4. Field by field:
+  %   - mm: PubChem 54.024 (computed); sds 54.02.
+  %   - mpbp: PubChem "decomposes" at 127 (also "decomposes in air above 127";
+  %     one entry says "decomposes at > 50"); sds-sodium-methoxide mp 126, bp no
+  %     information. 127 (dec.) is given.
+  %   - density: PubChem 1.3 g/cm3 (one entry; others are apparent/bulk
+  %     densities, 0.45 and 0.60); sds none.
+  %   - solubility: reacts with water (PubChem "reacts violently with water
+  %     forming flammable methanol and corrosive sodium hydroxide"; sds "Reacts
+  %     violently"). Soluble in methanol and ethanol (PubChem).
+  %   - flammability: no flash point (sds); sds autoignition temperature 70 degC.
+  %   - hazards: PubChem GHS (630 reports): Danger; H314 (99.7 %), H251
+  %     self-heating (91.9 %), H302 (57.8 %), H290 (49.8 %), H318 (42.7 %), H228
+  %     flammable solid (41.9 %). SDS (Acros AC173120050, OSHA HazCom 2024):
+  %     flammable solid Cat. 1, self-heating Cat. 1, corrosive to metals Cat. 1,
+  %     acute oral Cat. 4, skin corrosion Cat. 1A, eye damage Cat. 1, STOT SE 3,
+  %     combustible dust. Agree.
+  name         = \ce{NaOCH3},
+  mm           = 54.02,
+  mpbp         = {127 (dec.)},
+  density      = 1.3,
+  solubility   = {reacts violently with water},
+  flammability = {flammable solid; self-heating},
+  hazards      = {Causes severe skin burns and eye damage; flammable, self-heating solid; reacts violently with water; harmful if swallowed},
+  source       = {pubchem-sodium-methoxide, sds-sodium-methoxide},
+}
+
+\DeclareChemical{chlorodimethylacetamide-2}{
+  % Step 4 alkylating agent (compound 14, 100 L, 118 kg, 970 mol). CID 75886,
+  % CAS 2675-89-0. PubChem has the molecular weight and GHS only; the rest is
+  % from sds-chlorodimethylacetamide-2 (Acros AC438210250, Section 9):
+  %   - mm: PubChem 121.56 (computed); sds 121.57.
+  %   - mp 15--16; bp 98--100 at 11 torr (reduced pressure); density 1.182 g/mL
+  %     (the SDS prints "No data available 1.182 g/mL" on one line, so the value
+  %     is as printed); flash point > 110 degC; water solubility "No information
+  %     available".
+  %   - hazards: PubChem GHS (50 reports): Danger; H314 (84 %), H302 (80 %),
+  %     H315 and H319 (16 %), H335 (12 %). SDS (OSHA HazCom 2024): acute oral
+  %     Cat. 4, skin corrosion Cat. 1B, eye damage Cat. 1, STOT SE 3. Agree.
+  name         = {2-Chloro-\textit{N},\textit{N}-di\-methyl\-acet\-amide},
+  mm           = 121.56,
+  mp           = 15--\allowbreak 16,
+  bp           = {98--\allowbreak 100 (11 torr)},
+  density      = 1.182,
+  solubility   = ---,
+  flammability = {$>$110\,\si{\celsius} flash point},
+  hazards      = {Causes severe skin burns and eye damage; harmful if swallowed; may cause respiratory irritation},
+  source       = {pubchem-chlorodimethylacetamide-2, sds-chlorodimethylacetamide-2},
+}
+
+\DeclareChemical{cetirizine-dimethylamide-dihydrochloride}{
+  % Step 4 product (compound 15 of the paper), 2-(2-{4-[(4-chlorophenyl)(phenyl)-
+  % methyl]piperazin-1-yl}ethoxy)-N,N-dimethylacetamide DIHYDROCHLORIDE, the form
+  % the paper isolates (190--210 kg, 82--90 %). CID 22391908, C23H32Cl3N3O2,
+  % 488.9, CAS 343781-26-0; the formula matches the paper's calculated
+  % C23H32Cl3N3O2 (488.88). Only the molecular weight is on the record (no mp,
+  % bp, density, solubility, flash point or GHS), and there is no SDS (Fisher
+  % does not list it). The paper's mp, 185--190 degC dec. (Buchi, uncorrected),
+  % is not in the table (the paper is not in nulab.bib).
+  name         = {Cetirizine di\-methyl\-amide {$\cdot$}2\,HCl (\textbf{15})},
+  mm           = 488.9,
+  mp           = ---,
+  bp           = ---,
+  density      = ---,
+  solubility   = ---,
+  flammability = ---,
+  hazards      = {No GHS classification on the PubChem record},
+  source       = pubchem-cetirizine-dimethylamide-dihydrochloride,
+}
+
+\DeclareChemical{diethyl-ether}{
+  % Step 5 extraction solvent (workup of the hydrolysis, 2 x 200 L and the
+  % residual ether removed in vacuo). CID 3283, CAS 60-29-7. Field by field:
+  %   - mm: PubChem 74.12 (computed); sds 74.12.
+  %   - mp: PubChem -116.3 (stable crystals), -116, -116.2; sds -116. -116 is
+  %     given. bp: PubChem 34.6 (also 34.5, 35); sds 34.6.
+  %   - density: PubChem 0.714 at 20 degC (also 0.7134, 0.7138); sds 0.714.
+  %   - solubility: PubChem 60.4 g/L at 25 degC (6.04e4 mg/L); another entry
+  %     >= 100 mg/mL at 20 degC; sds-diethyl-ether 69 g/L at 20 degC. PubChem's
+  %     figure is given.
+  %   - flammability: PubChem flash point -45 degC (closed cup); sds -45.
+  %   - hazards: PubChem GHS (636 reports): Danger; H224 (98 %), H302 (98 %),
+  %     H336 (98 %). SDS (Acros AC615085000, OSHA HazCom 2024): flammable liquid
+  %     Cat. 1, acute oral Cat. 4, STOT SE 3 (CNS). Identical. PubChem's
+  %     stability notes add peroxide formation on storage.
+  name         = Diethyl ether,
+  mm           = 74.12,
+  mp           = $-116$,
+  bp           = 34.6,
+  density      = {0.714 (20\,\si{\celsius})},
+  solubility   = {60.4\,\si{\gram\per\litre} (25\,\si{\celsius})},
+  flammability = {$-45$\,\si{\celsius} flash point},
+  hazards      = {Extremely flammable; harmful if swallowed; may cause drowsiness or dizziness; forms peroxides on storage},
+  source       = {pubchem-diethyl-ether, sds-diethyl-ether},
+}
+
+\DeclareChemical{cetirizine-dihydrochloride}{
+  % Step 5 product, cetirizine dihydrochloride (compound 1), 60--62 kg,
+  % 64--66 %, from the hydrolysis of 15. CID 55182 (PubChem title "Cetirizine
+  % Hydrochloride", C21H27Cl3N2O3, CAS 83881-52-1): the DIHYDROCHLORIDE, the
+  % form the paper isolates, not the free base (the zwitterion). Field by field:
+  %   - mm: PubChem 461.8 (computed); sds-cetirizine-dihydrochloride 461.82,
+  %     and the paper's calculated 461.82. 461.82 is given.
+  %   - mp, bp, density, solubility, flash point: none on PubChem; the SDS has
+  %     "No data available / No information available" for all of them. The
+  %     paper's mp, 226--228 degC dec. (Buchi, uncorrected), is not in the table
+  %     (the paper is not in nulab.bib).
+  %   - hazards: PubChem GHS (161 reports): Danger; H302 (99.4 %), H317 (39.8 %),
+  %     H360 may damage fertility or the unborn child (39.8 %). SDS (Thermo
+  %     Fisher J63549, OSHA HazCom 2024): only acute oral toxicity Cat. 4,
+  %     Warning. They disagree: the H360 is a minority notification on PubChem
+  %     and absent from the SDS; both given.
+  name         = Cetirizine di\-hydro\-chloride,
+  mm           = 461.82,
+  mp           = ---,
+  bp           = ---,
+  density      = ---,
+  solubility   = ---,
+  flammability = ---,
+  hazards      = {Harmful if swallowed (SDS and PubChem GHS); PubChem GHS also: may cause an allergic skin reaction, may damage fertility or the unborn child (39.8\% of reports)},
+  source       = {pubchem-cetirizine-dihydrochloride, sds-cetirizine-dihydrochloride},
+}
+
+\DeclareChemical{dimethylamine}{
+  % Step 5 by-product of the NaOH hydrolysis of the dimethylamide (not named in
+  % the paper: it follows from the reaction). CID 674, CAS 124-40-3, anhydrous
+  % gas; PubChem record only, no SDS taken. Field by field:
+  %   - mm 45.08 (computed). mp -92.2 (two entries; also -93, and one stray
+  %     -37). bp 7.0 (also 7.3, 6.88 and one stray 51). Density 0.6804 g/cm3 for
+  %     the liquid at 0 degC (PubChem). Solubility 163 g/100 g water at 40 degC.
+  %   - flammability: PubChem flash point -18 degC (closed cup, one entry); other
+  %     entries 20 degF (= -6.7 degC) and -6.69 degC (closed cup); the lowest
+  %     given.
+  %   - hazards: PubChem GHS (3043 reports): Danger; H332 (99.4 %), H335
+  %     (92.5 %), H318 (88.7 %), H315 (66.1 %), H220 extremely flammable gas
+  %     (65.5 %), H224 (47.3 %), H280 (30.1 %), H302 and H314 (47.1 %).
+  name         = Dimethylamine,
+  mm           = 45.08,
+  mp           = $-92.2$,
+  bp           = 7.0,
+  density      = {0.680 (liq., 0\,\si{\celsius})},
+  solubility   = {163\,\si{\gram}/100\,\si{\gram} (40\,\si{\celsius})},
+  flammability = {$-18$\,\si{\celsius} flash point},
+  hazards      = {Extremely flammable gas; harmful if inhaled; causes serious eye damage; irritates skin and respiratory tract},
+  source       = pubchem-dimethylamine,
+}
+
+\DeclareChemical{sulfur-dioxide}{
+  % Step 2 by-product (SOCl2 chlorination, off-gas; not named in the paper: it
+  % follows from the reaction, and PubChem lists it as a hydrolysis product of
+  % thionyl chloride). CID 1119, CAS 7446-09-5; PubChem record only, no SDS.
+  %   - mm 64.07 (computed). mp -75.5 (several). bp -10 (-10.05, -10.00).
+  %     Density 1.434 for the liquid at 0 degC. Solubility in water 1.07e5 mg/L
+  %     at 21 degC (also 8.5 % at 25 degC).
+  %   - flammability: non-flammable gas (PubChem).
+  %   - hazards: PubChem GHS (2617 reports): Danger; H314 (83.7 %), H331
+  %     (82.2 %), H280 (19.3 %); 16.2 % say it does not meet the criteria.
+  name         = \ce{SO2},
+  mm           = 64.07,
+  mp           = $-75.5$,
+  bp           = $-10$,
+  density      = {1.434 (liq., 0\,\si{\celsius})},
+  solubility   = {107\,\si{\gram\per\litre} (21\,\si{\celsius})},
+  flammability = non-flammable,
+  hazards      = {Toxic if inhaled; causes severe skin burns and eye damage},
+  source       = pubchem-sulfur-dioxide,
+}
+
+\DeclareChemical{hydrogen}{
+  % Step 1 by-product (NaBH4 with water in the toluene--water mixture; H2 is not
+  % named in the paper: it follows from the reaction, and the library's
+  % sodium-borohydride entry already flags it). CID 783, CAS 1333-74-0; PubChem
+  % record only, no SDS.
+  %   - mm 2.016 (computed). mp -259.2 (also -259, -259.18, -252.76). bp -252.8
+  %     (also -253; one entry lists -259.16 under Boiling Point, which is the
+  %     melting point). Density: one litre of gas at 0 degC weighs 0.08987 g
+  %     (PubChem). Solubility 1.62 mg/L at 21 degC.
+  %   - flammability: PubChem "flammable gas" (no flash point); autoignition 500
+  %     to 560 degC.
+  %   - hazards: PubChem GHS (1422 reports): Danger; H220 extremely flammable
+  %     gas (99.8 %), H280 (75.8 %), H281 (13.5 %).
+  name         = \ce{H2},
+  mm           = 2.016,
+  mp           = $-259.2$,
+  bp           = $-252.8$,
+  density      = {0.0899 (g/L, gas, 0\,\si{\celsius})},
+  solubility   = {1.62\,\si{\milli\gram\per\litre} (21\,\si{\celsius})},
+  flammability = {extremely flammable gas},
+  hazards      = {Extremely flammable gas; gas under pressure},
+  source       = pubchem-hydrogen,
+}
