@@ -48,7 +48,7 @@
 
 \title{\textbf{\color{numaroon}nulabreport}\\[2pt]
   \large NU chemistry lab-report house style for pandoc + \LaTeX}
-\author{Version 1.33.2 --- 24 November 2026}
+\author{Version 1.33.3 --- 24 November 2026}
 \date{}
 
 \begin{document}
@@ -335,7 +335,7 @@ title page; the real current version is always whatever
 \toprule
 \textbf{Component} & \textbf{Version} & \textbf{Notes} \\
 \midrule \endhead
-\texttt{nulabreport.sty} & 1.33.2 & the version of record; bump it and add a
+\texttt{nulabreport.sty} & 1.33.3 & the version of record; bump it and add a
   \texttt{docs/CHANGELOG.md} entry in the same change \\
 \texttt{nulabreport.lua}, \texttt{update.py} & --- & no version of their own
   (the Lua header's used to be kept in step; nothing read it, so it was
@@ -2507,6 +2507,8 @@ own, \texttt{::: \{\#refs\}}, in the house citation style.
 block. The \texttt{pres} kit loads \texttt{chemicals.tex} for the Compound, Flammability and Hazards columns.
 Separate the keys with commas and add \texttt{[form]} after a key for a second line in its Compound cell,
 as in a report. The caption goes above the table in italics and the table fits the frame width.
+A hazard field is a whole GHS sentence, so the table is set in \cs{footnotesize} (v1.33.3) and about five
+compounds fill a frame; a sixth runs under the bottom row, so split a longer list over two slides.
 
 \paragraph{What a deck does not load.} Under the \texttt{pres} option the package reads the slide definitions and its shared part --- the
 fonts, colours, logo, \cs{labsetup}, the units (\cs{qty}, \cs{SI}, \cs{molar}) and the chemistry (\cs{ce}, \cs{chemfig},

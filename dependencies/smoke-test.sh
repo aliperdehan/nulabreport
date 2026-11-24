@@ -410,7 +410,7 @@ fi
 echo
 
 # Slides: templates/pres/slides.md builds through the kit mode nulabreport:pres -- six pages, the bold face embedded,
-# hazards drawn from the compound library (v1.33.2), a resolved citation and a tabular (a longtable cannot sit in a frame) --
+# hazards drawn from the compound library (v1.33.3), a resolved citation and a tabular (a longtable cannot sit in a frame) --
 # and the slide branch defines nuirred with the value section 15 does (two definitions, one value: section 15's sits in
 # irspec's excerpt, which a deck never reads). One lualatex run, so --quick runs it too. The build is skipped without
 # pdfmd or STIX Two Text, which the mode names.

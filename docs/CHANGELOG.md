@@ -17,6 +17,16 @@ check an install is not stale.
 
 ---
 
+## v1.33.3 — 2026-11-24
+
+Pre-edit state: commit `82a5c81`. **A slide's hazard table is set in `\footnotesize`.**
+- A hazard field is a whole GHS sentence, not a word, so at the frame's own 10.95 pt the table outgrew the
+  slide: measured on the cetirizine deck, six compounds ran about 3.5 rows past the bottom row and four
+  about 1.5. At `\footnotesize` five fit with the source line in place. This is the one place the slide
+  hazard table departs from the Markdown slide tables of `table_slide`.
+- The manual's slide section now names the limit, so a longer list goes on two slides.
+- Reports cannot change: the renderer is inside the `pres` branch, which a report never reads.
+
 ## v1.33.2 — 2026-11-24
 
 **Slides: `\prelabhazards{keys}{caption}` reads the shared compound library.**
