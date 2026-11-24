@@ -2283,8 +2283,8 @@
 %  crc97 was NOT used: the PDF behind pubchem/CRC_Handbook_..._97.pdf is not on
 %  disk on 2026-11-24, so crc.py row cannot be run (its text-layer `find` is
 %  not reliable for values, see pubchem/CLAUDE.md). The paper's own melting
-%  points are not in any field below (the paper is not in nulab.bib); they are
-%  in the comments of the three isolated compounds.
+%  points are the mpbp of the three isolated compounds, cited as reiter2012
+%  (added to nulab.bib on 2026-11-24 for exactly this).
 % ==============================================================================
 
 \DeclareChemical{chlorobenzophenone-4}{
@@ -2462,17 +2462,16 @@
   % dihydrochloride, CAS 164726-80-1) and CID 3419898 (free base, CAS
   % 109806-71-5, not fetched). The record carries a molecular weight and
   % nothing else: no mp, bp, density, solubility, flash point or GHS. No SDS
-  % (Fisher does not list it). The paper's mp, 190--194 degC dec. (Buchi,
-  % uncorrected), is not in the table (the paper is not in nulab.bib).
+  % (Fisher does not list it). mpbp is the paper's own figure, 190--194 degC
+  % with decomposition, on a Buchi 535 capillary apparatus and uncorrected.
   name         = {Piperazinyl\-ethanol {$\cdot$}2\,HCl{$\cdot$}\ce{H2O} (\textbf{5})},
   mm           = 421.80,
-  mp           = ---,
-  bp           = ---,
+  mpbp         = {190--194 (dec.)},
   density      = ---,
   solubility   = ---,
   flammability = ---,
   hazards      = {No GHS classification on the PubChem record},
-  source       = pubchem-piperazinylethanol-dihydrochloride-hydrate,
+  source       = {pubchem-piperazinylethanol-dihydrochloride-hydrate, reiter2012},
 }
 
 \DeclareChemical{argon}{
@@ -2558,17 +2557,16 @@
   % 488.9, CAS 343781-26-0; the formula matches the paper's calculated
   % C23H32Cl3N3O2 (488.88). Only the molecular weight is on the record (no mp,
   % bp, density, solubility, flash point or GHS), and there is no SDS (Fisher
-  % does not list it). The paper's mp, 185--190 degC dec. (Buchi, uncorrected),
-  % is not in the table (the paper is not in nulab.bib).
+  % does not list it). mpbp is the paper's own figure, 185--190 degC with
+  % decomposition, on a Buchi 535 capillary apparatus and uncorrected.
   name         = {Cetirizine di\-methyl\-amide {$\cdot$}2\,HCl (\textbf{15})},
   mm           = 488.9,
-  mp           = ---,
-  bp           = ---,
+  mpbp         = {185--190 (dec.)},
   density      = ---,
   solubility   = ---,
   flammability = ---,
   hazards      = {No GHS classification on the PubChem record},
-  source       = pubchem-cetirizine-dimethylamide-dihydrochloride,
+  source       = {pubchem-cetirizine-dimethylamide-dihydrochloride, reiter2012},
 }
 
 \DeclareChemical{diethyl-ether}{
@@ -2605,9 +2603,9 @@
   %   - mm: PubChem 461.8 (computed); sds-cetirizine-dihydrochloride 461.82,
   %     and the paper's calculated 461.82. 461.82 is given.
   %   - mp, bp, density, solubility, flash point: none on PubChem; the SDS has
-  %     "No data available / No information available" for all of them. The
-  %     paper's mp, 226--228 degC dec. (Buchi, uncorrected), is not in the table
-  %     (the paper is not in nulab.bib).
+  %     "No data available / No information available" for all of them. mpbp
+  %     is the paper's own figure, 226--228 degC with decomposition, on a Buchi
+  %     535 capillary apparatus and uncorrected.
   %   - hazards: PubChem GHS (161 reports): Danger; H302 (99.4 %), H317 (39.8 %),
   %     H360 may damage fertility or the unborn child (39.8 %). SDS (Thermo
   %     Fisher J63549, OSHA HazCom 2024): only acute oral toxicity Cat. 4,
@@ -2615,13 +2613,12 @@
   %     and absent from the SDS; both given.
   name         = Cetirizine di\-hydro\-chloride,
   mm           = 461.82,
-  mp           = ---,
-  bp           = ---,
+  mpbp         = {226--228 (dec.)},
   density      = ---,
   solubility   = ---,
   flammability = ---,
   hazards      = {Harmful if swallowed (SDS and PubChem GHS); PubChem GHS also: may cause an allergic skin reaction, may damage fertility or the unborn child (39.8\% of reports)},
-  source       = {pubchem-cetirizine-dihydrochloride, sds-cetirizine-dihydrochloride},
+  source       = {pubchem-cetirizine-dihydrochloride, sds-cetirizine-dihydrochloride, reiter2012},
 }
 
 \DeclareChemical{dimethylamine}{
