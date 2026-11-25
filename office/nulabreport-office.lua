@@ -314,6 +314,71 @@ local function cover(meta, preamble, helpers)
   return blocks
 end
 
+-- PHYS161 reports shown by the author, 2026-11-25. The cover uses the PDF's
+-- article type scale and existing NU mark (0.88 in high).
+local function phys_cover(meta, preamble, word)
+  local function field(key, name)
+    local value = meta_text(meta, key)
+    return value ~= "" and value or plain(macro(preamble, name))
+  end
+  local function slash_date(value)
+    if value == "\\today" then return os.date("%d/%m/%Y") end
+    local day, month, year = value:match("^(%d%d?)[./%-](%d%d?)[./%-](%d%d%d%d)$")
+    if not day then year, month, day = value:match("^(%d%d%d%d)%-(%d%d?)%-(%d%d?)$") end
+    if day then return string.format("%02d/%02d/%d", tonumber(day), tonumber(month), tonumber(year)) end
+    return value
+  end
+
+  local title = meta_text(meta, "title")
+  local experiment = field("experiment", "LabExperiment")
+  local course, section = field("course", "LabCourse"), field("section", "LabSection")
+  local authors = meta_list(meta, "author")
+  local submitted = slash_date(meta_text(meta, "date"))
+  local blocks = {}
+  local function line(text, face, layout)
+    layout = layout or {}
+    layout.jc = "center"
+    blocks[#blocks + 1] = xml(paragraph(run(text, face), layout))
+  end
+  local bold = {bold = true}
+  local title_face = {bold = true, size = 17}
+  if not word then
+    line("Nazarbayev University", {bold = true, size = 14})
+    line("School of Sciences and Humanities", {bold = true, size = 12}, {after = 12})
+  end
+  local profile = stringify(meta["pdfmd-office-profile"] or "")
+  if profile ~= "" then
+    local logo = pandoc.path.join({pandoc.path.directory(profile), "nulabreport-logo-black.png"})
+    local image = pandoc.Image({}, logo, "", pandoc.Attr("", {}, {height = "0.88in"}))
+    blocks[#blocks + 1] = pandoc.Div({pandoc.Para({image})}, pandoc.Attr("", {}, {["custom-style"] = "PdfmdCentered"}))
+  end
+
+  if word then
+    line("Laboratory Report " .. experiment, title_face, {before = 12, after = 6})
+    line(title, {bold = true, size = 14}, {after = 12})
+    if section ~= "" then line("Section " .. section, nil, {after = 6}) end
+    for _, author in ipairs(authors) do line(author) end
+    if submitted ~= "" then line(submitted, nil, {before = 12}) end
+  else
+    local course_line = course .. (course ~= "" and section ~= "" and "; " or "") .. section
+    if course_line ~= "" then line(course_line, nil, {before = 12, after = 12}) end
+    line("LABORATORY REPORT " .. experiment, title_face, {rule = "top", before = 6, after = 6})
+    line(title, {bold = true, size = 12}, {rule = "bottom", after = 12})
+    if #authors > 0 then line("Student Name", bold) end
+    for index, author in ipairs(authors) do line(index .. ". " .. author) end
+    local instructor = field("instructor", "LabInstructor")
+    if instructor ~= "" then line("LA in charge: " .. instructor, nil, {before = 12}) end
+    local performed = slash_date(field("performed", "LabPerformed"))
+    local dates = {}
+    if performed ~= "" then dates[#dates + 1] = run("Performance Date : " .. performed, bold) end
+    if performed ~= "" and submitted ~= "" then dates[#dates + 1] = "<w:r><w:br/></w:r>" end
+    if submitted ~= "" then dates[#dates + 1] = run("Submission Date : " .. submitted, bold) end
+    if #dates > 0 then blocks[#blocks + 1] = xml(paragraph(dates, {jc = "center", bottom = true})) end
+  end
+  blocks[#blocks + 1] = xml('<w:p><w:r><w:br w:type="page"/></w:r></w:p>')
+  return blocks
+end
+
 -- the departmental form: Name / Date Performed, Experiment No. / Group, Title of Experiment
 local function form(meta)
   local author = table.concat(meta_list(meta, "author"), ", ")
@@ -423,6 +488,19 @@ local function biochem_headings(doc)
         if not typed(h.content) then table.insert(h.content, 1, pandoc.Str(section .. "." .. subsection .. "\u{00A0}")) end
         return h
       end
+    end,
+  })
+end
+
+local function phys_headings(doc)
+  local counters = {0, 0, 0}
+  return doc:walk({
+    Header = function(h)
+      if h.level > #counters or h.classes:includes("unnumbered") then return end
+      counters[h.level] = counters[h.level] + 1
+      for level = h.level + 1, #counters do counters[level] = 0 end
+      h.content:insert(1, pandoc.Str(table.concat(counters, ".", 1, h.level) .. "\u{00A0}"))
+      return h
     end,
   })
 end
@@ -711,18 +789,30 @@ return {
     local preamble = helpers.preamble()
     local options = package_options(preamble)
     local meta = doc.meta
+    local phys = options.phys or meta_text(meta, "nulab-phys") == "true"
+    local look = meta_text(meta, "look")
+    local word = look == "word"
+    if phys then
+      if look ~= "" and look ~= "latex" and not word then helpers.warn("PHYS161 look must be latex or word") end
+      meta["nulab-phys-font"] = pandoc.MetaString(word and "Times New Roman" or "Latin Modern Roman")
+      meta["nulab-phys-border"] = pandoc.MetaString(word and "single" or "nil")
+      doc.meta = meta
+    end
     doc = caption_paragraphs(doc, helpers)
     doc = table_blocks(doc)
     -- Capture date before the form/partial-build code removes Pandoc's title metadata.
     if options.biochem then biochem_running_head(doc.meta, preamble, helpers) end
-    if options.biochem then doc = biochem_headings(doc)
+    if phys then doc = phys_headings(doc)
+    elseif options.biochem then doc = biochem_headings(doc)
     elseif not options.latexheadings then doc = house_headings(doc) end
     local front = {}
     -- a partial build (`report#results`) has no cover, as in the PDF: `partial-title: true` brings it back
     local partial = meta_text(meta, "pdfmd-partial") == "true" and meta_text(meta, "partial-title") ~= "true"
     if partial then
       for _, key in ipairs({"title", "author", "date"}) do doc.meta[key] = nil end
-    elseif options.prelab then
+    elseif phys and meta_text(meta, "title") ~= "" then
+      front = phys_cover(meta, preamble, word)
+    elseif phys or options.prelab then
       front = {}
     elseif options.titlepage then
       front = cover(meta, preamble, helpers)

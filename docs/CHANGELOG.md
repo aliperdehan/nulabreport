@@ -17,6 +17,12 @@ check an install is not stale.
 
 ---
 
+## v1.34.2 — 2026-11-25
+
+The PHYS161 office route reads the same look and cover fields as the PDF.
+Its derived Word reference uses Times New Roman and a page frame for the
+Word look, and Latin Modern Roman with a Times New Roman fallback for LaTeX.
+
 ## v1.34.1 — 2026-11-25
 
 Add the PHYS161 kit and its IEEE defaults. Both looks use the physics cover
