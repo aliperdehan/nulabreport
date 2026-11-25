@@ -49,6 +49,8 @@ def styles(text):
 def document(text):
     # PHYS161 reports shown by the author, 2026-11-25. The Word frame uses
     # Word's 24 pt page-edge spacing and the reference's half-point rule.
+    # Pandoc needs the section properties, not the source template's sample.
+    text = replace_once(text, r"(?<=<w:body>).*?(?=<w:sectPr\b)", "<w:p/>")
     sides = "".join(f'<w:{side} w:val="nil" w:sz="4" w:space="24" w:color="000000"/>'
                     for side in ("top", "left", "bottom", "right"))
     text = replace_once(text, r"<w:headerReference\b[^>]*/>", "")
@@ -69,8 +71,17 @@ def font_table(text):
                         '<w:family w:val="roman"/><w:pitch w:val="variable"/></w:font></w:fonts>')
 
 
+def core_properties(text):
+    """Keep the derived reference free of the source document's identities."""
+    fields = ("dc:creator", "cp:lastModifiedBy", "cp:lastPrinted", "dcterms:created", "dcterms:modified")
+    for field in fields:
+        text = re.sub(rf"<{field}\b[^>]*?(?:/>|>.*?</{field}>)", "", text, flags=re.S)
+    return text
+
+
 def build(source, target):
     edits = {
+        "docProps/core.xml": core_properties,
         "word/document.xml": document,
         "word/styles.xml": styles,
         "word/footer1.xml": footer,

@@ -17,6 +17,11 @@ check an install is not stale.
 
 ---
 
+## v1.34.6 — 2026-11-25
+
+Clear sample paragraphs and author metadata from the PHYS161 Word reference.
+Retain the section properties, fonts and styles used by the office route.
+
 ## v1.34.5 — 2026-11-25
 
 Document the PHYS161 kit, its cover fields, both looks and the IEEE
