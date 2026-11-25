@@ -17,6 +17,12 @@ check an install is not stale.
 
 ---
 
+## v1.34.4 — 2026-11-25
+
+Build both PHYS161 looks from a synthetic projectile-motion report in the
+smoke test. Check the rendered PDF and DOCX covers, fonts, numbering,
+frame and IEEE references. Match upright maths text to the selected face.
+
 ## v1.34.3 — 2026-11-25
 
 Add the PHYS161 Markdown template and teach `templates/new-report.sh` to

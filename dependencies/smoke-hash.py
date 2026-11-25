@@ -15,7 +15,7 @@ except `explain`:
     smoke-hash.py section-record SNAP NAME       (parts, templates, plotcache): it passed
 
 What is hashed (v1.28.10): the package files in the repository's root, dependencies/,
-examples/, templates/, tools/ and scripts/, minus built *.pdf and the rebuild caches;
+examples/, templates/, tools/, scripts/ and office/, minus built *.pdf and the rebuild caches;
 pdfmd.py (the file behind `pdfmd`, found as the test finds it); irspec's source when
 ~/dev/py/irspec exists (the "IR tools forwarding" and "irspec excerpt" checks read it);
 and the versions of pandoc, lualatex and python3. In a .sty/.tex/.cls file a line that is
@@ -51,10 +51,10 @@ import time
 
 HERE = os.environ.get("SMOKE_HASH_ROOT") or os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 STAMPS = os.path.join(HERE, "dependencies", ".smoke-stamps")
-ROOT_FILES = re.compile(r"^(nulabreport\.(sty|lua|kit)|nu-labreport\.csl|chemicals\.tex|nulab\.bib|"
+ROOT_FILES = re.compile(r"^(nulabreport\.(sty|lua|kit)|(?:nu-labreport|ieee)\.csl|nulabreport-pdfmd\.yaml|chemicals\.tex|nulab\.bib|"
                         r"[\w-]*metadata\.yaml|preamble\.tex)$")
-TOP_DIRS = ("assets", "dependencies", "examples", "scripts", "templates", "tools")
-CORE = re.compile(r"^(nulabreport\.(sty|lua|kit)|nu-labreport\.csl|chemicals\.tex|nulab\.bib|"
+TOP_DIRS = ("assets", "dependencies", "examples", "scripts", "templates", "tools", "office")
+CORE = re.compile(r"^(nulabreport\.(sty|lua|kit)|(?:nu-labreport|ieee)\.csl|nulabreport-pdfmd\.yaml|chemicals\.tex|nulab\.bib|"
                   r"[\w-]*metadata\.yaml|preamble\.tex|assets/.*)$")
 # what each slow section reads besides the core files (prefixes of repository-relative paths)
 SECTIONS = {

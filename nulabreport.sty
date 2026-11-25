@@ -12,7 +12,7 @@
 %  Manual: texdoc nulabreport  (or docs/nulabreport-manual.pdf in this package)
 % ==============================================================================
 \NeedsTeXFormat{LaTeX2e}
-\ProvidesPackage{nulabreport}[2026/11/25 v1.34.3 NU chemistry lab-report house style]
+\ProvidesPackage{nulabreport}[2026/11/25 v1.34.4 NU chemistry lab-report house style]
 
 % ---------------------------------------------------------------------------
 %  Course options. Each one only picks the right-hand half of the footer
@@ -2419,9 +2419,11 @@
     \else
       \ifLab@physword
         \Lab@setfont{main}{TeX Gyre Termes}%
+        \setmathrm{TeX Gyre Termes}%
         \setmathfont{TeX Gyre Termes Math}%
       \else
         \Lab@setfont{main}{Latin Modern Roman}%
+        \setmathrm{Latin Modern Roman}%
         \setmathfont{Latin Modern Math}%
       \fi
       \Lab@setfont{mono}{Latin Modern Mono}%

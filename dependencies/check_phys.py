@@ -1,0 +1,84 @@
+"""Check the PHYS161 smoke fixture's cover, typesetting and office styles."""
+
+from pathlib import Path
+import re
+import subprocess
+import sys
+from xml.etree import ElementTree as ET
+from zipfile import ZipFile
+
+import pdfplumber
+
+
+WORD = "http://schemas.openxmlformats.org/wordprocessingml/2006/main"
+NS = {"w": WORD}
+COVER = {
+    "latex": (
+        "Nazarbayev University", "School of Sciences and Humanities", "PHYS 161; 1PLb",
+        "LABORATORY REPORT 3", "Student Name", "1. Student One", "2. Student Two",
+        "LA in charge: Instructor One", "Performance Date : 13/10/2026",
+        "Submission Date : 20/10/2026",
+    ),
+    "word": ("Laboratory Report 3", "Section 1PLb", "Student One", "Student Two", "20/10/2026"),
+}
+
+
+def check_text(text, expected):
+    text = " ".join(text.split())
+    for line in expected:
+        assert line in text, f"missing {line!r}"
+
+
+def check_pdf(path, look):
+    command = ["pdftotext", "-enc", "UTF-8", "-eol", "unix", "-layout", str(path), "-"]
+    cover, body = subprocess.check_output(command, text=True, encoding="utf-8").split("\f", 1)
+    check_text(cover, (*COVER[look], "Horizontal Projectile Motion"))
+    check_text(body, ("1 Objectives", "3 Data Analysis", "3.1 Theory",
+                      "3.2 Error propagation", "(3.1)", "Average", "CV (%)",
+                      "Measured range by trial."))
+    assert re.search(r"^\s*\[1\]\s+", body, re.M), "missing IEEE reference [1]"
+    assert re.search(r"^\s*\[2\]\s+", body, re.M), "missing IEEE reference [2]"
+    fonts = subprocess.check_output(["pdffonts", str(path)], text=True)
+    face = "LMRoman" if look == "latex" else "TeXGyreTermes"
+    assert face in fonts, fonts
+
+    # The ruled frame follows the page outline 24 pt from its edges. Ignore
+    # table and title rules by requiring sides that span almost the full page.
+    with pdfplumber.open(path) as pdf:
+        for page in pdf.pages:
+            edges = page.edges
+            horizontal = [e["top"] for e in edges if e["orientation"] == "h"
+                          and e["width"] > page.width - 50]
+            vertical = [e["x0"] for e in edges if e["orientation"] == "v"
+                        and e["height"] > page.height - 50]
+            for axis, size in ((horizontal, page.height), (vertical, page.width)):
+                frame_sides = [
+                    any(abs(edge - expected) < 1 for edge in axis) for expected in (24, size - 24)
+                ]
+                assert frame_sides == [look == "word"] * 2, (look, page.page_number, axis)
+
+
+def check_docx(path, look):
+    with ZipFile(path) as archive:
+        assert archive.testzip() is None
+        doc = ET.fromstring(archive.read("word/document.xml"))
+        styles = ET.fromstring(archive.read("word/styles.xml"))
+        fonts = ET.fromstring(archive.read("word/fontTable.xml"))
+    text = " ".join(node.text or "" for node in doc.findall(".//w:t", NS))
+    check_text(text, (*COVER[look], "1 Objectives", "3.1 Theory", "[1]", "[2]"))
+    assert doc.find(".//w:drawing", NS) is not None, "missing cover logo or figure"
+    default = styles.find("w:docDefaults/w:rPrDefault/w:rPr/w:rFonts", NS)
+    face = "Latin Modern Roman" if look == "latex" else "Times New Roman"
+    assert default.attrib[f"{{{WORD}}}ascii"] == face
+    alias = fonts.find(".//w:font[@w:name='Latin Modern Roman']/w:altName", NS)
+    assert alias.attrib[f"{{{WORD}}}val"] == "Times New Roman"
+    border = doc.find(".//w:sectPr/w:pgBorders", NS)
+    border_style = "single" if look == "word" else "nil"
+    assert [side.attrib[f"{{{WORD}}}val"] for side in border] == [border_style] * 4
+    assert doc.find(".//w:sectPr/w:headerReference", NS) is None, "chemistry letterhead"
+
+
+if __name__ == "__main__":
+    folder, look = Path(sys.argv[1]), sys.argv[2]
+    check_pdf(folder / "report.pdf", look)
+    check_docx(folder / "report.docx", look)

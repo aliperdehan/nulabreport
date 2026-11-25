@@ -456,6 +456,37 @@ else
 fi
 echo
 
+# Build the same synthetic fixture with the default and a folder-level look.
+echo "== PHYS161 PDF and DOCX looks =="
+if [ ${#SPDFMD[@]} -eq 0 ]; then
+  echo "  skip (needs pdfmd)"
+else
+  need_py PHYS161 pdfplumber
+  if "${SPDFMD[@]}" --kits nulabreport > "$WORK/phys-kit.out" 2>&1 \
+     && grep -Eq 'mode +phys \(161, phys161, phys161l\)' "$WORK/phys-kit.out"; then
+    pass "kit lists phys and its aliases"
+  else
+    cat "$WORK/phys-kit.out"
+    fail "could not find the PHYS161 kit mode"
+  fi
+  for look in latex word; do
+    PHYS="$WORK/phys-$look"
+    mkdir -p "$PHYS/.pdfmd"
+    cp "$HERE"/dependencies/phys-sample/{report.md,references.bib,range.png} "$PHYS/"
+    if [ "$look" = word ]; then printf 'look: word\n' > "$PHYS/.pdfmd/metadata.yaml"; fi
+    if (cd "$PHYS" &&
+        "${SPDFMD[@]}" "${NOCACHE[@]}" --no-stamp --no-backup report.md -o report.pdf &&
+        "${SPDFMD[@]}" --no-stamp --no-backup report.md --to docx -o report.docx) > "$PHYS/build.log" 2>&1 \
+       && python3 "$HERE/dependencies/check_phys.py" "$PHYS" "$look"; then
+      pass "PHYS161 $look cover, headings, fonts, frame and IEEE references in PDF and DOCX"
+    else
+      cat "$PHYS/build.log"
+      fail "PHYS161 $look build or output check"
+    fi
+  done
+fi
+echo
+
 # tools/scan_clean.py on synthetic pages (v1.31.1). A detected paper box under --min-paper-frac of the frame (a strong
 # shadow once gave a 9-pixel-high box and a 3 KB JPEG, silently) is named on stderr and the whole frame is used; a page
 # on a desk keeps its box. --flatten (v1.31.2; its levels are options since v1.31.4) is checked below. Seconds, so

@@ -4,6 +4,9 @@ papersize: a4
 fontsize: 10pt
 geometry: [margin=1in]
 indent: true
+mainfont: Latin Modern Roman
+mathfont: Latin Modern Math
+monofont: Latin Modern Mono
 lang: en-GB
 look: latex
 csl: ieee.csl
