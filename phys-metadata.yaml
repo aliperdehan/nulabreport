@@ -1,0 +1,12 @@
+# PHYS161 reports shown by the author, 2026-11-25. Use the article baseline
+# and symmetric margins, with the same paper size as the other report modes.
+papersize: a4
+fontsize: 10pt
+geometry: [margin=1in]
+indent: true
+lang: en-GB
+look: latex
+csl: ieee.csl
+link-citations: true
+pdfmd-options:
+  pdf-engine: lualatex

@@ -17,6 +17,14 @@ check an install is not stale.
 
 ---
 
+## v1.34.1 — 2026-11-25
+
+Add the PHYS161 kit and its IEEE defaults. Both looks use the physics cover
+fields and plain page numbers. The default LaTeX look uses Latin Modern,
+numbered article headings and section-numbered equations. The Word look uses
+TeX Gyre Termes and a thin page frame. Set `look` in front matter or folder
+metadata.
+
 ## v1.34.0 — 2026-11-25
 
 Bundle the unchanged IEEE Reference Guide CSL (11.29.2023, CC BY-SA 3.0).

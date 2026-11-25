@@ -12,7 +12,7 @@
 %  Manual: texdoc nulabreport  (or docs/nulabreport-manual.pdf in this package)
 % ==============================================================================
 \NeedsTeXFormat{LaTeX2e}
-\ProvidesPackage{nulabreport}[2026/11/25 v1.34.0 NU chemistry lab-report house style]
+\ProvidesPackage{nulabreport}[2026/11/25 v1.34.1 NU chemistry lab-report house style]
 
 % ---------------------------------------------------------------------------
 %  Course options. Each one only picks the right-hand half of the footer
@@ -138,6 +138,9 @@
 \newif\ifLab@latexheadings \Lab@latexheadingsfalse
 \DeclareOption{latexheadings}{\Lab@latexheadingstrue}
 \DeclareOption{househeadings}{\Lab@latexheadingsfalse}
+\newif\ifLab@phys
+\DeclareOption{phys}{\Lab@phystrue\Lab@titlepagetrue\Lab@latexheadingstrue}
+\newcommand{\LabPhysLook}{latex}
 % Standalone defaults (v1.24.0, see the block after \ProcessOptions): applied
 % when the document is NOT built by pandoc; `nostandalone' switches them off.
 \newif\ifLab@nostandalone \Lab@nostandalonefalse
@@ -455,8 +458,10 @@
 % came out about 1 px taller than the markdown route's (bisected: the same
 % body set the font before the package and matched pixel for pixel).
 \ifLab@standalone
-  \Lab@setfont{main}{STIX Two Text}
-  \Lab@setfont{mono}{JetBrains Mono}
+  \ifLab@phys\else
+    \Lab@setfont{main}{STIX Two Text}
+    \Lab@setfont{mono}{JetBrains Mono}
+  \fi
 \fi
 \define@key{labsetup}{chembleed}{\setlength{\LabChemBleed}{#1}}
 \define@key{labsetup}{scheme}{\LabScheme{#1}}
@@ -1248,7 +1253,10 @@
     \fi\hfil}}%
   \let\@evenfoot\@oddfoot}
 \ifLab@prelab \pagestyle{plain}\else
-  \ifLab@biochem \pagestyle{labbiochem}\else \pagestyle{empty}\fi\fi
+  \ifLab@phys \pagestyle{plain}\else
+    \ifLab@biochem \pagestyle{labbiochem}\else \pagestyle{empty}\fi
+  \fi
+\fi
 
 % The logo. `nu-logo.pdf` is VECTOR — the official artwork, lifted from the
 % NU lab-report template at github.com/.../lab-report-template and trimmed to
@@ -1354,6 +1362,7 @@
 % \labsetup{furniture=true} after loading the package.
 \newif\ifLab@nofurniture \Lab@nofurniturefalse
 \ifLab@prelab \Lab@nofurnituretrue \fi
+\ifLab@phys \Lab@nofurnituretrue \fi
 \ifLab@biochem \Lab@nofurnituretrue \fi   % v1.30.0: no logo, no badge; see \ps@labbiochem
 \define@key{labsetup}{furniture}{%
   \ifstrequal{#1}{false}{\Lab@nofurnituretrue}{\Lab@nofurniturefalse}}
@@ -2094,8 +2103,10 @@
    }
    {
     \__lab_pad:n { \seq_item:Nn \l__lab_dd_seq {#2} }
-    \__lab_me:nT {#2} { . \__lab_pad:n { \seq_item:Nn \l__lab_dm_seq {#2} } }
-    \__lab_ye:nT {#2} { . \seq_item:Nn \l__lab_dy_seq {#2} }
+    \__lab_me:nT {#2}
+     { \str_if_eq:nnTF {#1} { slash } {/} {.} \__lab_pad:n { \seq_item:Nn \l__lab_dm_seq {#2} } }
+    \__lab_ye:nT {#2}
+     { \str_if_eq:nnTF {#1} { slash } {/} {.} \seq_item:Nn \l__lab_dy_seq {#2} }
    }
  }
 \cs_new:Npn \__lab_sep:n #1
@@ -2395,11 +2406,86 @@
 }
 \ExplSyntaxOff
 
+% PHYS161 reports shown by the author, 2026-11-25. Reuse the cover's
+% logo height and rule weight, and article's type scale and paragraph indent.
+\newif\ifLab@physword
+\ifLab@phys
+  \AtEndPreamble{%
+    \ifdefstring{\LabPhysLook}{word}{\Lab@physwordtrue}{%
+      \ifdefstring{\LabPhysLook}{latex}{}{%
+        \PackageError{nulabreport}{PHYS161 look must be latex or word}{Set look to latex or word.}}}%
+    \ifPDFTeX
+      \ifLab@physword\renewcommand{\rmdefault}{ptm}\fi
+    \else
+      \ifLab@physword
+        \Lab@setfont{main}{TeX Gyre Termes}%
+        \setmathfont{TeX Gyre Termes Math}%
+      \else
+        \Lab@setfont{main}{Latin Modern Roman}%
+        \setmathfont{Latin Modern Math}%
+      \fi
+      \Lab@setfont{mono}{Latin Modern Mono}%
+    \fi}
+  \AtBeginDocument{%
+    \raggedbottom
+    \setlength{\parindent}{15pt}% article's one-column default (size10.clo)
+    \setcounter{secnumdepth}{3}% article.cls default
+    \numberwithin{equation}{section}}
+  \newlength{\LabPhysFrameInset}
+  % PHYS161 reports shown by the author, 2026-11-25: thin Word page border.
+  % Use Word's 24 pt page-edge spacing and the existing half-point form rule.
+  \setlength{\LabPhysFrameInset}{24bp}
+  \AddToShipoutPictureFG{%
+    \ifLab@physword
+      \AtPageLowerLeft{%
+        \hspace*{\LabPhysFrameInset}%
+        \raisebox{\dimexpr\LabPhysFrameInset+\LabRuleW\relax}[0pt][0pt]{%
+          \setlength{\fboxsep}{0pt}\setlength{\fboxrule}{\LabRuleW}%
+          \fbox{\rule{0pt}{\dimexpr\paperheight-2\LabPhysFrameInset-2\fboxrule\relax}%
+                \rule{\dimexpr\paperwidth-2\LabPhysFrameInset-2\fboxrule\relax}{0pt}}}}%
+    \fi}
+\fi
+\ExplSyntaxOn
+\newcommand{\Lab@physauthors}{%
+  \exp_args:NNno \seq_set_split:Nnn \l_tmpa_seq { \and } { \@author }
+  \seq_map_indexed_inline:Nn \l_tmpa_seq { ##1.\enspace ##2 \par }}
+\ExplSyntaxOff
+\newcommand{\Lab@physcover}{%
+  \ifLab@physword
+    \vspace*{\fill}
+    \includegraphics[height=\LabTitleLogoH]{nu-logo-black.pdf}\par\bigskip
+    {\LARGE\bfseries Laboratory Report \LabExperiment\par}\medskip
+    {\Large\bfseries\@title\par}\bigskip
+    \LabIfSet{\LabSection}{Section \LabSection\par\medskip}%
+    \LabIfSet{\@author}{%
+      \begingroup\renewcommand{\and}{\par}\@author\par\endgroup\bigskip}%
+    \LabIfSet{\@date}{\Lab@dateprint{slash}{\@date}\par}%
+    \vspace*{\fill}
+  \else
+    {\Large\bfseries\LabUniversity\par}\medskip
+    {\large\bfseries\LabSchool\par}\bigskip
+    \includegraphics[height=\LabTitleLogoH]{nu-logo-black.pdf}\par\bigskip
+    \LabIfSet{\LabCourse}{\LabCourse\LabIfSet{\LabSection}{;\ \LabSection}\par}%
+    \LabIfSetOnlySection
+    \bigskip
+    \rule{\linewidth}{\LabRuleW}\par\medskip
+    {\LARGE\bfseries LABORATORY REPORT \LabExperiment\par}\medskip
+    {\large\bfseries\@title\par}\medskip
+    \rule{\linewidth}{\LabRuleW}\par\bigskip
+    \LabIfSet{\@author}{{\bfseries Student Name\par}\smallskip\Lab@physauthors\bigskip}%
+    \LabIfSet{\LabInstructor}{\textbf{LA in charge:}\ \LabInstructor\par}%
+    \vfill
+    \bfseries
+    \LabIfSet{\LabPerformed}{Performance Date : \Lab@dateprint{slash}{\LabPerformed}\par}%
+    \LabIfSet{\@date}{Submission Date : \Lab@dateprint{slash}{\@date}\par}%
+  \fi}
+
 \newcommand{\LabTitlePage}{%
   \begingroup
   \Lab@nofurnituretrue
   \thispagestyle{empty}%
   \setlength{\parindent}{0pt}\centering
+  \ifLab@phys\Lab@physcover\else
   \vspace*{0.30in}
   {\LARGE\bfseries\LabUniversity\par}
   \vspace{0.28in}
@@ -2452,6 +2538,7 @@
   % by that amount, and shrinking it 43.1pt past the original 0.4in goes
   % negative -- 0.4in - 43.1pt = -14.3pt = -0.2in.
   \vspace{-0.2in}
+  \fi
   \clearpage
   \ifLab@titlepagecounted\else\setcounter{page}{1}\fi
   \endgroup

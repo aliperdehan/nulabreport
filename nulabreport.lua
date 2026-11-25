@@ -154,6 +154,21 @@ local function readMeta(meta)
     local n = tonumber(pandoc.utils.stringify(meta.tablekeep))
     if n then KEEP_WHOLE_ROWS = n end
   end
+  -- PDF metadata from a folder is visible here even though pdfmd's latex-keys
+  -- map only the document's own front matter. Append to the generated preamble.
+  if meta['nulab-phys'] and FORMAT:match('latex') and meta.look then
+    local look = pandoc.utils.stringify(meta.look)
+    if look ~= 'latex' and look ~= 'word' then
+      error('PHYS161 look must be latex or word')
+    end
+    local headers = meta['header-includes']
+    if not headers then headers = pandoc.MetaList{}
+    elseif pandoc.utils.type(headers) ~= 'List' then headers = pandoc.MetaList{headers} end
+    headers:insert(pandoc.MetaBlocks{
+      pandoc.RawBlock('latex', '\\renewcommand{\\LabPhysLook}{' .. look .. '}')
+    })
+    meta['header-includes'] = headers
+  end
   -- A partial build (`pdfmd report#results`, a part's path: pdfmd sets
   -- `pdfmd-partial`) is for reading one section, so the cover -- the form
   -- block, the title page or the prelab title block -- is dropped (v1.27.6).
@@ -171,8 +186,8 @@ local function readMeta(meta)
       meta['title-meta'] = pandoc.MetaString(pandoc.utils.stringify(meta.title))
     end
     meta.title = nil
-    return meta
   end
+  return meta
 end
 
 --- Render a list of blocks to a LaTeX string.

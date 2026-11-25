@@ -18,6 +18,8 @@ latex-keys:
   id: LabStudentID          # the same macro; the Word forms label the field "ID"
   term: LabTerm
   headfont: LabHeadFontName   # running head font, biochem; empty = Algerian, else the body font in bold italic small capitals
+  # PHYS161 cover, typography and frame
+  look: LabPhysLook
   # slides (the `pres` mode, v1.33.0): the logo's form (full|shield|none) and corner
   slidelogo: LabSlideLogo
   slidelogopos: LabSlideLogoPos
