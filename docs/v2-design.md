@@ -1,0 +1,144 @@
+# nulabreport v2 and irspec.sty: design
+
+Draft for the author's review, 2026-11-25. Nothing here is built. Decisions are dated; open questions are in section 8 with a
+recommendation each. The evidence behind it (file inventories with `path:line`, the map of every macro in the plot code) is
+in Claude's notes as `survey-2026-11-25` and `plot-code-map-2026-11-25`; briefs for the executing agents quote what they need.
+
+## 1. Goals
+
+- The plot code lives once, in irspec, as `irspec.sty`; nulabreport depends on irspec, not the other way round. The generated
+  excerpt (`irspec-ir.sty`, `dependencies/make-irspec-excerpt.py`) disappears.
+- `irspec.sty` goes to CTAN by early 2027, so TeX Live 2027 ships it (and Overleaf some months later).
+- It works without Python or shell escape: plotting from CSV in any engine; instrument files and automatic peaks through
+  LuaLaTeX's Lua (after the spike in 5.4).
+- A lean repository: only what a report build needs is on TeX's search path.
+- v2.0.0 breaks compatibility with v1.x reports on purpose (the author, 2026-11-25). An old report is rebuilt by restoring a
+  v1 tag, or relinked with `scripts/relink.py`.
+
+## 2. Decided (the author, 2026-11-25)
+
+- `package/` layout; the TeX link points at `package/` only.
+- All plot code moves to irspec, with nothing kept twice (the six owners in 3.2).
+- The library (`chemicals.tex`, `nulab.bib`) merges with the pubchem tooling; pubchem is no longer untouchable.
+- `tools/` goes: the 15 forwarders and `tools/_superseded/` are deleted; `palleros_figs.py` moves to irspec; `tools/CLAUDE.md`
+  merges into the root CLAUDE.md and irspec's.
+- `backups/` (moved to the Trash 2026-11-25) and `_superseded/` are deleted; the two `.dotx` are in the author's Drive templates.
+- Tests and builds never write into the checkout.
+- Report folders are migrated by a small script whose docstring is its HOWTO.
+- TeX finds `irspec.sty` through irspec's link command and through nulabreport's kit fetching it from GitHub; CTAN later.
+- irspec's GUI follows the Colophon pattern (designed separately).
+- The physics mode is built on v1.x FIRST, before any of this (own small design, section 7, wave 0).
+
+## 3. irspec.sty
+
+### 3.1 What it contains
+
+Everything in the plot ranges of `nulabreport.sty` v1.33.3: the gel figure (3035-3230), section 15 (3946-5631: setup, peak
+labels, the kind registry, the six kinds, rendering, placement and `[H]` demotion, stacks, overlays, compare, stack pages and
+their page hooks), the common pdfmd picture protocol and the plot capture of section 15b, the bare-caption machinery (from
+1690-1772), the `landscape` environment (1377-1444) and the plot caption skip. The map shows that the "page" parts among these
+(placement, stack pages, bare captions) have no user outside the plot code, so they move whole. About 2,100 of 5,984 lines.
+
+### 3.2 The six things both packages use, one owner each
+
+| Thing | Owner | How the other side gets it |
+|---|---|---|
+| `\labsetup` dispatcher | nulabreport | irspec gets its own `\irspecsetup`; plots stop registering in `labsetup` |
+| `\LabIfSet` | nulabreport | its one plot use becomes etoolbox `\ifblank` |
+| `landscape` | irspec | nulabreport (snippets, handouts) uses irspec's |
+| caption skip | irspec (plot captions) | nulabreport's `captionskip` key sets it; the manual pair `\LabCaptionBegin/End` stays in nulabreport |
+| colours | each its own | the trace colour is an irspec key; nulabreport keeps `nuirred`/`nugold` and passes `nuirred` |
+| pdfmd cache wrapper | irspec | nulabreport's chemistry-scheme replay (chemfig) stays and calls it |
+
+### 3.3 Hooks (irspec's plain default; nulabreport fills them)
+
+- Before a float: default `\par`; nulabreport: `\LabEndWrap` (ends a side wrap, flushes deferred tables).
+- Side placement of a gel figure: default a plain full-width figure; nulabreport: its `sidefigure`.
+
+### 3.4 Names
+
+Public names stay as they are (`\irspectrum`, `\chromatogram`, `\labplot`, `\labstack`, `\labpanel`, `\labstackpage`, the
+`...page`/`...stack`/`...overlay`/`...compare` wrappers, `\gelfigure`, `\labdefineplotkind`, the kind names and keys).
+Internal names (`\Lab@...`, `\l__nulab_...`) become `\irspec@...` / expl3 module `irspec` in a separate rename step after the
+move, before CTAN. The v1 bug where the `headings` key overwrites `\Lab@hd`, a dimension the plot placement uses
+(`nulabreport.sty:1097-1099` vs `:4797`, `:4829-4844`), disappears with the split.
+
+### 3.5 Engines
+
+The core (CSV + explicit peaks, stacks, pages) works in pdfLaTeX, XeLaTeX and LuaLaTeX. Reading `.SPA`/`.jdx` and picking peaks
+in TeX (irspec roadmap 2b) uses LuaLaTeX's Lua, no shell escape; Overleaf's default compiler is pdfLaTeX, so the docs say to
+switch it. The pdfmd picture cache needs LuaTeX and pdfmd, as today.
+
+### 3.6 Where it lives, how TeX finds it
+
+- Source of truth: `irspec/tex/irspec.sty` (hand-maintained, MIT like irspec; CTAN accepts MIT). The wheel carries a copy in
+  `src/irspec/data/`; a test checks they are identical.
+- `irspec tex link` puts `tex/` into the user's TEXMFHOME; pdfmd fetches it for nulabreport's kit (pdfmd D135); CTAN later.
+- **Rule:** TEXMFHOME comes before TeX Live in TeX's search order, so a linked or fetched copy shadows a newer one from
+  TeX Live. Both the link command and the kit fetch ask `kpsewhich` which `irspec.sty` (and version) the distribution
+  already has, and stand aside when it is the same or newer; `irspec tex link --status` says which copy TeX uses.
+- irspec's Python stops preferring `nulabreport.sty` (today `session.py:389` probes it): standalone output always uses
+  `irspec.sty`; the house layout is reached through pdfmd and the kit. The emitters (`texout.py`, `spa_tool.py`, `gc_tool.py`,
+  `ir_organize.py`, which write `\labsetup{furniture=false, captions=bare}` and `landscape` today) switch to `\irspecsetup` in
+  the SAME wave that irspec takes ownership.
+
+## 4. nulabreport v2 layout
+
+```
+README.md  CLAUDE.md  CHANGELOG.md          (CHANGELOG from docs/; CLAUDE.md absorbs tools/CLAUDE.md)
+package/                                     <- the only folder linked into TeX's tree
+  nulabreport.sty  nulabreport.kit           (the sidecar's blocks folded into the kit: pdfmd D134)
+  metadata/    metadata.yaml  genchem-metadata.yaml  prelab-metadata.yaml  nulabreport.lua  nu-labreport.csl
+  library/     chemicals.tex  nulab.bib  pubchem/ (fetch, index, SDS, CRC; caches)
+  assets/  office/
+templates/   (gains preamble.tex)   examples/   docs/   scripts/ (install, update, pack, relink, generators)
+tests/       (from dependencies/: smoke test, fixtures, checks)   vendor/ (fonts, chemfig)
+```
+
+- The kit's paths are relative to the kit, so `metadata/` needs no pdfmd change; only folding the sidecar into
+  `nulabreport.kit` does (D134). Install scripts link `package/`, not the checkout.
+- Hygiene: `test_style_regressions.py` and `test_pack.py` write to a temp folder; `examples/build.sh` and the manual build in a
+  temp folder and copy the PDFs back; the smoke test drops the old `~/dev/python-projects/pdfmd.py` fallback; a test asserts
+  that nothing under `package/` but the package's own files can be found by `kpsewhich` (no `.aux`, `.tex` leftovers).
+- `scripts/relink.py`: repoints a report folder's links (`metadata.yaml`, `nulab.bib`, `nulabreport.lua`) to their v2 places;
+  dry run by default; the HOWTO is its docstring. `update.py`, `pack.py`, `smoke-hash.py` follow the new paths.
+
+## 5. Proof for every wave
+
+1. Each wave is ordered move (identical output), then rename (identical), then features; never mixed in one commit.
+2. Identical means the smoke test plus a pixel comparison of every example and every irspec standalone figure, before and after.
+3. **Each gate build proves which `.sty` TeX loaded**: its own TEXMFHOME or TEXINPUTS pointing at the worktree under test, and
+   the loaded paths read from the `.fls` recorder file. Otherwise a v2 build could silently load the author's installed v1
+   package and "match". The author's TeX link stays on v1 `main` until the switch commit of wave 3.
+4. The Lua spike before roadmap 2b: a ten-line LuaLaTeX file that opens a small binary with `io.open` and prints one byte; the
+   author compiles it on Overleaf with the LuaLaTeX compiler. Only if it works does 2b promise Overleaf.
+
+## 6. pdfmd
+
+- D134: a package's kit and sidecar are found beside its `.sty` or in its `pdfmd/` or `.pdfmd/` subfolder; the sidecar's
+  blocks may live in `<package>.kit` (today only a file named `.kit` is read).
+- D135: a kit may name dependencies (a GitHub release, version pinned) that pdfmd fetches at install time, never during a
+  build, honouring the stand-aside rule of 3.6.
+
+## 7. Waves
+
+| Wave | Repo | What | Version |
+|---|---|---|---|
+| 0 | nulabreport v1.x | Physics mode (own small design after the author's "best reports" download) | v1.34.x |
+| 1 | irspec | `tex/irspec.sty` from the plot ranges, hooks, `\irspecsetup`, emitters switched, `irspec tex link`; standalone identical | 0.4.0 |
+| 1' | pdfmd | D134, D135 (parallel with wave 1) | 3.34.x |
+| 2 | nulabreport v2 branch | Layout moves (identical), hygiene, `tools/` deleted, library merge, relink script | - |
+| 3 | nulabreport v2 branch | Loads `irspec.sty`, deletes its plot code (examples identical); the author's link switches | v2.0.0 |
+| 4 | irspec | Internal renames (identical), CTAN bundle: README, manual PDF, licence | 0.5.0 |
+| 5 | irspec | Lua readers and auto peaks in TeX (after the spike) | 0.6.0 |
+| 6 | both | Manual rewrite from the coverage table (331 items, 31 undocumented, 104 without example); irspec GUI design | - |
+
+## 8. Open questions (recommendation first)
+
+1. Public names: keep the `\lab...` names for CTAN (users and examples know them), or prefix all with `irspec`? Keep.
+2. Plot keys in reports: nulabreport's `\labsetup` forwards plot keys (`captions`, trace colour) to `\irspecsetup`, or reports
+   call `\irspecsetup` themselves? Forward: one setup command per report.
+3. The sidecar: fold into `nulabreport.kit` (D134 patch) or keep `nulabreport-pdfmd.yaml` in `package/pdfmd/` (works today)?
+   Fold: one file fewer.
+4. pubchem tooling inside `package/library/` (its JSON caches are invisible to TeX) or under `scripts/`? Inside: one subject.
+5. The Overleaf spike (5.4): the author compiles one file there.
