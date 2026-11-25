@@ -17,6 +17,12 @@ check an install is not stale.
 
 ---
 
+## v1.34.3 — 2026-11-25
+
+Add the PHYS161 Markdown template and teach `templates/new-report.sh` to
+start it. The report skeleton follows the marking rubric and marks where to
+put the IEEE references and raw data.
+
 ## v1.34.2 — 2026-11-25
 
 The PHYS161 office route reads the same look and cover fields as the PDF.

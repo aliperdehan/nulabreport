@@ -7,12 +7,14 @@
 #      bash templates/new-report.sh CHEM212L dummy ~/Downloads/LR7
 #      bash templates/new-report.sh CHEM220L empty ~/Downloads/LR3
 #
-#  COURSE   CHEM212L (orgchem) or CHEM220L (qca)
+#  COURSE   CHEM212L (orgchem), CHEM220L (qca), or PHYS161 (phys)
 #  dummy    placeholder prose and an example of each construct (the default)
 #  empty    the headings only, ready to write into
 #  DEST     the new report folder (must not exist, or be empty)
 #
-#  What you get is the layout the package expects of a report in parts:
+#  PHYS161 creates a single kit-based report.md. Use no variant for PHYS161.
+#
+#  The chemistry templates use the layout for a report in parts:
 #
 #      DEST/report.md          the scaffold: front matter only
 #      DEST/parts/             one file per section, in filename order
@@ -42,16 +44,26 @@ PKG="$(cd "$HERE/.." && pwd)"
 usage() { sed -n '2,29p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; }
 [ $# -ge 2 ] || { usage; exit 2; }
 COURSE="$1"; shift
-VARIANT=dummy
+VARIANT=""
 case "$1" in dummy|empty) VARIANT="$1"; shift ;; esac
 [ $# -eq 1 ] || { usage; exit 2; }
 DEST="$1"
 
-SRC="$HERE/$COURSE/parts-$VARIANT"
-[ -d "$SRC" ] || { echo "no such template: $COURSE/parts-$VARIANT (have: $(cd "$HERE" && ls -d */parts-* | tr '\n' ' '))" >&2; exit 2; }
 if [ -e "$DEST" ] && [ -n "$(ls -A "$DEST" 2>/dev/null)" ]; then
   echo "$DEST exists and is not empty; refusing to write into it" >&2; exit 1
 fi
+
+if [ "$COURSE" = PHYS161 ]; then
+  [ -z "$VARIANT" ] || { echo "PHYS161 has one template. Use PHYS161 DEST." >&2; exit 2; }
+  mkdir -p "$DEST"
+  cp "$HERE/PHYS161/report.md" "$DEST/report.md"
+  echo "created $DEST from PHYS161"
+  echo "next:  cd \"$DEST\" && pdfmd report.md"
+  exit 0
+fi
+VARIANT=${VARIANT:-dummy}
+SRC="$HERE/$COURSE/parts-$VARIANT"
+[ -d "$SRC" ] || { echo "no such template: $COURSE/parts-$VARIANT (have: CHEM212L, CHEM220L, PHYS161)" >&2; exit 2; }
 
 mkdir -p "$DEST/parts" "$DEST/metadata"
 cp "$SRC/report.md" "$DEST/report.md"
@@ -62,5 +74,7 @@ for f in metadata.yaml nulab.bib nulabreport.lua chemicals.tex; do
 done
 
 echo "created $DEST from $COURSE/parts-$VARIANT"
-ls -1 "$DEST/parts" | sed 's/^/    parts\//'
+for part in "$DEST"/parts/*.md; do
+  printf '    parts/%s\n' "${part##*/}"
+done
 echo "next:  cd \"$DEST\" && pdfmd report         (pdfmd report#introduction for one part)"
