@@ -1,7 +1,7 @@
 # nulabreport v2 and irspec.sty: design
 
-Draft for the author's review, 2026-11-25. Nothing here is built. Decisions are dated; open questions are in section 8 with a
-recommendation each. The evidence behind it (file inventories with `path:line`, the map of every macro in the plot code) is
+Approved by the author, 2026-11-25 (section 8 settled). Nothing here is built yet. Decisions are dated; section 8 lists the
+questions that were open, with their answers. The evidence behind it (file inventories with `path:line`, the map of every macro in the plot code) is
 in Claude's notes as `survey-2026-11-25` and `plot-code-map-2026-11-25`; briefs for the executing agents quote what they need.
 
 ## 1. Goals
@@ -133,12 +133,12 @@ tests/       (from dependencies/: smoke test, fixtures, checks)   vendor/ (fonts
 | 5 | irspec | Lua readers and auto peaks in TeX (after the spike) | 0.6.0 |
 | 6 | both | Manual rewrite from the coverage table (331 items, 31 undocumented, 104 without example); irspec GUI design | - |
 
-## 8. Open questions (recommendation first)
+## 8. Settled questions (the author, 2026-11-25: "good" to every recommendation)
 
-1. Public names: keep the `\lab...` names for CTAN (users and examples know them), or prefix all with `irspec`? Keep.
-2. Plot keys in reports: nulabreport's `\labsetup` forwards plot keys (`captions`, trace colour) to `\irspecsetup`, or reports
-   call `\irspecsetup` themselves? Forward: one setup command per report.
-3. The sidecar: fold into `nulabreport.kit` (D134 patch) or keep `nulabreport-pdfmd.yaml` in `package/pdfmd/` (works today)?
-   Fold: one file fewer.
-4. pubchem tooling inside `package/library/` (its JSON caches are invisible to TeX) or under `scripts/`? Inside: one subject.
-5. The Overleaf spike (5.4): the author compiles one file there.
+1. Public names: the `\lab...` names stay for CTAN; only internal names get the `irspec` prefix.
+2. Plot keys in reports: nulabreport's `\labsetup` forwards plot keys (`captions`, trace colour) to `\irspecsetup`, so a
+   report has one setup command.
+3. The sidecar folds into `nulabreport.kit` (pdfmd D134).
+4. The pubchem tooling lives in `package/library/` (its JSON caches are invisible to TeX).
+5. The Overleaf spike passed: with the LuaLaTeX compiler, Lua's `io.open` read a binary file ("Read: 137 80 78 71"), so the
+   Lua readers (wave 5) can promise Overleaf, with LuaLaTeX selected.
