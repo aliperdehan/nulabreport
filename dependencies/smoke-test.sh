@@ -469,6 +469,17 @@ else
     cat "$WORK/phys-kit.out"
     fail "could not find the PHYS161 kit mode"
   fi
+  ORGCHEM="$WORK/orgchem-cover"
+  mkdir -p "$ORGCHEM"
+  cp "$HERE/templates/CHEM212L/report.md" "$ORGCHEM/"
+  if (cd "$ORGCHEM" &&
+      "${SPDFMD[@]}" "${NOCACHE[@]}" --kit nulabreport:orgchem --no-stamp --no-backup report.md -o report.pdf) \
+      > "$ORGCHEM/build.log" 2>&1; then
+    pass "orgchem kit produces the reference title page for the PHYS161 check"
+  else
+    cat "$ORGCHEM/build.log"
+    fail "orgchem reference title page build"
+  fi
   for look in latex word; do
     PHYS="$WORK/phys-$look"
     mkdir -p "$PHYS/.pdfmd"
@@ -477,8 +488,8 @@ else
     if (cd "$PHYS" &&
         "${SPDFMD[@]}" "${NOCACHE[@]}" --no-stamp --no-backup report.md -o report.pdf &&
         "${SPDFMD[@]}" --no-stamp --no-backup report.md --to docx -o report.docx) > "$PHYS/build.log" 2>&1 \
-       && python3 "$HERE/dependencies/check_phys.py" "$PHYS" "$look"; then
-      pass "PHYS161 $look cover, headings, fonts, frame and IEEE references in PDF and DOCX"
+       && python3 "$HERE/dependencies/check_phys.py" "$PHYS" "$look" "$ORGCHEM/report.pdf"; then
+      pass "PHYS161 $look cover placement, headings, fonts, frame and IEEE references in PDF and DOCX"
     else
       cat "$PHYS/build.log"
       fail "PHYS161 $look build or output check"

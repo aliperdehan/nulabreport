@@ -17,6 +17,13 @@ check an install is not stale.
 
 ---
 
+## v1.34.7 — 2026-11-25
+
+Align the first line of the PHYS161 LaTeX-look PDF cover with the organic
+chemistry title page. Share its opening spacer and account for the smaller
+article's first-line metrics. The smoke test compares both title pages
+within 1 pt and checks the approved Word-look and LaTeX date positions.
+
 ## v1.34.6 — 2026-11-25
 
 Clear sample paragraphs and author metadata from the PHYS161 Word reference.

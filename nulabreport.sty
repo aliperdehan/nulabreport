@@ -12,7 +12,7 @@
 %  Manual: texdoc nulabreport  (or docs/nulabreport-manual.pdf in this package)
 % ==============================================================================
 \NeedsTeXFormat{LaTeX2e}
-\ProvidesPackage{nulabreport}[2026/11/25 v1.34.6 NU chemistry lab-report house style]
+\ProvidesPackage{nulabreport}[2026/11/25 v1.34.7 NU chemistry lab-report house style]
 
 % ---------------------------------------------------------------------------
 %  Course options. Each one only picks the right-hand half of the footer
@@ -2379,6 +2379,8 @@
 \ExplSyntaxOff
 \newcommand{\role}[1]{\,\textbf{\footnotesize(#1)}}
 \newlength{\LabTitleLogoH}\setlength{\LabTitleLogoH}{0.88in}
+% The organic-chemistry title page's opening spacer, shared by PHYS161 LaTeX.
+\newlength{\Lab@TitleTopSpace}\setlength{\Lab@TitleTopSpace}{0.30in}
 
 % one comma-separated field, one name per line
 \ExplSyntaxOn
@@ -2464,6 +2466,10 @@
     \LabIfSet{\@date}{\Lab@dateprint{slash}{\@date}\par}%
     \vspace*{\fill}
   \else
+    % Compensate for the 10 pt article's smaller first-line spacing and
+    % different font metrics: pdftotext -bbox puts the CHEM212L template's
+    % university line at 114.72 bp and PHYS161 with the shared spacer at 105.18 bp.
+    \vspace*{\dimexpr\Lab@TitleTopSpace+9.5bp\relax}
     {\Large\bfseries\LabUniversity\par}\medskip
     {\large\bfseries\LabSchool\par}\bigskip
     \includegraphics[height=\LabTitleLogoH]{nu-logo-black.pdf}\par\bigskip
@@ -2488,7 +2494,7 @@
   \thispagestyle{empty}%
   \setlength{\parindent}{0pt}\centering
   \ifLab@phys\Lab@physcover\else
-  \vspace*{0.30in}
+  \vspace*{\Lab@TitleTopSpace}
   {\LARGE\bfseries\LabUniversity\par}
   \vspace{0.28in}
   {\large\bfseries\LabSchool\par}

@@ -22,6 +22,11 @@ COVER = {
     "word": ("Laboratory Report 3", "Section 1PLb", "Student One", "Student Two", "20/10/2026"),
 }
 
+# pdftotext bounding-box tops, in PDF points from the top of the A4 fixture.
+# Measured on the approved v1.34.6 Word cover and LaTeX date block.
+WORD_LINE_TOPS = (404.92, 432.03, 461.47, 479.40, 491.36, 515.27)
+LATEX_DATE_TOPS = (746.65, 758.60)
+
 
 def check_text(text, expected):
     text = " ".join(text.split())
@@ -29,10 +34,30 @@ def check_text(text, expected):
         assert line in text, f"missing {line!r}"
 
 
-def check_pdf(path, look):
+def cover_line_tops(path):
+    command = ["pdftotext", "-f", "1", "-l", "1", "-bbox-layout", str(path), "-"]
+    page = ET.fromstring(subprocess.check_output(command)).find(".//{*}page")
+    return sorted(float(line.get("yMin")) for line in page.findall(".//{*}line"))
+
+
+def check_cover_position(path, look, orgchem):
+    tops = cover_line_tops(path)
+    if look == "latex":
+        reference = cover_line_tops(orgchem)[0]
+        assert abs(tops[0] - reference) <= 1, (look, "first line", tops[0], reference)
+        tops, expected = tops[-2:], LATEX_DATE_TOPS
+    else:
+        expected = WORD_LINE_TOPS
+    assert len(tops) == len(expected) and all(abs(y - target) <= 1 for y, target in zip(tops, expected)), (
+        look, "cover line positions", tops, expected
+    )
+
+
+def check_pdf(path, look, orgchem):
     command = ["pdftotext", "-enc", "UTF-8", "-eol", "unix", "-layout", str(path), "-"]
     cover, body = subprocess.check_output(command, text=True, encoding="utf-8").split("\f", 1)
     check_text(cover, (*COVER[look], "Horizontal Projectile Motion"))
+    check_cover_position(path, look, orgchem)
     check_text(body, ("1 Objectives", "3 Data Analysis", "3.1 Theory",
                       "3.2 Error propagation", "(3.1)", "Average", "CV (%)",
                       "Measured range by trial."))
@@ -79,6 +104,6 @@ def check_docx(path, look):
 
 
 if __name__ == "__main__":
-    folder, look = Path(sys.argv[1]), sys.argv[2]
-    check_pdf(folder / "report.pdf", look)
+    folder, look, orgchem = Path(sys.argv[1]), sys.argv[2], Path(sys.argv[3])
+    check_pdf(folder / "report.pdf", look, orgchem)
     check_docx(folder / "report.docx", look)
