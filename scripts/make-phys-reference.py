@@ -56,7 +56,9 @@ def document(text):
     text = replace_once(text, r"<w:headerReference\b[^>]*/>", "")
     text = replace_once(text, r"<w:pgMar\b[^>]*/>",
                         lambda match: f'{match[0]}<w:pgBorders w:offsetFrom="page">{sides}</w:pgBorders>')
-    return replace_once(text, r"</w:sectPr>", "<w:titlePg/></w:sectPr>")
+    # The cover has its own unnumbered section. Let the body footer appear
+    # from its first page and let its page numbering continue from the cover.
+    return replace_once(text, r"<w:pgNumType\b[^>]*/>", "")
 
 
 def footer(text):

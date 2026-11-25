@@ -35,7 +35,6 @@ by-option:
       NULAB-HEADFONT: "$headfont$"
   phys:
     reference-doc: nulabreport-phys-reference.dotx
-    title-page: true
     styles: {Heading1: Heading1, Heading2: Heading2, Heading3: Heading3}
     # The profile sets these custom properties from the merged look metadata.
     # pdfmd applies the substitutions to the final ZIP after Pandoc writes it.

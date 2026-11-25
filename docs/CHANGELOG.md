@@ -17,6 +17,14 @@ check an install is not stale.
 
 ---
 
+## v1.34.8 — 2026-11-25
+
+Give PHYS161 DOCX covers their own unnumbered section. The Word look uses
+Word's vertical centring. The LaTeX look takes its top margin from the PDF's
+first-line measurement and keeps both bold dates in an editable floating
+table anchored to the bottom margin. Check both sections and the date
+placement in the generated DOCX XML.
+
 ## v1.34.7 — 2026-11-25
 
 Align the first line of the PHYS161 LaTeX-look PDF cover with the organic

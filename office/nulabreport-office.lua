@@ -101,13 +101,12 @@ local function paragraph(runs, props)
     ppr = ppr .. string.format('<w:pBdr><w:%s w:val="single" w:sz="4" w:space="1" w:color="auto"/></w:pBdr>', props.rule)
   end
   if props.tab then ppr = ppr .. string.format('<w:tabs><w:tab w:val="left" w:pos="%d"/></w:tabs>', props.tab) end
-  if props.height then   -- an empty paragraph of exactly this height (pt): a gap
-    ppr = ppr .. string.format('<w:spacing w:before="0" w:after="0" w:line="%d" w:lineRule="exact"/>', props.height * 20)
-  else
-    ppr = ppr .. string.format('<w:spacing w:before="%d" w:after="%d"/>', (props.before or 0) * 20, (props.after or 0) * 20)
-  end
+  local leading = props.height and string.format(' w:line="%d" w:lineRule="exact"', props.height * 20) or ""
+  ppr = ppr .. string.format('<w:spacing w:before="%d" w:after="%d"%s/>',
+    (props.before or 0) * 20, (props.after or 0) * 20, leading)
   if props.indent then ppr = ppr .. string.format('<w:ind w:left="%d" w:right="%d"/>', props.indent, props.indent) end
   if props.jc then ppr = ppr .. string.format('<w:jc w:val="%s"/>', props.jc) end
+  if props.section then ppr = ppr .. props.section end
   return "<w:p><w:pPr>" .. ppr .. "</w:pPr>" .. (type(runs) == "table" and table.concat(runs) or runs) .. "</w:p>"
 end
 
@@ -314,6 +313,42 @@ local function cover(meta, preamble, helpers)
   return blocks
 end
 
+-- The PHYS161 reference's A4 dimensions and 1 in margins, in twips.
+local PHYS_PAGE_WIDTH, PHYS_PAGE_HEIGHT, PHYS_MARGIN = 11906, 16838, 1440
+
+local function phys_cover_end(word)
+  -- The v1.34.7 LaTeX cover's university line starts at 114.68 PDF points
+  -- (pdftotext -bbox). Give the first Word line box the same page origin.
+  local top = word and PHYS_MARGIN or 2294
+  local edges = {}
+  for _, edge in ipairs({"top", "left", "bottom", "right"}) do
+    -- Same half-point rule and 24 pt page-edge inset as the PHYS161 reference.
+    edges[#edges + 1] = string.format('<w:%s w:val="nil" w:sz="4" w:space="24" w:color="000000"/>', edge)
+  end
+  local section = string.format(
+    '<w:sectPr><w:type w:val="nextPage"/><w:pgSz w:w="%d" w:h="%d"/>' ..
+    '<w:pgMar w:top="%d" w:right="%d" w:bottom="%d" w:left="%d" w:header="0" w:footer="0" w:gutter="0"/>' ..
+    '<w:pgBorders w:offsetFrom="page">%s</w:pgBorders><w:vAlign w:val="%s"/></w:sectPr>',
+    PHYS_PAGE_WIDTH, PHYS_PAGE_HEIGHT, top, PHYS_MARGIN, PHYS_MARGIN, PHYS_MARGIN,
+    table.concat(edges), word and "center" or "top")
+  -- The section break needs a paragraph. Use the minimum nonzero line height
+  -- (one twip) so the empty paragraph scarcely affects vertical centring.
+  return xml(paragraph("", {height = 1 / 20, section = section}))
+end
+
+local function phys_date_table(dates)
+  local width = PHYS_PAGE_WIDTH - 2 * PHYS_MARGIN
+  -- An editable floating table sits on the lower text margin, with no cell
+  -- padding. The PDF date baselines are 11.96 pt apart (10 pt article).
+  return xml(string.format(
+    '<w:tbl><w:tblPr><w:tblpPr w:horzAnchor="margin" w:vertAnchor="margin" w:tblpXSpec="center" w:tblpYSpec="bottom"/>' ..
+    '<w:tblW w:w="%d" w:type="dxa"/><w:tblLayout w:type="fixed"/>' ..
+    '<w:tblCellMar><w:top w:w="0" w:type="dxa"/><w:left w:w="0" w:type="dxa"/>' ..
+    '<w:bottom w:w="0" w:type="dxa"/><w:right w:w="0" w:type="dxa"/></w:tblCellMar></w:tblPr>' ..
+    '<w:tblGrid><w:gridCol w:w="%d"/></w:tblGrid><w:tr><w:tc><w:tcPr><w:tcW w:w="%d" w:type="dxa"/>' ..
+    '</w:tcPr>%s</w:tc></w:tr></w:tbl>', width, width, width, table.concat(dates)))
+end
+
 -- PHYS161 reports shown by the author, 2026-11-25. The cover uses the PDF's
 -- article type scale and existing NU mark (0.88 in high).
 local function phys_cover(meta, preamble, word)
@@ -370,12 +405,16 @@ local function phys_cover(meta, preamble, word)
     if instructor ~= "" then line("LA in charge: " .. instructor, nil, {before = 12}) end
     local performed = slash_date(field("performed", "LabPerformed"))
     local dates = {}
-    if performed ~= "" then dates[#dates + 1] = run("Performance Date : " .. performed, bold) end
-    if performed ~= "" and submitted ~= "" then dates[#dates + 1] = "<w:r><w:br/></w:r>" end
-    if submitted ~= "" then dates[#dates + 1] = run("Submission Date : " .. submitted, bold) end
-    if #dates > 0 then blocks[#blocks + 1] = xml(paragraph(dates, {jc = "center", bottom = true})) end
+    local date_layout = {jc = "center", height = 12}
+    if performed ~= "" then
+      dates[#dates + 1] = paragraph(run("Performance Date : " .. performed, bold), date_layout)
+    end
+    if submitted ~= "" then
+      dates[#dates + 1] = paragraph(run("Submission Date : " .. submitted, bold), date_layout)
+    end
+    if #dates > 0 then blocks[#blocks + 1] = phys_date_table(dates) end
   end
-  blocks[#blocks + 1] = xml('<w:p><w:r><w:br w:type="page"/></w:r></w:p>')
+  blocks[#blocks + 1] = phys_cover_end(word)
   return blocks
 end
 

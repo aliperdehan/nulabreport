@@ -83,7 +83,62 @@ def check_pdf(path, look, orgchem):
                 assert frame_sides == [look == "word"] * 2, (look, page.page_number, axis)
 
 
-def check_docx(path, look):
+def check_docx_cover(body, look, pdf):
+    cover_break = body.find("w:p/w:pPr/w:sectPr", NS)
+    body_section = body.find("w:sectPr", NS)
+    assert cover_break is not None and body_section is not None, "missing cover/body sections"
+    val = f"{{{WORD}}}val"
+    assert cover_break.find("w:type", NS).get(val) == "nextPage"
+    assert cover_break.find("w:vAlign", NS).get(val) == ("center" if look == "word" else "top")
+    assert body_section.find("w:vAlign", NS) is None, "cover alignment leaked into the body"
+    assert body_section.find("w:titlePg", NS) is None, "body's first page footer is suppressed"
+    assert body_section.find("w:pgNumType[@w:start]", NS) is None, "body numbering restarts"
+    assert cover_break.find("w:footerReference", NS) is None, "cover has a page number"
+    assert body_section.find("w:footerReference[@w:type='default']", NS) is not None
+    assert cover_break.find("w:pgSz", NS).attrib == body_section.find("w:pgSz", NS).attrib
+    margin = cover_break.find("w:pgMar", NS)
+    for side in ("left", "right", "bottom"):
+        assert margin.get(f"{{{WORD}}}{side}") == "1440"
+    for section in (cover_break, body_section):
+        border = section.find("w:pgBorders", NS)
+        border_style = "single" if look == "word" else "nil"
+        assert [side.get(val) for side in border] == [border_style] * 4
+        assert section.find("w:headerReference", NS) is None, "chemistry letterhead"
+
+    cover = []
+    for element in body:
+        if element.find("w:pPr/w:sectPr", NS) is cover_break:
+            break
+        cover.append(element)
+    assert any(element.find(".//w:drawing", NS) is not None for element in cover), "missing cover logo"
+    assert all(element.find(".//w:br[@w:type='page']", NS) is None for element in cover)
+    tables = [element for element in cover if element.tag == f"{{{WORD}}}tbl"]
+    if look == "word":
+        assert margin.get(f"{{{WORD}}}top") == "1440", "uneven margins on centered cover"
+        assert not tables, "Word look should have only the inline submission date"
+        return
+
+    top = int(margin.get(f"{{{WORD}}}top")) / 20
+    assert abs(top - cover_line_tops(pdf)[0]) <= 1, ("DOCX first-line origin", top)
+    assert cover[0].find("w:pPr/w:spacing", NS).get(f"{{{WORD}}}before") == "0"
+    assert cover[0].find("w:r/w:t", NS).text == "Nazarbayev University"
+    date_table, = tables
+    assert date_table is cover[-1], "date table is outside the end of the cover"
+    anchor = date_table.find("w:tblPr/w:tblpPr", NS)
+    for attr, value in (("horzAnchor", "margin"), ("vertAnchor", "margin"),
+                        ("tblpXSpec", "center"), ("tblpYSpec", "bottom")):
+        assert anchor.get(f"{{{WORD}}}{attr}") == value, anchor.attrib
+    dates = date_table.findall("w:tr/w:tc/w:p", NS)
+    assert len(dates) == 2, "the two dates must have their own lines"
+    for date, expected in zip(dates, COVER["latex"][-2:]):
+        assert date.find("w:r/w:t", NS).text == expected
+        assert date.find("w:r/w:rPr/w:b", NS) is not None, f"{expected} is not bold"
+        spacing = date.find("w:pPr/w:spacing", NS)
+        assert spacing.get(f"{{{WORD}}}lineRule") == "exact" and spacing.get(f"{{{WORD}}}line") == "240"
+    assert all(element.find(".//w:framePr", NS) is None for element in cover), "obsolete cover frame"
+
+
+def check_docx(path, look, pdf):
     with ZipFile(path) as archive:
         assert archive.testzip() is None
         doc = ET.fromstring(archive.read("word/document.xml"))
@@ -91,19 +146,15 @@ def check_docx(path, look):
         fonts = ET.fromstring(archive.read("word/fontTable.xml"))
     text = " ".join(node.text or "" for node in doc.findall(".//w:t", NS))
     check_text(text, (*COVER[look], "1 Objectives", "3.1 Theory", "[1]", "[2]"))
-    assert doc.find(".//w:drawing", NS) is not None, "missing cover logo or figure"
+    check_docx_cover(doc.find("w:body", NS), look, pdf)
     default = styles.find("w:docDefaults/w:rPrDefault/w:rPr/w:rFonts", NS)
     face = "Latin Modern Roman" if look == "latex" else "Times New Roman"
     assert default.attrib[f"{{{WORD}}}ascii"] == face
     alias = fonts.find(".//w:font[@w:name='Latin Modern Roman']/w:altName", NS)
     assert alias.attrib[f"{{{WORD}}}val"] == "Times New Roman"
-    border = doc.find(".//w:sectPr/w:pgBorders", NS)
-    border_style = "single" if look == "word" else "nil"
-    assert [side.attrib[f"{{{WORD}}}val"] for side in border] == [border_style] * 4
-    assert doc.find(".//w:sectPr/w:headerReference", NS) is None, "chemistry letterhead"
 
 
 if __name__ == "__main__":
     folder, look, orgchem = Path(sys.argv[1]), sys.argv[2], Path(sys.argv[3])
     check_pdf(folder / "report.pdf", look, orgchem)
-    check_docx(folder / "report.docx", look)
+    check_docx(folder / "report.docx", look, folder / "report.pdf")
