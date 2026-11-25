@@ -17,6 +17,18 @@ check an install is not stale.
 
 ---
 
+## v1.34.9 — 2026-11-25
+
+Balance the PHYS161 LaTeX-look cover instead of fixing its top. v1.34.7 put
+the first line at the organic chemistry title page's height, but the physics
+block is shorter, so it ended near the middle of the page above a large empty
+gap. The space above the block now stretches at 0.31 of the fill before the
+dates. On the sample, the gap above the first line is 0.62 of the gap between
+the block and the dates, the same as on the CHEM212L title page. The
+LaTeX-look DOCX cover moves its top margin to the new first line (169.1 pt;
+Word has no stretch). The smoke test compares the two covers' balance instead
+of their first lines.
+
 ## v1.34.8 — 2026-11-25
 
 Give PHYS161 DOCX covers their own unnumbered section. The Word look uses

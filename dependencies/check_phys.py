@@ -26,6 +26,9 @@ COVER = {
 # Measured on the approved v1.34.6 Word cover and LaTeX date block.
 WORD_LINE_TOPS = (404.92, 432.03, 461.47, 479.40, 491.36, 515.27)
 LATEX_DATE_TOPS = (746.65, 758.60)
+# The LaTeX look balances its block like the CHEM212L title page (0.62 on both
+# at v1.34.9); a fixed top that ignores the block's length drifts well outside.
+BALANCE_TOLERANCE = 0.03
 
 
 def check_text(text, expected):
@@ -40,11 +43,20 @@ def cover_line_tops(path):
     return sorted(float(line.get("yMin")) for line in page.findall(".//{*}line"))
 
 
+def cover_balance(path):
+    """The gap above the first line over the gap between the block and the dates."""
+    command = ["pdftotext", "-f", "1", "-l", "1", "-bbox-layout", str(path), "-"]
+    page = ET.fromstring(subprocess.check_output(command)).find(".//{*}page")
+    lines = sorted((float(line.get("yMin")), float(line.get("yMax"))) for line in page.findall(".//{*}line"))
+    gap = max(lines[i + 1][0] - lines[i][1] for i in range(len(lines) - 1))
+    return lines[0][0] / gap
+
+
 def check_cover_position(path, look, orgchem):
     tops = cover_line_tops(path)
     if look == "latex":
-        reference = cover_line_tops(orgchem)[0]
-        assert abs(tops[0] - reference) <= 1, (look, "first line", tops[0], reference)
+        balance, reference = cover_balance(path), cover_balance(orgchem)
+        assert abs(balance - reference) <= BALANCE_TOLERANCE, (look, "cover balance", balance, reference)
         tops, expected = tops[-2:], LATEX_DATE_TOPS
     else:
         expected = WORD_LINE_TOPS

@@ -317,9 +317,10 @@ end
 local PHYS_PAGE_WIDTH, PHYS_PAGE_HEIGHT, PHYS_MARGIN = 11906, 16838, 1440
 
 local function phys_cover_end(word)
-  -- The v1.34.7 LaTeX cover's university line starts at 114.68 PDF points
-  -- (pdftotext -bbox). Give the first Word line box the same page origin.
-  local top = word and PHYS_MARGIN or 2294
+  -- The v1.34.9 LaTeX cover's university line starts at 169.11 PDF points on
+  -- the PHYS161 sample (pdftotext -bbox). Word has no stretch to balance the
+  -- block with, so the first Word line box gets that page origin.
+  local top = word and PHYS_MARGIN or 3382
   local edges = {}
   for _, edge in ipairs({"top", "left", "bottom", "right"}) do
     -- Same half-point rule and 24 pt page-edge inset as the PHYS161 reference.

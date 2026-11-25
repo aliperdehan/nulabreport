@@ -12,7 +12,7 @@
 %  Manual: texdoc nulabreport  (or docs/nulabreport-manual.pdf in this package)
 % ==============================================================================
 \NeedsTeXFormat{LaTeX2e}
-\ProvidesPackage{nulabreport}[2026/11/25 v1.34.8 NU chemistry lab-report house style]
+\ProvidesPackage{nulabreport}[2026/11/25 v1.34.9 NU chemistry lab-report house style]
 
 % ---------------------------------------------------------------------------
 %  Course options. Each one only picks the right-hand half of the footer
@@ -2466,10 +2466,12 @@
     \LabIfSet{\@date}{\Lab@dateprint{slash}{\@date}\par}%
     \vspace*{\fill}
   \else
-    % Compensate for the 10 pt article's smaller first-line spacing and
-    % different font metrics: pdftotext -bbox puts the CHEM212L template's
-    % university line at 114.72 bp and PHYS161 with the shared spacer at 105.18 bp.
-    \vspace*{\dimexpr\Lab@TitleTopSpace+9.5bp\relax}
+    % Balance the block between the top and the dates instead of fixing its
+    % top: the stretch above it is 0.31 of the \vfill below it. On the PHYS161
+    % sample, the gap above the first line is 0.62 of the gap between the block
+    % and the dates, as on the CHEM212L title page, and the block moves with
+    % its length (more students) instead of leaving the gap below to grow.
+    \vspace*{\stretch{0.31}}
     {\Large\bfseries\LabUniversity\par}\medskip
     {\large\bfseries\LabSchool\par}\bigskip
     \includegraphics[height=\LabTitleLogoH]{nu-logo-black.pdf}\par\bigskip
