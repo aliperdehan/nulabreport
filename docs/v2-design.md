@@ -77,6 +77,11 @@ switch it. The pdfmd picture cache needs LuaTeX and pdfmd, as today.
 - **Rule:** TEXMFHOME comes before TeX Live in TeX's search order, so a linked or fetched copy shadows a newer one from
   TeX Live. Both the link command and the kit fetch ask `kpsewhich` which `irspec.sty` (and version) the distribution
   already has, and stand aside when it is the same or newer; `irspec tex link --status` says which copy TeX uses.
+- **Older copies on Overleaf (side agent's note, 2026-11-25):** Overleaf updates TeX Live about once a year, while irspec's
+  Python (and the GUI's "copy the TeX code") changes with every release. So, from the first CTAN upload: public macros and
+  keys are only ever added, never changed or removed (a retired one keeps working); exported TeX asks for the version it
+  needs (`\usepackage{irspec}[YYYY/MM/DD]`, so an older copy warns); and the export can include its own `irspec.sty` to
+  upload beside the code (a file in the project wins over TeX Live's copy).
 - irspec's Python stops preferring `nulabreport.sty` (today `session.py:389` probes it): standalone output always uses
   `irspec.sty`; the house layout is reached through pdfmd and the kit. The emitters (`texout.py`, `spa_tool.py`, `gc_tool.py`,
   `ir_organize.py`, which write `\labsetup{furniture=false, captions=bare}` and `landscape` today) switch to `\irspecsetup` in
