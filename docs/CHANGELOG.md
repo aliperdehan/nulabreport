@@ -17,6 +17,12 @@ check an install is not stale.
 
 ---
 
+## v1.34.0 — 2026-11-25
+
+Bundle the unchanged IEEE Reference Guide CSL (11.29.2023, CC BY-SA 3.0).
+The installers register both citation styles, and the prelab continues to
+select IEEE. The packer and release updater already include root package files.
+
 ## v1.33.3 — 2026-11-24
 
 Pre-edit state: commit `82a5c81`. **A slide's hazard table is set in `\footnotesize`.**

@@ -35,9 +35,7 @@ monofont: "JetBrains Mono"
 # there is nothing at the bottom of a pre-lab page to clear.
 geometry:
   - margin=1in
-# Deliberately NOT nu-labreport.csl (the house default for full reports):
-# this specific document already chose ieee.csl (2026-09-14 session) and
-# migrating packages is not a reason to silently also change citation style.
+# IEEE is bundled with nulabreport and available through the kit or installer.
 csl: ieee.csl
 # Same shared nulab.bib as metadata.yaml above -- but a pre-lab cites the
 # plain generic `pubchem`/`crc97` keys in it (simple "sourced from PubChem" /

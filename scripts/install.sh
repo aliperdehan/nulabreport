@@ -3,10 +3,10 @@
 #  nulabreport — installer
 #
 #  Makes this folder visible to LaTeX and to pandoc, without copying anything
-#  into your TeX Live installation. Two symlinks, that is all:
+#  into your TeX Live installation. The links it makes:
 #
 #     $TEXMFHOME/tex/latex/nulabreport   ->  this folder
-#     <pandoc data dir>/csl/nu-labreport.csl  ->  the CSL in this folder
+#     <pandoc data dir>/csl/{nu-labreport,ieee}.csl  ->  the CSLs in this folder
 #
 #  Everything stays here, so this folder remains the single source of truth:
 #  put it under git, edit it, hand it to a classmate.
@@ -52,12 +52,17 @@ if [ -z "$PANDOC_DATA" ]; then
   esac
 fi
 CSLDIR="$PANDOC_DATA/csl"
-CSLLINK="$CSLDIR/nu-labreport.csl"
+CSL_FILES=(nu-labreport.csl ieee.csl)
 
 if [ "${1:-}" = "--uninstall" ]; then
   echo "Removing links (the files in $HERE are left alone)"
   [ -L "$TEXLINK" ] && rm "$TEXLINK" && ok "removed $TEXLINK"
-  [ -L "$CSLLINK" ] && rm "$CSLLINK" && ok "removed $CSLLINK"
+  for csl in "${CSL_FILES[@]}"; do
+    link="$CSLDIR/$csl"
+    if [ -L "$link" ] && [ "$(readlink "$link")" = "$HERE/$csl" ]; then
+      rm "$link" && ok "removed $link"
+    fi
+  done
   exit 0
 fi
 
@@ -77,14 +82,19 @@ else
 fi
 
 # --- 2. pandoc citation style ------------------------------------------------
-echo "Citation style"
+echo "Citation styles"
 mkdir -p "$CSLDIR"
-if [ -e "$CSLLINK" ] && [ ! -L "$CSLLINK" ]; then
-  bad "$CSLLINK exists and is not a symlink — move it aside first"
-else
-  ln -sfn "$HERE/nu-labreport.csl" "$CSLLINK"
-  ok "linked $CSLLINK"
-fi
+for csl in "${CSL_FILES[@]}"; do
+  link="$CSLDIR/$csl"
+  if [ -L "$link" ] && [ "$(readlink "$link")" = "$HERE/$csl" ]; then
+    ok "linked $link"
+  elif [ -e "$link" ] || [ -L "$link" ]; then
+    if cmp -s "$HERE/$csl" "$link"; then ok "$link already has the bundled style"
+    else bad "$link exists and differs from the bundled style — move it aside first"; fi
+  elif ln -s "$HERE/$csl" "$link"; then
+    ok "linked $link"
+  fi
+done
 
 # --- 3. verify ---------------------------------------------------------------
 echo
@@ -105,8 +115,10 @@ CHEM="$(kpsewhich chemicals.tex 2>/dev/null || true)"
 if [ -n "$CHEM" ]; then ok "LaTeX finds chemicals.tex (the compound library)"
 else note "chemicals.tex not found by kpsewhich"; fi
 
-if [ -e "$CSLLINK" ]; then ok "pandoc finds nu-labreport.csl"
-else bad "pandoc will not find nu-labreport.csl"; fi
+for csl in "${CSL_FILES[@]}"; do
+  if [ -e "$CSLDIR/$csl" ]; then ok "pandoc finds $csl"
+  else bad "pandoc will not find $csl"; fi
+done
 
 for tool in pandoc lualatex; do
   if command -v "$tool" >/dev/null 2>&1; then ok "$tool is installed"

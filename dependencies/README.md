@@ -19,7 +19,8 @@ bash dependencies/smoke-test.sh       # verify (builds and measures the output)
 
 | File | Why it is here |
 |---|---|
-| `../nu-labreport.csl` | The citation style, complete and self-contained. Never fetch a CSL from the web; this is the one. |
+| `../nu-labreport.csl` | The chemistry report citation style. |
+| `../ieee.csl` | IEEE Reference Guide version 11.29.2023, distributed under CC BY-SA 3.0. The CSL contains the contributor credits and license notice. |
 | `../nulabreport.sty` | The house style. No external downloads at build time. |
 | `../nulabreport.lua` | The pandoc filter. |
 | `../chemicals.tex`, `../nulab.bib` | Compound and source libraries. |

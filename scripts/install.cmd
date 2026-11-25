@@ -6,7 +6,7 @@ rem  Makes this folder visible to LaTeX and to pandoc, without copying anything
 rem  into your TeX Live installation:
 rem
 rem     %TEXMFHOME%\tex\latex\nulabreport          -> this folder
-rem     <pandoc data dir>\csl\nu-labreport.csl     -> the CSL in this folder
+rem     <pandoc data dir>\csl\{nu-labreport,ieee}.csl -> the CSLs in this folder
 rem
 rem  Each one is, in this order of preference:
 rem    1. a symbolic link (needs Windows "Developer Mode" or an administrator),
@@ -46,7 +46,6 @@ goto have_pandoc
 set "PANDOC_DATA=%APPDATA%\pandoc"
 :have_pandoc
 set "CSLDIR=%PANDOC_DATA%\csl"
-set "CSLLINK=%CSLDIR%\nu-labreport.csl"
 
 if "%UNINSTALL%"=="1" goto uninstall
 
@@ -67,10 +66,12 @@ call :place dir "%HERE%" "%TEXLINK%"
 if errorlevel 1 set "FAILED=1"
 
 rem --- 2. pandoc citation style -----------------------------------------------
-echo Citation style
+echo Citation styles
 if not exist "%CSLDIR%\" mkdir "%CSLDIR%"
-call :place file "%HERE%\nu-labreport.csl" "%CSLLINK%"
-if errorlevel 1 set "FAILED=1"
+for %%C in (nu-labreport.csl ieee.csl) do (
+  call :place file "%HERE%\%%C" "%CSLDIR%\%%C"
+  if errorlevel 1 set "FAILED=1"
+)
 
 rem --- 3. verify (from a neutral folder, so the current folder cannot help) ---
 echo.
@@ -95,9 +96,14 @@ if defined FOUND echo   ok   LaTeX finds chemicals.tex ^(the compound library^)
 if not defined FOUND echo        chemicals.tex not found by kpsewhich
 popd
 
-if exist "%CSLLINK%" echo   ok   pandoc finds nu-labreport.csl
-if not exist "%CSLLINK%" echo   fail pandoc will not find nu-labreport.csl
-if not exist "%CSLLINK%" set "FAILED=1"
+for %%C in (nu-labreport.csl ieee.csl) do (
+  if exist "%CSLDIR%\%%C" (
+    echo   ok   pandoc finds %%C
+  ) else (
+    echo   fail pandoc will not find %%C
+    set "FAILED=1"
+  )
+)
 
 for %%T in (pandoc lualatex) do call :have_tool %%T
 
@@ -132,12 +138,17 @@ set "P_KIND=dir"
 set "P_DST=%TEXLINK%"
 call :clear
 set "P_KIND=file"
-set "P_DST=%CSLLINK%"
-call :clear
+for %%C in (nu-labreport.csl ieee.csl) do call :uninstall_csl "%%C"
 exit /b 0
 
 
 rem ============================================================================
+rem  :uninstall_csl NAME  remove a CSL link or marked copy
+:uninstall_csl
+set "P_DST=%CSLDIR%\%~1"
+call :clear
+exit /b 0
+
 rem  :have_tool NAME      ok / fail line for a program on PATH
 :have_tool
 where %1 >nul 2>&1
