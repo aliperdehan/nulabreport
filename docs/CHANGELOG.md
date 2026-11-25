@@ -17,6 +17,11 @@ check an install is not stale.
 
 ---
 
+## v1.34.5 — 2026-11-25
+
+Document the PHYS161 kit, its cover fields, both looks and the IEEE
+bibliography workflow. Rebuild the manual and update the README mode list.
+
 ## v1.34.4 — 2026-11-25
 
 Build both PHYS161 looks from a synthetic projectile-motion report in the

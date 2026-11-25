@@ -48,7 +48,7 @@
 
 \title{\textbf{\color{numaroon}nulabreport}\\[2pt]
   \large NU chemistry lab-report house style for pandoc + \LaTeX}
-\author{Version 1.33.3 --- 24 November 2026}
+\author{Version 1.34.5 --- 25 November 2026}
 \date{}
 
 \begin{document}
@@ -128,14 +128,15 @@ nothing else.
 Keep the package folder wherever you keep your own projects --- it is designed
 to stay a self-contained directory you can put under version control, hand to a
 classmate, or carry to another machine. Nothing is ever copied into your TeX
-Live installation; two symbolic links make the folder visible to the two
-programs that need it:
+Live installation. Symbolic links make the package and the citation styles
+available to both programs.
 
 \begin{code}
 nulabreport/                   the real files, yours to edit and share
   nulabreport.sty              the house style
   nulabreport.lua              the pandoc filter for markdown tables
-  nu-labreport.csl             the citation style
+  nu-labreport.csl             the chemistry citation style
+  ieee.csl                     the prelab and physics citation style
   chemicals.tex                the compound library
   nulab.bib                    the shared bibliography
   metadata.yaml                template to copy into a course folder
@@ -143,6 +144,7 @@ nulabreport/                   the real files, yours to edit and share
   genchem-metadata.yaml        metadata.yaml variant for genchem (CHEM101L)
   prelab-metadata.yaml         metadata.yaml variant for prelab documents --
                                 symlink this one into a prelab folder, don't copy
+  phys-metadata.yaml           defaults for PHYS161
   scripts/                     install.sh (creates the links below), update.py
   assets/                      nu-logo-black.pdf, nu-logo-gold.pdf, nu-logo.png
   docs/                        nulabreport-manual.pdf (this document), CHANGELOG.md,
@@ -155,6 +157,7 @@ nulabreport/                   the real files, yours to edit and share
 
 $TEXMFHOME/tex/latex/nulabreport        -> symlink, so \usepackage finds it
 <pandoc data dir>/csl/nu-labreport.csl  -> symlink, so csl: finds it
+<pandoc data dir>/csl/ieee.csl          -> symlink, so csl: finds it
 \end{code}
 
 The logo and documentation files are found regardless of which subdirectory
@@ -169,7 +172,7 @@ cd path/to/nulabreport
 bash scripts/install.sh
 \end{code}
 
-It creates the two links and then verifies them. You should see:
+The installer creates the links and verifies that the package and styles resolve.
 
 \begin{code}
 kpsewhich nulabreport.sty   ->  .../texmf/tex/latex/nulabreport/...
@@ -335,15 +338,15 @@ title page; the real current version is always whatever
 \toprule
 \textbf{Component} & \textbf{Version} & \textbf{Notes} \\
 \midrule \endhead
-\texttt{nulabreport.sty} & 1.33.3 & the version of record; bump it and add a
+\texttt{nulabreport.sty} & 1.34.5 & the version of record; bump it and add a
   \texttt{docs/CHANGELOG.md} entry in the same change \\
 \texttt{nulabreport.lua}, \texttt{update.py} & --- & no version of their own
   (the Lua header's used to be kept in step; nothing read it, so it was
   dropped in v1.23.0). A change to either bumps the package version, at patch
   level \\
-\texttt{chemicals.tex}, \texttt{nulab.bib}, \texttt{nu-labreport.csl},
+\texttt{chemicals.tex}, \texttt{nulab.bib}, \texttt{nu-labreport.csl}, \texttt{ieee.csl},
   \texttt{metadata.yaml}, \texttt{genchem-metadata.yaml},
-  \texttt{prelab-metadata.yaml}, \texttt{preamble.tex} & --- & no independent
+  \texttt{prelab-metadata.yaml}, \texttt{phys-metadata.yaml}, \texttt{preamble.tex} & --- & no independent
   version number; tracked entirely through \texttt{docs/CHANGELOG.md} dated
   entries (a compound addition, a bib fix, a metadata key) \\
 \texttt{tools/*.py} (sixteen scripts) & --- & no semver either; each script's own
@@ -396,6 +399,7 @@ edit in \texttt{preamble.tex} is the course option:
 \texttt{genchem} & CHEM101L        & General Chemistry Laboratory Report \\
 \texttt{qca}     & CHEM220L        & Quantitative Chemical Analysis Laboratory Report \\
 \texttt{biochem} & CHEM341L        & none: a running head and a page number (below) \\
+\texttt{phys}    & PHYS161         & none: a centred page number (\S\ref{sec:physics}) \\
 \bottomrule
 \end{tabular}
 \end{center}
@@ -2468,6 +2472,71 @@ captions take; the course wording by option; the colour variants) and \texttt{of
 house headings, tags and the \cs{chemicals} recipe) are the package's own and ship with it; \texttt{nulabreport-pdfmd.yaml}
 holds the front-matter keys pdfmd turns into \cs{renewcommand} lines. A report can override any of the yaml's keys under
 \texttt{pdfmd-options: \{office: ...\}} in its \texttt{metadata.yaml}.
+
+\subsection{Physics reports (PHYS161)}\label{sec:physics}
+
+Start a report with the PHYS161 marking rubric. The template provides the
+section headings and keeps the marking criteria in Markdown comments.
+Use \texttt{pdfmd} 3.32.30 or later for PDF and 3.33.303 or later for DOCX.
+
+\begin{code}
+bash templates/new-report.sh PHYS161 ./projectile
+cd projectile
+pdfmd report.md
+pdfmd report.md --to docx
+\end{code}
+
+The template selects \texttt{nulabreport:phys}. The aliases \texttt{161},
+\texttt{phys161}, and \texttt{phys161l} select the same kit mode. A course
+folder can select it in \texttt{.pdfmd/config.yaml} with
+\texttt{options: \{kit: "nulabreport:phys"\}}. Set the following fields in the
+report's front matter.
+
+\begin{code}
+---
+title: "Horizontal Projectile Motion"
+experiment: 3
+course: PHYS 161
+section: 1PLb
+author:
+  - Student One
+  - Student Two
+instructor: Instructor One
+performed: "13/10/2026"
+date: "20/10/2026"
+look: latex
+bibliography: references.bib
+pdfmd-options: {kit: "nulabreport:phys"}
+---
+\end{code}
+
+\texttt{experiment} supplies the report number, \texttt{instructor} names the
+LA in charge, \texttt{performed} is the performance date and \texttt{date} is
+the submission date. Set \texttt{look} in the front matter or put the course
+default in \texttt{.pdfmd/metadata.yaml}. The report's front matter takes
+precedence.
+
+\begin{itemize}
+  \item \texttt{look: latex}, the default, gives a cover with the university
+    and school names, the black NU mark, the course and section, a numbered
+    list of authors, the LA in charge and both dates. The PDF body uses Latin
+    Modern, numbered article headings, indented paragraphs, red reference
+    links and equations numbered by section, for example (3.1).
+  \item \texttt{look: word} gives a cover with the black NU mark, report
+    number, title, section, authors and submission date. The PDF uses TeX
+    Gyre Termes and puts a thin rule around each page.
+\end{itemize}
+
+Both looks use a plain page number at the foot of body pages and IEEE
+citations. Cite your own bibliography with \texttt{[`key]}. Place
+\texttt{::: \{\#refs\}} and its closing \texttt{:::} under References to
+print the bibliography before Contribution and Appendix.
+
+The DOCX uses the same look. Its Word face is Times New Roman. Its LaTeX
+face is Latin Modern Roman, with Times New Roman listed as the fallback.
+The DOCX reference is generated from the package reference with
+\texttt{scripts/make-phys-reference.py}. The PDF and Word designs follow
+the PHYS161 reports shown by the author on 25 November 2026.
 
 \subsection{Slides (pres mode)}\label{sec:slides}
 

@@ -4,7 +4,7 @@ A LaTeX package and a pandoc filter that turn a plain `report.md` into a lab
 report in the Nazarbayev University Department of Chemistry house style: title
 block, header and footer, headings, ruled and booktabs tables, chemicals
 table, schemes, IR spectra and chromatograms plotted straight from CSV, and
-citations. You write the science; the package does the formatting.
+citations. The PHYS161 kit also provides two physics report looks with IEEE citations.
 
 The reports are built with [`pdfmd`](https://github.com/aliperdehan/pdfmd)
 (`pip install pdfmd-cli`), a wrapper around pandoc that finds the metadata,
@@ -18,8 +18,8 @@ preamble, filter and a working PDF engine by itself. Use `pdfmd`, never a bare
 |---|---|
 | `nulabreport.sty`, `nulabreport.lua` | the house style, and the filter that turns markdown tables into house-style tables |
 | `chemicals.tex`, `nulab.bib` | the shared compound library and bibliography (add compounds here, never inline in a report) |
-| `metadata.yaml`, `preamble.tex`, `nu-labreport.csl` | the templates and citation style each report folder uses |
-| `templates/` | a blank report skeleton per course (CHEM101L, CHEM212L, CHEM220L), `new-report.sh`, and paste-ready `snippets/` |
+| `metadata.yaml`, `preamble.tex`, `nu-labreport.csl`, `ieee.csl` | report defaults and citation styles |
+| `templates/` | a blank report skeleton per course (CHEM101L, CHEM212L, CHEM220L, PHYS161), `new-report.sh`, and paste-ready `snippets/` |
 | `examples/` | one built demo per feature, with sources in `examples/tex/` |
 | `docs/` | `nulabreport-manual.pdf` (start here), `CHANGELOG.md` |
 | `tools/`, `scripts/` | IR/GC data helpers (the IR ones now live in [`irspec`](https://github.com/aliperdehan/irspec)), install, update and pack scripts |
@@ -30,9 +30,8 @@ preamble, filter and a working PDF engine by itself. Use `pdfmd`, never a bare
 bash scripts/install.sh
 ```
 
-It makes two symlinks (the package into `TEXMFHOME`, the CSL into pandoc's data
-directory) and copies nothing, so this folder stays the single source of truth.
-It is safe to run again. You also need pandoc, a TeX Live with `lualatex`, and
+It links the package into `TEXMFHOME` and both CSL styles into pandoc's data
+directory. It is safe to run again. You also need pandoc, a TeX Live with `lualatex`, and
 the STIX Two and JetBrains Mono fonts.
 
 **Windows:** run `scripts\install.cmd` in Command Prompt or PowerShell (not
@@ -85,10 +84,15 @@ pdfmd --no-cache             # a clean build; use it after changing the package
 ```
 
 **A course folder with no `metadata/` (pdfmd 3.31.34 or newer).** `nulabreport.kit` is a pdfmd kit: the package, its
-filter, the compound library and each course's option and metadata, under the names `genchem`, `qca` and `orgchem`.
+filter and defaults for `genchem`, `qca`, `orgchem`, `biochem`, `prelab`, `phys` and `pres`.
 Put `options: {kit: nulabreport:qca}` in the course folder's `.pdfmd/config.yaml` and every report below it needs only
 its own `report.md` (what is personal, such as your name, goes in `.pdfmd/metadata.yaml`). `pdfmd --kits nulabreport`
 shows it. Nothing has to be installed beyond the package itself, and a folder with its own `metadata/` builds as before.
+
+**PHYS161.** Start with `bash templates/new-report.sh PHYS161 ./projectile` and build `report.md` through the
+`nulabreport:phys` kit. The default `look: latex` uses Latin Modern and article headings. `look: word` uses
+a Times face and framed pages. Set it in the front matter or `.pdfmd/metadata.yaml`. Both looks use IEEE and
+build to PDF (pdfmd 3.32.30+) or `pdfmd report.md --to docx` (pdfmd 3.33.303+).
 
 **Slides (pdfmd 3.34.33 or newer).** The kit's `pres` mode builds a 16:9 Beamer deck in the reports' look:
 `pdfmd slides.md` with `pdfmd-options: {kit: nulabreport:pres}` in its front matter. Start from
