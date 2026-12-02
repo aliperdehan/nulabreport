@@ -239,7 +239,7 @@ elif ! grep -q -- "--list-parts" <<< "$PDFMD_HELP"; then
 else
   SP="$WORK/split"; mkdir -p "$SP"
   cp -RL "$HERE"/examples/tex/split-report-demo/. "$SP"/
-  cp "$HERE"/chemicals.tex "$SP"/ 2>/dev/null
+  cp "$HERE"/chemicals.tex "$HERE"/nu-labreport.csl "$SP"/ 2>/dev/null
   rm -rf "$SP"/backup "$SP"/parts/backup
   if ! have_font "STIX Two Math"; then
     sed -i.bak 's/^mainfont:.*/mainfont: "TeX Gyre Termes"/' "$SP/metadata.yaml" && rm -f "$SP/metadata.yaml.bak"
