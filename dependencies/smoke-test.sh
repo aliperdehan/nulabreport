@@ -170,7 +170,7 @@ section_table_spans
 if [ "$MODE" = table-spans ]; then exit "$FAILED"; fi
 
 cd "$WORK" || exit 2
-cp "$HERE"/{nulabreport.sty,nulabreport.lua,nu-labreport.csl,chemicals.tex,nulab.bib,metadata.yaml,preamble.tex} .
+cp "$HERE"/{nulabreport.sty,nulabreport.lua,nu-labreport.csl,chemicals.tex,nulab.bib,metadata.yaml,templates/preamble.tex} .
 cp "$HERE"/dependencies/LR_sample.md .
 cp "$HERE"/dependencies/LR_sample_plots.md "$HERE"/dependencies/LR_sample_prelab.md "$HERE"/dependencies/LR_sample_peer.md .
 cp "$HERE"/dependencies/plots-preamble.tex "$HERE"/dependencies/prelab-preamble.tex "$HERE"/dependencies/peer-preamble.tex .

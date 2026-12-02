@@ -140,7 +140,7 @@ nulabreport/                   the real files, yours to edit and share
   chemicals.tex                the compound library
   nulab.bib                    the shared bibliography
   metadata.yaml                template to copy into a course folder
-  preamble.tex                 template to copy into a course folder
+  templates/preamble.tex       template to copy into a course folder
   genchem-metadata.yaml        metadata.yaml variant for genchem (CHEM101L)
   prelab-metadata.yaml         metadata.yaml variant for prelab documents --
                                 symlink this one into a prelab folder, don't copy
@@ -430,7 +430,7 @@ tend to change are collected in \S\ref{sec:settings}.)
 \begin{code}
 cd path/to/course/LR3
 P=path/to/nulabreport
-cp $P/preamble.tex .                       # a real file: yours to edit
+cp $P/templates/preamble.tex .                       # a real file: yours to edit
 ln -s $P/metadata.yaml   metadata.yaml     # links: always current
 ln -s $P/nulab.bib       nulab.bib
 ln -s $P/nulabreport.lua nulabreport.lua

@@ -68,7 +68,7 @@ def classify(rel: str):
             or parts[-1] in NEVER_FILES or parts[-1].endswith(".zip")):
         return None, False
     is_claude = parts[-1] == "CLAUDE.md"
-    if len(parts) == 1:
+    if len(parts) == 1 or rel == "templates/preamble.tex":
         return ("claude" if is_claude else ALWAYS), is_claude
     top = parts[0]
     if top == "docs":

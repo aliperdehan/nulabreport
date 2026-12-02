@@ -149,7 +149,7 @@ and left them 2 comment lines apart, which the smoke test caught on 2026-10-27.)
 | `pubchem/` | Where `chemicals.tex` and `nulab.bib` get their values: PubChem JSON cache, CRC Handbook lookup, vendor SDSs, with their lookup/fetch scripts. Only scripts, docs and two small indexes are in git; the data is ignored (copyright, size). Read `pubchem/CLAUDE.md` before adding a compound. |
 | `scripts/pack.py` | Zips the package small for a classmate or an AI agent (`~/Downloads/nulabreport-vX.Y.Z.zip`, ~0.7 MB): core files and CLAUDE.md by default, `--with tools,templates,...` or `--all` for more, `--list` for the groups. Reads git's file list, so ignored data (pubchem/) never goes in; never packs `.git`, `backups/`, `_superseded/`. |
 | `nu-labreport.csl` | Citation style: APA 7 with superscript bracket citations. |
-| `metadata.yaml`, `preamble.tex` | Templates copied into each course folder. |
+| `metadata.yaml`, `templates/preamble.tex` | Shared report defaults and the copyable preamble. |
 | `scripts/install.sh` | Symlinks the folder into `TEXMFHOME` and the CSL into pandoc's data directory. Nothing is ever copied into TeX Live. macOS and Linux; on Windows it stops and points to `install.cmd`. |
 | `scripts/install.cmd` | The Windows twin (plain cmd, CRLF): symbolic link, else junction (folders), else a copy with a `.nulabreport-copy` marker file and a loud "run me again after an update" note; `--uninstall`. Keep it doing what `install.sh` does. |
 | `docs/` | `CHANGELOG.md`, `TODO.md` (what is still open), `LOCAL-NOTES.md`, `nulabreport-manual.tex`/`.pdf` — everything that explains the package rather than building it. |

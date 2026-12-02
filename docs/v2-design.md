@@ -147,3 +147,7 @@ tests/       (from dependencies/: smoke test, fixtures, checks)   vendor/ (fonts
 4. The pubchem tooling lives in `package/library/` (its JSON caches are invisible to TeX).
 5. The Overleaf spike passed: with the LuaLaTeX compiler, Lua's `io.open` read a binary file ("Read: 137 80 78 71"), so the
    Lua readers (wave 5) can promise Overleaf, with LuaLaTeX selected.
+
+## 9. Wave 2 progress
+
+- step 4: Moved the shared preamble to `templates/preamble.tex` and updated its consumers.

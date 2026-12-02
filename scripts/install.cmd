@@ -109,7 +109,7 @@ for %%T in (pandoc lualatex) do call :have_tool %%T
 
 echo.
 echo To start a new report folder ^(see the manual, "A new report folder"^):
-echo   copy "%HERE%\preamble.tex" "<report folder>\"      a real file; set the course option in it
+echo   copy "%HERE%\templates\preamble.tex" "<report folder>\"      a real file; set the course option in it
 echo   mklink "<report folder>\metadata.yaml"   "%HERE%\metadata.yaml"
 echo   mklink "<report folder>\nulab.bib"       "%HERE%\nulab.bib"
 echo   mklink "<report folder>\nulabreport.lua" "%HERE%\nulabreport.lua"

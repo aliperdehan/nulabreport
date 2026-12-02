@@ -18,7 +18,8 @@ preamble, filter and a working PDF engine by itself. Use `pdfmd`, never a bare
 |---|---|
 | `nulabreport.sty`, `nulabreport.lua` | the house style, and the filter that turns markdown tables into house-style tables |
 | `chemicals.tex`, `nulab.bib` | the shared compound library and bibliography (add compounds here, never inline in a report) |
-| `metadata.yaml`, `preamble.tex`, `nu-labreport.csl`, `ieee.csl` | report defaults and citation styles |
+| `metadata.yaml`, `nu-labreport.csl`, `ieee.csl` | report defaults and citation styles |
+| `templates/preamble.tex` | the report preamble template |
 | `templates/` | a blank report skeleton per course (CHEM101L, CHEM212L, CHEM220L, PHYS161), `new-report.sh`, and paste-ready `snippets/` |
 | `examples/` | one built demo per feature, with sources in `examples/tex/` |
 | `docs/` | `nulabreport-manual.pdf` (start here), `CHANGELOG.md` |

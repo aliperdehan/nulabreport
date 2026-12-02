@@ -127,7 +127,7 @@ done
 
 echo
 echo "To start a new report folder (see the manual, 'A new report folder'):"
-echo "  cp $HERE/preamble.tex  <report folder>/     # a real file; set the course option in it"
+echo "  cp $HERE/templates/preamble.tex  <report folder>/     # a real file; set the course option in it"
 echo "  ln -s $HERE/metadata.yaml   <report folder>/metadata.yaml"
 echo "  ln -s $HERE/nulab.bib       <report folder>/nulab.bib"
 echo "  ln -s $HERE/nulabreport.lua <report folder>/nulabreport.lua"

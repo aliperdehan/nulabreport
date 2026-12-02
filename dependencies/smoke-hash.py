@@ -53,10 +53,10 @@ from pathlib import Path
 
 HERE = os.environ.get("SMOKE_HASH_ROOT") or os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ROOT_FILES = re.compile(r"^(nulabreport\.(sty|lua|kit)|(?:nu-labreport|ieee)\.csl|nulabreport-pdfmd\.yaml|chemicals\.tex|nulab\.bib|"
-                        r"[\w-]*metadata\.yaml|preamble\.tex)$")
+                        r"[\w-]*metadata\.yaml)$")
 TOP_DIRS = ("assets", "dependencies", "examples", "scripts", "templates", "tools", "office")
 CORE = re.compile(r"^(nulabreport\.(sty|lua|kit)|(?:nu-labreport|ieee)\.csl|nulabreport-pdfmd\.yaml|chemicals\.tex|nulab\.bib|"
-                  r"[\w-]*metadata\.yaml|preamble\.tex|assets/.*)$")
+                  r"[\w-]*metadata\.yaml|templates/preamble\.tex|assets/.*)$")
 # what each slow section reads besides the core files (prefixes of repository-relative paths)
 SECTIONS = {
     "parts": {"func": "section_parts", "paths": ("examples/tex/split-report-demo/", "examples/tex/tex/")},
