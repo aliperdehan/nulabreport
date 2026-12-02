@@ -14,14 +14,15 @@ ROOT = Path(__file__).resolve().parents[1]
 
 class PackTests(unittest.TestCase):
     def setUp(self):
-        scratch = ROOT / "backups"
-        scratch.mkdir(exist_ok=True)
-        self.tmp = tempfile.TemporaryDirectory(dir=scratch, prefix="pack-test-")
+        parent = Path(os.environ.get("TMPDIR") or tempfile.gettempdir()).resolve()
+        if ROOT in (parent, *parent.parents):
+            raise ValueError("TMPDIR must be outside the checkout")
+        self.tmp = tempfile.TemporaryDirectory(dir=parent, prefix="nulabreport-pack-")
         self.addCleanup(self.tmp.cleanup)
-        self.work = Path(self.tmp.name)
+        self.work = Path(self.tmp.name).resolve()
         self.repo = self.work / "repo"
         self.repo.mkdir()
-        self.env = {**os.environ, "PDFMD_CONFIG": "",
+        self.env = {**os.environ, "PDFMD_CONFIG": "off", "PDFMD_NO_PROMPT": "1",
                     "XDG_CONFIG_HOME": str(self.work / "config"),
                     "XDG_CACHE_HOME": str(self.work / "cache"),
                     "XDG_DATA_HOME": str(self.work / "data"),
@@ -31,6 +32,9 @@ class PackTests(unittest.TestCase):
         self.write("nulabreport.sty", "\\ProvidesPackage{nulabreport}[2026/11/12 v1.31.36 Test]\n")
         self.write("metadata.yaml", "parts: auto\n")
         self.write("examples/report.md", "Example\n")
+
+    def test_work_directory_is_outside_checkout(self):
+        self.assertNotIn(ROOT, (self.work, *self.work.parents))
 
     def run_command(self, command, **kwargs):
         return subprocess.run(command, env=self.env, capture_output=True, text=True,

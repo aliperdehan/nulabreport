@@ -1,4 +1,4 @@
-"""LaTeX regressions for the house style; all build files stay in the checkout.
+"""LaTeX regressions for the house style; build files stay in temporary storage.
 
 Run with Python, optionally selecting a unittest method. These are direct
 package tests, not substitutes for the smoke harness's pdfmd builds.
@@ -8,17 +8,32 @@ import re
 from pathlib import Path
 import shutil
 import subprocess
+import tempfile
 import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
-WORK = ROOT / "backups" / "style-regressions"
 
 
 @unittest.skipUnless(shutil.which("lualatex") and shutil.which("pdftotext"),
                      "needs LuaLaTeX and Poppler")
 class StyleTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        parent = Path(os.environ.get("TMPDIR") or tempfile.gettempdir()).resolve()
+        if ROOT in (parent, *parent.parents):
+            raise ValueError("TMPDIR must be outside the checkout")
+        tmp = tempfile.TemporaryDirectory(dir=parent, prefix="nulabreport-style-")
+        cls.addClassCleanup(tmp.cleanup)
+        cls.work = Path(tmp.name).resolve()
+        for name in ("texmf-var", "texmf-config", "texmf-cache"):
+            (cls.work / name).mkdir()
+
+    def test_work_directory_is_outside_checkout(self):
+        self.assertNotIn(ROOT, (self.work, *self.work.parents))
+
     def build(self, name, body, preamble="", options="", passes=1, setup="", files=None, expect_error=False):
-        folder = WORK / name
+        folder = self.work / name
+        self.assertNotIn(ROOT, folder.resolve().parents)
         folder.mkdir(parents=True, exist_ok=True)
         for filename, content in (files or {}).items():
             (folder / filename).write_text(content, encoding="utf-8")
@@ -33,10 +48,11 @@ class StyleTests(unittest.TestCase):
                                       os.environ.get("TEXINPUTS", ""))),
                # The checkout may be installed through a recursive TEXMFHOME
                # link; isolate it so builds cannot read each other's .aux files.
-               "TEXMFHOME": str(WORK / "texmf-home"),
-               "TEXMFVAR": str(WORK / "texmf-var"), "TEXMFCONFIG": str(WORK / "texmf-config"),
-               "XDG_CACHE_HOME": str(WORK / "cache")}
-        (folder / "test.pdf").unlink(missing_ok=True)
+               "TEXMFHOME": str(self.work / "texmf-home"),
+               "TEXMFVAR": str(self.work / "texmf-var"), "TEXMFCONFIG": str(self.work / "texmf-config"),
+               "TEXMFCACHE": str(self.work / "texmf-cache"),
+               "openout_any": "a",
+               "XDG_CACHE_HOME": str(self.work / "cache")}
         for _ in range(passes):
             result = subprocess.run(["lualatex", "-interaction=nonstopmode",
                                      *([] if expect_error else ["-halt-on-error"]), "test.tex"],

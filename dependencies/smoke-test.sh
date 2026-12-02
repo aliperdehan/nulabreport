@@ -16,7 +16,7 @@
 #  one that must pass before anything is shown or pushed.
 #
 #  Skipping (v1.28.10): when a run passes, dependencies/smoke-hash.py remembers a hash of everything
-#  the test reads (dependencies/.smoke-stamps, not tracked). A later run whose hash is the same -- a
+#  the test reads (in the temporary directory). A later run whose hash is the same -- a
 #  `%` comment line in a .sty/.tex file does not count -- prints so and exits 0 without running: a full
 #  pass covers a quick run, not the other way round. The hash is taken when the run starts. It cannot see
 #  an installed font or a TeX Live update: use --force then. `python3 dependencies/smoke-hash.py explain`
@@ -36,7 +36,11 @@ for arg in "$@"; do
   esac
 done
 
-HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)" || exit 2
+TEMP_ROOT="$(cd "${TMPDIR:-/tmp}" && pwd -P)" || exit 2
+case "$TEMP_ROOT/" in
+  "$HERE/"*) echo "TMPDIR must be outside the checkout" >&2; exit 2 ;;
+esac
 # A tracked symlink that is a plain text file (a checkout made without symlinks, as on Windows by default) cannot
 # work: parts mode would fail on "metadata.yaml line 1" instead of saying why. Stop here and say it.
 if git -C "$HERE" rev-parse --git-dir >/dev/null 2>&1; then
@@ -48,8 +52,13 @@ if git -C "$HERE" rev-parse --git-dir >/dev/null 2>&1; then
     exit 2
   fi
 fi
-WORK="$(mktemp -d)"
+WORK="$(mktemp -d "$TEMP_ROOT/nulabreport-smoke.XXXXXXXX")" || exit 2
 trap 'rm -rf "$WORK"' EXIT
+export TMPDIR="$TEMP_ROOT" PYTHONDONTWRITEBYTECODE=1
+export XDG_CONFIG_HOME="$WORK/xdg-config" XDG_DATA_HOME="$WORK/xdg-data"
+export PDFMD_CONFIG=off PDFMD_NO_PROMPT=1
+export TEXMFVAR="$WORK/texmf-var" TEXMFCONFIG="$WORK/texmf-config" TEXMFCACHE="$WORK/texmf-cache"
+mkdir -p "$TEXMFVAR" "$TEXMFCONFIG" "$TEXMFCACHE" || exit 2
 # v1.27.10: metadata.yaml turns pdfmd's rebuild cache on, so every build here would use it: keep it in $WORK,
 # never the user's ~/.cache/pdfmd
 # (pdfmd on Windows keeps its cache in %LOCALAPPDATA%\pdfmd and does not read XDG_CACHE_HOME there, so both are set; elsewhere
@@ -116,7 +125,7 @@ if command -v pdftotext >/dev/null 2>&1; then
   fi
 fi
 
-cd "$WORK"
+cd "$WORK" || exit 2
 cp "$HERE"/{nulabreport.sty,nulabreport.lua,nu-labreport.csl,chemicals.tex,nulab.bib,metadata.yaml,preamble.tex} .
 cp "$HERE"/dependencies/LR_sample.md .
 cp "$HERE"/dependencies/LR_sample_plots.md "$HERE"/dependencies/LR_sample_prelab.md "$HERE"/dependencies/LR_sample_peer.md .

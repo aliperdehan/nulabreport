@@ -2,6 +2,7 @@
 import importlib.util
 import os
 from pathlib import Path
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -40,6 +41,22 @@ class PartsFingerprintTests(unittest.TestCase):
         self.assertNotEqual(before["parts"], after["parts"])
         self.assertEqual(before["templates"], after["templates"])
         self.assertEqual(before["plotcache"], after["plotcache"])
+
+
+class PassStampTests(unittest.TestCase):
+    def test_pass_stamp_stays_outside_the_checkout(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            temp = Path(tmp)
+            checkout = temp / "checkout"
+            (checkout / "dependencies").mkdir(parents=True)
+            snapshot = temp / "snapshot.json"
+            snapshot.write_text('{"hash":"test","date":"2026-12-02"}', encoding="utf-8")
+            env = {**os.environ, "TMPDIR": str(temp), "SMOKE_HASH_ROOT": str(checkout)}
+            command = [sys.executable, h.__file__]
+            subprocess.run([*command, "record", str(snapshot), "full"], env=env, check=True)
+            self.assertEqual(list((checkout / "dependencies").iterdir()), [])
+            subprocess.run([*command, "check", str(snapshot), "full"], env=env,
+                           capture_output=True, check=True)
 
 
 if __name__ == "__main__":

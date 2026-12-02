@@ -94,7 +94,7 @@ hash equals a covering pass (a full pass covers `--quick`, not the other way rou
 its own stamp (core files + its own paths + its function and the harness text above `# ---- the three slow sections`),
 so editing `templates/` reruns only that section and editing `nulabreport.sty` reruns all of them; a section is
 stamped only when it printed an `ok` and no `FAIL`. `--force` runs everything; `python3 dependencies/smoke-hash.py
-explain` says what changed since the last pass. Stamps live in `dependencies/.smoke-stamps` (not tracked). Limits:
+explain` says what changed since the last pass. Stamps live under `$TMPDIR`, keyed by checkout. Limits:
 it cannot see an installed font or a TeX Live update, so use `--force` after one. Anything new the test reads must be
 reachable from that hash (a new top-level folder goes in `TOP_DIRS`, a new slow section in `SECTIONS`), or edits to it
 will be skipped as "unchanged". Measured 2026-10-16: full run with nothing cached 445 s on a quiet machine (782 s

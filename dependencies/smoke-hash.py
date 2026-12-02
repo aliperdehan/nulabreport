@@ -23,7 +23,7 @@ only a `%` comment is dropped before hashing: it cannot change what TeX does, so
 edit does not rerun a 10-minute test. Nothing else is normalised (a `#` line in a .py or
 .sh file can sit inside a docstring or a heredoc, and those are data).
 
-The stamps live in dependencies/.smoke-stamps (not tracked): the snapshot of the last
+The stamps live in the temporary directory, keyed by checkout: the snapshot of the last
 quick pass and of the last full pass. The snapshot is taken when the test STARTS, so an
 edit made while it runs is not blessed by it.
 
@@ -47,10 +47,11 @@ import re
 import shutil
 import subprocess
 import sys
+import tempfile
 import time
+from pathlib import Path
 
 HERE = os.environ.get("SMOKE_HASH_ROOT") or os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-STAMPS = os.path.join(HERE, "dependencies", ".smoke-stamps")
 ROOT_FILES = re.compile(r"^(nulabreport\.(sty|lua|kit)|(?:nu-labreport|ieee)\.csl|nulabreport-pdfmd\.yaml|chemicals\.tex|nulab\.bib|"
                         r"[\w-]*metadata\.yaml|preamble\.tex)$")
 TOP_DIRS = ("assets", "dependencies", "examples", "scripts", "templates", "tools", "office")
@@ -203,9 +204,18 @@ def section_hashes(files, root):
     return out
 
 
-def load_stamps():
+def stamp_path():
+    root = Path(HERE).resolve()
+    temp = Path(os.environ.get("TMPDIR") or tempfile.gettempdir()).resolve()
+    if root in (temp, *temp.parents):
+        raise ValueError("TMPDIR must be outside the checkout")
+    key = hashlib.sha256(os.fsencode(root)).hexdigest()
+    return temp / f"nulabreport-smoke-{key}.json"
+
+
+def load_stamps(path):
     try:
-        with open(STAMPS, encoding="utf-8") as f:
+        with path.open(encoding="utf-8") as f:
             return json.load(f)
     except (OSError, ValueError):
         return {}
@@ -233,7 +243,8 @@ def main(argv):
         with open(argv[1], "w", encoding="utf-8") as f:
             json.dump(snapshot(), f)
         return 0
-    stamps = load_stamps()
+    path = stamp_path()
+    stamps = load_stamps(path)
     if cmd == "explain":
         now = snapshot()
         for level in LEVELS:
@@ -256,7 +267,7 @@ def main(argv):
         known = stamps.get("sections", {}).get(name)
         if cmd == "section-record":
             stamps.setdefault("sections", {})[name] = {"hash": mine, "date": snap["date"]}
-            with open(STAMPS, "w", encoding="utf-8") as f:
+            with path.open("w", encoding="utf-8") as f:
                 json.dump(stamps, f)
             return 0
         if mine and known and known["hash"] == mine:
@@ -270,7 +281,7 @@ def main(argv):
     if cmd == "record":
         for l in (LEVELS if level == "full" else ("quick",)):
             stamps[l] = snap
-        with open(STAMPS, "w", encoding="utf-8") as f:
+        with path.open("w", encoding="utf-8") as f:
             json.dump(stamps, f)
         return 0
     # check

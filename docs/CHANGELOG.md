@@ -17,6 +17,12 @@ check an install is not stale.
 
 ---
 
+## v1.34.10 — 2026-12-02
+
+Keep style and archive test builds and smoke-test pass stamps in the
+temporary directory. This keeps copied styles and auxiliary files out of
+TeX's recursive checkout search path.
+
 ## v1.34.9 — 2026-11-25
 
 Balance the PHYS161 LaTeX-look cover instead of fixing its top. v1.34.7 put
