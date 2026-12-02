@@ -11,6 +11,7 @@
 #                                                 snippets, plot cache): about 8 minutes
 #      bash dependencies/smoke-test.sh --serial   everything, one section after another
 #      bash dependencies/smoke-test.sh --force    run even if nothing changed (see below)
+#      bash dependencies/smoke-test.sh --table-spans  run only the merged-cell PDF check
 #
 #  Exit status is 0 only if every check passes. --quick is for the edit loop; the full run is the
 #  one that must pass before anything is shown or pushed.
@@ -31,8 +32,9 @@ for arg in "$@"; do
     --quick)  MODE=quick ;;
     --serial) MODE=serial ;;
     --force)  FORCE=1 ;;
+    --table-spans) MODE=table-spans ;;
     -h|--help) sed -n '2,25p' "$0"; exit 0 ;;
-    *) echo "unknown option: $arg (try --quick, --serial or --force)" >&2; exit 2 ;;
+    *) echo "unknown option: $arg (try --help)" >&2; exit 2 ;;
   esac
 done
 
@@ -58,6 +60,8 @@ export TMPDIR="$TEMP_ROOT" PYTHONDONTWRITEBYTECODE=1
 export XDG_CONFIG_HOME="$WORK/xdg-config" XDG_DATA_HOME="$WORK/xdg-data"
 export PDFMD_CONFIG=off PDFMD_NO_PROMPT=1
 export TEXMFVAR="$WORK/texmf-var" TEXMFCONFIG="$WORK/texmf-config" TEXMFCACHE="$WORK/texmf-cache"
+# LuaTeX needs absolute writes for its isolated font cache.
+export openout_any=a
 mkdir -p "$TEXMFVAR" "$TEXMFCONFIG" "$TEXMFCACHE" || exit 2
 # v1.27.10: metadata.yaml turns pdfmd's rebuild cache on, so every build here would use it: keep it in $WORK,
 # never the user's ~/.cache/pdfmd
@@ -83,7 +87,8 @@ else export SMOKE_PDFMD=""; fi
 SMOKE_HASH="$HERE/dependencies/smoke-hash.py"
 LEVEL=full; [ "$MODE" = quick ] && LEVEL=quick
 HAVE_SNAP=""
-if [ -f "$SMOKE_HASH" ] && python3 "$SMOKE_HASH" snapshot "$WORK/inputs.json" 2>/dev/null; then
+if [ "$MODE" != table-spans ] && [ -f "$SMOKE_HASH" ] &&
+   python3 "$SMOKE_HASH" snapshot "$WORK/inputs.json" 2>/dev/null; then
   HAVE_SNAP=1
   if [ -z "$FORCE" ] && python3 "$SMOKE_HASH" check "$WORK/inputs.json" "$LEVEL"; then exit 0; fi
 fi
@@ -124,6 +129,45 @@ if command -v pdftotext >/dev/null 2>&1; then
     exit 2
   fi
 fi
+
+section_table_spans() {
+  echo "== merged table cells =="
+  if [ "${#SPDFMD[@]}" -eq 0 ] || ! command -v pdftotext >/dev/null; then
+    echo "  skip (needs pdfmd and Poppler)"
+    return
+  fi
+  local dir="$WORK/table-spans"
+  if ! mkdir "$dir" ||
+     ! cp "$HERE"/nulabreport.{sty,lua} "$HERE/dependencies/table-spans.md" "$dir/" ||
+     ! printf '\\usepackage{nulabreport}\n\\labsetup{furniture=false}\n' > "$dir/preamble.tex"; then
+    fail "could not stage the merged-cell fixture"
+    return
+  fi
+  if (
+    cd "$dir" || exit 1
+    "${SPDFMD[@]}" table-spans.md --no-cache --no-stamp --no-backup -o table-spans.pdf &&
+    pdftotext -bbox table-spans.pdf table-spans.html &&
+    python3 - table-spans.html <<'PYEOF'
+import sys
+from xml.etree import ElementTree as ET
+
+words = {}
+for word in ET.parse(sys.argv[1]).iterfind(".//{*}word"):
+    words.setdefault(word.text, []).append(float(word.get("yMin")))
+for label, upper, lower in (("Vertical", "Aone", "Atwo"), ("Block", "Cfour", "Cfive")):
+    assert len(words[label]) == 1, (label, words[label])
+    assert words[upper][0] < words[label][0] < words[lower][0], (label, words)
+assert words["Horizontal"] == words["Cthree"], words
+PYEOF
+  ) > "$dir/build.log" 2>&1; then
+    pass "both row spans are centred vertically and the column span stays on its row"
+  else
+    fail "merged table cells in the pdfmd build"
+    tail -40 "$dir/build.log"
+  fi
+}
+section_table_spans
+if [ "$MODE" = table-spans ]; then exit "$FAILED"; fi
 
 cd "$WORK" || exit 2
 cp "$HERE"/{nulabreport.sty,nulabreport.lua,nu-labreport.csl,chemicals.tex,nulab.bib,metadata.yaml,preamble.tex} .

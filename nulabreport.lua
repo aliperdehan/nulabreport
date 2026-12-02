@@ -267,42 +267,90 @@ local function colspec(colspecs, grid)
   return spec, 'l'
 end
 
---- One table row as LaTeX. No trailing rule by default — booktabs draws
---  \toprule, one \midrule after the header, and \bottomrule, nothing between
---  rows. Pass grid=true to append ` \hline` after every row instead, which is
---  what actually draws the horizontal rules of a full Word-style grid — see
---  `labtable`'s own doc comment ("Rows end \\ \hline") in nulabreport.sty.
-local function render_row(row, bold, grid)
-  local cells = {}
-  for _, cell in ipairs(row.cells) do
-    local text = blocks_to_latex(cell.contents)
-    if bold and text ~= '' then text = '\\textbf{' .. text .. '}' end
-    if cell.col_span and cell.col_span > 1 then
-      text = string.format('\\multicolumn{%d}{c}{%s}', cell.col_span, text)
+--- The AST lists only uncovered cells. Leave empty alignment slots for
+--  continuations, with a blank multicolumn when several slots share a cell.
+local function render_row(row, bold, grid, fixed, spans)
+  local cells, rules = {}, {}
+  local col, index, rule_start = 1, 1, 1
+  local joined = false
+  while index <= #row.cells or spans[col] do
+    local span = spans[col]
+    local cols, rows, text, alignment
+    if span then
+      cols, rows, text = span.cols, span.rows, ''
+    else
+      local cell = row.cells[index]
+      index = index + 1
+      cols, rows = cell.col_span or 1, cell.row_span or 1
+      text = blocks_to_latex(cell.contents)
+      if cols > 1 then alignment = NATURAL_GRID[cell.alignment] or 'c' end
+      if rows > 1 and cols == 1 then
+        -- pdfmd can encode a natural-width cell's local alignment as raw
+        -- \multicolumn{1}; it must stay outside \multirow's text box.
+        local letter, inner = text:match('^\\multicolumn{1}{([lcr])}{(.*)}$')
+        if letter then alignment, text = letter, inner end
+      end
+      if bold and text ~= '' then text = '\\textbf{' .. text .. '}' end
+      if rows > 1 then
+        local width = fixed and cols == 1 and not alignment and '=' or '*'
+        text = string.format('\\multirow{%d}{%s}{%s}', rows, width, text)
+      end
+    end
+    if cols > 1 or alignment then
+      local spec = alignment or 'c'
+      if grid then spec = (col == 1 and '|' or '') .. spec .. '|' end
+      text = string.format('\\multicolumn{%d}{%s}{%s}', cols, spec, text)
+    end
+    if rows > 1 then
+      spans[col] = {cols = cols, rows = rows - 1}
+      joined = true
+      if grid and rule_start < col then
+        rules[#rules + 1] = string.format('\\cline{%d-%d}', rule_start, col - 1)
+      end
+      rule_start = col + cols
+    else
+      spans[col] = nil
     end
     cells[#cells + 1] = text
+    col = col + cols
   end
-  local line = table.concat(cells, ' & ') .. ' \\\\'
-  -- BUG, 2026-09-13: this line used to just be `return table.concat(...)`,
-  -- unconditionally — the `grid` parameter was added to the signature and
-  -- documented above, but the actual `\hline` it's supposed to add was never
-  -- written, so every genchem "grid" table rendered with a rule only where
-  -- `labtabular`'s own opening `\hline` puts one (the very top) and nowhere
-  -- else, not a rule under every row. Caught by the author's screenshot, not by any
-  -- earlier check here — the smoke test doesn't build a `tablestyle: grid`
-  -- document, and every visual review before this only looked closely enough
-  -- to confirm vertical rules were present, not that horizontal ones
-  -- actually repeated. Both should be fixed the same way if it happens
-  -- again: build with `tablestyle: grid` explicitly and inspect a table
-  -- longer than one row, not just its presence.
-  if grid then line = line .. ' \\hline' end
-  return line
+  local line = table.concat(cells, ' & ') .. (joined and ' \\\\*' or ' \\\\')
+  if grid then
+    if not joined then
+      line = line .. ' \\hline'
+    else
+      -- Draw the rule only in columns outside continuing row spans.
+      if rule_start < col then
+        rules[#rules + 1] = string.format('\\cline{%d-%d}', rule_start, col - 1)
+      end
+      if #rules > 0 then line = line .. ' ' .. table.concat(rules) end
+    end
+  end
+  return line, joined
 end
 
-local function render_rows(rows, bold, grid)
-  local out = {}
-  for _, row in ipairs(rows) do out[#out + 1] = render_row(row, bold, grid) end
+local function render_head(tbl, grid, fixed)
+  local spans, out = {}, {}
+  for _, row in ipairs(tbl.head.rows) do out[#out + 1] = render_row(row, true, grid, fixed, spans) end
   return table.concat(out, '\n')
+end
+
+local function render_body(tbl, grid, fixed)
+  local out, first_chunk = {}, 1
+  local function append(rows, bold, spans)
+    for _, row in ipairs(rows) do
+      local line, joined = render_row(row, bold, grid, fixed, spans)
+      out[#out + 1] = line
+      if joined and #out == first_chunk then first_chunk = first_chunk + 1 end
+    end
+  end
+  for _, body in ipairs(tbl.bodies) do
+    local spans = {}
+    append(body.head, true, spans)
+    append(body.body, false, spans)
+  end
+  append(tbl.foot.rows, false, {})
+  return out, first_chunk
 end
 
 --- The booktabs path (orgchem/qca/biochem default): caption ABOVE as the
@@ -341,7 +389,7 @@ local function table_booktabs(tbl, ncols, caption_latex, keep_rows)
   end
 
   -- header rows repeat on a page break, exactly as the Word tables do
-  local head = render_rows(tbl.head.rows, true)
+  local head = render_head(tbl, false, placement == 'l')
   if head ~= '' then
     latex[#latex + 1] = '\\toprule'
     latex[#latex + 1] = head
@@ -360,11 +408,7 @@ local function table_booktabs(tbl, ncols, caption_latex, keep_rows)
   -- its last row alone under a repeated header on the next page. Longer
   -- tables still break normally -- a `\\*` run longer than a page would be
   -- forced through as an overfull page instead.
-  local body_rows = {}
-  for _, body in ipairs(tbl.bodies) do
-    for _, row in ipairs(body.body) do body_rows[#body_rows + 1] = render_row(row, false) end
-  end
-  for _, row in ipairs(tbl.foot.rows) do body_rows[#body_rows + 1] = render_row(row, false) end
+  local body_rows = render_body(tbl, false, placement == 'l')
   if #body_rows <= keep_rows then
     for i = 1, #body_rows - 1 do
       body_rows[i] = body_rows[i]:gsub('\\\\$', '\\\\*')
@@ -420,16 +464,11 @@ local function table_grid(tbl, ncols, caption_latex, keep)
   -- `keep` is the table's own attribute, nil without one: `{.nokeep}` (0)
   -- breaks anywhere, as before; `{.keep}`, or `{keep=N}` with at most N
   -- rows, keeps it whole. The document's `tablekeep` stays a booktabs setting.
-  local body_rows = {}
-  for _, body in ipairs(tbl.bodies) do
-    for _, row in ipairs(body.body) do body_rows[#body_rows + 1] = render_row(row, false, true) end
-  end
-  for _, row in ipairs(tbl.foot.rows) do body_rows[#body_rows + 1] = render_row(row, false, true) end
+  local body_rows, first_chunk = render_body(tbl, true, placement == 'l')
   local n = #body_rows
-  -- the rows longtable has to start the table with, for the probe below,
-  -- taken before their endings change
+  -- The rows longtable has to start with, before their endings change.
   local whole = keep ~= 0 and ((keep and n <= keep) or n == 2)
-  local probe_rows = whole and table.concat(body_rows, '\n') or (body_rows[1] or '')
+  local probe_rows = table.concat(body_rows, '\n', 1, whole and n or math.min(first_chunk, n))
   if keep ~= 0 then
     if keep and n <= keep then
       for i = 1, n - 1 do body_rows[i] = nobreak_row(body_rows[i]) end
@@ -439,9 +478,9 @@ local function table_grid(tbl, ncols, caption_latex, keep)
     end
   end
 
-  local head = render_rows(tbl.head.rows, true, true)
+  local head = render_head(tbl, true, placement == 'l')
   -- What longtable must fit below a heading before it starts the table: the
-  -- header and the first body row (not tied to the second after a heading),
+  -- header and the first body row or group joined by row spans,
   -- or every row of a table kept whole.
   local probe = string.format('{%d}{%s}{%s}{%s}', ncols, spec, head, probe_rows)
   if head ~= '' then
@@ -481,7 +520,7 @@ end
 --  No page breaks inside the table: a column is its own page-like box. Marked by MarkMulticols() below.
 local function table_flat(tbl, ncols, caption_latex)
   local grid = table_style == 'grid'
-  local spec = colspec(tbl.colspecs, grid)
+  local spec, placement = colspec(tbl.colspecs, grid)
   local latex = {string.format('\\begingroup\\footnotesize\\tabcolsep=%dpt\\relax', grid and 2 or 3),
                  string.format('\\LabTblSetWFrom{\\linewidth}{%d}', ncols)}
   -- booktabs: caption above; grid (`tablestyle: grid`): caption below, as table_grid()
@@ -490,16 +529,12 @@ local function table_flat(tbl, ncols, caption_latex)
   end
   latex[#latex + 1] = string.format('\\noindent\\begin{tabular}{%s}', spec)
   latex[#latex + 1] = grid and '\\hline' or '\\toprule'
-  local head = render_rows(tbl.head.rows, true, grid)
+  local head = render_head(tbl, grid, placement == 'l')
   if head ~= '' then
     latex[#latex + 1] = head
     if not grid then latex[#latex + 1] = '\\midrule' end
   end
-  local body_rows = {}
-  for _, body in ipairs(tbl.bodies) do
-    for _, row in ipairs(body.body) do body_rows[#body_rows + 1] = render_row(row, false, grid) end
-  end
-  for _, row in ipairs(tbl.foot.rows) do body_rows[#body_rows + 1] = render_row(row, false, grid) end
+  local body_rows = render_body(tbl, grid, placement == 'l')
   if #body_rows > 0 then latex[#latex + 1] = table.concat(body_rows, '\n') end
   if not grid then latex[#latex + 1] = '\\bottomrule' end
   latex[#latex + 1] = '\\end{tabular}'
@@ -570,12 +605,9 @@ local function table_slide(tbl)
   end
   out[#out + 1] = '\\labfit{\\begin{tabular}{' .. table.concat(spec) .. '}'
   out[#out + 1] = '\\toprule'
-  local head = render_rows(tbl.head.rows, true)
+  local head = render_head(tbl, false, given > 0)
   if head ~= '' then out[#out + 1] = head; out[#out + 1] = '\\midrule' end
-  for _, body in ipairs(tbl.bodies) do
-    for _, row in ipairs(body.body) do out[#out + 1] = render_row(row, false) end
-  end
-  for _, row in ipairs(tbl.foot.rows) do out[#out + 1] = render_row(row, false) end
+  for _, line in ipairs(render_body(tbl, false, given > 0)) do out[#out + 1] = line end
   out[#out + 1] = '\\bottomrule'
   out[#out + 1] = '\\end{tabular}}\\par}'
   return { pandoc.RawBlock('latex', table.concat(out, '\n')) }

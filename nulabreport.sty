@@ -12,7 +12,7 @@
 %  Manual: texdoc nulabreport  (or docs/nulabreport-manual.pdf in this package)
 % ==============================================================================
 \NeedsTeXFormat{LaTeX2e}
-\ProvidesPackage{nulabreport}[2026/12/02 v1.34.10 NU chemistry lab-report house style]
+\ProvidesPackage{nulabreport}[2026/12/02 v1.34.11 NU chemistry lab-report house style]
 
 % ---------------------------------------------------------------------------
 %  Course options. Each one only picks the right-hand half of the footer
@@ -745,6 +745,7 @@
   % booktabs for the filter's slide tables: Pandoc loads it only for a document with tables, and the filter
   % has made them raw LaTeX by then (the reports load it in section 9, which slides never reach).
   \RequirePackage{booktabs}
+  \RequirePackage{multirow}
   % nuirred, the reports' citation red (B03A2E, measured on LR9-10 p. 2). Section 15 defines the same value inside
   % irspec's excerpt, which a deck never reads; the smoke test compares the two.
   \definecolor{nuirred}{HTML}{B03A2E}
@@ -2634,6 +2635,8 @@
 \RequirePackage{tabularx}
 \RequirePackage{longtable}
 \RequirePackage{booktabs}
+% Keep longtable from breaking at a partial rule inside a row span.
+\PassOptionsToPackage{longtable}{multirow}
 \RequirePackage{multirow}
 \RequirePackage{multicol}
 % siunitx and the house units load in section 2a (moved there in v1.32.5 so the slides share them).

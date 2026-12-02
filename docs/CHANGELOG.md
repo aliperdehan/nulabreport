@@ -17,6 +17,13 @@ check an install is not stale.
 
 ---
 
+## v1.34.11 — 2026-12-02
+
+Render row spans and combined row and column spans in booktabs, ruled-grid,
+multicols and slide tables. Keep the columns that follow a merged cell
+aligned, honour explicit alignment on column spans, and draw partial grid
+rules beside cells that span rows. Longtables keep the rows of a span together.
+
 ## v1.34.10 — 2026-12-02
 
 Keep style and archive test builds and smoke-test pass stamps in the
