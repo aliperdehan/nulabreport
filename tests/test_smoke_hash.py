@@ -48,13 +48,13 @@ class PassStampTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             temp = Path(tmp)
             checkout = temp / "checkout"
-            (checkout / "dependencies").mkdir(parents=True)
+            (checkout / "tests").mkdir(parents=True)
             snapshot = temp / "snapshot.json"
             snapshot.write_text('{"hash":"test","date":"2026-12-02"}', encoding="utf-8")
             env = {**os.environ, "TMPDIR": str(temp), "SMOKE_HASH_ROOT": str(checkout)}
             command = [sys.executable, h.__file__]
             subprocess.run([*command, "record", str(snapshot), "full"], env=env, check=True)
-            self.assertEqual(list((checkout / "dependencies").iterdir()), [])
+            self.assertEqual(list((checkout / "tests").iterdir()), [])
             subprocess.run([*command, "check", str(snapshot), "full"], env=env,
                            capture_output=True, check=True)
 

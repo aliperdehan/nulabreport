@@ -6,21 +6,21 @@
 #  actually broken before. Run it after setup-sandbox.sh, and again after ANY
 #  change to nulabreport.sty or nulabreport.lua.
 #
-#      bash dependencies/smoke-test.sh            everything; the slow sections run side by side
-#      bash dependencies/smoke-test.sh --quick    skip the slow ones (parts mode, templates and
+#      bash tests/smoke-test.sh            everything; the slow sections run side by side
+#      bash tests/smoke-test.sh --quick    skip the slow ones (parts mode, templates and
 #                                                 snippets, plot cache): about 8 minutes
-#      bash dependencies/smoke-test.sh --serial   everything, one section after another
-#      bash dependencies/smoke-test.sh --force    run even if nothing changed (see below)
-#      bash dependencies/smoke-test.sh --table-spans  run only the merged-cell PDF check
+#      bash tests/smoke-test.sh --serial   everything, one section after another
+#      bash tests/smoke-test.sh --force    run even if nothing changed (see below)
+#      bash tests/smoke-test.sh --table-spans  run only the merged-cell PDF check
 #
 #  Exit status is 0 only if every check passes. --quick is for the edit loop; the full run is the
 #  one that must pass before anything is shown or pushed.
 #
-#  Skipping (v1.28.10): when a run passes, dependencies/smoke-hash.py remembers a hash of everything
+#  Skipping (v1.28.10): when a run passes, tests/smoke-hash.py remembers a hash of everything
 #  the test reads (in the temporary directory). A later run whose hash is the same -- a
 #  `%` comment line in a .sty/.tex file does not count -- prints so and exits 0 without running: a full
 #  pass covers a quick run, not the other way round. The hash is taken when the run starts. It cannot see
-#  an installed font or a TeX Live update: use --force then. `python3 dependencies/smoke-hash.py explain`
+#  an installed font or a TeX Live update: use --force then. `python3 tests/smoke-hash.py explain`
 #  lists what changed since the last pass.
 # =============================================================================
 set -uo pipefail
@@ -94,7 +94,7 @@ if [ ${#SPDFMD[@]} -gt 0 ]; then
   else export SMOKE_PDFMD="${SPDFMD[0]}"; fi
 else export SMOKE_PDFMD=""; fi
 # Nothing changed since the last pass? Then there is nothing to run (see the header).
-SMOKE_HASH="$HERE/dependencies/smoke-hash.py"
+SMOKE_HASH="$HERE/tests/smoke-hash.py"
 LEVEL=full; [ "$MODE" = quick ] && LEVEL=quick
 HAVE_SNAP=""
 if [ "$MODE" != table-spans ] && [ -f "$SMOKE_HASH" ] &&
@@ -148,7 +148,7 @@ section_table_spans() {
   fi
   local dir="$WORK/table-spans"
   if ! mkdir "$dir" ||
-     ! cp "$PACKAGE/nulabreport.sty" "$META/nulabreport.lua" "$HERE/dependencies/table-spans.md" "$dir/" ||
+     ! cp "$PACKAGE/nulabreport.sty" "$META/nulabreport.lua" "$HERE/tests/table-spans.md" "$dir/" ||
      ! printf '\\usepackage{nulabreport}\n\\labsetup{furniture=false}\n' > "$dir/preamble.tex"; then
     fail "could not stage the merged-cell fixture"
     return
@@ -182,9 +182,9 @@ if [ "$MODE" = table-spans ]; then exit "$FAILED"; fi
 cd "$WORK" || exit 2
 cp "$PACKAGE/nulabreport.sty" "$META"/{nulabreport.lua,nu-labreport.csl,metadata.yaml} \
    "$LIBRARY"/{chemicals.tex,nulab.bib} "$HERE/templates/preamble.tex" .
-cp "$HERE"/dependencies/LR_sample.md .
-cp "$HERE"/dependencies/LR_sample_plots.md "$HERE"/dependencies/LR_sample_prelab.md "$HERE"/dependencies/LR_sample_peer.md .
-cp "$HERE"/dependencies/plots-preamble.tex "$HERE"/dependencies/prelab-preamble.tex "$HERE"/dependencies/peer-preamble.tex .
+cp "$HERE"/tests/LR_sample.md .
+cp "$HERE"/tests/LR_sample_plots.md "$HERE"/tests/LR_sample_prelab.md "$HERE"/tests/LR_sample_peer.md .
+cp "$HERE"/tests/plots-preamble.tex "$HERE"/tests/prelab-preamble.tex "$HERE"/tests/peer-preamble.tex .
 # fixtures for the "v1.5+ features" section below -- reused from examples/
 # rather than duplicated (small synthetic data, clearly marked as such in
 # each source file's own header comment; see examples/README.md)
@@ -400,7 +400,7 @@ elif ! have_font "STIX Two Math"; then
 else
   PC="$WORK/plotcache"
   if SNIPPETS_NO_BUILD=1 bash "$HERE/templates/snippets/check.sh" "$PC" > "$PC.log" 2>&1 \
-     && python3 "$HERE/dependencies/plot_cache_check.py" "$PC/r" "${PC_PDFMD[@]}" > "$PC.out" 2>&1
+     && python3 "$HERE/tests/plot_cache_check.py" "$PC/r" "${PC_PDFMD[@]}" > "$PC.out" 2>&1
   then cat "$PC.out"; pass "the plot cache gives the same document, and notices changed data"
   else cat "$PC.out" 2>/dev/null; fail "the plot cache check failed (see above; log $PC.log)"; fi
 fi
@@ -456,11 +456,11 @@ echo "== irspec excerpt (v1.28.9) =="
 IRSPEC_STY="$HOME/dev/py/irspec/src/irspec/data/irspec-ir.sty"
 if [ ! -f "$IRSPEC_STY" ]; then
   echo "  skip (no irspec checkout at ~/dev/py/irspec)"
-elif python3 "$HERE/dependencies/make-irspec-excerpt.py" --check "$IRSPEC_STY" > "$WORK/irspec-excerpt.out" 2>&1; then
+elif python3 "$HERE/tests/make-irspec-excerpt.py" --check "$IRSPEC_STY" > "$WORK/irspec-excerpt.out" 2>&1; then
   pass "irspec-ir.sty is what the markers in nulabreport.sty generate"
 else
   cat "$WORK/irspec-excerpt.out"
-  fail "irspec-ir.sty is out of date or a marker is broken: run dependencies/make-irspec-excerpt.py and commit the file in irspec"
+  fail "irspec-ir.sty is out of date or a marker is broken: run tests/make-irspec-excerpt.py and commit the file in irspec"
 fi
 echo
 
@@ -547,12 +547,12 @@ else
   for look in latex word; do
     PHYS="$WORK/phys-$look"
     mkdir -p "$PHYS/.pdfmd"
-    cp "$HERE"/dependencies/phys-sample/{report.md,references.bib,range.png} "$PHYS/"
+    cp "$HERE"/tests/phys-sample/{report.md,references.bib,range.png} "$PHYS/"
     if [ "$look" = word ]; then printf 'look: word\n' > "$PHYS/.pdfmd/metadata.yaml"; fi
     if (cd "$PHYS" &&
         "${SPDFMD[@]}" "${NOCACHE[@]}" --no-stamp --no-backup report.md -o report.pdf &&
         "${SPDFMD[@]}" --no-stamp --no-backup report.md --to docx -o report.docx) > "$PHYS/build.log" 2>&1 \
-       && python3 "$HERE/dependencies/check_phys.py" "$PHYS" "$look" "$ORGCHEM/report.pdf"; then
+       && python3 "$HERE/tests/check_phys.py" "$PHYS" "$look" "$ORGCHEM/report.pdf"; then
       pass "PHYS161 $look cover placement, headings, fonts, frame and IEEE references in PDF and DOCX"
     else
       cat "$PHYS/build.log"
@@ -1245,7 +1245,7 @@ else fail "ms/nmr kinds probe failed to build"; grep -A3 '^!' spec.txt | head -1
 # the m/z labels printed on the MS figure, the hand read-out of the 13C one
 # (exit 0 = every check passed; the arguments are examples/tex/spectra-demo/make.sh's)
 need_py spectrum_digitize PIL numpy
-if python3 "$HERE/dependencies/test_spectrum_digitize.py" > "$WORK/sd-regressions.txt" 2>&1
+if python3 "$HERE/tests/test_spectrum_digitize.py" > "$WORK/sd-regressions.txt" 2>&1
 then pass "spectrum_digitize synthetic regressions"
 else fail "spectrum_digitize synthetic regressions"; cat "$WORK/sd-regressions.txt"; fi
 SD="$HERE/tools/spectrum_digitize.py"; SDI="$HERE/examples/tex/spectra-demo/img"
@@ -1438,26 +1438,26 @@ else fail "a report with a table inside multicols does not build"; sed -n '1,12p
 
 echo
 echo "== house-style regressions =="
-if python3 "$HERE/dependencies/test_style_regressions.py" > "$WORK/style-regressions.txt" 2>&1
+if python3 "$HERE/tests/test_style_regressions.py" > "$WORK/style-regressions.txt" 2>&1
 then pass "house-style LaTeX regressions"
 else fail "house-style LaTeX regressions"; cat "$WORK/style-regressions.txt"; fi
 
 echo
 echo "== gc_tool.py regressions =="
 need_py gc_tool numpy
-if python3 "$HERE/dependencies/test_gc_tool.py" > "$WORK/gc-regressions.txt" 2>&1
+if python3 "$HERE/tests/test_gc_tool.py" > "$WORK/gc-regressions.txt" 2>&1
 then pass "gc_tool synthetic measurements"
 else fail "gc_tool synthetic measurements"; cat "$WORK/gc-regressions.txt"; fi
 
 echo
 echo "== pack.py archives =="
-if python3 "$HERE/dependencies/test_pack.py" > "$WORK/pack-regressions.txt" 2>&1
+if python3 "$HERE/tests/test_pack.py" > "$WORK/pack-regressions.txt" 2>&1
 then pass "pack.py materialised archives, preserved links and extracted split-report build"
 else fail "pack.py archive regressions"; cat "$WORK/pack-regressions.txt"; fi
 
 echo
 echo "== update.py (v1.23.0) =="
-if python3 "$HERE/dependencies/test_update.py" > "$WORK/update-regressions.txt" 2>&1
+if python3 "$HERE/tests/test_update.py" > "$WORK/update-regressions.txt" 2>&1
 then pass "update.py library merge regressions"
 else fail "update.py library merge regressions"; cat "$WORK/update-regressions.txt"; fi
 # A classmate's own library must survive an update: one of her compounds is

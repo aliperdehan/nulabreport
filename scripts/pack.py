@@ -26,7 +26,7 @@ Groups (a top-level folder name is its own group; `--list` shows them):
   tools       off: tools/ (IR, GC, digitising scripts)
   templates   off: templates/ (a skeleton per course)
   examples    off: examples/ (demo PDFs and their sources)
-  dependencies off: smoke tests, sample reports
+  dependencies off: tests/ (smoke tests and sample reports), vendor/ (fonts and chemfig)
   pubchem     off: package/library/pubchem/'s scripts and docs (no data)
 
 Never packed: .git, dotfiles, backups/, anything under _superseded/, __pycache__,
@@ -73,6 +73,8 @@ def classify(rel: str):
     top = parts[0]
     if parts[:3] == ["package", "library", "pubchem"]:
         return "pubchem", is_claude
+    if top in {"tests", "vendor"}:
+        return "dependencies", is_claude
     if top == "docs":
         return DOC_GROUPS.get(parts[-1], "docs") if len(parts) == 2 else "docs", is_claude
     return (ALWAYS if top in CORE_DIRS else top), is_claude

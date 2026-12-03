@@ -86,7 +86,7 @@ python3 spa_tool.py batch --manifest batch.json --out-dir DIR --md OUT.md
   peer-share Markdown document (`\labsetup{furniture=false, captions=bare}`,
   one continuous `landscape` environment, `\clearpage` between spectra,
   `height=6.8in`, correct front matter). This is what a session previously
-  had to hand-write (see `dependencies/`-adjacent `ir_unknowns.md`-style
+  had to hand-write (see `tests/`-adjacent `ir_unknowns.md`-style
   files elsewhere in the author's folders) — `batch` generates it directly instead,
   which also means the LaTeX-escaping of axis labels/titles (`%` → `\%`
   etc.) can't be forgotten by hand a second time. **This script does not

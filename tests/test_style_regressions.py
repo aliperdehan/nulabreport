@@ -44,7 +44,7 @@ class StyleTests(unittest.TestCase):
                   setup + "\n" + r"\begin{document}" + "\n" + body + "\n" + r"\end{document}")
         (folder / "test.tex").write_text(source, encoding="utf-8")
         env = {**os.environ, "TEXINPUTS": ":".join((".", str(ROOT / "package/library"), str(ROOT / "package/assets"),
-                                      str(ROOT / "dependencies/vendor/chemfig"),
+                                      str(ROOT / "vendor/chemfig"),
                                       os.environ.get("TEXINPUTS", ""))),
                # The checkout may be installed through a recursive TEXMFHOME
                # link; isolate it so builds cannot read each other's .aux files.

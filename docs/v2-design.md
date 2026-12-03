@@ -7,7 +7,7 @@ in Claude's notes as `survey-2026-11-25` and `plot-code-map-2026-11-25`; briefs 
 ## 1. Goals
 
 - The plot code lives once, in irspec, as `irspec.sty`; nulabreport depends on irspec, not the other way round. The generated
-  excerpt (`irspec-ir.sty`, `dependencies/make-irspec-excerpt.py`) disappears.
+  excerpt (`irspec-ir.sty`, `tests/make-irspec-excerpt.py`) disappears.
 - `irspec.sty` goes to CTAN by early 2027, so TeX Live 2027 ships it (and Overleaf some months later).
 - It works without Python or shell escape: plotting from CSV in any engine; instrument files and automatic peaks through
   LuaLaTeX's Lua (after the spike in 5.4).
@@ -154,3 +154,4 @@ tests/       (from dependencies/: smoke test, fixtures, checks)   vendor/ (fonts
 
 - step 4: Moved the shared preamble to `templates/preamble.tex` and updated its consumers.
 - step 5: Moved the package files, assets, Office profiles and library into `package/` and declared the kit resource folders.
+- step 6: Moved the test harness and fixtures to `tests/` and the bundled fonts and chemfig to `vendor/`.

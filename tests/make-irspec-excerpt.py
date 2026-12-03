@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """make-irspec-excerpt.py -- cut irspec's fallback style file out of nulabreport.sty.
 
-    python3 dependencies/make-irspec-excerpt.py [--out PATH] [--check PATH]
+    python3 tests/make-irspec-excerpt.py [--out PATH] [--check PATH]
 
 irspec (the public IR-spectra tool, ~/dev/py/irspec) builds standalone spectrum
 PDFs with the real nulabreport.sty when it is installed, and with the file this
@@ -100,6 +100,7 @@ def build():
     regions = read_regions(lines)
     digest = hashlib.sha256("\n".join(regions[n] for n, _, _ in REGIONS).encode()).hexdigest()[:12]
 
+    # Keep the generated provenance line stable until the excerpt is retired.
     out = [
         "% =============================================================================",
         "% irspec-ir.sty -- GENERATED, do not edit.",

@@ -109,7 +109,7 @@ Last reorganised 2026-10-29.
   checks fail: the second `--cache-plots` build stores plots again, and its pages differ from the uncached
   build (86 of 1241 words, picture difference 135/255). The difference is all on the two pages holding
   the four identical plots inside `\sffamily`/`\bfseries`/`\itshape` groups that N2.3 added to the check
-  (`dependencies/plot_cache_check.py`, the `975-hidden-state.md` part). The cold cached build matches the
+  (`tests/plot_cache_check.py`, the `975-hidden-state.md` part). The cold cached build matches the
   reference exactly; the warm one draws those plots at another size. So the font context in the key is
   probably not the same from one build to the next. It reproduces alone on v1.31.37 (a worktree at
   `1f835d1`, 1710 s) as well as on v1.31.38, so it is not the gel work. No full pass has been recorded

@@ -23,6 +23,8 @@ preamble, filter and a working PDF engine by itself. Use `pdfmd`, never a bare
 | `templates/preamble.tex` | the report preamble template |
 | `templates/` | a blank report skeleton per course (CHEM101L, CHEM212L, CHEM220L, PHYS161), `new-report.sh`, and paste-ready `snippets/` |
 | `examples/` | one built demo per feature, with sources in `examples/tex/` |
+| `tests/` | Smoke tests, fixtures and sandbox setup |
+| `vendor/` | Bundled STIX Two fonts and chemfig |
 | `docs/` | `nulabreport-manual.pdf` (start here), `CHANGELOG.md` |
 | `tools/`, `scripts/` | IR/GC data helpers (the IR ones now live in [`irspec`](https://github.com/aliperdehan/irspec)), install, update and pack scripts |
 
@@ -42,7 +44,7 @@ privilege and stays live, and only then a copy, which it says out loud: a copy
 does not follow updates, so run `install.cmd` again after each one. Put TeX
 Live's `bin\windows` folder on `PATH` first. `install.cmd --uninstall` removes
 what it made. The smoke test is a bash script: run it in Git Bash
-(`bash dependencies/smoke-test.sh`).
+(`bash tests/smoke-test.sh`).
 
 This repository holds symbolic links (the templates' and `examples/tex/`'s
 files). Git on Windows turns them into plain text files unless you first turn

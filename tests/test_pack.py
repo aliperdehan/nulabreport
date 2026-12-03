@@ -219,7 +219,7 @@ class PackTests(unittest.TestCase):
                "TEXMFCONFIG": str(self.work / "texmf-config"),
                "TEXMFCACHE": str(self.work / "texmf-cache"),
                "TEXINPUTS": str(package) + "//" + os.pathsep,
-               "OSFONTDIR": str(ROOT / "dependencies/vendor/fonts") + "//",
+               "OSFONTDIR": str(ROOT / "vendor/fonts") + "//",
                # LuaTeX's restrictive default forbids absolute cache writes;
                # these caches are isolated inside this test's scratch folder.
                "openout_any": "a"}

@@ -1,4 +1,4 @@
-# Dependencies
+# Tests and build dependencies
 
 Everything needed to build a report, and to rebuild it inside a Claude sandbox
 without going out to the web. Read this only if something will not compile.
@@ -9,8 +9,8 @@ exists so that a *future Claude session*, working in a fresh Linux container,
 can get to a working build in one command.
 
 ```
-bash dependencies/setup-sandbox.sh    # install
-bash dependencies/smoke-test.sh       # verify (builds and measures the output)
+bash tests/setup-sandbox.sh    # install
+bash tests/smoke-test.sh       # verify (builds and measures the output)
 ```
 
 ---
@@ -19,14 +19,14 @@ bash dependencies/smoke-test.sh       # verify (builds and measures the output)
 
 | File | Why it is here |
 |---|---|
-| `../nu-labreport.csl` | The chemistry report citation style. |
+| `../package/metadata/nu-labreport.csl` | The chemistry report citation style. |
 | `../package/metadata/ieee.csl` | IEEE Reference Guide version 11.29.2023, distributed under CC BY-SA 3.0. The CSL contains the contributor credits and license notice. |
 | `../package/nulabreport.sty` | The house style. No external downloads at build time. |
 | `../package/metadata/nulabreport.lua` | The pandoc filter. |
 | `../package/library/chemicals.tex`, `../package/library/nulab.bib` | Compound and source libraries. |
 | `../package/assets/nu-logo.png` | The university logo. |
-| `vendor/fonts/` | STIX Two Text + Math, full Regular/Bold/Italic/BoldItalic family — see below. |
-| `vendor/chemfig/` | the author's installed chemfig (v1.71) plus its `simplekv.tex` dependency and the package manual — see below. |
+| `../vendor/fonts/` | STIX Two Text + Math, full Regular/Bold/Italic/BoldItalic family — see below. |
+| `../vendor/chemfig/` | the author's installed chemfig (v1.71) plus its `simplekv.tex` dependency and the package manual — see below. |
 | `reference/` | Logo colour/scheme comparison renders from past decisions — provenance, not needed to build. |
 | `../tools/` (`spa_tool.py`, `spa_peaks.py`, `jdx_tool.py`, `ir_digitize.py`, `ir_corr.py`, `gc_tool.py`, `parse_vqud.py`, `vspd_tool.py`, `tlc_contour.py`, `scan_clean.py`, `absorbance_to_transmittance.py`) | Data-processing scripts that feed a report (instrument files → CSV, peak-picking, scan cleanup) — not part of the build itself. See `tools/CLAUDE.md` and `docs/nulabreport-manual.pdf`'s Tools section. |
 
@@ -118,7 +118,7 @@ is **v1.71**. Every scheme built in a sandbox before this was bundled was
 therefore rendered on an older chemfig than the one that will actually
 compile it on the author's machine — worth knowing if a chemfig-drawn scheme ever
 looks subtly different between a sandbox render and a real compile. If
-`dependencies/vendor/chemfig/` is ever missing or empty, `setup-sandbox.sh`
+`vendor/chemfig/` is ever missing or empty, `setup-sandbox.sh`
 falls back to apt's `texlive-pictures` and says so.
 
 See `chemfig-mechanism-diagrams.md` in `vendor/chemfig/` for the hard-won

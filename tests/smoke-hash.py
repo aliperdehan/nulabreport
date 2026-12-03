@@ -14,7 +14,7 @@ except `explain`:
     smoke-hash.py section-check SNAP NAME        the same for one of the three slow sections
     smoke-hash.py section-record SNAP NAME       (parts, templates, plotcache): it passed
 
-What is hashed (v1.28.10): package/, dependencies/, examples/, templates/, tools/ and scripts/,
+What is hashed (v1.28.10): package/, tests/, vendor/, examples/, templates/, tools/ and scripts/,
 excluding PubChem tooling, built PDF outputs and rebuild caches;
 pdfmd.py (the file behind `pdfmd`, found as the test finds it); irspec's source when
 ~/dev/py/irspec exists (the "IR tools forwarding" and "irspec excerpt" checks read it);
@@ -52,7 +52,7 @@ import time
 from pathlib import Path
 
 HERE = os.environ.get("SMOKE_HASH_ROOT") or os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-TOP_DIRS = ("package", "dependencies", "examples", "scripts", "templates", "tools")
+TOP_DIRS = ("package", "tests", "vendor", "examples", "scripts", "templates", "tools")
 CORE = re.compile(r"^(package/(nulabreport\.(sty|kit)|nulabreport-pdfmd\.yaml|metadata/.*|"
                   r"library/(chemicals\.tex|nulab\.bib)|assets/.*)|templates/preamble\.tex)$")
 # what each slow section reads besides the core files (prefixes of repository-relative paths)
@@ -61,7 +61,7 @@ SECTIONS = {
     "templates": {"func": "section_templates", "paths": ("templates/",)},
     "plotcache": {"func": "section_plotcache", "paths": (
         "templates/new-report.sh", "templates/CHEM212L/", "templates/snippets/",
-        "dependencies/plot_cache_check.py", "examples/tex/ch1_plain.csv", "examples/tex/resgent_plain.csv",
+        "tests/plot_cache_check.py", "examples/tex/ch1_plain.csv", "examples/tex/resgent_plain.csv",
         "examples/tex/gc/", "examples/tex/titration_demo.csv")},
 }
 HARNESS_END = "# ---- the three slow sections"
@@ -185,7 +185,7 @@ def function_text(script, name):
 def section_hashes(files, root):
     """A hash per slow section: core files + its own paths + its function + the harness text."""
     try:
-        with open(os.path.join(root, "dependencies", "smoke-test.sh"), encoding="utf-8") as f:
+        with open(os.path.join(root, "tests", "smoke-test.sh"), encoding="utf-8") as f:
             script = f.read()
     except OSError:
         return {}

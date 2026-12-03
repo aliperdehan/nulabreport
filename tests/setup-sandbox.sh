@@ -3,9 +3,9 @@
 #  nulabreport — set up a fresh Linux sandbox to build and verify reports
 #
 #  Run this once in a new Claude session's container (NOT on the author's Mac — their
-#  machine already has everything; see ../nulabreport-manual.pdf §2 instead).
+#  machine already has everything; see ../docs/nulabreport-manual.pdf §2 instead).
 #
-#      bash dependencies/setup-sandbox.sh
+#      bash tests/setup-sandbox.sh
 #
 #  Package names below are verified against a Debian/Ubuntu TeX Live 2023 by
 #  asking dpkg which package owns each .sty the style actually loads. On a real
@@ -53,10 +53,10 @@ echo "== pip =="
 pip install --quiet --break-system-packages "${PIP_PACKAGES[@]}"
 
 echo "== fonts =="
-HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+VENDOR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/vendor"
 TEXMFHOME="$(kpsewhich -var-value=TEXMFHOME 2>/dev/null || echo "$HOME/texmf")"
 shopt -s nullglob
-FONT_FILES=("$HERE"/vendor/fonts/*.otf "$HERE"/vendor/fonts/*.ttf)
+FONT_FILES=("$VENDOR"/fonts/*.otf "$VENDOR"/fonts/*.ttf)
 shopt -u nullglob
 if [ "${#FONT_FILES[@]}" -gt 0 ]; then
   mkdir -p /usr/local/share/fonts/nulabreport
@@ -64,22 +64,22 @@ if [ "${#FONT_FILES[@]}" -gt 0 ]; then
   fc-cache -f > /dev/null
   echo "   installed bundled fonts: ${#FONT_FILES[@]} file(s)"
 else
-  echo "   no bundled fonts (dependencies/vendor/fonts/ is empty)."
+  echo "   no bundled fonts (vendor/fonts/ is empty)."
   echo "   Builds will fall back to TeX Gyre Termes — fine for development,"
   echo "   but not pixel-identical to the author's machine. See README.md."
 fi
 
 echo "== chemfig (bundled, pinned to the author's installed version) =="
-if [ -f "$HERE/vendor/chemfig/chemfig.sty" ]; then
+if [ -f "$VENDOR/chemfig/chemfig.sty" ]; then
   mkdir -p "$TEXMFHOME/tex/generic"
-  ln -sfn "$HERE/vendor/chemfig" "$TEXMFHOME/tex/generic/chemfig-bundled"
+  ln -sfn "$VENDOR/chemfig" "$TEXMFHOME/tex/generic/chemfig-bundled"
   (mktexlsr "$TEXMFHOME" > /dev/null 2>&1) || (texhash "$TEXMFHOME" > /dev/null 2>&1) || true
-  BUNDLED_V="$(sed -n 's/.*\\CFver *{\([0-9.]*\)}.*/\1/p' "$HERE/vendor/chemfig/chemfig.tex" | head -1)"
+  BUNDLED_V="$(sed -n 's/.*\\CFver *{\([0-9.]*\)}.*/\1/p' "$VENDOR/chemfig/chemfig.tex" | head -1)"
   APT_V="$(dpkg -s texlive-pictures 2>/dev/null | sed -n 's/^Version: //p')"
   echo "   linked bundled chemfig v${BUNDLED_V:-?} into TEXMFHOME (takes priority over"
   echo "   apt's texlive-pictures${APT_V:+ ($APT_V)} via kpsewhich's search order)"
 else
-  echo "   no bundled chemfig (dependencies/vendor/chemfig/ is empty) — using apt's texlive-pictures."
+  echo "   no bundled chemfig (vendor/chemfig/ is empty) — using apt's texlive-pictures."
 fi
 
 echo
@@ -95,4 +95,4 @@ for m in ("pypdf", "PIL", "numpy", "scipy", "pdfplumber"):
         print(f"  MISS python {m}")
 PY
 echo
-echo "Now run:  bash dependencies/smoke-test.sh"
+echo "Now run:  bash tests/smoke-test.sh"

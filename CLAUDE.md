@@ -65,8 +65,8 @@ also need the reference material only if you are re-deriving measurements — th
 reference PDFs and the `.dotx` are **not** in the package and must be asked for
 separately.
 
-Set the sandbox up with `dependencies/setup-sandbox.sh`, verify with
-`dependencies/smoke-test.sh`, then hand changed files back for them to drop in.
+Set the sandbox up with `tests/setup-sandbox.sh`, verify with
+`tests/smoke-test.sh`, then hand changed files back for them to drop in.
 Do not assume anything in project knowledge is current — the package on their disk
 is authoritative and this is under active development.
 
@@ -75,10 +75,10 @@ is authoritative and this is under active development.
 ## 3. The loop for any change
 
 ```bash
-bash dependencies/setup-sandbox.sh     # first time in a fresh container
+bash tests/setup-sandbox.sh     # first time in a fresh container
 # ... edit nulabreport.sty / nulabreport.lua ...
-bash dependencies/smoke-test.sh --quick   # the edit loop: about 8 minutes (476 s measured 2026-10-16)
-bash dependencies/smoke-test.sh           # everything; must pass before you show the author anything
+bash tests/smoke-test.sh --quick   # the edit loop: about 8 minutes (476 s measured 2026-10-16)
+bash tests/smoke-test.sh           # everything; must pass before you show the author anything
 ```
 
 The full run was 14 minutes when every section ran one after another; the three slow ones (parts mode,
@@ -86,21 +86,21 @@ templates and snippets, the plot cache) now run side by side, and `--quick` leav
 one-after-another order, for debugging. Run the full test as a harness-managed background job and never edit
 `smoke-test.sh` while it runs (bash reads a script as it goes).
 
-**It skips what has not changed (v1.28.10).** `dependencies/smoke-hash.py` hashes everything the test reads
-(`package/ dependencies/ examples/ scripts/ templates/ tools/`, pdfmd.py, irspec's source, the
+**It skips what has not changed (v1.28.10).** `tests/smoke-hash.py` hashes everything the test reads
+(`package/ tests/ vendor/ examples/ scripts/ templates/ tools/`, pdfmd.py, irspec's source, the
 pandoc/lualatex/python3 versions; whole-line `%` comments in `.sty/.tex/.cls` are dropped, nothing else is
 normalised) and the run prints "Nothing the smoke test reads has changed since the ... pass: not running it" when the
 hash equals a covering pass (a full pass covers `--quick`, not the other way round). Each of the three slow sections also has
 its own stamp (core files + its own paths + its function and the harness text above `# ---- the three slow sections`),
 so editing `templates/` reruns only that section and editing `nulabreport.sty` reruns all of them; a section is
-stamped only when it printed an `ok` and no `FAIL`. `--force` runs everything; `python3 dependencies/smoke-hash.py
+stamped only when it printed an `ok` and no `FAIL`. `--force` runs everything; `python3 tests/smoke-hash.py
 explain` says what changed since the last pass. Stamps live under `$TMPDIR`, keyed by checkout. Limits:
 it cannot see an installed font or a TeX Live update, so use `--force` after one. Anything new the test reads must be
 reachable from that hash (a new top-level folder goes in `TOP_DIRS`, a new slow section in `SECTIONS`), or edits to it
 will be skipped as "unchanged". Measured 2026-10-16: full run with nothing cached 445 s on a quiet machine (782 s
 while other jobs ran); the plot-cache section alone 350 s.
 
-The smoke test builds `dependencies/LR_sample.md` with all three engines and checks the
+The smoke test builds `tests/LR_sample.md` with all three engines and checks the
 things that have actually broken before: landscape pages are genuinely wide and
 not `/Rotate`d, all engines agree on pagination, the compound library resolves,
 citations render, and the footer badge measures 0.430 in wide sitting 0.683 in
@@ -127,7 +127,7 @@ change. `\listfiles` in a test document prints the version actually in use,
 which is how you tell a stale install from a real bug.
 
 **After a version bump, regenerate irspec's fallback style file.** Its header names this version, and the smoke
-test's "irspec excerpt" check fails when it has drifted: `python3 dependencies/make-irspec-excerpt.py --out
+test's "irspec excerpt" check fails when it has drifted: `python3 tests/make-irspec-excerpt.py --out
 ~/dev/py/irspec/src/irspec/data/irspec-ir.sty`, then commit it in irspec (`~/dev/py/irspec`, see its `CLAUDE.md`).
 
 **After any change to `package/metadata/metadata.yaml`, regenerate `package/metadata/genchem-metadata.yaml`** (`python3 scripts/make-genchem-metadata.py`)
@@ -155,7 +155,8 @@ and left them 2 comment lines apart, which the smoke test caught on 2026-10-27.)
 | `docs/` | `CHANGELOG.md`, `TODO.md` (what is still open), `LOCAL-NOTES.md`, `nulabreport-manual.tex`/`.pdf` — everything that explains the package rather than building it. |
 | `package/office/` | Office profiles, reference templates and their logos. |
 | `package/assets/` | `nu-logo-black.pdf`, `nu-logo-gold.pdf`, `nu-logo.png` — found by `\LabLogoFile`'s bare-filename `\includegraphics` regardless of which subdirectory they sit in (kpathsea searches `TEXMFHOME` recursively; verified 2026-09-12). |
-| `dependencies/` | Sandbox setup, smoke test (and its `LR_sample.md` fixture), vendored third-party sources (`vendor/`), and past measurement/comparison renders (`reference/`). |
+| `tests/` | Sandbox setup, smoke test (and its `LR_sample.md` fixture), and past measurement/comparison renders (`reference/`). |
+| `vendor/` | Bundled STIX Two fonts and chemfig. |
 | `scripts/update.py` | v1.23.0 . Helper for a classmate (or any second machine) to move to a new release without losing her own `chemicals.tex`/`nulab.bib`: `status`, `pull` (git or `--from DIR`), `sync <folders>` — an entry-by-entry merge (hers kept; the release's new entries appended; an entry she never edited follows a release correction, tracked by `.nulabreport-sync.json`). Dry run unless `--apply`, backups in `nulab-backups/`. Smoke-tested. Manual §2.4. |
 | `tools/` | **The eight IR scripts moved to the `irspec` package (`~/dev/py/irspec`, 2026-10-16); the files here only forward to it (originals in `tools/_superseded/`), see `tools/CLAUDE.md`.** Standalone data-processing scripts that feed the package but aren't part of building a report — ten of them as of v1.21.2: `spa_tool.py`/`spa_peaks.py` (OMNIC `.SPA` → CSV + peak-picking), `jdx_tool.py` (JCAMP-DX `.jdx` → CSV), `ir_digitize.py` (an IR spectrum published only as an image → CSV), `ir_corr.py` (Pearson r between two IR CSVs), `gc_tool.py` (Thermo Xcalibur GC `.RAW` → CSV, triangulation/trapezoidal integration), `parse_vqud.py` (Shimadzu UV-Vis quantitation `.vqud/.vqum/.vqut` → CSV; rewritten v1.31.0), `vspd_tool.py` (Shimadzu UV-Vis spectra `.vspd` → CSV for `kind=uvvis`, v1.31.0), `tlc_contour.py` (TLC plate scan → bilevel PNG), `scan_clean.py` (phone-photo scan cleanup), `absorbance_to_transmittance.py`, `absorptivity_to_absorbance.py` (QUANT-IR gas-phase α → A). Full usage/gotchas: `tools/CLAUDE.md` and the manual's own Tools section. |
 | `package/metadata/{genchem,prelab,phys}-metadata.yaml` | Course and mode variants of the shared metadata. **`genchem-metadata.yaml` is generated (v1.28.18): edit `metadata.yaml`, then `python3 scripts/make-genchem-metadata.py`; the smoke test checks it.** `prelab-metadata.yaml` is meant to be symlinked (not copied) into a prelab folder, per its own v1.15.0 changelog entry; `genchem-metadata.yaml` is in real use the same way (CHEM101L lab4's own `metadata.yaml` is a symlink to it). |
@@ -216,7 +217,7 @@ and left them 2 comment lines apart, which the smoke test caught on 2026-10-27.)
   `\expandafter{…}` or inline it with `\expanded`); and `\nextgroupplot` closes
   the previous panel's TeX group, so assign per-panel values after it or
   globally. The check that guards this counts nuirred text-show operations in
-  the PDF (`dependencies/smoke-test.sh`), not pixels.
+  the PDF (`tests/smoke-test.sh`), not pixels.
 - **A multi-argument raw macro (`\irspectrum`, `\irspectrumcompare`) written
   bare in a report's markdown gets silently truncated by pandoc** — its
   markdown reader passes through an unknown `\command[opt]{arg}` only up to
@@ -263,7 +264,7 @@ explain how their own reports were produced. That shapes how to help:
   common, that is a feature request.
 - **Show them the render.** They judge visually and are usually right. Send a
   cropped PNG of the part in question rather than describing it.
-- **Say when something is unverified.** `dependencies/setup-sandbox.sh` installs
+- **Say when something is unverified.** `tests/setup-sandbox.sh` installs
   the real bundled STIX Two family (see §6), so a freshly set-up sandbox is
   font-faithful — but always verify a sandbox has actually run that script
   (`fc-match "STIX Two Text"` should resolve to a bundled file, not a
@@ -307,14 +308,14 @@ explain how their own reports were produced. That shapes how to help:
 The list of things still to do, decide or check is `docs/TODO.md`; read it
 before starting new work. What follows is what to know before touching an area.
 
-- `dependencies/` now bundles the full STIX Two family (Regular/Bold/Italic/
+- `vendor/` bundles the full STIX Two family (Regular/Bold/Italic/
   BoldItalic) and the author's installed chemfig (v1.71, newer than apt's v1.66), as
-  of 2026-09-08 — see `dependencies/README.md`. A sandbox with only Regular
+  of 2026-09-08 — see `tests/README.md`. A sandbox with only Regular
   installed doesn't error, it silently substitutes Regular for every bold and
   italic request; that cost real time as a "styling bug" investigation on
   LR1-2 before someone checked the xelatex log instead of the .sty. If
   bold/italic ever looks flat in a sandbox render again, check
-  `dependencies/vendor/fonts/` has all four Text weights before suspecting a macro.
+  `vendor/fonts/` has all four Text weights before suspecting a macro.
 - **The smoke test was extended in v1.21.2, at the author's explicit
   request, alongside the manual/examples rebuild below.** It used to check
   only the essentials it was originally written for (engines, landscape,
@@ -456,9 +457,9 @@ before starting new work. What follows is what to know before touching an area.
   concrete confirmation plus the one gap found: `lmodern.sty` (pandoc's
   default template unconditionally wants it) is missing on a fresh Ubuntu
   noble TeX Live install even though `texlive-fonts-recommended` reports as
-  installed; `dependencies/setup-sandbox.sh`'s `APT_PACKAGES` now includes
+  installed; `tests/setup-sandbox.sh`'s `APT_PACKAGES` now includes
   `lmodern` explicitly. Recipe that worked: stage `nulabreport.sty`/`.lua`/
-  `package/library/chemicals.tex`, `package/assets/` and `dependencies/vendor/{fonts,chemfig}` plus the
+  `package/library/chemicals.tex`, `package/assets/` and `vendor/{fonts,chemfig}` plus the
   report's own `.md`+CSVs into the container, point `TEXMFHOME` at a scratch
   dir holding the staged package files (kpathsea finds them recursively, no
   symlink farm needed), install the bundled fonts there with `fc-cache`, run
@@ -493,7 +494,7 @@ report too if you don't know to look for them.
   edit actually changed a report's build: check whether the report folder
   has its *own* copy of that file, and `diff` it against the package's.
   This has now cost real time twice; a `diff`-and-warn step in
-  `dependencies/smoke-test.sh`, or converting these to symlinks like
+  `tests/smoke-test.sh`, or converting these to symlinks like
   `install.sh` already does for the package itself, would close it for good
   — not done here, flagged for whoever next touches the build tooling.
 - **Labelling a pandoc-rendered table for `\cref`/`\Cref`.** `nulabreport.lua`'s
