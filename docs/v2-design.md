@@ -156,3 +156,4 @@ tests/       (from dependencies/: smoke test, fixtures, checks)   vendor/ (fonts
 - step 5: Moved the package files, assets, Office profiles and library into `package/` and declared the kit resource folders.
 - step 6: Moved the test harness and fixtures to `tests/` and the bundled fonts and chemfig to `vendor/`.
 - step 7: Moved the changelog to the repository root and updated its consumers.
+- step 8: Build the examples and manual in temporary folders and copy back the finished PDFs.

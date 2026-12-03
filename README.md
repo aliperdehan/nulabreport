@@ -123,7 +123,7 @@ missing image or citation without building).
 
 ## Where to read more
 
-- `docs/nulabreport-manual.pdf`: every macro, the provenance of the measurements, the traps.
+- `docs/nulabreport-manual.pdf`: every macro, the provenance of the measurements, the traps. Rebuild it with `bash docs/build-manual.sh`.
 - `examples/README.md` and `templates/snippets/README.md`: working code to copy.
 - `CHANGELOG.md`: what changed, newest first. The version is in the `\ProvidesPackage` line of `package/nulabreport.sty`.
 - `CLAUDE.md`: notes for an AI agent working on the package itself.

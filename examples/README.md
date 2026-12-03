@@ -7,7 +7,7 @@ The folder is laid out so the finished PDFs are all you see:
 examples/
   *.pdf        the built demos (what the table below describes)
   README.md    this file
-  build.sh     builds everything in tex/, tidies up, moves the PDFs here
+  build.sh     builds in a temporary folder and copies the PDFs here
   tex/         every source: the .tex files, the markdown demo, the CSVs,
                tools-walkthrough/, and the symlinks the markdown demo needs
 ```
@@ -18,24 +18,21 @@ examples/
 bash build.sh                        # all of it (about 2.5 minutes)
 bash build.sh ir-overlay-demo        # one demo (names without .tex)
 bash build.sh --list                 # what there is
-bash build.sh --no-cleanup           # keep the .aux/.log files (and pdfmd's backup/)
-bash build.sh --no-move              # leave the PDFs in tex/ instead of moving them here
+bash build.sh --no-cleanup           # retain the scratch build files
+bash build.sh --no-move              # retain the PDFs in scratch
 ```
 
-`build.sh` runs each build inside `tex/` with `latexmk -lualatex` (so
-references settle on their own), deletes the auxiliary files, and moves each
-PDF up to this folder. The markdown demo goes through `pdfmd`, never bare
+`build.sh` stages `tex/` in a temporary folder, uses `latexmk -lualatex` to
+resolve references, and copies the finished PDFs to `examples/`. The scratch
+folder is removed by default. The markdown demo goes through `pdfmd`, never bare
 pandoc (CLAUDE.md sec. 5). It needs `latexmk`, `lualatex` and `pdfmd`; a demo
 whose tool is missing is skipped, and the exit status is non-zero if any build
 fails.
 
-To work on one demo by hand, from `tex/`:
+To retain the PDF and log for one build:
 
-```
-cd tex
-lualatex some-demo.tex   # recommended (xelatex works but has no Bold STIX Two on
-                         # macOS); needs fontspec, so NOT pdflatex
-pdfmd markdown-authoring-demo.md    # the markdown/pandoc layer
+```bash
+bash build.sh --no-move --no-cleanup tables-schemes-demo
 ```
 
 - **Standalone `.tex` files** exercise one macro family directly with the

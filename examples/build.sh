@@ -2,16 +2,14 @@
 # =============================================================================
 #  examples/build.sh -- build every example, tidy up, and put the PDFs here.
 #
-#  The sources live in tex/ (the .tex files, the markdown demo, the CSVs, the
-#  tools-walkthrough). This script runs each build THERE, deletes the
-#  auxiliary files it leaves behind, and moves each finished PDF up to this
-#  folder, so examples/ holds only the PDFs, the README, tex/ and this script.
+#  The sources live in tex/. This script stages them under TMPDIR and copies
+#  each finished PDF back here. Build logs and auxiliary files stay in scratch.
 #
 #      bash build.sh                       # build everything
 #      bash build.sh ir-overlay-demo       # just that demo (names without .tex)
 #      bash build.sh --list                # what can be built
-#      bash build.sh --no-cleanup          # keep .aux/.log/...
-#      bash build.sh --no-move             # leave the PDFs in tex/
+#      bash build.sh --no-cleanup          # keep the scratch build files
+#      bash build.sh --no-move             # keep the PDFs in scratch
 #      bash build.sh --no-cleanup --no-move tables-schemes-demo   # debug one
 #
 #  Engine: lualatex through latexmk (so cross-references and the table of
@@ -24,15 +22,15 @@
 # =============================================================================
 set -uo pipefail
 
-HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-TEX="$HERE/tex"
+HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)" || exit 1
+ROOT="$(dirname "$HERE")"
 
 CLEANUP=1
 MOVE=1
 LIST=0
 WANT=()
 
-usage() { sed -n '2,24p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; }
+usage() { sed -n '2,22p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; }
 
 for arg in "$@"; do
   case "$arg" in
@@ -97,27 +95,31 @@ if command -v pdfmd >/dev/null; then PDFMD=(pdfmd)
 elif [ -f "$HOME/dev/python-projects/pdfmd.py" ]; then PDFMD=(python3 "$HOME/dev/python-projects/pdfmd.py")
 else PDFMD=(); fi
 
-# pdfmd runs with --no-backup --no-stamp: it writes no snapshot of the .md and no
-# stamp history (.backups/, one per folder of a report in parts). Since pdfmd named
-# that folder .backups, the cleanup below (written for its old backup/) missed it, and
-# a rebuild left four of them inside the package folder, on TeX's search path
-# (v1.31.39). The PDF is the same either way (compared page by page). The old
-# backup/ is still removed afterwards if THIS run created it, for an older pdfmd.
-BACKUP_PREEXISTED=0
-[ -d "$TEX/backup" ] && BACKUP_PREEXISTED=1
+TEMP_ROOT="$(cd "${TMPDIR:-/tmp}" && pwd -P)" || exit 1
+case "$TEMP_ROOT/" in
+  "$ROOT/"*) echo "TMPDIR must be outside the checkout" >&2; exit 1 ;;
+esac
+WORK="$(mktemp -d "$TEMP_ROOT/nulabreport-examples.XXXXXXXX")" || exit 1
+BUILD="$WORK/build"
+OUT="$HERE"
+if [ "$MOVE" = 0 ]; then OUT="$WORK/pdf"; fi
+cleanup() {
+  if [ "$CLEANUP" = 1 ]; then
+    if [ "$MOVE" = 1 ]; then rm -rf "$WORK"
+    else rm -rf "$BUILD"; fi
+  fi
+}
+trap cleanup EXIT
+mkdir -p "$BUILD/examples" "$OUT" || exit 1
+# Keep the relative links to package/ and between the split-report sources.
+cp -PR "$HERE/tex" "$BUILD/examples/" || exit 1
+ln -s "$ROOT/package" "$BUILD/package" || exit 1
+TEX="$BUILD/examples/tex"
 
 FAILED=()
-LOG="$(mktemp)"; trap 'rm -f "$LOG"' EXIT
 
 run() { # run a command quietly, remember the output for a failure report
   "$@" > "$LOG" 2>&1
-}
-
-tidy() { # auxiliary files of one directory (not PDFs)
-  local d="$1"
-  ( cd "$d" && latexmk -c -quiet >/dev/null 2>&1
-    rm -f ./*.aux ./*.log ./*.out ./*.toc ./*.fls ./*.fdb_latexmk ./*.synctex.gz \
-          ./*.bbl ./*.blg ./*.run.xml ./*.bcf ./*.lof ./*.lot ./*.nav ./*.snm ./*.vrb )
 }
 
 for j in "${JOBS[@]}"; do
@@ -125,6 +127,7 @@ for j in "${JOBS[@]}"; do
   wanted "$name" || continue
   work="$TEX"; [ "$dir" = . ] || work="$TEX/$dir"
   printf '%-34s ' "$name"
+  LOG="$BUILD/$name.log"
   ok=0
   case "$kind" in
     latex)
@@ -139,20 +142,15 @@ for j in "${JOBS[@]}"; do
       ( cd "$work" && run "${PDFMD[@]}" --no-backup --no-stamp "$src" ) && ok=1
       built="$work/${src%.md}.pdf" ;;
   esac
-  if [ $ok = 1 ] && [ -f "$built" ]; then
-    if [ $MOVE = 1 ]; then mv -f "$built" "$HERE/$pdf.pdf"; echo "ok  -> $pdf.pdf"
-    else echo "ok  (left in ${built#"$HERE"/})"; fi
+  if [ "$ok" = 1 ] && [ -f "$built" ] && cp "$built" "$OUT/$pdf.pdf"; then
+    echo "ok  -> $pdf.pdf"
   else
     echo "FAILED"; FAILED+=("$name"); echo "---- end of log ----"; tail -n 25 "$LOG"; echo "--------------------"
   fi
-  [ $CLEANUP = 1 ] && tidy "$work"
 done
 
-if [ $CLEANUP = 1 ]; then
-  [ $BACKUP_PREEXISTED = 0 ] && rm -rf "$TEX/backup"
-  rm -rf "$TEX/__pycache__"
-fi
-
+if [ "$MOVE" = 0 ]; then echo "PDFs: $OUT"; fi
+if [ "$CLEANUP" = 0 ]; then echo "Build files: $BUILD"; fi
 echo
 if [ ${#FAILED[@]} -eq 0 ]; then echo "All requested examples built."
 else echo "Failed: ${FAILED[*]}"; exit 1; fi
