@@ -135,7 +135,7 @@ class EncodingTests(unittest.TestCase):
 
     def test_git_decodes_utf8(self):
         with patch.object(u.subprocess, "run") as run:
-            u.git("show", "HEAD:nulab.bib")
+            u.git("show", "HEAD:package/library/nulab.bib")
         self.assertEqual(run.call_args.kwargs.get("encoding"), "utf-8")
 
 

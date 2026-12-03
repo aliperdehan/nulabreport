@@ -22,8 +22,8 @@ import sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent.parent      # the package folder, one above scripts/
-SOURCE = HERE / "metadata.yaml"
-TARGET = HERE / "genchem-metadata.yaml"
+SOURCE = HERE / "package/metadata/metadata.yaml"
+TARGET = HERE / "package/metadata/genchem-metadata.yaml"
 
 HEADER = """\
 # GenChem lab report house style. The same as `metadata.yaml` except that `tablestyle: grid` is on and the comments

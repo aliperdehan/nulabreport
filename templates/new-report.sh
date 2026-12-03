@@ -69,8 +69,11 @@ mkdir -p "$DEST/parts" "$DEST/metadata"
 cp "$SRC/report.md" "$DEST/report.md"
 cp "$SRC"/parts/*.md "$DEST/parts/"
 cp "$SRC/metadata/preamble.tex" "$DEST/metadata/preamble.tex"
-for f in metadata.yaml nulab.bib nulabreport.lua chemicals.tex; do
-  ln -s "$PKG/$f" "$DEST/metadata/$f"
+for f in metadata.yaml nulabreport.lua; do
+  ln -s "$PKG/package/metadata/$f" "$DEST/metadata/$f"
+done
+for f in nulab.bib chemicals.tex; do
+  ln -s "$PKG/package/library/$f" "$DEST/metadata/$f"
 done
 
 echo "created $DEST from $COURSE/parts-$VARIANT"

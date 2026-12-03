@@ -14,8 +14,8 @@ except `explain`:
     smoke-hash.py section-check SNAP NAME        the same for one of the three slow sections
     smoke-hash.py section-record SNAP NAME       (parts, templates, plotcache): it passed
 
-What is hashed (v1.28.10): the package files in the repository's root, dependencies/,
-examples/, templates/, tools/, scripts/ and office/, minus built *.pdf and the rebuild caches;
+What is hashed (v1.28.10): package/, dependencies/, examples/, templates/, tools/ and scripts/,
+excluding PubChem tooling, built PDF outputs and rebuild caches;
 pdfmd.py (the file behind `pdfmd`, found as the test finds it); irspec's source when
 ~/dev/py/irspec exists (the "IR tools forwarding" and "irspec excerpt" checks read it);
 and the versions of pandoc, lualatex and python3. In a .sty/.tex/.cls file a line that is
@@ -30,7 +30,7 @@ edit made while it runs is not blessed by it.
 Per section (v1.28.10): the three slow sections of the full run (split-file reports, templates
 and snippets, plot cache) are self-contained, so each has its own stamp, over the core package
 files (nulabreport.sty/.lua, the CSL, chemicals.tex, nulab.bib, the metadata and preamble files,
-assets/, pdfmd, the tool versions), the paths it reads (SECTIONS below), its function in
+package/assets/, pdfmd, the tool versions), the paths it reads (SECTIONS below), its function in
 smoke-test.sh and the harness text above the slow sections. Edit templates/ and only the
 templates section reruns; edit nulabreport.sty and all three do. A section is recorded only
 when it ran, passed at least one check and failed none (a "skip (needs ...)" is not a pass).
@@ -52,11 +52,9 @@ import time
 from pathlib import Path
 
 HERE = os.environ.get("SMOKE_HASH_ROOT") or os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-ROOT_FILES = re.compile(r"^(nulabreport\.(sty|lua|kit)|(?:nu-labreport|ieee)\.csl|nulabreport-pdfmd\.yaml|chemicals\.tex|nulab\.bib|"
-                        r"[\w-]*metadata\.yaml)$")
-TOP_DIRS = ("assets", "dependencies", "examples", "scripts", "templates", "tools", "office")
-CORE = re.compile(r"^(nulabreport\.(sty|lua|kit)|(?:nu-labreport|ieee)\.csl|nulabreport-pdfmd\.yaml|chemicals\.tex|nulab\.bib|"
-                  r"[\w-]*metadata\.yaml|templates/preamble\.tex|assets/.*)$")
+TOP_DIRS = ("package", "dependencies", "examples", "scripts", "templates", "tools")
+CORE = re.compile(r"^(package/(nulabreport\.(sty|kit)|nulabreport-pdfmd\.yaml|metadata/.*|"
+                  r"library/(chemicals\.tex|nulab\.bib)|assets/.*)|templates/preamble\.tex)$")
 # what each slow section reads besides the core files (prefixes of repository-relative paths)
 SECTIONS = {
     "parts": {"func": "section_parts", "paths": ("examples/tex/split-report-demo/", "examples/tex/tex/")},
@@ -88,12 +86,9 @@ def listing(root):
     keep = []
     for p in files:
         top = p.split("/", 1)[0]
-        if "/" not in p:
-            ok = bool(ROOT_FILES.match(p))
-        else:
-            ok = top in TOP_DIRS
+        ok = top in TOP_DIRS and not p.startswith("package/library/pubchem/")
         if ok and not any(s in p for s in SKIP_PARTS) \
-                and (not p.endswith(SKIP_SUFFIX) or p.startswith("assets/")) \
+                and (not p.endswith(SKIP_SUFFIX) or p.startswith("package/assets/")) \
                 and os.path.isfile(os.path.join(root, p)):
             keep.append(p)
     return sorted(keep)

@@ -27,7 +27,7 @@ TABLE = r"""
 class TableSpanTests(unittest.TestCase):
     def render(self, target, source=TABLE, *metadata):
         command = ["pandoc", "-f", "markdown", "-t", target,
-                   "--lua-filter", str(ROOT / "nulabreport.lua")]
+                   "--lua-filter", str(ROOT / "package/metadata/nulabreport.lua")]
         for item in metadata:
             command.extend(("-M", item))
         result = subprocess.run(command, input=source, text=True, capture_output=True)

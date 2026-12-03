@@ -18,7 +18,7 @@ repository, broken links and unshareable targets are refused before writing.
 
 Groups (a top-level folder name is its own group; `--list` shows them):
   core        always: the .sty, .lua, .csl, chemicals.tex, nulab.bib, the yaml and
-              tex templates, scripts/ (install.sh, update.py), assets/, office/
+              tex templates, scripts/ (install.sh, update.py), package/
   claude      on:  CLAUDE.md files (the root one, plus one for each folder that is in)
   changelog   off: docs/CHANGELOG.md
   manual      off: docs/nulabreport-manual.pdf
@@ -27,7 +27,7 @@ Groups (a top-level folder name is its own group; `--list` shows them):
   templates   off: templates/ (a skeleton per course)
   examples    off: examples/ (demo PDFs and their sources)
   dependencies off: smoke tests, sample reports
-  pubchem     off: pubchem/'s scripts and docs (no data)
+  pubchem     off: package/library/pubchem/'s scripts and docs (no data)
 
 Never packed: .git, dotfiles, backups/, anything under _superseded/, __pycache__,
 *.zip, and this script. The archive holds one folder, nulabreport/, and a short
@@ -51,7 +51,7 @@ DEFAULT_ON = {"core", "claude"}
 NEVER_DIRS = {"backups", "backup", "_superseded", "__pycache__"}
 NEVER_FILES = {"pack.py", "make-genchem-metadata.py"}      # the maintainer's own scripts (scripts/ itself is core)
 DOC_GROUPS = {"CHANGELOG.md": "changelog", "nulabreport-manual.pdf": "manual"}
-CORE_DIRS = {"assets", "office", "scripts"}
+CORE_DIRS = {"package", "scripts"}
 
 
 def tracked_files():
@@ -71,6 +71,8 @@ def classify(rel: str):
     if len(parts) == 1 or rel == "templates/preamble.tex":
         return ("claude" if is_claude else ALWAYS), is_claude
     top = parts[0]
+    if parts[:3] == ["package", "library", "pubchem"]:
+        return "pubchem", is_claude
     if top == "docs":
         return DOC_GROUPS.get(parts[-1], "docs") if len(parts) == 2 else "docs", is_claude
     return (ALWAYS if top in CORE_DIRS else top), is_claude
@@ -91,7 +93,7 @@ def select(rel: str, groups: set):
 
 def version():
     m = re.search(r"\\ProvidesPackage\{nulabreport\}\[\S+ v([\d.]+)",
-                  (HERE / "nulabreport.sty").read_text(encoding="utf-8"))
+                  (HERE / "package/nulabreport.sty").read_text(encoding="utf-8"))
     return m.group(1) if m else "unknown"
 
 

@@ -47,7 +47,7 @@ import sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-STY = HERE.parent / "nulabreport.sty"
+STY = HERE.parent / "package/nulabreport.sty"
 DEFAULT_OUT = Path.home() / "dev/py/irspec/src/irspec/data/irspec-ir.sty"
 
 # (marker name, text to emit before the region, text to emit after it)

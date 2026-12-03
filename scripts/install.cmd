@@ -6,7 +6,7 @@ rem  Makes this folder visible to LaTeX and to pandoc, without copying anything
 rem  into your TeX Live installation:
 rem
 rem     %TEXMFHOME%\tex\latex\nulabreport          -> this folder
-rem     <pandoc data dir>\csl\{nu-labreport,ieee}.csl -> the CSLs in this folder
+rem     <pandoc data dir>\csl\{nu-labreport,ieee}.csl -> the CSLs in package\metadata
 rem
 rem  Each one is, in this order of preference:
 rem    1. a symbolic link (needs Windows "Developer Mode" or an administrator),
@@ -69,7 +69,7 @@ rem --- 2. pandoc citation style -----------------------------------------------
 echo Citation styles
 if not exist "%CSLDIR%\" mkdir "%CSLDIR%"
 for %%C in (nu-labreport.csl ieee.csl) do (
-  call :place file "%HERE%\%%C" "%CSLDIR%\%%C"
+  call :place file "%HERE%\package\metadata\%%C" "%CSLDIR%\%%C"
   if errorlevel 1 set "FAILED=1"
 )
 
@@ -110,9 +110,9 @@ for %%T in (pandoc lualatex) do call :have_tool %%T
 echo.
 echo To start a new report folder ^(see the manual, "A new report folder"^):
 echo   copy "%HERE%\templates\preamble.tex" "<report folder>\"      a real file; set the course option in it
-echo   mklink "<report folder>\metadata.yaml"   "%HERE%\metadata.yaml"
-echo   mklink "<report folder>\nulab.bib"       "%HERE%\nulab.bib"
-echo   mklink "<report folder>\nulabreport.lua" "%HERE%\nulabreport.lua"
+echo   mklink "<report folder>\metadata.yaml"   "%HERE%\package\metadata\metadata.yaml"
+echo   mklink "<report folder>\nulab.bib"       "%HERE%\package\library\nulab.bib"
+echo   mklink "<report folder>\nulabreport.lua" "%HERE%\package\metadata\nulabreport.lua"
 echo   course option: orgchem ^| genchem ^| qca ^| biochem   ^(genchem: link genchem-metadata.yaml^)
 echo.
 echo These three must be LINKS, never copies: a copy goes stale without a word.

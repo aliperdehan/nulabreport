@@ -1,6 +1,6 @@
 # nulabreport v2 and irspec.sty: design
 
-Approved by the author, 2026-11-25 (section 8 settled). Nothing here is built yet. Decisions are dated; section 8 lists the
+Approved by the author, 2026-11-25 (section 8 settled). Implementation progress is in section 9. Decisions are dated; section 8 lists the
 questions that were open, with their answers. The evidence behind it (file inventories with `path:line`, the map of every macro in the plot code) is
 in Claude's notes as `survey-2026-11-25` and `plot-code-map-2026-11-25`; briefs for the executing agents quote what they need.
 
@@ -12,8 +12,8 @@ in Claude's notes as `survey-2026-11-25` and `plot-code-map-2026-11-25`; briefs 
 - It works without Python or shell escape: plotting from CSV in any engine; instrument files and automatic peaks through
   LuaLaTeX's Lua (after the spike in 5.4).
 - A lean repository: only what a report build needs is on TeX's search path.
-- v2.0.0 breaks compatibility with v1.x reports on purpose (the author, 2026-11-25). An old report is rebuilt by restoring a
-  v1 tag, or relinked with `scripts/relink.py`.
+- v2.0.0 breaks compatibility with v1.x reports on purpose (the author, 2026-11-25). An old report is rebuilt with a
+  v1 checkout.
 
 ## 2. Decided (the author, 2026-11-25)
 
@@ -24,10 +24,11 @@ in Claude's notes as `survey-2026-11-25` and `plot-code-map-2026-11-25`; briefs 
   merges into the root CLAUDE.md and irspec's.
 - `backups/` (moved to the Trash 2026-11-25) and `_superseded/` are deleted; the two `.dotx` are in the author's Drive templates.
 - Tests and builds never write into the checkout.
-- Report folders are migrated by a small script whose docstring is its HOWTO.
+- D203 and D205: new reports use a course-level `.pdfmd/config.yaml` to select the kit. Existing reports keep
+  their v1 links. A later scaffold change will write the course-level config and a two-line `.pdfmd/metadata.yaml`.
 - TeX finds `irspec.sty` through irspec's link command and through nulabreport's kit fetching it from GitHub; CTAN later.
 - irspec's GUI follows the Colophon pattern (designed separately).
-- The physics mode is built on v1.x FIRST, before any of this (own small design, section 7, wave 0).
+- The physics mode landed on v1.x first (section 7, wave 0).
 
 ## 3. irspec.sty
 
@@ -93,20 +94,21 @@ switch it. The pdfmd picture cache needs LuaTeX and pdfmd, as today.
 README.md  CLAUDE.md  CHANGELOG.md          (CHANGELOG from docs/; CLAUDE.md absorbs tools/CLAUDE.md)
 package/                                     <- the only folder linked into TeX's tree
   nulabreport.sty  nulabreport.kit           (the sidecar's blocks folded into the kit: pdfmd D134)
-  metadata/    metadata.yaml  genchem-metadata.yaml  prelab-metadata.yaml  nulabreport.lua  nu-labreport.csl
+  metadata/    metadata.yaml  genchem-metadata.yaml  prelab-metadata.yaml  phys-metadata.yaml
+               nulabreport.lua  nu-labreport.csl  ieee.csl
   library/     chemicals.tex  nulab.bib  pubchem/ (fetch, index, SDS, CRC; caches)
   assets/  office/
-templates/   (gains preamble.tex)   examples/   docs/   scripts/ (install, update, pack, relink, generators)
+templates/   (gains preamble.tex)   examples/   docs/   scripts/ (install, update, pack, generators)
 tests/       (from dependencies/: smoke test, fixtures, checks)   vendor/ (fonts, chemfig)
 ```
 
-- The kit's paths are relative to the kit, so `metadata/` needs no pdfmd change; only folding the sidecar into
-  `nulabreport.kit` does (D134). Install scripts link `package/`, not the checkout.
+- The format-2 kit selects `resources: [library, metadata, assets]` (D193), relative to the kit. pdfmd carries the
+  literal compound-library input automatically. The sidecar stays beside the kit and style until it is folded in
+  (D134). The installer switches the TeX link to `package/` in wave 3.
 - Hygiene: `test_style_regressions.py` and `test_pack.py` write to a temp folder; `examples/build.sh` and the manual build in a
   temp folder and copy the PDFs back; the smoke test drops the old `~/dev/python-projects/pdfmd.py` fallback; a test asserts
   that nothing under `package/` but the package's own files can be found by `kpsewhich` (no `.aux`, `.tex` leftovers).
-- `scripts/relink.py`: repoints a report folder's links (`metadata.yaml`, `nulab.bib`, `nulabreport.lua`) to their v2 places;
-  dry run by default; the HOWTO is its docstring. `update.py`, `pack.py`, `smoke-hash.py` follow the new paths.
+- `update.py`, `pack.py` and `smoke-hash.py` follow the new paths.
 
 ## 5. Proof for every wave
 
@@ -132,7 +134,7 @@ tests/       (from dependencies/: smoke test, fixtures, checks)   vendor/ (fonts
 | 0 | nulabreport v1.x | Physics mode (own small design after the author's "best reports" download) | v1.34.x |
 | 1 | irspec | `tex/irspec.sty` from the plot ranges, hooks, `\irspecsetup`, emitters switched, `irspec tex link`; standalone identical | 0.4.0 |
 | 1' | pdfmd | D134, D135 (parallel with wave 1) | 3.34.x |
-| 2 | nulabreport v2 branch | Layout moves (identical), hygiene, `tools/` deleted, library merge, relink script | - |
+| 2 | nulabreport v2 branch | Layout moves (identical), hygiene, `tools/` deleted, library merge | - |
 | 3 | nulabreport v2 branch | Loads `irspec.sty`, deletes its plot code (examples identical); the author's link switches | v2.0.0 |
 | 4 | irspec | Internal renames (identical), CTAN bundle: README, manual PDF, licence | 0.5.0 |
 | 5 | irspec | Lua readers and auto peaks in TeX (after the spike) | 0.6.0 |
@@ -151,3 +153,4 @@ tests/       (from dependencies/: smoke test, fixtures, checks)   vendor/ (fonts
 ## 9. Wave 2 progress
 
 - step 4: Moved the shared preamble to `templates/preamble.tex` and updated its consumers.
+- step 5: Moved the package files, assets, Office profiles and library into `package/` and declared the kit resource folders.

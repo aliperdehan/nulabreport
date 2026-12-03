@@ -20,11 +20,11 @@ bash dependencies/smoke-test.sh       # verify (builds and measures the output)
 | File | Why it is here |
 |---|---|
 | `../nu-labreport.csl` | The chemistry report citation style. |
-| `../ieee.csl` | IEEE Reference Guide version 11.29.2023, distributed under CC BY-SA 3.0. The CSL contains the contributor credits and license notice. |
-| `../nulabreport.sty` | The house style. No external downloads at build time. |
-| `../nulabreport.lua` | The pandoc filter. |
-| `../chemicals.tex`, `../nulab.bib` | Compound and source libraries. |
-| `../assets/nu-logo.png` | The university logo. |
+| `../package/metadata/ieee.csl` | IEEE Reference Guide version 11.29.2023, distributed under CC BY-SA 3.0. The CSL contains the contributor credits and license notice. |
+| `../package/nulabreport.sty` | The house style. No external downloads at build time. |
+| `../package/metadata/nulabreport.lua` | The pandoc filter. |
+| `../package/library/chemicals.tex`, `../package/library/nulab.bib` | Compound and source libraries. |
+| `../package/assets/nu-logo.png` | The university logo. |
 | `vendor/fonts/` | STIX Two Text + Math, full Regular/Bold/Italic/BoldItalic family — see below. |
 | `vendor/chemfig/` | the author's installed chemfig (v1.71) plus its `simplekv.tex` dependency and the package manual — see below. |
 | `reference/` | Logo colour/scheme comparison renders from past decisions — provenance, not needed to build. |

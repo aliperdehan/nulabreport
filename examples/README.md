@@ -43,9 +43,9 @@ pdfmd markdown-authoring-demo.md    # the markdown/pandoc layer
 - **`markdown-authoring-demo.md`** exercises the real markdown/pandoc path
   (`nulabreport.lua`, the two raw-LaTeX conventions), built the way an actual
   report is. `metadata.yaml`, `nulab.bib` and `nulabreport.lua` in `tex/` are
-  symlinks to the package's own copies (the real per-course convention,
-  `docs/LOCAL-NOTES.md`); `preamble.tex` is a real file, also matching
-  convention. `tex/tex/scheme-demo.tex` is the fragment it pulls in with
+  symlinks into `package/metadata/` and `package/library/` (the linked
+  template workflow in `docs/LOCAL-NOTES.md`). The demo has its own
+  `preamble.tex`. `tex/tex/scheme-demo.tex` is the fragment it pulls in with
   `\input{tex/scheme-demo.tex}`: the nested `tex/` is that convention, not a
   mistake.
 

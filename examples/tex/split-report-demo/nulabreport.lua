@@ -1,1 +1,1 @@
-../../../nulabreport.lua
+../../../package/metadata/nulabreport.lua

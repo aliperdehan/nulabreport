@@ -1,6 +1,6 @@
 # Working on nulabreport — a guide for future Claude sessions
 
-You are looking at Ali Perdekhan's lab-report house style: a LaTeX package plus
+You are looking at the author's lab-report house style: a LaTeX package plus
 a pandoc filter that turns plain markdown into a PDF matching the Nazarbayev
 University Department of Chemistry report format.
 
@@ -87,7 +87,7 @@ one-after-another order, for debugging. Run the full test as a harness-managed b
 `smoke-test.sh` while it runs (bash reads a script as it goes).
 
 **It skips what has not changed (v1.28.10).** `dependencies/smoke-hash.py` hashes everything the test reads
-(the package files, `assets/ dependencies/ examples/ scripts/ templates/ tools/`, pdfmd.py, irspec's source, the
+(`package/ dependencies/ examples/ scripts/ templates/ tools/`, pdfmd.py, irspec's source, the
 pandoc/lualatex/python3 versions; whole-line `%` comments in `.sty/.tex/.cls` are dropped, nothing else is
 normalised) and the run prints "Nothing the smoke test reads has changed since the ... pass: not running it" when the
 hash equals a covering pass (a full pass covers `--quick`, not the other way round). Each of the three slow sections also has
@@ -130,7 +130,7 @@ which is how you tell a stale install from a real bug.
 test's "irspec excerpt" check fails when it has drifted: `python3 dependencies/make-irspec-excerpt.py --out
 ~/dev/py/irspec/src/irspec/data/irspec-ir.sty`, then commit it in irspec (`~/dev/py/irspec`, see its `CLAUDE.md`).
 
-**After any change to `metadata.yaml`, regenerate `genchem-metadata.yaml`** (`python3 scripts/make-genchem-metadata.py`)
+**After any change to `package/metadata/metadata.yaml`, regenerate `package/metadata/genchem-metadata.yaml`** (`python3 scripts/make-genchem-metadata.py`)
 and commit both in the same change; `python3 scripts/make-genchem-metadata.py --check` tells whether they agree, and the
 smoke test fails when they do not. Never edit `genchem-metadata.yaml` by hand. (Commit `b3e246e` changed both by hand
 and left them 2 comment lines apart, which the smoke test caught on 2026-10-27.)
@@ -141,23 +141,24 @@ and left them 2 comment lines apart, which the smoke test caught on 2026-10-27.)
 
 | File | Contains |
 |---|---|
-| `nulabreport.sty` | Everything visual. Sections are numbered and commented; §2 holds the measured constants. |
-| `nulabreport.lua` | Markdown tables → house-style ruled tables. pandoc 3 AST only. |
-| `nulabreport.kit` | The pdfmd kit (pdfmd ≥ 3.31.34; the `pres` mode ≥ 3.34.33): modes `genchem`, `qca`, `orgchem`, `biochem` (v1.30.0), `prelab`, `pres` (slides, v1.33.0: §2b of the `.sty`, its settings in the mode's own `metadata:`), each naming a package option and a metadata file of this folder, never a copy of one; the version is read from the `.sty`. Not a dotfile, because `pack.py` skips dotfiles. A new course mode, or a renamed metadata file, is an edit here. `pdfmd --kits nulabreport` checks it. |
-| `chemicals.tex` | Compound library. Add compounds here, never inline in a report. |
-| `nulab.bib` | Shared bibliography, mostly PubChem, keyed to the compounds. |
-| `pubchem/` | Where `chemicals.tex` and `nulab.bib` get their values: PubChem JSON cache, CRC Handbook lookup, vendor SDSs, with their lookup/fetch scripts. Only scripts, docs and two small indexes are in git; the data is ignored (copyright, size). Read `pubchem/CLAUDE.md` before adding a compound. |
-| `scripts/pack.py` | Zips the package small for a classmate or an AI agent (`~/Downloads/nulabreport-vX.Y.Z.zip`, ~0.7 MB): core files and CLAUDE.md by default, `--with tools,templates,...` or `--all` for more, `--list` for the groups. Reads git's file list, so ignored data (pubchem/) never goes in; never packs `.git`, `backups/`, `_superseded/`. |
-| `nu-labreport.csl` | Citation style: APA 7 with superscript bracket citations. |
-| `metadata.yaml`, `templates/preamble.tex` | Shared report defaults and the copyable preamble. |
+| `package/nulabreport.sty` | Everything visual. Sections are numbered and commented; §2 holds the measured constants. |
+| `package/metadata/nulabreport.lua` | Markdown tables → house-style ruled tables. pandoc 3 AST only. |
+| `package/nulabreport.kit` | The format-2 pdfmd template kit (verified with 3.34.348). Its `resources:` folders are `library`, `metadata` and `assets`. Modes: `genchem`, `qca`, `orgchem`, `biochem` (v1.30.0), `prelab`, `phys`, `pres` (slides, v1.33.0: §2b of the `.sty`, its settings in the mode's own `metadata:`), each naming a package option and a metadata file of this folder, never a copy of one; the version is read from the `.sty`. Not a dotfile, because `pack.py` skips dotfiles. A new course mode, or a renamed metadata file, is an edit here. `pdfmd --kits nulabreport` checks it. |
+| `package/library/chemicals.tex` | Compound library. Add compounds here, never inline in a report. |
+| `package/library/nulab.bib` | Shared bibliography, mostly PubChem, keyed to the compounds. |
+| `package/library/pubchem/` | Where `chemicals.tex` and `nulab.bib` get their values: PubChem JSON cache, CRC Handbook lookup, vendor SDSs, with their lookup/fetch scripts. Only scripts, docs and two small indexes are in git; the data is ignored (copyright, size). Read `package/library/pubchem/CLAUDE.md` before adding a compound. |
+| `scripts/pack.py` | Zips the package small for a classmate or an AI agent (`~/Downloads/nulabreport-vX.Y.Z.zip`, ~0.7 MB): core files and CLAUDE.md by default, `--with tools,templates,...` or `--all` for more, `--list` for the groups. Reads git's file list, so ignored data (package/library/pubchem/) never goes in; never packs `.git`, `backups/`, `_superseded/`. |
+| `package/metadata/nu-labreport.csl`, `package/metadata/ieee.csl` | Citation style: APA 7 with superscript bracket citations, and IEEE for prelab and physics. |
+| `package/metadata/metadata.yaml`, `templates/preamble.tex` | Shared report defaults and the copyable preamble. |
 | `scripts/install.sh` | Symlinks the folder into `TEXMFHOME` and the CSL into pandoc's data directory. Nothing is ever copied into TeX Live. macOS and Linux; on Windows it stops and points to `install.cmd`. |
 | `scripts/install.cmd` | The Windows twin (plain cmd, CRLF): symbolic link, else junction (folders), else a copy with a `.nulabreport-copy` marker file and a loud "run me again after an update" note; `--uninstall`. Keep it doing what `install.sh` does. |
 | `docs/` | `CHANGELOG.md`, `TODO.md` (what is still open), `LOCAL-NOTES.md`, `nulabreport-manual.tex`/`.pdf` — everything that explains the package rather than building it. |
-| `assets/` | `nu-logo-black.pdf`, `nu-logo-gold.pdf`, `nu-logo.png` — found by `\LabLogoFile`'s bare-filename `\includegraphics` regardless of which subdirectory they sit in (kpathsea searches `TEXMFHOME` recursively; verified 2026-09-12). |
+| `package/office/` | Office profiles, reference templates and their logos. |
+| `package/assets/` | `nu-logo-black.pdf`, `nu-logo-gold.pdf`, `nu-logo.png` — found by `\LabLogoFile`'s bare-filename `\includegraphics` regardless of which subdirectory they sit in (kpathsea searches `TEXMFHOME` recursively; verified 2026-09-12). |
 | `dependencies/` | Sandbox setup, smoke test (and its `LR_sample.md` fixture), vendored third-party sources (`vendor/`), and past measurement/comparison renders (`reference/`). |
 | `scripts/update.py` | v1.23.0 . Helper for a classmate (or any second machine) to move to a new release without losing her own `chemicals.tex`/`nulab.bib`: `status`, `pull` (git or `--from DIR`), `sync <folders>` — an entry-by-entry merge (hers kept; the release's new entries appended; an entry she never edited follows a release correction, tracked by `.nulabreport-sync.json`). Dry run unless `--apply`, backups in `nulab-backups/`. Smoke-tested. Manual §2.4. |
 | `tools/` | **The eight IR scripts moved to the `irspec` package (`~/dev/py/irspec`, 2026-10-16); the files here only forward to it (originals in `tools/_superseded/`), see `tools/CLAUDE.md`.** Standalone data-processing scripts that feed the package but aren't part of building a report — ten of them as of v1.21.2: `spa_tool.py`/`spa_peaks.py` (OMNIC `.SPA` → CSV + peak-picking), `jdx_tool.py` (JCAMP-DX `.jdx` → CSV), `ir_digitize.py` (an IR spectrum published only as an image → CSV), `ir_corr.py` (Pearson r between two IR CSVs), `gc_tool.py` (Thermo Xcalibur GC `.RAW` → CSV, triangulation/trapezoidal integration), `parse_vqud.py` (Shimadzu UV-Vis quantitation `.vqud/.vqum/.vqut` → CSV; rewritten v1.31.0), `vspd_tool.py` (Shimadzu UV-Vis spectra `.vspd` → CSV for `kind=uvvis`, v1.31.0), `tlc_contour.py` (TLC plate scan → bilevel PNG), `scan_clean.py` (phone-photo scan cleanup), `absorbance_to_transmittance.py`, `absorptivity_to_absorbance.py` (QUANT-IR gas-phase α → A). Full usage/gotchas: `tools/CLAUDE.md` and the manual's own Tools section. |
-| `genchem-metadata.yaml`, `prelab-metadata.yaml` | Course/mode-specific variants of `metadata.yaml`. **`genchem-metadata.yaml` is generated (v1.28.18): edit `metadata.yaml`, then `python3 scripts/make-genchem-metadata.py`; the smoke test checks it.** `prelab-metadata.yaml` is meant to be symlinked (not copied) into a prelab folder, per its own v1.15.0 changelog entry; `genchem-metadata.yaml` is in real use the same way (CHEM101L lab4's own `metadata.yaml` is a symlink to it). |
+| `package/metadata/{genchem,prelab,phys}-metadata.yaml` | Course and mode variants of the shared metadata. **`genchem-metadata.yaml` is generated (v1.28.18): edit `metadata.yaml`, then `python3 scripts/make-genchem-metadata.py`; the smoke test checks it.** `prelab-metadata.yaml` is meant to be symlinked (not copied) into a prelab folder, per its own v1.15.0 changelog entry; `genchem-metadata.yaml` is in real use the same way (CHEM101L lab4's own `metadata.yaml` is a symlink to it). |
 | `examples/` | One self-contained demo per feature family (v1.21.2) — standalone `.tex` files that compile directly with the real package (no pandoc), plus `markdown-authoring-demo.md` for the pandoc/`nulabreport.lua` layer and `tools-walkthrough/` for a real `tools/*.py` run. Since v1.25.1 the sources all live in `examples/tex/` and the surface holds only the built PDFs, the README and `build.sh`, which builds every demo (latexmk/lualatex, `pdfmd` for the markdown one), deletes the auxiliary files and moves the PDFs up (`--no-cleanup`, `--no-move`, one demo by name). Rebuild with it, never by hand-copying PDFs. See `examples/README.md`. |
 | `templates/` | A minimal skeleton per course that has a real report on file (v1.21.2/v1.22.0) — CHEM101L, CHEM212L, CHEM220L, standard section order, each course's own real `\labsetup`/option convention, bracketed placeholder prose. Two forms per course: `report.md`+`preamble.tex` (markdown+`pdfmd`, symlink `metadata.yaml`/`nulab.bib`/`nulabreport.lua` in per §6's own convention below, same as any new report folder) and `report-latex.tex` (pure LaTeX, no pandoc/`pdfmd` at all — for anyone writing directly against `nulabreport.sty` in an editor like VS Code; front-matter fields are set with plain `\renewcommand` instead of YAML). Since v1.25.3 CHEM212L and CHEM220L also have `parts-dummy/` and `parts-empty/` (report in parts: scaffold + `parts/` + `metadata/`), started with `templates/new-report.sh COURSE [dummy|empty] DEST` (which makes the links as absolute paths), and `templates/snippets/` holds paste-ready code per construct, built by `check.sh`. No CHEM341L template yet — no real report on file to draw its per-report form from (CHEM341L's Lab2, checked 2026-09-28, is still a Word `.docx`). |
 
@@ -457,7 +458,7 @@ before starting new work. What follows is what to know before touching an area.
   noble TeX Live install even though `texlive-fonts-recommended` reports as
   installed; `dependencies/setup-sandbox.sh`'s `APT_PACKAGES` now includes
   `lmodern` explicitly. Recipe that worked: stage `nulabreport.sty`/`.lua`/
-  `chemicals.tex`/`assets/`/`dependencies/vendor/{fonts,chemfig}` plus the
+  `package/library/chemicals.tex`, `package/assets/` and `dependencies/vendor/{fonts,chemfig}` plus the
   report's own `.md`+CSVs into the container, point `TEXMFHOME` at a scratch
   dir holding the staged package files (kpathsea finds them recursively, no
   symlink farm needed), install the bundled fonts there with `fc-cache`, run

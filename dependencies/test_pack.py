@@ -29,7 +29,7 @@ class PackTests(unittest.TestCase):
                     "TMPDIR": str(self.work)}
         self.run_command(["git", "init", "-q"], cwd=self.repo)
         self.write("scripts/pack.py", (ROOT / "scripts/pack.py").read_text())
-        self.write("nulabreport.sty", "\\ProvidesPackage{nulabreport}[2026/11/12 v1.31.36 Test]\n")
+        self.write("package/nulabreport.sty", "\\ProvidesPackage{nulabreport}[2026/11/12 v1.31.36 Test]\n")
         self.write("metadata.yaml", "parts: auto\n")
         self.write("examples/report.md", "Example\n")
 
@@ -189,10 +189,15 @@ class PackTests(unittest.TestCase):
 
     def test_real_examples_archive_contains_all_required_sources(self):
         out, _ = self.pack("--with", "examples", repo=ROOT)
+        sources = {
+            "metadata.yaml": ROOT / "package/metadata/metadata.yaml",
+            "nulab.bib": ROOT / "package/library/nulab.bib",
+            "nulabreport.lua": ROOT / "package/metadata/nulabreport.lua",
+        }
         with zipfile.ZipFile(out) as archive:
             for folder in ("examples/tex", "examples/tex/split-report-demo"):
-                for name in ("metadata.yaml", "nulab.bib", "nulabreport.lua"):
-                    self.assertEqual(archive.read(f"nulabreport/{folder}/{name}"), (ROOT / name).read_bytes())
+                for name, source in sources.items():
+                    self.assertEqual(archive.read(f"nulabreport/{folder}/{name}"), source.read_bytes())
             name = "examples/tex/split-report-demo/tex/scheme-demo.tex"
             self.assertEqual(archive.read("nulabreport/" + name), (ROOT / name).read_bytes())
 
@@ -202,8 +207,9 @@ class PackTests(unittest.TestCase):
         out, _ = self.pack("--with", "examples", repo=ROOT)
         with zipfile.ZipFile(out) as archive:
             archive.extractall(self.work / "unpacked")
-        package = self.work / "unpacked/nulabreport"
-        demo = package / "examples/tex/split-report-demo"
+        repo = self.work / "unpacked/nulabreport"
+        package = repo / "package"
+        demo = repo / "examples/tex/split-report-demo"
         self.assertTrue((demo / "tex/scheme-demo.tex").is_file())
         texmf = self.work / "texmf"
         (texmf / "tex/latex").mkdir(parents=True)
@@ -221,7 +227,7 @@ class PackTests(unittest.TestCase):
             Path(env[key]).mkdir(parents=True)
         # The bibliography and filter must come from this archive, and the CSL
         # must be discoverable without the maintainer's installed pandoc data.
-        shutil.copy(package / "nu-labreport.csl", demo)
+        shutil.copy(package / "metadata/nu-labreport.csl", demo)
         result = subprocess.run(["pdfmd", "report.md", "--no-cache", "--no-stamp", "--no-backup", "--verbose"],
                                 cwd=demo, env=env, capture_output=True, text=True)
         logs = "".join(p.read_text(errors="replace") for p in (self.work / "cache").rglob("*-failed.log"))

@@ -28,7 +28,7 @@ has none.
    (Alfa Aesar) catalogue A13538, 100 g, is Fisher part `AAA1353836`;
    `A13538` alone returns JSON, not a PDF. Name the entry
    `sds-<chemicals.tex key>` in `nulab.bib` (which is
-   `~/dev/tex/nulabreport/nulab.bib`), and write "Downloaded locally as
+   `../../nulab.bib` relative to this folder), and write "Downloaded locally as
    pubchem/SDSs/<file>" in its comment. `sds.py` links the SDS to its
    entry through that line (or through a `partNumber=` that matches a
    catalogue number). Copy the revision date and number into `note`.
@@ -53,7 +53,7 @@ python3 sds.py find 'flash point'         # every matching line, with its sectio
 Optional alias for `~/.zshrc`:
 
 ```sh
-alias sds='python3 ~/dev/tex/nulabreport/pubchem/SDSs/sds.py'
+alias sds='python3 ~/dev/tex/nulabreport/package/library/pubchem/SDSs/sds.py'
 ```
 
 Text comes from `pdftotext -layout` (poppler), run fresh each time, so

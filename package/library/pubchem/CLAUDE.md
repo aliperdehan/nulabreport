@@ -2,7 +2,7 @@
 
 This folder is a scratch cache of downloaded PubChem PUG-View JSON records
 (`COMPOUND_CID_<cid>.json`), used to populate the shared compound library at
-`../chemicals.tex` (`~/dev/tex/nulabreport/chemicals.tex`) and its matching
+`../chemicals.tex` and its matching
 citations in `../nulab.bib`. It is not itself part of any report.
 
 **Moved here 2026-10-19** from `Fall26/CHEM212L/pubchem` (OneDrive), since the

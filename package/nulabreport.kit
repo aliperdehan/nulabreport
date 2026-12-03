@@ -1,39 +1,41 @@
-# pdfmd kit for this package (pdfmd >= 3.31.34; the pres mode >= 3.34.33). `pdfmd --kits nulabreport` shows it and checks it.
+# pdfmd kit for this package (pdfmd with format-2 template resources). `pdfmd --kits nulabreport` shows it and checks it.
 #
 # Choose it in a folder's `.pdfmd/config.yaml` (`options: {kit: nulabreport:qca}`), in a report's front matter
 # (`pdfmd-options: {kit: nulabreport:orgchem}`) or for one run (`pdfmd --kit nulabreport:qca report.md`).
 # pdfmd finds this file through the folder of nulabreport.sty that TeX knows, so installing the package is the
-# only setup. Without a chosen kit nothing changes: a report's own preamble.tex and metadata work as before.
+# only setup. The course-level config selects the kit for all reports below it.
 #
 # Nothing here is copied from elsewhere: the metadata of a mode is a path into this folder (genchem-metadata.yaml is
-# generated from metadata.yaml, see CLAUDE.md), the version is read from nulabreport.sty, and the macro keys stay in
+# generated from metadata.yaml, see ../CLAUDE.md), the version is read from nulabreport.sty, and the macro keys stay in
 # nulabreport-pdfmd.yaml. The file is named nulabreport.kit, not .kit, because scripts/pack.py skips dotfiles.
-kit-format: 1
+kit-format: 2
+kind: template
 name: nulabreport
 description: NU chemistry and physics lab reports
 package: nulabreport
 default-mode: genchem
+resources: [library, metadata, assets]
 
 modes:
   genchem:
     aliases: [101, 102, chem101, chem101l]
     options: [genchem]
-    defaults: genchem-metadata.yaml
+    defaults: metadata/genchem-metadata.yaml
     latex: ['\input{chemicals}']
   qca:
     aliases: [220, chem220, chem220l]
     options: [qca]
-    defaults: genchem-metadata.yaml
+    defaults: metadata/genchem-metadata.yaml
     latex: ['\input{chemicals}']
   orgchem:
     aliases: [211, 212, chem211, chem212, chem212l]
     options: [orgchem, titlepage]
-    defaults: metadata.yaml
+    defaults: metadata/metadata.yaml
     latex: ['\input{chemicals}', '\labsetup{chembleed=0.35in}']
   biochem:
     aliases: [341, chem341, chem341l]
     options: [biochem]
-    defaults: metadata.yaml
+    defaults: metadata/metadata.yaml
     metadata: {tablestyle: grid}   # the Word forms' ruled grid tables (as genchem), with roomier cells (\LabGridStretch)
     # the Word forms of Labs 1 to 3 have 0.75 in side margins (text from 0.75 to 7.52 in on A4, pdfplumber) and no
     # footer badge, so no 1.17 in bottom margin either. The bottom margin is 1.15 in, not Word's 1 in, so the grey
@@ -43,11 +45,11 @@ modes:
   phys:
     aliases: [161, phys161, phys161l]
     options: [phys]
-    defaults: phys-metadata.yaml
+    defaults: metadata/phys-metadata.yaml
     metadata: {nulab-phys: true}
   prelab:
     options: [prelab]
-    defaults: prelab-metadata.yaml
+    defaults: metadata/prelab-metadata.yaml
     latex: ['\input{chemicals}']
   pres:
     # slides: a 16:9 Beamer deck in the reports' look (v1.33.0); see the manual's slide section
@@ -69,8 +71,9 @@ modes:
       pdfmd-options: {presentation: true, pdf-engine: lualatex}
 
 # Chemistry modes load the compound library for reports and slides (section 2a).
-lua: [nulabreport.lua]
+lua: [metadata/nulabreport.lua]
 
 # what an attached source takes along, so a restored report builds with no kit and no install
 # (the Lua filter is left out on purpose: the source embeds it, and a carried nulabreport.lua would be applied again by name)
-carry: [nulabreport.sty, nulabreport-pdfmd.yaml, chemicals.tex, assets/]
+# pdfmd carries the literal input of chemicals automatically from library/.
+carry: [nulabreport.sty, nulabreport-pdfmd.yaml, assets/]

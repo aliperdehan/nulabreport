@@ -1,4 +1,4 @@
-"""Regression tests for office/nulabreport-office.lua and nulabreport.lua, through a real pdfmd build to .docx.
+"""Regression tests for the package's Office and table filters through a real pdfmd DOCX build.
 
 Each test writes a small synthetic report into a temporary folder, runs `pdfmd report.md -o report.docx` with pdfmd's
 configuration, cache and data folders pointed at that folder, and reads the Word XML.
@@ -18,6 +18,9 @@ import zipfile
 from xml.etree import ElementTree as ET
 
 ROOT = Path(__file__).resolve().parent.parent
+PACKAGE = ROOT / "package"
+METADATA = PACKAGE / "metadata"
+LIBRARY = PACKAGE / "library"
 PDFMD = shlex.split(os.environ.get("PDFMD_TEST_COMMAND", "pdfmd"))
 
 
@@ -30,13 +33,14 @@ def build_docx(markdown, option="orgchem", extra_preamble="", parts=False):
     with tempfile.TemporaryDirectory() as tmp:
         work = Path(tmp) / "work"
         work.mkdir()
-        for name in ("nulabreport.sty", "nulabreport.lua", "nulabreport-pdfmd.yaml"):
-            shutil.copy(ROOT / name, work / name)
-        shutil.copytree(ROOT / "office", work / "office")
+        for name in ("nulabreport.sty", "nulabreport-pdfmd.yaml"):
+            shutil.copy(PACKAGE / name, work)
+        shutil.copy(METADATA / "nulabreport.lua", work)
+        shutil.copytree(PACKAGE / "office", work / "office")
         (work / "preamble.tex").write_text(
             "\\usepackage[%s]{nulabreport}\n%s\n" % (option, extra_preamble), encoding="utf-8")
         (work / "report.md").write_text(markdown, encoding="utf-8")
-        env = {**os.environ, "PDFMD_CONFIG": "", "PDFMD_NO_PROMPT": "1",
+        env = {**os.environ, "PDFMD_CONFIG": "off", "PDFMD_NO_PROMPT": "1",
                "TEXMFVAR": str(Path(tmp) / "texmfvar"),
                "XDG_CONFIG_HOME": str(Path(tmp) / "cfg"), "XDG_CACHE_HOME": str(Path(tmp) / "cache"),
                "XDG_DATA_HOME": str(Path(tmp) / "data")}
@@ -133,7 +137,7 @@ class OfficeRunningHeadTests(unittest.TestCase):
                 self.assertEqual(next(r.get("Target") for r in relationships if r.get("Id") == rid), "header1.xml")
 
     def test_other_courses_keep_the_letterhead(self):
-        with zipfile.ZipFile(ROOT / "office/nulabreport-reference.dotx") as z:
+        with zipfile.ZipFile(PACKAGE / "office/nulabreport-reference.dotx") as z:
             original = z.read("word/header1.xml")
         for option, kicker in (("orgchem", "Organic Chemistry Laboratory Report"),
                                ("genchem", "General Chemistry Laboratory Report")):
@@ -152,8 +156,8 @@ class BiochemReferenceTests(unittest.TestCase):
         spec = importlib.util.spec_from_file_location("biochem_reference", ROOT / "scripts/make-biochem-reference.py")
         generator = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(generator)
-        source = ROOT / "office/nulabreport-reference.dotx"
-        target = ROOT / "office/nulabreport-biochem-reference.dotx"
+        source = PACKAGE / "office/nulabreport-reference.dotx"
+        target = PACKAGE / "office/nulabreport-biochem-reference.dotx"
         with zipfile.ZipFile(source) as a, zipfile.ZipFile(target) as b:
             self.assertEqual(a.namelist(), b.namelist())
             self.assertEqual([name for name in a.namelist() if a.read(name) != b.read(name)], ["word/header1.xml"])
@@ -201,7 +205,7 @@ class OfficeTermTests(unittest.TestCase):
         cases.append((r"\today", current))
         with tempfile.TemporaryDirectory() as tmp:
             wrapper = Path(tmp) / "probe.lua"
-            wrapper.write_text('local profile = dofile(' + json.dumps(str(ROOT / "office/nulabreport-office.lua")) + ')\n' + r'''
+            wrapper.write_text('local profile = dofile(' + json.dumps(str(PACKAGE / "office/nulabreport-office.lua")) + ')\n' + r'''
 function Pandoc(doc)
   local results = {}
   for _, value in ipairs(doc.meta.cases) do
@@ -262,12 +266,13 @@ def build_tex(markdown):
     with tempfile.TemporaryDirectory() as tmp:
         work = Path(tmp) / "work"
         work.mkdir()
-        for name in ("nulabreport.sty", "nulabreport.lua", "nulabreport-pdfmd.yaml", "metadata.yaml", "chemicals.tex",
-                     "nu-labreport.csl", "nulab.bib"):
-            shutil.copy(ROOT / name, work / name)
+        for source in (PACKAGE / "nulabreport.sty", PACKAGE / "nulabreport-pdfmd.yaml",
+                       METADATA / "nulabreport.lua", METADATA / "metadata.yaml", METADATA / "nu-labreport.csl",
+                       LIBRARY / "chemicals.tex", LIBRARY / "nulab.bib"):
+            shutil.copy(source, work)
         (work / "preamble.tex").write_text("\\usepackage[orgchem]{nulabreport}\n", encoding="utf-8")
         (work / "report.md").write_text(markdown, encoding="utf-8")
-        env = {**os.environ, "PDFMD_CONFIG": "", "PDFMD_NO_PROMPT": "1",
+        env = {**os.environ, "PDFMD_CONFIG": "off", "PDFMD_NO_PROMPT": "1",
                "TEXMFVAR": str(Path(tmp) / "texmfvar"),
                "XDG_CONFIG_HOME": str(Path(tmp) / "cfg"), "XDG_CACHE_HOME": str(Path(tmp) / "cache"),
                "XDG_DATA_HOME": str(Path(tmp) / "data")}

@@ -20,7 +20,7 @@ commands only read `crc97.txt`.
 Optional alias for `~/.zshrc`:
 
 ```sh
-alias crc='python3 ~/dev/tex/nulabreport/pubchem/crc/crc.py'
+alias crc='python3 ~/dev/tex/nulabreport/package/library/pubchem/crc/crc.py'
 ```
 
 To rebuild `crc97.txt` (takes ~30 s; needs batchocr 1.1.0 or newer for the

@@ -42,7 +42,7 @@ behaviour that never shipped.
 
 Once confirmed, do all three in the same change, in this order:
 
-1. **Bump the package version** in `../nulabreport.sty` (`\ProvidesPackage`
+1. **Bump the package version** in `../package/nulabreport.sty` (`\ProvidesPackage`
    line, with today's date), plus the version in the manual's title page and
    its version table (`../docs/nulabreport-manual.tex`). A new tool is a
    minor bump, a patch to an existing tool a patch bump, unless the author

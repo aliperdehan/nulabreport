@@ -16,9 +16,10 @@ preamble, filter and a working PDF engine by itself. Use `pdfmd`, never a bare
 
 | | |
 |---|---|
-| `nulabreport.sty`, `nulabreport.lua` | the house style, and the filter that turns markdown tables into house-style tables |
-| `chemicals.tex`, `nulab.bib` | the shared compound library and bibliography (add compounds here, never inline in a report) |
-| `metadata.yaml`, `nu-labreport.csl`, `ieee.csl` | report defaults and citation styles |
+| `package/nulabreport.sty`, `package/nulabreport.kit` | the house style and pdfmd kit |
+| `package/library/` | the shared compound library, bibliography and PubChem tooling |
+| `package/metadata/` | report defaults, citation styles and Lua filter |
+| `package/assets/`, `package/office/` | logos and Office output templates |
 | `templates/preamble.tex` | the report preamble template |
 | `templates/` | a blank report skeleton per course (CHEM101L, CHEM212L, CHEM220L, PHYS161), `new-report.sh`, and paste-ready `snippets/` |
 | `examples/` | one built demo per feature, with sources in `examples/tex/` |
@@ -84,18 +85,20 @@ pdfmd --open                 # ...and opens the PDF when it is done
 pdfmd --no-cache             # a clean build; use it after changing the package
 ```
 
-**A course folder with no `metadata/` (pdfmd 3.31.34 or newer).** `nulabreport.kit` is a pdfmd kit: the package, its
-filter and defaults for `genchem`, `qca`, `orgchem`, `biochem`, `prelab`, `phys` and `pres`.
-Put `options: {kit: nulabreport:qca}` in the course folder's `.pdfmd/config.yaml` and every report below it needs only
-its own `report.md` (what is personal, such as your name, goes in `.pdfmd/metadata.yaml`). `pdfmd --kits nulabreport`
-shows it. Nothing has to be installed beyond the package itself, and a folder with its own `metadata/` builds as before.
+**Course configuration.** Put `options: {kit: nulabreport:qca}` in the course folder's
+`.pdfmd/config.yaml` and shared author and course metadata in `.pdfmd/metadata.yaml`.
+Each report below it can consist of its own `report.md`. `package/nulabreport.kit` supplies
+the filter and defaults for `genchem`, `qca`, `orgchem`, `biochem`, `prelab`, `phys` and `pres`.
+The format-2 kit supplies the shared bibliography, citation styles and logos through
+its resource folders. Run `pdfmd --kits nulabreport` to inspect the kit. The v2 layout
+was verified with pdfmd 3.34.348. Use the v1 checkout to rebuild existing v1 reports.
 
 **PHYS161.** Start with `bash templates/new-report.sh PHYS161 ./projectile` and build `report.md` through the
 `nulabreport:phys` kit. The default `look: latex` uses Latin Modern and article headings. `look: word` uses
 a Times face and framed pages. Set it in the front matter or `.pdfmd/metadata.yaml`. Both looks use IEEE and
-build to PDF (pdfmd 3.32.30+) or `pdfmd report.md --to docx` (pdfmd 3.33.303+).
+build to PDF or to Word with `pdfmd report.md --to docx`.
 
-**Slides (pdfmd 3.34.33 or newer).** The kit's `pres` mode builds a 16:9 Beamer deck in the reports' look:
+**Slides.** The kit's `pres` mode builds a 16:9 Beamer deck in the reports' look:
 `pdfmd slides.md` with `pdfmd-options: {kit: nulabreport:pres}` in its front matter. Start from
 `templates/pres/slides.md`; the manual's section "Slides (pres mode)" has the keys (`slidelogo`, `slidelogopos`,
 `course`, `instructor`) and the `::: source` block.
@@ -119,8 +122,8 @@ missing image or citation without building).
 
 - `docs/nulabreport-manual.pdf`: every macro, the provenance of the measurements, the traps.
 - `examples/README.md` and `templates/snippets/README.md`: working code to copy.
-- `docs/CHANGELOG.md`: what changed, newest first. The version is in the `\ProvidesPackage` line of `nulabreport.sty`.
+- `docs/CHANGELOG.md`: what changed, newest first. The version is in the `\ProvidesPackage` line of `package/nulabreport.sty`.
 - `CLAUDE.md`: notes for an AI agent working on the package itself.
 
-Not in the repository: `pubchem/` data (copyright and size), the reference
+Not in the repository: `package/library/pubchem/` data (copyright and size), the reference
 PDFs and the departmental `.dotx` the measurements were taken from.

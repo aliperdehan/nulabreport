@@ -99,6 +99,6 @@ def build(source, target):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--out", type=Path, default=ROOT / "office/nulabreport-phys-reference.dotx")
+    parser.add_argument("--out", type=Path, default=ROOT / "package/office/nulabreport-phys-reference.dotx")
     args = parser.parse_args()
-    build(ROOT / "office/nulabreport-reference.dotx", args.out)
+    build(ROOT / "package/office/nulabreport-reference.dotx", args.out)

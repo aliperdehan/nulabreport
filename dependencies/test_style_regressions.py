@@ -37,13 +37,13 @@ class StyleTests(unittest.TestCase):
         folder.mkdir(parents=True, exist_ok=True)
         for filename, content in (files or {}).items():
             (folder / filename).write_text(content, encoding="utf-8")
-        package = Path(os.environ.get("STYLE_REGRESSION_PACKAGE", ROOT / "nulabreport.sty"))
+        package = Path(os.environ.get("STYLE_REGRESSION_PACKAGE", ROOT / "package/nulabreport.sty"))
         shutil.copyfile(package, folder / "nulabreport.sty")
         source = (r"\documentclass[12pt]{article}" + "\n" + preamble + "\n" +
                   rf"\usepackage[{options}]{{nulabreport}}" + "\n" +
                   setup + "\n" + r"\begin{document}" + "\n" + body + "\n" + r"\end{document}")
         (folder / "test.tex").write_text(source, encoding="utf-8")
-        env = {**os.environ, "TEXINPUTS": ":".join((".", str(ROOT), str(ROOT / "assets"),
+        env = {**os.environ, "TEXINPUTS": ":".join((".", str(ROOT / "package/library"), str(ROOT / "package/assets"),
                                       str(ROOT / "dependencies/vendor/chemfig"),
                                       os.environ.get("TEXINPUTS", ""))),
                # The checkout may be installed through a recursive TEXMFHOME

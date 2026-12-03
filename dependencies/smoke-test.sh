@@ -39,6 +39,9 @@ for arg in "$@"; do
 done
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)" || exit 2
+PACKAGE="$HERE/package"
+META="$PACKAGE/metadata"
+LIBRARY="$PACKAGE/library"
 TEMP_ROOT="$(cd "${TMPDIR:-/tmp}" && pwd -P)" || exit 2
 case "$TEMP_ROOT/" in
   "$HERE/"*) echo "TMPDIR must be outside the checkout" >&2; exit 2 ;;
@@ -51,6 +54,13 @@ if git -C "$HERE" rev-parse --git-dir >/dev/null 2>&1; then
   if [ -n "$NOT_LINKS" ]; then
     echo "$(printf '%s\n' "$NOT_LINKS" | wc -l | tr -d ' ') tracked symlinks in $HERE are plain files (e.g. $(printf '%s\n' "$NOT_LINKS" | head -1)): this checkout was made without symlinks." >&2
     echo "On Windows: turn on Developer Mode, then clone again with  git clone -c core.symlinks=true <url>  (see README, Install). Nothing was run." >&2
+    exit 2
+  fi
+  DANGLING_LINKS="$(git -C "$HERE" ls-files -s | awk -F'	' '$1 ~ /^120000 / {print $2}' | while IFS= read -r p; do
+    if [ -L "$HERE/$p" ] && [ ! -e "$HERE/$p" ]; then printf '%s\n' "$p"; fi
+  done)"
+  if [ -n "$DANGLING_LINKS" ]; then
+    printf 'Tracked symlinks with missing targets:\n%s\n' "$DANGLING_LINKS" >&2
     exit 2
   fi
 fi
@@ -138,7 +148,7 @@ section_table_spans() {
   fi
   local dir="$WORK/table-spans"
   if ! mkdir "$dir" ||
-     ! cp "$HERE"/nulabreport.{sty,lua} "$HERE/dependencies/table-spans.md" "$dir/" ||
+     ! cp "$PACKAGE/nulabreport.sty" "$META/nulabreport.lua" "$HERE/dependencies/table-spans.md" "$dir/" ||
      ! printf '\\usepackage{nulabreport}\n\\labsetup{furniture=false}\n' > "$dir/preamble.tex"; then
     fail "could not stage the merged-cell fixture"
     return
@@ -170,7 +180,8 @@ section_table_spans
 if [ "$MODE" = table-spans ]; then exit "$FAILED"; fi
 
 cd "$WORK" || exit 2
-cp "$HERE"/{nulabreport.sty,nulabreport.lua,nu-labreport.csl,chemicals.tex,nulab.bib,metadata.yaml,templates/preamble.tex} .
+cp "$PACKAGE/nulabreport.sty" "$META"/{nulabreport.lua,nu-labreport.csl,metadata.yaml} \
+   "$LIBRARY"/{chemicals.tex,nulab.bib} "$HERE/templates/preamble.tex" .
 cp "$HERE"/dependencies/LR_sample.md .
 cp "$HERE"/dependencies/LR_sample_plots.md "$HERE"/dependencies/LR_sample_prelab.md "$HERE"/dependencies/LR_sample_peer.md .
 cp "$HERE"/dependencies/plots-preamble.tex "$HERE"/dependencies/prelab-preamble.tex "$HERE"/dependencies/peer-preamble.tex .
@@ -181,7 +192,7 @@ cp "$HERE"/examples/tex/{resgent_plain.csv,ch1_plain.csv,titration_demo.csv} .
 cp "$HERE"/examples/tex/gc/group1_plain.csv gc_group1_plain.csv
 cp "$HERE"/examples/tex/gc/group2_plain.csv gc_group2_plain.csv
 # every logo variant, whichever the scheme selects
-cp "$HERE"/assets/nu-logo*.pdf "$HERE"/assets/nu-logo*.png . 2>/dev/null
+cp "$PACKAGE"/assets/nu-logo*.pdf "$PACKAGE"/assets/nu-logo*.png . 2>/dev/null
 
 # The sandbox almost certainly lacks STIX Two; fall back so the test is about
 # the style, not about fonts. The author's machine keeps STIX Two Text/Math.
@@ -239,7 +250,7 @@ elif ! grep -q -- "--list-parts" <<< "$PDFMD_HELP"; then
 else
   SP="$WORK/split"; mkdir -p "$SP"
   cp -RL "$HERE"/examples/tex/split-report-demo/. "$SP"/
-  cp "$HERE"/chemicals.tex "$HERE"/nu-labreport.csl "$SP"/ 2>/dev/null
+  cp "$LIBRARY/chemicals.tex" "$META/nu-labreport.csl" "$SP"/ 2>/dev/null
   rm -rf "$SP"/backup "$SP"/parts/backup
   if ! have_font "STIX Two Math"; then
     sed -i.bak 's/^mainfont:.*/mainfont: "TeX Gyre Termes"/' "$SP/metadata.yaml" && rm -f "$SP/metadata.yaml.bak"
@@ -468,8 +479,8 @@ echo
 # irspec's excerpt, which a deck never reads). One lualatex run, so --quick runs it too. The build is skipped without
 # pdfmd or STIX Two Text, which the mode names.
 echo "== slides, pres mode (v1.33.0) =="
-NUIRRED="$(grep -o '\\definecolor{nuirred}{HTML}{[0-9A-Fa-f]*}' "$HERE/nulabreport.sty" | sort -u)"
-if [ "$(grep -c 'definecolor{nuirred}' "$HERE/nulabreport.sty")" = 2 ] && [ "$(printf '%s\n' "$NUIRRED" | wc -l | tr -d ' ')" = 1 ]; then
+NUIRRED="$(grep -o '\\definecolor{nuirred}{HTML}{[0-9A-Fa-f]*}' "$PACKAGE/nulabreport.sty" | sort -u)"
+if [ "$(grep -c 'definecolor{nuirred}' "$PACKAGE/nulabreport.sty")" = 2 ] && [ "$(printf '%s\n' "$NUIRRED" | wc -l | tr -d ' ')" = 1 ]; then
   pass "nuirred is the same in the slide branch and in section 15: $NUIRRED"
 else
   fail "nuirred: expected two equal definitions in nulabreport.sty, found: $NUIRRED"
@@ -1461,7 +1472,7 @@ from pathlib import Path
 here, upd = Path(sys.argv[1]), Path(sys.argv[2])
 sys.path.insert(0, str(here / "scripts"))
 import update as u
-t = (here / "chemicals.tex").read_text()
+t = (here / "package/library/chemicals.tex").read_text()
 es = u.parse(t, "chem")
 mine = t[:es[0].start] + "\n\n".join(e.text for e in es[1:6]) + \
     "\n\n\\DeclareChemical{peer-only}{\n  name = Peer only,\n  mm = 1.00,\n}\n"
@@ -1480,7 +1491,7 @@ sys.path.insert(0, str(here / "scripts"))
 import update as u
 total, first = (upd / "n.txt").read_text().split()
 after = {e.key for e in u.parse((upd / "chemicals.tex").read_text(), "chem")}
-pkg = {e.key for e in u.parse((here / "chemicals.tex").read_text(), "chem")}
+pkg = {e.key for e in u.parse((here / "package/library/chemicals.tex").read_text(), "chem")}
 assert "peer-only" in after, "her own compound was lost"
 assert pkg <= after, "a package compound is missing after sync"
 assert "999.99" in (upd / "chemicals.tex").read_text(), "her edit was overwritten"
@@ -1532,10 +1543,10 @@ so that the last line of the text block is compared as well.
 MDEOF
   printf '\\usepackage[orgchem]{nulabreport}\n\\input{chemicals}\n' > parity-pre.tex
   printf '\\renewcommand{\\LabExperiment}{1}\n' > parity-hdr.tex
-  if pandoc parity.md --lua-filter=nulabreport.lua --metadata-file="$HERE/metadata.yaml" \
+  if pandoc parity.md --lua-filter=nulabreport.lua --metadata-file="$META/metadata.yaml" \
        --include-in-header=parity-pre.tex --include-in-header=parity-hdr.tex \
        --pdf-engine=lualatex -o parity-md.pdf > parity-err.txt 2>&1 \
-     && pandoc parity.md --lua-filter=nulabreport.lua --metadata-file="$HERE/metadata.yaml" \
+     && pandoc parity.md --lua-filter=nulabreport.lua --metadata-file="$META/metadata.yaml" \
        --include-in-header=parity-pre.tex --include-in-header=parity-hdr.tex \
        --standalone -o parity-full.tex >> parity-err.txt 2>&1
   then
