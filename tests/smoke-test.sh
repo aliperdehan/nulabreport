@@ -86,13 +86,10 @@ use_cache_home "$WORK/xdg-cache"
 # dated the 10th with one dated the 11th. TeX reads SOURCE_DATE_EPOCH for \today only with FORCE_SOURCE_DATE=1.
 export SOURCE_DATE_EPOCH="${SOURCE_DATE_EPOCH:-$(date +%s)}" FORCE_SOURCE_DATE=1
 # Resolve once so the fingerprint and the test use the same executable.
-if command -v pdfmd >/dev/null; then SPDFMD=("$(command -v pdfmd)")
-elif [ -f "$HOME/dev/python-projects/pdfmd.py" ]; then SPDFMD=(python3 "$HOME/dev/python-projects/pdfmd.py")
-else SPDFMD=(); fi
-if [ ${#SPDFMD[@]} -gt 0 ]; then
-  if [ "${SPDFMD[0]}" = python3 ]; then export SMOKE_PDFMD="${SPDFMD[1]}"
-  else export SMOKE_PDFMD="${SPDFMD[0]}"; fi
-else export SMOKE_PDFMD=""; fi
+SMOKE_PDFMD="$(command -v pdfmd || true)"
+export SMOKE_PDFMD
+SPDFMD=()
+if [ -n "$SMOKE_PDFMD" ]; then SPDFMD=("$SMOKE_PDFMD"); fi
 # Nothing changed since the last pass? Then there is nothing to run (see the header).
 SMOKE_HASH="$HERE/tests/smoke-hash.py"
 LEVEL=full; [ "$MODE" = quick ] && LEVEL=quick

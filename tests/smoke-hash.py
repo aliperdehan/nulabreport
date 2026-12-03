@@ -117,17 +117,13 @@ def pdfmd_files():
     or a virtual environment. If it cannot be identified, do not reuse a pass.
     """
     selected = os.environ.get("SMOKE_PDFMD") or shutil.which("pdfmd")
-    fallback = os.path.expanduser("~/dev/python-projects/pdfmd.py")
-    if not selected and os.path.isfile(fallback):
-        selected = fallback
     if not selected:
         return {"<pdfmd>": "absent"}
     selected = os.path.realpath(selected)
     files = {"<pdfmd launcher>": hashlib.sha256(
         (selected + digest(selected, False)).encode()).hexdigest()}
-    command = [sys.executable, selected] if selected == os.path.realpath(fallback) else [selected]
     try:
-        run = subprocess.run([*command, "--version"], capture_output=True, text=True,
+        run = subprocess.run([selected, "--version"], capture_output=True, text=True,
                              errors="replace", env={**os.environ, "PYTHONVERBOSE": "1"})
     except OSError:
         run = None

@@ -157,3 +157,4 @@ tests/       (from dependencies/: smoke test, fixtures, checks)   vendor/ (fonts
 - step 6: Moved the test harness and fixtures to `tests/` and the bundled fonts and chemfig to `vendor/`.
 - step 7: Moved the changelog to the repository root and updated its consumers.
 - step 8: Build the examples and manual in temporary folders and copy back the finished PDFs.
+- step 9: Resolve pdfmd from PATH in the smoke harness and fingerprint.
