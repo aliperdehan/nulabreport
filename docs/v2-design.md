@@ -158,3 +158,4 @@ tests/       (from dependencies/: smoke test, fixtures, checks)   vendor/ (fonts
 - step 7: Moved the changelog to the repository root and updated its consumers.
 - step 8: Build the examples and manual in temporary folders and copy back the finished PDFs.
 - step 9: Resolve pdfmd from PATH in the smoke harness and fingerprint.
+- step 10: Check the package-only TeX search path for leftover build files before consulting smoke stamps.

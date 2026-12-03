@@ -90,6 +90,22 @@ SMOKE_PDFMD="$(command -v pdfmd || true)"
 export SMOKE_PDFMD
 SPDFMD=()
 if [ -n "$SMOKE_PDFMD" ]; then SPDFMD=("$SMOKE_PDFMD"); fi
+FAILED=0
+pass() { printf '  ok   %s\n' "$1"; }
+# (a failure in a background section cannot set FAILED here, so it is written to a file as well)
+fail() { printf '  FAIL %s\n' "$1"; FAILED=1; echo "$1" >> "$WORK/failures"; }
+# Check the live search path before consulting stamps: ignored build files
+# would otherwise be able to escape the input fingerprint.
+if command -v kpsewhich >/dev/null &&
+   git -C "$HERE" ls-files --error-unmatch package/nulabreport.sty >/dev/null 2>&1; then
+  if python3 "$HERE/tests/test_tex_search_path.py" > "$WORK/tex-search-path.txt" 2>&1; then
+    pass "the package-only TeX tree exposes only package files"
+  else
+    fail "unexpected TeX inputs in the package tree"
+    cat "$WORK/tex-search-path.txt" >&2
+    exit "$FAILED"
+  fi
+fi
 # Nothing changed since the last pass? Then there is nothing to run (see the header).
 SMOKE_HASH="$HERE/tests/smoke-hash.py"
 LEVEL=full; [ "$MODE" = quick ] && LEVEL=quick
@@ -99,10 +115,6 @@ if [ "$MODE" != table-spans ] && [ -f "$SMOKE_HASH" ] &&
   HAVE_SNAP=1
   if [ -z "$FORCE" ] && python3 "$SMOKE_HASH" check "$WORK/inputs.json" "$LEVEL"; then exit 0; fi
 fi
-FAILED=0
-pass() { printf '  ok   %s\n' "$1"; }
-# (a failure in a background section cannot set FAILED here, so it is written to a file as well)
-fail() { printf '  FAIL %s\n' "$1"; FAILED=1; echo "$1" >> "$WORK/failures"; }
 # need_py SECTION MODULE...: a FAIL line that names what python3 lacks, rather than a traceback that drops the
 # section's checks without one (v1.27.10: a Homebrew upgrade took numpy away from `python3`)
 need_py() {
