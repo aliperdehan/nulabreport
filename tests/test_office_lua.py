@@ -33,7 +33,7 @@ def build_docx(markdown, option="orgchem", extra_preamble="", parts=False):
     with tempfile.TemporaryDirectory() as tmp:
         work = Path(tmp) / "work"
         work.mkdir()
-        for name in ("nulabreport.sty", "nulabreport-pdfmd.yaml"):
+        for name in ("nulabreport.sty", "nulabreport.kit"):
             shutil.copy(PACKAGE / name, work)
         shutil.copy(METADATA / "nulabreport.lua", work)
         shutil.copytree(PACKAGE / "office", work / "office")
@@ -266,7 +266,7 @@ def build_tex(markdown):
     with tempfile.TemporaryDirectory() as tmp:
         work = Path(tmp) / "work"
         work.mkdir()
-        for source in (PACKAGE / "nulabreport.sty", PACKAGE / "nulabreport-pdfmd.yaml",
+        for source in (PACKAGE / "nulabreport.sty", PACKAGE / "nulabreport.kit",
                        METADATA / "nulabreport.lua", METADATA / "metadata.yaml", METADATA / "nu-labreport.csl",
                        LIBRARY / "chemicals.tex", LIBRARY / "nulab.bib"):
             shutil.copy(source, work)

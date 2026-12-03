@@ -98,7 +98,7 @@ Last reorganised 2026-10-29.
      bare pandoc may differ. They must land after `\usepackage{nulabreport}`.
   2. A pandoc defaults file `nulabreport.yaml` (`pandoc -d nulabreport report.md`: the
      filter, `nu-labreport.csl`, the preamble, the metadata file).
-  3. pdfmd keeps `nulabreport-pdfmd.yaml` (its `latex-keys:`) for versions of the filter
+  3. pdfmd keeps `latex-keys:` in `nulabreport.kit` for versions of the filter
      without the mapping; both emitting the lines only duplicates them.
   4. Smoke test: a bare-pandoc lane and a bare-`.sty` lane, so the claim stays true.
   Recorded on pdfmd's side as entry 3dw (also 3dk, 3du: a kit may name the defaults file).

@@ -93,7 +93,8 @@ pdfmd --no-cache             # a clean build; use it after changing the package
 Each report below it can consist of its own `report.md`. `package/nulabreport.kit` supplies
 the filter and defaults for `genchem`, `qca`, `orgchem`, `biochem`, `prelab`, `phys` and `pres`.
 The format-2 kit supplies the shared bibliography, citation styles and logos through
-its resource folders. Run `pdfmd --kits nulabreport` to inspect the kit. The v2 layout
+its resource folders. Its `latex-keys:` and `picture-cache:` blocks also apply when a
+report's preamble loads the package directly. Run `pdfmd --kits nulabreport` to inspect the kit. The v2 layout
 was verified with pdfmd 3.34.348. Use the v1 checkout to rebuild existing v1 reports.
 
 **PHYS161.** Start with `bash templates/new-report.sh PHYS161 ./projectile` and build `report.md` through the

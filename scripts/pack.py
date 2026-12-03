@@ -17,8 +17,8 @@ Absolute internal links are made relative in that mode. Links outside the
 repository, broken links and unshareable targets are refused before writing.
 
 Groups (a top-level folder name is its own group; `--list` shows them):
-  core        always: the .sty, .lua, .csl, chemicals.tex, nulab.bib, the yaml and
-              tex templates, scripts/ (install.sh, update.py), package/
+  core        always: package/ (including nulabreport.kit and its helper blocks),
+              templates/preamble.tex and scripts/ (install.sh, update.py)
   claude      on:  CLAUDE.md files (the root one, plus one for each folder that is in)
   changelog   off: CHANGELOG.md
   manual      off: docs/nulabreport-manual.pdf

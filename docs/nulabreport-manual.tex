@@ -135,8 +135,7 @@ available to both programs.
 nulabreport/                   the real files, yours to edit and share
   package/
     nulabreport.sty            the house style
-    nulabreport.kit            the pdfmd template kit
-    nulabreport-pdfmd.yaml     pdfmd's package settings
+    nulabreport.kit            the pdfmd template kit and package settings
     metadata/
       metadata.yaml            shared report defaults
       genchem-metadata.yaml    defaults for general chemistry (CHEM101L)
@@ -722,7 +721,7 @@ and the Group field disappears --- the Word template has no Group field either.
 \begin{note}
 \texttt{experiment} and \texttt{group} are not pandoc variables; pdfmd reads
 them from the front matter and translates them into \cs{renewcommand} lines for
-the preamble, as \texttt{nulabreport-pdfmd.yaml} (beside the \texttt{.sty}) tells it to.
+the preamble, using \texttt{latex-keys:} in \texttt{nulabreport.kit} beside the \texttt{.sty}.
 If you run pandoc by hand instead of through pdfmd, pass them as a second header file.
 \end{note}
 
@@ -2450,7 +2449,7 @@ pdfmd -e soffice report.md              # the Word file, as LibreOffice draws it
 
 This needs \texttt{pdfmd} 3.24 or later, \texttt{pandoc}, and for the pictures \texttt{pdftocairo} (Poppler) and the same
 \texttt{lualatex} the PDF uses. Nothing is set in the report: pdfmd finds the support files beside
-\texttt{nulabreport.sty} (the \texttt{office/} folder and \texttt{nulabreport-pdfmd.yaml}) from
+\texttt{nulabreport.sty} (the \texttt{office/} folder and \texttt{nulabreport.kit}) from
 \cs{usepackage}\texttt{\{nulabreport\}}.
 
 \paragraph{What you get.} The department's Word template (CHEM211L: logo header, page-number footer, its heading and caption
@@ -2486,8 +2485,8 @@ can be edited in Word itself.
 
 \paragraph{Where it lives, and changing it.} \texttt{office/nulabreport-office.yaml} (which template styles the headings, text and
 captions take; the course wording by option; the colour variants) and \texttt{office/nulabreport-office.lua} (the cover, form,
-house headings, tags and the \cs{chemicals} recipe) are the package's own and ship with it; \texttt{nulabreport-pdfmd.yaml}
-holds the front-matter keys pdfmd turns into \cs{renewcommand} lines. A report can override any of the yaml's keys under
+house headings, tags and the \cs{chemicals} recipe) are the package's own and ship with it. The \texttt{latex-keys:} block
+in \texttt{nulabreport.kit} holds the front-matter keys pdfmd turns into \cs{renewcommand} lines. A report can override any of the yaml's keys under
 \texttt{pdfmd-options: \{office: ...\}} in its \texttt{metadata.yaml}.
 
 \subsection{Physics reports (PHYS161)}\label{sec:physics}

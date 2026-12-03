@@ -542,6 +542,12 @@ else
     cat "$WORK/phys-kit.out"
     fail "could not find the PHYS161 kit mode"
   fi
+  if grep -Eq 'helper +.*nulabreport\.kit \(kit blocks: latex-keys, picture-cache[,)]' "$WORK/phys-kit.out"; then
+    pass "kit supplies the front-matter and picture-cache helper blocks"
+  else
+    cat "$WORK/phys-kit.out"
+    fail "could not find the folded helper blocks in the kit"
+  fi
   ORGCHEM="$WORK/orgchem-cover"
   mkdir -p "$ORGCHEM"
   cp "$HERE/templates/CHEM212L/report.md" "$ORGCHEM/"

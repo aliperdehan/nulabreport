@@ -93,7 +93,7 @@ switch it. The pdfmd picture cache needs LuaTeX and pdfmd, as today.
 ```
 README.md  CLAUDE.md  CHANGELOG.md          (CHANGELOG from docs/; CLAUDE.md absorbs tools/CLAUDE.md)
 package/                                     <- the only folder linked into TeX's tree
-  nulabreport.sty  nulabreport.kit           (the sidecar's blocks folded into the kit: pdfmd D134)
+  nulabreport.sty  nulabreport.kit           (includes latex-keys and picture-cache, folded in under D134)
   metadata/    metadata.yaml  genchem-metadata.yaml  prelab-metadata.yaml  phys-metadata.yaml
                nulabreport.lua  nu-labreport.csl  ieee.csl
   library/     chemicals.tex  nulab.bib  pubchem/ (fetch, index, SDS, CRC; caches)
@@ -103,8 +103,8 @@ tests/       (from dependencies/: smoke test, fixtures, checks)   vendor/ (fonts
 ```
 
 - The format-2 kit selects `resources: [library, metadata, assets]` (D193), relative to the kit. pdfmd carries the
-  literal compound-library input automatically. The sidecar stays beside the kit and style until it is folded in
-  (D134). The installer switches the TeX link to `package/` in wave 3.
+  literal compound-library input automatically. The kit holds the former sidecar's `latex-keys:` and
+  `picture-cache:` blocks (D134). The installer switches the TeX link to `package/` in wave 3.
 - Hygiene: `test_style_regressions.py` and `test_pack.py` write to a temp folder; `examples/build.sh` and the manual build in a
   temp folder and copy the PDFs back; the smoke test drops the old `~/dev/python-projects/pdfmd.py` fallback; a test asserts
   that nothing under `package/` but the package's own files can be found by `kpsewhich` (no `.aux`, `.tex` leftovers).
@@ -116,14 +116,16 @@ tests/       (from dependencies/: smoke test, fixtures, checks)   vendor/ (fonts
 2. Identical means the smoke test plus a pixel comparison of every example and every irspec standalone figure, before and after.
 3. **Each gate build proves which `.sty` TeX loaded**: its own TEXMFHOME or TEXINPUTS pointing at the worktree under test, and
    the loaded paths read from the `.fls` recorder file. Otherwise a v2 build could silently load the author's installed v1
-   package and "match". The author's TeX link stays on v1 `main` until the switch commit of wave 3.
+   package and "match". For the folded helper blocks, also check which file pdfmd opened and verify the front matter
+   and picture cache both with course-level kit selection and with a preamble that loads the package directly.
+   The author's TeX link stays on v1 `main` until the switch commit of wave 3.
 4. The Lua spike before roadmap 2b: a ten-line LuaLaTeX file that opens a small binary with `io.open` and prints one byte; the
    author compiles it on Overleaf with the LuaLaTeX compiler. Only if it works does 2b promise Overleaf.
 
 ## 6. pdfmd
 
-- D134: a package's kit and sidecar are found beside its `.sty` or in its `pdfmd/` or `.pdfmd/` subfolder; the sidecar's
-  blocks may live in `<package>.kit` (today only a file named `.kit` is read).
+- D134: pdfmd finds package helpers beside the `.sty` or in its `pdfmd/` or `.pdfmd/` subfolder. It checks standalone
+  helpers first, then reads the blocks from a `.kit` or `<package>.kit` that names the package.
 - D135: a kit may name dependencies (a GitHub release, version pinned) that pdfmd fetches at install time, never during a
   build, honouring the stand-aside rule of 3.6.
 
@@ -159,3 +161,4 @@ tests/       (from dependencies/: smoke test, fixtures, checks)   vendor/ (fonts
 - step 8: Build the examples and manual in temporary folders and copy back the finished PDFs.
 - step 9: Resolve pdfmd from PATH in the smoke harness and fingerprint.
 - step 10: Check the package-only TeX search path for leftover build files before consulting smoke stamps.
+- step 11: Fold the pdfmd sidecar's helper blocks into `nulabreport.kit`.

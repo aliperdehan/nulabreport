@@ -274,7 +274,7 @@ local function cover(meta, preamble, helpers)
   local section = plain(macro(preamble, "LabSection"))
   local instructor = plain(macro(preamble, "LabInstructor"))
   local experiment = meta_text(meta, "experiment")
-  -- both spellings fill \LabUnknown in the PDF (nulabreport-pdfmd.yaml), `unknowns` after `unknown`: so `unknowns` wins
+  -- both spellings fill \LabUnknown in the PDF (latex-keys in nulabreport.kit), `unknowns` after `unknown`: so `unknowns` wins
   local unknown = meta_text(meta, "unknowns")
   if unknown == "" then unknown = meta_text(meta, "unknown") end
   local performed = meta_text(meta, "performed")

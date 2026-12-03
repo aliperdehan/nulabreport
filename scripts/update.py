@@ -48,6 +48,8 @@ from pathlib import Path
 
 PKG = Path(__file__).resolve().parent.parent      # the package folder, one above scripts/
 STYLE = "package/nulabreport.sty"
+KIT = "package/nulabreport.kit"
+LEGACY_HELPER = "package/nulabreport-pdfmd.yaml"
 FILTER = "package/metadata/nulabreport.lua"
 CHANGELOG_PATHS = ("CHANGELOG.md", "docs/CHANGELOG.md")
 LIBRARY = Path("package/library")
@@ -596,12 +598,19 @@ def _pull_overlay(a, ver):
             d = PKG / rel
             if not d.exists() or not filecmp.cmp(s, d, shallow=False):
                 changes.append((s, d, rel, d.exists()))
+    legacy_helper = PKG / LEGACY_HELPER
+    # A loose-file overlay would leave the old helper in place, where pdfmd
+    # would read it before the helper blocks in the incoming kit.
+    remove_helper = ((src / KIT).is_file() and not (src / LEGACY_HELPER).exists()
+                     and legacy_helper.is_file())
     print(f"  {len(changes)} package file(s) differ "
           f"({sum(1 for c in changes if not c[3])} new)")
     for _, _, rel, existed in changes[:40]:
         print(f"      {'~' if existed else '+'} {rel}")
     if len(changes) > 40:
         print(f"      ... and {len(changes) - 40} more")
+    if remove_helper:
+        print(f"      - {LEGACY_HELPER} (moved into {KIT})")
     for name in LIB_PATHS:
         if (src / name).exists() and (PKG / name).exists():
             sync_lib(PKG / name, src / name, a.apply, set(),
@@ -620,8 +629,13 @@ def _pull_overlay(a, ver):
             shutil.copy2(d, bdir / rel)
         d.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(s, d)
+    if remove_helper:
+        saved_helper = bdir / LEGACY_HELPER
+        saved_helper.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(legacy_helper, saved_helper)
+        legacy_helper.unlink()
     ok(f"package files updated; replaced files saved under {bdir}"
-       if any(c[3] for c in changes) else "package files updated")
+       if remove_helper or any(c[3] for c in changes) else "package files updated")
     ok(f"now at v{package_version()}")
     info("next: python3 scripts/update.py sync <your report folders> [--apply]")
     return 0

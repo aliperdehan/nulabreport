@@ -29,7 +29,7 @@ edit made while it runs is not blessed by it.
 
 Per section (v1.28.10): the three slow sections of the full run (split-file reports, templates
 and snippets, plot cache) are self-contained, so each has its own stamp, over the core package
-files (nulabreport.sty/.lua, the CSL, chemicals.tex, nulab.bib, the metadata and preamble files,
+files (nulabreport.sty/.kit/.lua, the CSL, chemicals.tex, nulab.bib, the metadata and preamble files,
 package/assets/, pdfmd, the tool versions), the paths it reads (SECTIONS below), its function in
 smoke-test.sh and the harness text above the slow sections. Edit templates/ and only the
 templates section reruns; edit nulabreport.sty and all three do. A section is recorded only
@@ -53,7 +53,7 @@ from pathlib import Path
 
 HERE = os.environ.get("SMOKE_HASH_ROOT") or os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 TOP_DIRS = ("package", "tests", "vendor", "examples", "scripts", "templates", "tools")
-CORE = re.compile(r"^(package/(nulabreport\.(sty|kit)|nulabreport-pdfmd\.yaml|metadata/.*|"
+CORE = re.compile(r"^(package/(nulabreport\.(sty|kit)|metadata/.*|"
                   r"library/(chemicals\.tex|nulab\.bib)|assets/.*)|templates/preamble\.tex)$")
 # what each slow section reads besides the core files (prefixes of repository-relative paths)
 SECTIONS = {
