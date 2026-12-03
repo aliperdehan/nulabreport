@@ -9,7 +9,7 @@ macro, the provenance of every measurement, and the traps. This file is about
 *how to work on it*; the manual is about what it does. As of v1.21.2 the manual
 is current and comprehensive (rebuilt from a full scan of every real report on
 disk, §6 below) — its own "Changelog" section was removed in favour of
-`docs/CHANGELOG.md` as the single source. Still: check `docs/CHANGELOG.md` for
+`CHANGELOG.md` as the single source. Still: check `CHANGELOG.md` for
 anything newer than the manual's own version-table entry before trusting it.
 
 **Commit first.** This folder is a git repository (private, on GitHub). Before any change, `git status` must be clean (commit or stash what's pending), so the last commit is the exact pre-edit state. Don't create `.bak` copies. `_superseded/` holds the backups from before git (up to `nulabreport.pre-publish.*.tar.gz`) and is not tracked; leave it alone.
@@ -122,7 +122,7 @@ a = np.array(Image.open("pg-1.png").convert("RGB"))
 # inches = pixels / 300
 ```
 
-Bump the version in `nulabreport.sty` and add a `docs/CHANGELOG.md` entry in the same
+Bump the version in `nulabreport.sty` and add a `CHANGELOG.md` entry in the same
 change. `\listfiles` in a test document prints the version actually in use,
 which is how you tell a stale install from a real bug.
 
@@ -152,7 +152,8 @@ and left them 2 comment lines apart, which the smoke test caught on 2026-10-27.)
 | `package/metadata/metadata.yaml`, `templates/preamble.tex` | Shared report defaults and the copyable preamble. |
 | `scripts/install.sh` | Symlinks the folder into `TEXMFHOME` and the CSL into pandoc's data directory. Nothing is ever copied into TeX Live. macOS and Linux; on Windows it stops and points to `install.cmd`. |
 | `scripts/install.cmd` | The Windows twin (plain cmd, CRLF): symbolic link, else junction (folders), else a copy with a `.nulabreport-copy` marker file and a loud "run me again after an update" note; `--uninstall`. Keep it doing what `install.sh` does. |
-| `docs/` | `CHANGELOG.md`, `TODO.md` (what is still open), `LOCAL-NOTES.md`, `nulabreport-manual.tex`/`.pdf` — everything that explains the package rather than building it. |
+| `CHANGELOG.md` | Release history. |
+| `docs/` | `TODO.md` (what is still open), `LOCAL-NOTES.md`, `nulabreport-manual.tex`/`.pdf` — everything that explains the package rather than building it. |
 | `package/office/` | Office profiles, reference templates and their logos. |
 | `package/assets/` | `nu-logo-black.pdf`, `nu-logo-gold.pdf`, `nu-logo.png` — found by `\LabLogoFile`'s bare-filename `\includegraphics` regardless of which subdirectory they sit in (kpathsea searches `TEXMFHOME` recursively; verified 2026-09-12). |
 | `tests/` | Sandbox setup, smoke test (and its `LR_sample.md` fixture), and past measurement/comparison renders (`reference/`). |
@@ -183,7 +184,7 @@ and left them 2 comment lines apart, which the smoke test caught on 2026-10-27.)
   same real Chemicals table and the same real RF table from LR1-2 both ways,
   side by side, and asking — not guessed: a dense data table read as close to
   illegible fully gridded and cleanly in booktabs; the Chemicals table, tried
-  booktabs the same way, did not benefit. See `docs/CHANGELOG.md` v1.7.0.
+  booktabs the same way, did not benefit. See `CHANGELOG.md` v1.7.0.
 - **`\usepackage` lives in `preamble.tex`, not `metadata.yaml`.** pandoc's
   `--include-in-header` replaces the `header-includes` variable rather than
   adding to it.
@@ -206,10 +207,10 @@ and left them 2 comment lines apart, which the smoke test caught on 2026-10-27.)
   of the float/stack/placement code, which is where every hard-won
   placement fix (§15 of the .sty) lives. Any change to the `ir` kind or to
   `\Lab@plotbody`/`\Lab@stackbody` must be pixel-diffed against the
-  previous version (method: `docs/CHANGELOG.md` v1.19.0).
+  previous version (method: `CHANGELOG.md` v1.19.0).
 - **Anything a plot macro decides per trace must be expanded where it is
   used, and per-panel state must be global** (v1.25.0 overlay mode, three
-  separate bugs, full account in `docs/CHANGELOG.md`). pgfplots builds an
+  separate bugs, full account in `CHANGELOG.md`). pgfplots builds an
   `\addplot` and replays `axis cs` `\draw`/`\node` only at `\end{axis}` /
   the next `\nextgroupplot`, so a colour in a macro is read after the *last*
   trace (use `\expanded{\noexpand\addplot[color=\Lab@tc]}`); a macro inside a
@@ -224,7 +225,7 @@ and left them 2 comment lines apart, which the smoke test caught on 2026-10-27.)
   the first mandatory brace group; every argument after that is read back as
   plain text, braces and all, and breaks the paragraph the `pgfplots axis`
   needs. Always wrap the whole call in a fenced raw block:
-  `` ```{=latex} ``  … `` ``` ``. See `docs/CHANGELOG.md` v1.9.1 for the exact
+  `` ```{=latex} ``  … `` ``` ``. See `CHANGELOG.md` v1.9.1 for the exact
   failure and why the LaTeX error it produces points nowhere near the real
   cause. If a report's build fails with an obscure LaTeX error pointing at a
   line that looks unrelated (a prose paragraph, a table row), reconstruct the
@@ -323,13 +324,13 @@ before starting new work. What follows is what to know before touching an area.
   since v1.5 — IR stacks/compare/page, chromatograms and plot kinds, prelab
   tables, `\procstep`, peer-share mode, `sidefigure`/`sidetable` — now has
   an automated, measured check too (not just "the build didn't crash"),
-  additive to what was already there. See `docs/CHANGELOG.md` v1.21.2 for
+  additive to what was already there. See `CHANGELOG.md` v1.21.2 for
   exactly what each new check asserts.
 - **`examples/` and the manual were rebuilt to publication quality in
   v1.21.2 (2026-09-28)** — the project this same bullet used to describe as
   not-yet-started. Driven by a full scan of every real report on disk
   (CHEM101L, 211L, 212L, 220L qca — CHEM341L has no report on disk yet) for
-  actual feature usage, plus a full read of `docs/CHANGELOG.md`. `examples/`
+  actual feature usage, plus a full read of `CHANGELOG.md`. `examples/`
   now has one self-contained demo `.tex` per feature family (chemicals,
   prelab/`\procstep`, chromatograms, custom plot kinds, stack pages,
   tables/schemes, peer-share) plus a `tools-walkthrough/` and an
@@ -344,7 +345,7 @@ before starting new work. What follows is what to know before touching an area.
   (the `{=latex}` fence and CHEM212L LR1-2's `\input{tex/fragment.tex}`
   style), and an expanded troubleshooting section. A new `templates/`
   directory (see §4) gives CHEM101L/212L/220L a blank starting skeleton,
-  each in its course's own real convention. See `docs/CHANGELOG.md`
+  each in its course's own real convention. See `CHANGELOG.md`
   v1.21.2 for the full list.
 - **One version number, in `nulabreport.sty`'s `\ProvidesPackage` line
   (v1.23.0).** `nulabreport.lua` no longer carries a version header (it
@@ -353,7 +354,7 @@ before starting new work. What follows is what to know before touching an area.
   anything else that ships in the package — `nulabreport.lua`, `scripts/update.py`,
   `tools/*.py`, the templates, `metadata.yaml`/`preamble.tex`, the manual —
   bumps **patch**; edits to `chemicals.tex`/`nulab.bib` (user data, merged by
-  `scripts/update.py`) bump nothing. Each bump still gets a `docs/CHANGELOG.md` entry.
+  `scripts/update.py`) bump nothing. Each bump still gets a `CHANGELOG.md` entry.
 - **v1.23.0 (2026-09-30), what to know before touching these areas.**
   (1) `headings=house|latex` is a macro pair, `\Lab@headings@house`/`@latex`,
   re-issuing the titlesec calls; a new heading level or a spacing change must
@@ -415,7 +416,7 @@ before starting new work. What follows is what to know before touching an area.
   unless the author raises this again themselves.
 - **`\labdefineplotkind` closed for the titration-curve case**: CHEM220L LR2's
   hand-rolled `tikzpicture`/`axis` pair is covered by the built-in `titration`
-  plot kind (v1.22.0), see `docs/CHANGELOG.md`. The CHEM341L calibration-curve
+  plot kind (v1.22.0), see `CHANGELOG.md`. The CHEM341L calibration-curve
   gap and the missing `templates/CHEM341L/` are in `docs/TODO.md`.
 - CHEM220L (quantitative analysis) has no instructor template; the `qca` option
   is our own design (revision waits on a graded report, `docs/TODO.md`).
@@ -477,7 +478,7 @@ before starting new work. What follows is what to know before touching an area.
 
 ## 7. Lessons from the LR1-2 citation/layout session (2026-09-09)
 
-Full detail is in `docs/CHANGELOG.md` v1.8.1/v1.8.2 (per-value provenance, exact
+Full detail is in `CHANGELOG.md` v1.8.1/v1.8.2 (per-value provenance, exact
 measurements). This section is only the parts that will bite the *next*
 report too if you don't know to look for them.
 
@@ -684,7 +685,7 @@ this package will hit the identical traps.
 Building `\chemical`'s two prelab siblings (`\prelabphysical`/`\prelabhazards`,
 v1.13.0) surfaced one deep, genuinely surprising LaTeX gotcha — full technical
 detail (a dozen-plus isolated MWEs, exact trace excerpts) is in
-`docs/CHANGELOG.md`'s v1.13.0 "Fixed" entry; this is just the rule to
+`CHANGELOG.md`'s v1.13.0 "Fixed" entry; this is just the rule to
 remember so nobody has to re-derive it:
 
 - **A macro defined via `\newcommand[n][default]` (or xparse's

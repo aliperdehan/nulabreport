@@ -225,7 +225,7 @@ compound record, both already handled in `build_index.py`:
   `chemicals.tex`/`pubchem-petroleum-ether` in `nulab.bib`. No report has
   been confirmed to actually cite it, though — `chemicals_extracted.md`'s
   old LR2 attribution was superseded by a later finding that petroleum
-  ether isn't used in LR1-2's build (`docs/CHANGELOG.md` v1.8.0 notes) — so
+  ether isn't used in LR1-2's build (`CHANGELOG.md` v1.8.0 notes) — so
   it's now in the same "ready if needed, unconfirmed citation" state as the
   four entries below rather than fully out of this list.
 - Four entries — **ammonia, manganese dioxide, sodium borohydride,

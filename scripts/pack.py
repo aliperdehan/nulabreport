@@ -20,7 +20,7 @@ Groups (a top-level folder name is its own group; `--list` shows them):
   core        always: the .sty, .lua, .csl, chemicals.tex, nulab.bib, the yaml and
               tex templates, scripts/ (install.sh, update.py), package/
   claude      on:  CLAUDE.md files (the root one, plus one for each folder that is in)
-  changelog   off: docs/CHANGELOG.md
+  changelog   off: CHANGELOG.md
   manual      off: docs/nulabreport-manual.pdf
   docs        off: the rest of docs/ (manual source, figures, notes)
   tools       off: tools/ (IR, GC, digitising scripts)
@@ -50,7 +50,6 @@ ALWAYS = "core"
 DEFAULT_ON = {"core", "claude"}
 NEVER_DIRS = {"backups", "backup", "_superseded", "__pycache__"}
 NEVER_FILES = {"pack.py", "make-genchem-metadata.py"}      # the maintainer's own scripts (scripts/ itself is core)
-DOC_GROUPS = {"CHANGELOG.md": "changelog", "nulabreport-manual.pdf": "manual"}
 CORE_DIRS = {"package", "scripts"}
 
 
@@ -68,6 +67,8 @@ def classify(rel: str):
             or parts[-1] in NEVER_FILES or parts[-1].endswith(".zip")):
         return None, False
     is_claude = parts[-1] == "CLAUDE.md"
+    if rel == "CHANGELOG.md":
+        return "changelog", is_claude
     if len(parts) == 1 or rel == "templates/preamble.tex":
         return ("claude" if is_claude else ALWAYS), is_claude
     top = parts[0]
@@ -76,7 +77,7 @@ def classify(rel: str):
     if top in {"tests", "vendor"}:
         return "dependencies", is_claude
     if top == "docs":
-        return DOC_GROUPS.get(parts[-1], "docs") if len(parts) == 2 else "docs", is_claude
+        return ("manual" if rel == "docs/nulabreport-manual.pdf" else "docs"), is_claude
     return (ALWAYS if top in CORE_DIRS else top), is_claude
 
 

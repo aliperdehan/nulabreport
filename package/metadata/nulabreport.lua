@@ -3,7 +3,7 @@
   No version of its own: the package's one version lives in nulabreport.sty's
   \ProvidesPackage line (dropped from this header in v1.23.0 -- it had drifted
   to a stale "v1.0.0" once, and nothing but the .sty ever read it). A change
-  here bumps that version, at patch level; see docs/CHANGELOG.md.
+  here bumps that version, at patch level; see CHANGELOG.md.
 
   Purpose: let you write ORDINARY markdown tables and get the house style for
   a data table — booktabs rules (\toprule/\midrule/\bottomrule, no vertical

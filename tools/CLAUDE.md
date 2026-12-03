@@ -47,7 +47,7 @@ Once confirmed, do all three in the same change, in this order:
    its version table (`../docs/nulabreport-manual.tex`). A new tool is a
    minor bump, a patch to an existing tool a patch bump, unless the author
    names a number.
-2. **Add the entry** at the top of `../docs/CHANGELOG.md`: what changed, why,
+2. **Add the entry** at the top of `../CHANGELOG.md`: what changed, why,
    and how it was verified.
 3. **Update the manual's Tools section** (`\section{Tools}` in
    `../docs/nulabreport-manual.tex`): a new subsection for a new tool, an

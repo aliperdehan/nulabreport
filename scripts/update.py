@@ -49,6 +49,7 @@ from pathlib import Path
 PKG = Path(__file__).resolve().parent.parent      # the package folder, one above scripts/
 STYLE = "package/nulabreport.sty"
 FILTER = "package/metadata/nulabreport.lua"
+CHANGELOG_PATHS = ("CHANGELOG.md", "docs/CHANGELOG.md")
 LIBRARY = Path("package/library")
 LIBS = ("chemicals.tex", "nulab.bib")          # user-owned data
 LIB_PATHS = tuple((LIBRARY / name).as_posix() for name in LIBS)
@@ -239,10 +240,19 @@ def vkey(v):
     return tuple(int(x) for x in v.split("."))
 
 
+def read_changelog(root):
+    for name in CHANGELOG_PATHS:
+        try:
+            return (root / name).read_text(encoding="utf-8")
+        except FileNotFoundError:
+            continue
+    return ""
+
+
 def changelog_digest(since, upto, changelog_text=None):
     """Headline + first line of each bullet for versions in (since, upto]."""
     try:
-        text = changelog_text or (PKG / "docs" / "CHANGELOG.md").read_text(encoding="utf-8")
+        text = changelog_text or read_changelog(PKG)
     except OSError:
         return []
     out, cur, take = [], None, False
@@ -515,8 +525,12 @@ def cmd_pull(a):
     new_ver = package_version(text=git("show", f"@{{u}}:{STYLE}").stdout)
     print(f"  {behind} new commit(s); v{ver} -> v{new_ver}\n")
     if ver and new_ver and vkey(ver) < vkey(new_ver):
-        for l in changelog_digest(ver, new_ver, git(
-                "show", "@{u}:docs/CHANGELOG.md").stdout)[:80]:
+        upstream_changelog = ""
+        for path in CHANGELOG_PATHS:
+            upstream_changelog = git("show", f"@{{u}}:{path}").stdout
+            if upstream_changelog:
+                break
+        for l in changelog_digest(ver, new_ver, upstream_changelog)[:80]:
             print(f"    {l}")
         print()
     # what would happen to the two libraries kept inside the package folder
@@ -594,9 +608,7 @@ def _pull_overlay(a, ver):
                      f"v{new_ver}", verbose=False)
     if ver and new_ver and vkey(ver) < vkey(new_ver):
         print()
-        for l in changelog_digest(ver, new_ver, (
-                src / "docs" / "CHANGELOG.md").read_text(encoding="utf-8")
-                if (src / "docs" / "CHANGELOG.md").exists() else None)[:80]:
+        for l in changelog_digest(ver, new_ver, read_changelog(src))[:80]:
             print(f"    {l}")
     if not a.apply:
         print(f"\n  {D}Nothing was changed. Re-run with --apply.{O}")

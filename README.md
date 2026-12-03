@@ -25,7 +25,8 @@ preamble, filter and a working PDF engine by itself. Use `pdfmd`, never a bare
 | `examples/` | one built demo per feature, with sources in `examples/tex/` |
 | `tests/` | Smoke tests, fixtures and sandbox setup |
 | `vendor/` | Bundled STIX Two fonts and chemfig |
-| `docs/` | `nulabreport-manual.pdf` (start here), `CHANGELOG.md` |
+| `docs/` | `nulabreport-manual.pdf` (start here) |
+| `CHANGELOG.md` | Release history |
 | `tools/`, `scripts/` | IR/GC data helpers (the IR ones now live in [`irspec`](https://github.com/aliperdehan/irspec)), install, update and pack scripts |
 
 ## Install
@@ -124,7 +125,7 @@ missing image or citation without building).
 
 - `docs/nulabreport-manual.pdf`: every macro, the provenance of the measurements, the traps.
 - `examples/README.md` and `templates/snippets/README.md`: working code to copy.
-- `docs/CHANGELOG.md`: what changed, newest first. The version is in the `\ProvidesPackage` line of `package/nulabreport.sty`.
+- `CHANGELOG.md`: what changed, newest first. The version is in the `\ProvidesPackage` line of `package/nulabreport.sty`.
 - `CLAUDE.md`: notes for an AI agent working on the package itself.
 
 Not in the repository: `package/library/pubchem/` data (copyright and size), the reference
