@@ -17,7 +17,7 @@ except `explain`:
 What is hashed (v1.28.10): package/, tests/, vendor/, examples/, templates/, tools/ and scripts/,
 excluding PubChem tooling, built PDF outputs and rebuild caches;
 pdfmd.py (the file behind `pdfmd`, found as the test finds it); irspec's source when
-~/dev/py/irspec exists (the "IR tools forwarding" and "irspec excerpt" checks read it);
+irspec is importable (spectroscopy and image checks); the fallback excerpt when present;
 and the versions of pandoc, lualatex and python3. In a .sty/.tex/.cls file a line that is
 only a `%` comment is dropped before hashing: it cannot change what TeX does, so a comment
 edit does not rerun a 10-minute test. Nothing else is normalised (a `#` line in a .py or
@@ -156,14 +156,15 @@ def pdfmd_files():
 def snapshot(root=HERE):
     files = {p: digest(os.path.join(root, p), p.endswith(TEX_SUFFIX)) for p in listing(root)}
     files.update(pdfmd_files())
-    irspec = os.path.expanduser("~/dev/py/irspec/src")
-    if os.path.isdir(irspec):
-        for d, dirs, names in os.walk(irspec):
-            dirs[:] = [x for x in dirs if x != "__pycache__"]
-            for n in names:
-                if n.endswith((".py", ".sty", ".R")):
-                    full = os.path.join(d, n)
-                    files["<irspec>/" + os.path.relpath(full, irspec)] = digest(full, n.endswith(".sty"))
+    spec = importlib.util.find_spec("irspec")
+    if spec and spec.submodule_search_locations:
+        irspec = Path(next(iter(spec.submodule_search_locations)))
+        for path in sorted(irspec.rglob("*")):
+            if path.is_file() and path.suffix in {".py", ".sty", ".R"}:
+                files["<irspec>/" + path.relative_to(irspec).as_posix()] = digest(path, path.suffix == ".sty")
+    excerpt = Path.home() / "dev/py/irspec/src/irspec/data/irspec-ir.sty"
+    if excerpt.is_file():
+        files["<irspec excerpt>"] = digest(excerpt, True)
     files["<pandoc>"] = hashlib.sha256(tool_version(["pandoc", "--version"]).encode()).hexdigest()
     files["<lualatex>"] = hashlib.sha256(tool_version(["lualatex", "--version"]).encode()).hexdigest()
     files["<python3>"] = hashlib.sha256(tool_version(["python3", "--version"]).encode()).hexdigest()

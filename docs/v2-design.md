@@ -91,7 +91,7 @@ switch it. The pdfmd picture cache needs LuaTeX and pdfmd, as today.
 ## 4. nulabreport v2 layout
 
 ```
-README.md  CLAUDE.md  CHANGELOG.md          (CHANGELOG from docs/; CLAUDE.md absorbs tools/CLAUDE.md)
+README.md  CLAUDE.md  CHANGELOG.md          (CHANGELOG from docs/; CLAUDE.md includes the instrument and image workflows)
 package/                                     <- the only folder linked into TeX's tree
   nulabreport.sty  nulabreport.kit           (includes latex-keys and picture-cache, folded in under D134)
   metadata/    metadata.yaml  genchem-metadata.yaml  prelab-metadata.yaml  phys-metadata.yaml
@@ -162,3 +162,4 @@ tests/       (from dependencies/: smoke test, fixtures, checks)   vendor/ (fonts
 - step 9: Resolve pdfmd from PATH in the smoke harness and fingerprint.
 - step 10: Check the package-only TeX search path for leftover build files before consulting smoke stamps.
 - step 11: Fold the pdfmd sidecar's helper blocks into `nulabreport.kit`.
+- step 12: Replace the tool forwarders with irspec commands and remove their fallback copies. `palleros_figs.py` waits for the irspec step.

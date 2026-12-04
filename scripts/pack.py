@@ -23,7 +23,7 @@ Groups (a top-level folder name is its own group; `--list` shows them):
   changelog   off: CHANGELOG.md
   manual      off: docs/nulabreport-manual.pdf
   docs        off: the rest of docs/ (manual source, figures, notes)
-  tools       off: tools/ (IR, GC, digitising scripts)
+  tools       off: tools/ (Palleros figure extraction)
   templates   off: templates/ (a skeleton per course)
   examples    off: examples/ (demo PDFs and their sources)
   dependencies off: tests/ (smoke tests and sample reports), vendor/ (fonts and chemfig)

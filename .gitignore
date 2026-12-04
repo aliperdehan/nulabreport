@@ -1,6 +1,4 @@
 # Pre-git backups and pdfmd's per-build snapshots: history lives in git now.
-# _superseded/ is anchored to the repo root: tools/_superseded/ is tracked
-# (the pre-irspec copy of the IR tools).
 /_superseded/
 backups/
 backup/

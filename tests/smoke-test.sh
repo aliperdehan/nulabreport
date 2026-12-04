@@ -90,6 +90,13 @@ SMOKE_PDFMD="$(command -v pdfmd || true)"
 export SMOKE_PDFMD
 SPDFMD=()
 if [ -n "$SMOKE_PDFMD" ]; then SPDFMD=("$SMOKE_PDFMD"); fi
+# Use the same irspec installation for its CLI, Python imports and input fingerprint.
+IRSPEC_SRC="${IRSPEC_SRC:-$HOME/dev/py/irspec/src}"
+if ! python3 -c 'import irspec' 2>/dev/null && [ -d "$IRSPEC_SRC/irspec" ]; then
+  export PYTHONPATH="$IRSPEC_SRC${PYTHONPATH:+:$PYTHONPATH}"
+fi
+IRSPEC=()
+if python3 -c 'import irspec' 2>/dev/null; then IRSPEC=(python3 -m irspec.cli); fi
 FAILED=0
 pass() { printf '  ok   %s\n' "$1"; }
 # (a failure in a background section cannot set FAILED here, so it is written to a file as well)
@@ -577,13 +584,15 @@ else
 fi
 echo
 
-# tools/scan_clean.py on synthetic pages (v1.31.1). A detected paper box under --min-paper-frac of the frame (a strong
+# irspec scan on synthetic pages (v1.31.1). A detected paper box under --min-paper-frac of the frame (a strong
 # shadow once gave a 9-pixel-high box and a 3 KB JPEG, silently) is named on stderr and the whole frame is used; a page
 # on a desk keeps its box. --flatten (v1.31.2; its levels are options since v1.31.4) is checked below. Seconds, so
 # --quick runs it too.
-echo "== scan_clean.py (v1.31.1, --flatten v1.31.2 and v1.31.4) =="
+echo "== irspec scan (paper detection and flattening) =="
+if [ ${#IRSPEC[@]} -eq 0 ]; then
+  echo "  skip (needs irspec)"
+else
 need_py scan_clean PIL numpy
-SC="$HERE/tools/scan_clean.py"
 if python3 - "$WORK" <<'PY' > "$WORK/sc-make.out" 2>&1
 import sys, numpy as np
 from PIL import Image
@@ -598,29 +607,28 @@ for y in range(150, 700, 30):
 Image.fromarray(a).convert("RGB").save(w + "/sc-page.png")
 PY
 then
-  python3 "$SC" "$WORK/sc-tiny.png" --no-png "$WORK/sc-tiny.jpg" > "$WORK/sc-tiny.out" 2> "$WORK/sc-tiny.err"
+  "${IRSPEC[@]}" scan "$WORK/sc-tiny.png" --no-png "$WORK/sc-tiny.jpg" > "$WORK/sc-tiny.out" 2> "$WORK/sc-tiny.err"
   if grep -qF "the paper box 10,508,989,526 covers 2.2 %" "$WORK/sc-tiny.err" && grep -qF "bbox=0,0,1000,800 " "$WORK/sc-tiny.out"
   then pass "scan_clean: an 18-row paper box (2.2 % of the frame) is named in a warning and the whole frame used"
   else fail "scan_clean: the tiny box was not caught: $(cat "$WORK/sc-tiny.out" "$WORK/sc-tiny.err" | tr '\n' ' ')"; fi
-  # Ignore only the forwarder's fallback note; any actual scan warning still fails these checks.
-  python3 "$SC" "$WORK/sc-tiny.png" --no-png "$WORK/sc-tiny0.jpg" --min-paper-frac 0 > "$WORK/sc-tiny0.out" 2> "$WORK/sc-tiny0.err"
-  if [ -z "$(sed '/^note: irspec is not installed; running tools\/_superseded\/scan_clean.py$/d' "$WORK/sc-tiny0.err")" ] && grep -qF "bbox=10,508,989,526 " "$WORK/sc-tiny0.out"
+  "${IRSPEC[@]}" scan "$WORK/sc-tiny.png" --no-png "$WORK/sc-tiny0.jpg" --min-paper-frac 0 > "$WORK/sc-tiny0.out" 2> "$WORK/sc-tiny0.err"
+  if [ ! -s "$WORK/sc-tiny0.err" ] && grep -qF "bbox=10,508,989,526 " "$WORK/sc-tiny0.out"
   then pass "scan_clean --min-paper-frac 0: the check is off (the box is kept, no warning)"
   else fail "scan_clean --min-paper-frac 0 did not keep the box: $(cat "$WORK/sc-tiny0.out" "$WORK/sc-tiny0.err" | tr '\n' ' ')"; fi
-  python3 "$SC" "$WORK/sc-page.png" --no-png "$WORK/sc-page.jpg" > "$WORK/sc-page.out" 2> "$WORK/sc-page.err"
-  if [ -z "$(sed '/^note: irspec is not installed; running tools\/_superseded\/scan_clean.py$/d' "$WORK/sc-page.err")" ] && grep -qF "bbox=130,88,889,731 " "$WORK/sc-page.out"
+  "${IRSPEC[@]}" scan "$WORK/sc-page.png" --no-png "$WORK/sc-page.jpg" > "$WORK/sc-page.out" 2> "$WORK/sc-page.err"
+  if [ ! -s "$WORK/sc-page.err" ] && grep -qF "bbox=130,88,889,731 " "$WORK/sc-page.out"
   then pass "scan_clean: a page on a desk keeps its box, no warning"
   else fail "scan_clean: the page's box changed: $(cat "$WORK/sc-page.out" "$WORK/sc-page.err" | tr '\n' ' ')"; fi
-  python3 "$SC" "$WORK/sc-page.png" --no-png "$WORK/sc-page-flat.jpg" --flatten > "$WORK/sc-flat-cli.out" 2>&1
+  "${IRSPEC[@]}" scan "$WORK/sc-page.png" --no-png "$WORK/sc-page-flat.jpg" --flatten > "$WORK/sc-flat-cli.out" 2>&1
   if grep -qF "bbox=130,88,889,731 " "$WORK/sc-flat-cli.out" && grep -qF "(flattened)" "$WORK/sc-flat-cli.out"
   then pass "scan_clean --flatten runs (same box, says it flattened)"
   else fail "scan_clean --flatten: $(tr '\n' ' ' < "$WORK/sc-flat-cli.out")"; fi
   # v1.31.4: the levels are options; the defaults spelled out give the same bytes, another value reaches the output,
   # and a value out of range is refused before anything is written
-  python3 "$SC" "$WORK/sc-page.png" --no-png "$WORK/sc-page-flat-dflt.jpg" --flatten --flatten-scale 4 --flatten-floor 60 \
+  "${IRSPEC[@]}" scan "$WORK/sc-page.png" --no-png "$WORK/sc-page-flat-dflt.jpg" --flatten --flatten-scale 4 --flatten-floor 60 \
     --flatten-black 0.12 --flatten-white 0.92 --flatten-gamma 1.15 > /dev/null 2>&1
-  python3 "$SC" "$WORK/sc-page.png" --no-png "$WORK/sc-page-flat-g3.jpg" --flatten --flatten-gamma 3 > /dev/null 2>&1
-  python3 "$SC" "$WORK/sc-page.png" --no-png "$WORK/sc-page-flat-bad.jpg" --flatten --flatten-black 0.5 --flatten-white 0.4 \
+  "${IRSPEC[@]}" scan "$WORK/sc-page.png" --no-png "$WORK/sc-page-flat-g3.jpg" --flatten --flatten-gamma 3 > /dev/null 2>&1
+  "${IRSPEC[@]}" scan "$WORK/sc-page.png" --no-png "$WORK/sc-page-flat-bad.jpg" --flatten --flatten-black 0.5 --flatten-white 0.4 \
     > "$WORK/sc-flat-bad.out" 2>&1
   sc_bad=$?
   if cmp -s "$WORK/sc-page-flat.jpg" "$WORK/sc-page-flat-dflt.jpg" && [ -s "$WORK/sc-page-flat-g3.jpg" ] \
@@ -634,11 +642,10 @@ fi
 # --flatten (v1.31.2): a page whose paper falls from 235 to 105 under a shadow, with lines of ink at 35 % of the paper
 # under them. The global autocontrast (the default) leaves the shadowed paper dark grey (~88) and its ink black;
 # flatten_paper() must make paper white on both sides and keep the ink dark.
-if python3 - "$HERE/tools" <<'PY' > "$WORK/sc-flat.out" 2>&1
+if python3 - <<'PY' > "$WORK/sc-flat.out" 2>&1
 import sys, numpy as np
-sys.path.insert(0, sys.argv[1])
 from PIL import Image, ImageOps
-import scan_clean as sc
+from irspec import scan_clean as sc
 h, w = 800, 1000
 x = np.linspace(0, 1, w)
 a = np.tile(235 - 130 * np.clip((x - 0.4) / 0.4, 0, 1), (h, 1))
@@ -666,16 +673,20 @@ sys.exit(0 if ok else 1)
 PY
 then pass "scan_clean --flatten: shadowed paper prints white and its ink dark ($(sed -n 's/^flatten shadow: //p' "$WORK/sc-flat.out"); autocontrast: $(sed -n 's/^autocontrast shadow: //p' "$WORK/sc-flat.out"))"
 else fail "scan_clean flatten_paper: $(tr '\n' ';' < "$WORK/sc-flat.out")"; fi
+fi
 echo
 
-# tools/gel_tool.py and \gelfigure (v1.31.38) on the demo's SYNTHETIC gels (examples/tex/gel-demo/make_gel.py: every
+# irspec gel and \gelfigure (v1.31.38) on the demo's SYNTHETIC gels (examples/tex/gel-demo/make_gel.py: every
 # band planted on one log10(kDa)-vs-Rf line, set into a white bench at a slight perspective). The tool must number the
 # lanes from the lattice (lane 3 is empty, so the loaded ones are 1, 2, 4, 5), assign the ladder from the two
 # blue-channel reference bands, and give back the planted masses; the mirrored gel's marks go to the right (x = 1).
 # \gelfigure: one build with the right, left and full placements and a missing label file. Every lane and mark label
 # must be in the text (the numbers on the page = the label rows), each caption where its placement puts it, and the
 # missing file a warning, not an error. Seconds plus one lualatex run, so --quick runs it too.
-echo "== gel_tool.py and \\gelfigure (v1.31.38) =="
+echo "== irspec gel and \\gelfigure =="
+if [ ${#IRSPEC[@]} -eq 0 ]; then
+  echo "  skip (needs irspec)"
+else
 need_py gel_tool PIL numpy scipy
 GD="$HERE/examples/tex/gel-demo"
 gel_ok=1
@@ -684,14 +695,14 @@ for side in left right; do
   if [ "$side" = right ]; then gmirror=(--mirror); else gmirror=(); fi
   if python3 "$GD/make_gel.py" "$WORK/gel-$side/photo.jpg" "${gmirror[@]}" \
      && cp "$GD/gel-$side.json" "$WORK/gel-$side/gel.json" \
-     && python3 "$HERE/tools/gel_tool.py" all "$WORK/gel-$side/gel.json" > "$WORK/gel-$side/run.out" 2>&1
+     && "${IRSPEC[@]}" gel all "$WORK/gel-$side/gel.json" > "$WORK/gel-$side/run.out" 2>&1
   then :
-  else gel_ok=0; fail "gel_tool.py ($side): $(tail -3 "$WORK/gel-$side/run.out" 2>/dev/null | tr '\n' ' ')"; fi
+  else gel_ok=0; fail "irspec gel ($side): $(tail -3 "$WORK/gel-$side/run.out" 2>/dev/null | tr '\n' ' ')"; fi
 done
 if [ "$gel_ok" = 1 ]; then
   if grep -q 'humps are lanes 1, 2, 4, 5;' "$WORK/gel-left/run.out" && grep -q 'humps are lanes 2, 3, 5, 6;' "$WORK/gel-right/run.out"
-  then pass "gel_tool.py numbers the loaded lanes from the lattice (1, 2, 4, 5; mirrored 2, 3, 5, 6), empty lanes skipped"
-  else fail "gel_tool.py lane numbering: $(grep -h 'humps are' "$WORK"/gel-*/run.out | tr '\n' ' ')"; fi
+  then pass "irspec gel numbers the loaded lanes from the lattice (1, 2, 4, 5; mirrored 2, 3, 5, 6), empty lanes skipped"
+  else fail "irspec gel lane numbering: $(grep -h 'humps are' "$WORK"/gel-*/run.out | tr '\n' ' ')"; fi
   for side in left right; do
     if [ "$side" = right ]; then gmirror=(--mirror); else gmirror=(); fi
     python3 "$GD/make_gel.py" --planted "${gmirror[@]}" > "$WORK/gel-$side/planted.json"
@@ -716,13 +727,13 @@ print(f"assigned {sorted(assign, key=float, reverse=True)}; worst error {100 * w
       f"at x {sorted({m['x'] for m in marks})}; {r2.strip()}")
 sys.exit(0 if ok else 1)
 PY
-    then pass "gel_tool.py ($side): ladder 245-25 kDa assigned, planted masses back within 1 % ($(cat "$WORK/gel-$side/check.out"))"
-    else fail "gel_tool.py ($side): $(tr '\n' ' ' < "$WORK/gel-$side/check.out")"; fi
+    then pass "irspec gel ($side): ladder 245-25 kDa assigned, planted masses back within 1 % ($(cat "$WORK/gel-$side/check.out"))"
+    else fail "irspec gel ($side): $(tr '\n' ' ' < "$WORK/gel-$side/check.out")"; fi
   done
   if grep -q '^mark,1.0000,' "$WORK/gel-right/gel_labels.csv" && ! grep -q '^mark,0.0000,' "$WORK/gel-right/gel_labels.csv" \
      && grep -q '^mark,0.0000,' "$WORK/gel-left/gel_labels.csv"
-  then pass "gel_tool.py: a ladder in the right half gets its marks at x = 1, one in the left half at x = 0"
-  else fail "gel_tool.py: marks on the wrong side"; fi
+  then pass "irspec gel: a ladder in the right half gets its marks at x = 1, one in the left half at x = 0"
+  else fail "irspec gel: marks on the wrong side"; fi
   for side in left right; do mkdir -p "$WORK/gf/$side"; cp "$WORK/gel-$side/gel.png" "$WORK/gel-$side/gel_labels.csv" "$WORK/gf/$side/"; done
   gwords="Words beside the figure that wrap around it and run on past it, again and again."
   {
@@ -749,6 +760,7 @@ PY
     then pass "\\gelfigure: 4 images, all $nrows lane/mark labels typeset, right/left captions at x $xa/$xb pt, a missing label file only warns"
     else fail "\\gelfigure: $nimg images (want 4), $nnum numbers (want $nrows), captions at x '$xa'/'$xb', warning: $(grep -c 'no label file' "$WORK/gf/gf.log")"; fi
   else fail "\\gelfigure test document did not build"; sed -n '/^!/,+6p' "$WORK/gf/gf.log" | head -12; fi
+fi
 fi
 echo
 
@@ -932,61 +944,6 @@ if v132_md rows && v132_md head; then
   if [ -z "$head_bad" ]; then pass "headings directly above a grid table move with it ($nrun positions) and stay put when there is room"
   else fail "heading above a grid table:$head_bad"; fi
 else fail "row/heading documents did not convert"; tail -5 "$WORK/v132/rows.pandoc.txt" "$WORK/v132/head.pandoc.txt"; fi
-echo
-
-# The fifteen spectroscopy and image tools moved to irspec; tools/NAME.py only forwards (to irspec when it is installed or
-# on PYTHONPATH, else to tools/_superseded/NAME.py, with one note on stderr). Each old
-# command line must still print what the original prints, and spectrum_digitize's
-# `from ir_digitize import _runs, ...` must resolve. Seconds, so --quick runs it too.
-echo "== spectroscopy tools forwarding =="
-IRSPEC_SRC="${IRSPEC_SRC:-$HOME/dev/py/irspec/src}"
-if [ -d "$IRSPEC_SRC" ]; then via="irspec checkout"; else via="_superseded copy: no irspec here"; fi
-for pair in spa_tool spa_peaks jdx_tool ir_digitize ir_organize ir_corr absorbance_to_transmittance absorptivity_to_absorbance gc_tool vspd_tool parse_vqud:vqud_tool spectrum_digitize tlc_contour gel_tool scan_clean; do
-  t="${pair%%:*}"; module="${pair#*:}"
-  old_rc=0; new_rc=0
-  # the reference: irspec's own module when it is here (the files forward to it and it has moved on from the
-  # original since: ir_organize's --pdfmd help changed in irspec 0.1.0), else the previous copy they fall back to
-  if [ -d "$IRSPEC_SRC" ]; then
-    python3 -c "import sys, importlib; sys.path.insert(0, sys.argv[1]); m = importlib.import_module('irspec.' + sys.argv[3]); sys.argv = [sys.argv[2] + '.py', '--help']; m.main()" "$IRSPEC_SRC" "$t" "$module" > "$WORK/fw-old.out" 2> "$WORK/fw-old.err" || old_rc=$?
-  else
-    python3 "$HERE/tools/_superseded/$t.py" --help > "$WORK/fw-old.out" 2> "$WORK/fw-old.err" || old_rc=$?
-  fi
-  PYTHONPATH="$IRSPEC_SRC${PYTHONPATH:+:$PYTHONPATH}" python3 "$HERE/tools/$t.py" --help > "$WORK/fw-new.out" 2> "$WORK/fw-new.err" || new_rc=$?
-  if [ "$old_rc" = "$new_rc" ] && cmp -s "$WORK/fw-old.out" "$WORK/fw-new.out"; then
-    pass "tools/$t.py --help is the reference's ($via)"
-  else
-    fail "tools/$t.py --help differs from the reference ($via) (exit $old_rc/$new_rc)"; head -5 "$WORK/fw-new.err"
-  fi
-done
-if PYTHONPATH="$IRSPEC_SRC${PYTHONPATH:+:$PYTHONPATH}" python3 -c "
-import sys; sys.path.insert(0, sys.argv[1])
-import spectrum_digitize, ir_digitize
-assert callable(ir_digitize._runs) and spectrum_digitize.components is ir_digitize.components" "$HERE/tools" > "$WORK/fw-import.out" 2>&1; then
-  pass "spectrum_digitize imports ir_digitize through the forwarding file"
-else
-  cat "$WORK/fw-import.out"; fail "spectrum_digitize cannot import ir_digitize's helpers"
-fi
-for pair in gc_tool:gc_tool vspd_tool:vspd_tool parse_vqud:vqud_tool spectrum_digitize tlc_contour gel_tool scan_clean; do
-  t="${pair%%:*}"; module="${pair#*:}"
-  if PYTHONPATH="$IRSPEC_SRC${PYTHONPATH:+:$PYTHONPATH}" python3 - "$HERE/tools" "$t" "$module" <<'PY' > "$WORK/fw-import.out" 2>&1
-import importlib, importlib.util, pathlib, sys
-sys.path.insert(0, sys.argv[1])
-m = importlib.import_module(sys.argv[2])
-# The preserved scan_clean has its CLI in the main guard, not a main function.
-assert callable(m.process if sys.argv[2] == "scan_clean" else m.main)
-if importlib.util.find_spec("irspec") is not None:
-    assert m is importlib.import_module("irspec." + sys.argv[3])
-else:
-    assert pathlib.Path(m.__file__).resolve() == pathlib.Path(sys.argv[1], "_superseded", sys.argv[2] + ".py").resolve()
-PY
-  then pass "import $t resolves to its implementation, private names included"
-  else cat "$WORK/fw-import.out"; fail "import $t cannot resolve its implementation"; fi
-done
-if python3 -c "import irspec" 2>/dev/null; then
-  echo "  (irspec is installed for python3: the forwarding files use it)"
-else
-  echo "  note: irspec is not installed for python3 (pip install -e ~/dev/py/irspec); the checks above used $via"
-fi
 echo
 
 echo "== build =="
@@ -1256,19 +1213,22 @@ if lualatex -interaction=nonstopmode -halt-on-error spec.tex > spec.txt 2>&1; th
   fi
 else fail "ms/nmr kinds probe failed to build"; grep -A3 '^!' spec.txt | head -12; fi
 
-# spectrum_digitize.py on two of the spectra demo's real figures: calibration,
+# irspec spectrum on two of the spectra demo's real figures: calibration,
 # the m/z labels printed on the MS figure, the hand read-out of the 13C one
 # (exit 0 = every check passed; the arguments are examples/tex/spectra-demo/make.sh's)
+if [ ${#IRSPEC[@]} -eq 0 ]; then
+  echo "  skip spectrum digitising (needs irspec)"
+else
 need_py spectrum_digitize PIL numpy
 if python3 "$HERE/tests/test_spectrum_digitize.py" > "$WORK/sd-regressions.txt" 2>&1
 then pass "spectrum_digitize synthetic regressions"
 else fail "spectrum_digitize synthetic regressions"; cat "$WORK/sd-regressions.txt"; fi
-SD="$HERE/tools/spectrum_digitize.py"; SDI="$HERE/examples/tex/spectra-demo/img"
-if python3 "$SD" ms "$SDI/Palleros_Fig22-12a_MS_methyl-trans-cinnamate.png" --x-ticks 51:1 --y-ticks 0:20 \
+SDI="$HERE/examples/tex/spectra-demo/img"
+if "${IRSPEC[@]}" spectrum ms "$SDI/Palleros_Fig22-12a_MS_methyl-trans-cinnamate.png" --x-ticks 51:1 --y-ticks 0:20 \
      --check 51,63,77,91,103,131,162 --labels 51,63,77,91,103,131,162 --out sd-ms.csv > sd-ms.txt 2>&1
 then pass "spectrum_digitize ms: Fig. 22.12a calibrates, its 7 printed m/z found"
 else fail "spectrum_digitize ms on Fig. 22.12a (exit $?)"; tail -5 sd-ms.txt; fi
-if python3 "$SD" nmr "$SDI/Palleros_Fig22-5_13C-NMR_methyl-trans-cinnamate.png" --x-ticks 200:-20 --solvent 77.16 \
+if "${IRSPEC[@]}" spectrum nmr "$SDI/Palleros_Fig22-5_13C-NMR_methyl-trans-cinnamate.png" --x-ticks 200:-20 --solvent 77.16 \
      --check "167.5,145.0,134.6,130.6,129.1,128.3,117.9,51.9" --out sd-nmr.csv --list-out sd-nmr.list > sd-nmr.txt 2>&1 \
    && grep -q '/solvent$' sd-nmr.list
 then pass "spectrum_digitize nmr: Fig. 22.5's 8 lines within 3 px of the read-out, solvent marked"
@@ -1277,7 +1237,7 @@ else fail "spectrum_digitize nmr on Fig. 22.5"; tail -5 sd-nmr.txt; fi
 # LR6's hand read-out (0.96, 2.04, 2.90, 0.99, 3.10), and the \labplot call it
 # writes (--tex-out, insets inside the plot via inset=) must build and print
 # both insets' tick labels.
-if python3 "$SD" nmr "$SDI/Palleros_Fig22-4_1H-NMR_methyl-trans-cinnamate.png" --x-ticks 10:-1 \
+if "${IRSPEC[@]}" spectrum nmr "$SDI/Palleros_Fig22-4_1H-NMR_methyl-trans-cinnamate.png" --x-ticks 10:-1 \
      --inset 7.8:-0.1 --inset 6.5:-0.1 --solvent 7.26 --decimals 2 --mhz 500 --protons 10 \
      --out sd-h1.csv --multiplets-out sd-h1-mult.csv --tex-out sd-h1.tex > sd-h1.txt 2>&1
 then
@@ -1317,10 +1277,9 @@ else fail "spectrum_digitize 1H on Fig. 22.4 (exit $?)"; tail -5 sd-h1.txt; fi
 # Figs. 15.3 and 21.9 drew one as a solid bar), and nothing of the spectrum
 # goes with it: a synthetic trace with a line, its broken-off tip, a rising
 # integral piece over the baseline, and a broad line an integral passes under.
-if python3 - "$HERE/tools" <<'PY' > sd-float.txt 2>&1
+if python3 - <<'PY' > sd-float.txt 2>&1
 import sys, numpy as np
-sys.path.insert(0, sys.argv[1])
-import spectrum_digitize as sd
+from irspec import spectrum_digitize as sd
 m = np.zeros((200, 300), bool)
 m[180:183, :] = True
 m[60:183, 50:53] = True
@@ -1342,6 +1301,7 @@ sys.exit(0 if (not out[100:130, 120:200].any() and out[40:52, 51:53].all() and o
 PY
 then pass "spectrum_digitize: a floating integral piece leaves the trace; a line, its broken tip and a broad line stay"
 else fail "spectrum_digitize drop_floating"; tail -5 sd-float.txt; fi
+fi
 # inset= on a stack is ignored, with a warning
 printf '\\documentclass{article}\\usepackage[orgchem]{nulabreport}\\labsetup{furniture=false}\\begin{document}\\labstack[kind=nmr, inset={csv=spec-nmr.csv, box={1,2,3,4}}]{\\labpanel{spec-nmr.csv}{}{}}{S.}\\end{document}\n' > sd-stack.tex
 if lualatex -interaction=nonstopmode sd-stack.tex > sd-stack.txt 2>&1 && grep -q "inset= is for" sd-stack.log
@@ -1458,12 +1418,16 @@ then pass "house-style LaTeX regressions"
 else fail "house-style LaTeX regressions"; cat "$WORK/style-regressions.txt"; fi
 
 echo
-echo "== gc_tool.py regressions =="
+echo "== irspec gc regressions =="
+if [ ${#IRSPEC[@]} -eq 0 ]; then
+  echo "  skip (needs irspec)"
+else
 need_py gc_tool numpy
 if python3 "$HERE/tests/test_gc_tool.py" > "$WORK/gc-regressions.txt" 2>&1
 then pass "gc_tool synthetic measurements"
 else fail "gc_tool synthetic measurements"; cat "$WORK/gc-regressions.txt"; fi
 
+fi
 echo
 echo "== pack.py archives =="
 if python3 "$HERE/tests/test_pack.py" > "$WORK/pack-regressions.txt" 2>&1

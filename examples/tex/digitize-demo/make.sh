@@ -1,15 +1,14 @@
 #!/usr/bin/env bash
-# Regenerates csv/, plain/ and check/ from img/ with tools/ir_digitize.py.
+# Regenerates csv/, plain/ and check/ from img/ with irspec digitize.
 # Run from this folder:  bash make.sh      (then build digitize-demo.tex)
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")"
-T=../../../tools
 mkdir -p csv plain check
 
 run() {  # NAME IMAGE LAYOUT-FLAGS... -- CHECK-PEAKS
   local name=$1 img=$2; shift 2
   local flags=() ; while [ "$1" != "--" ]; do flags+=("$1"); shift; done; shift
-  python3 $T/ir_digitize.py convert "img/$img" --name "$name" "${flags[@]}" \
+  irspec digitize convert "img/$img" --name "$name" "${flags[@]}" \
     --out "csv/$name.csv" --plain-out "plain/${name}_plain.csv" \
     --overlay "check/${name}_overlay.png" --check "$1" --peaklist | tee "check/$name.log"
 }

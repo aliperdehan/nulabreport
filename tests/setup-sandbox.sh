@@ -40,7 +40,7 @@ PIP_PACKAGES=(
   pypdf                 # page sizes and /Rotate — how landscape pages are checked
   pillow                # pixel measurement of rendered pages
   numpy                 # scan, spectrum and geometry checks
-  scipy                 # tools/gel_tool.py (peak finding), its smoke-test section
+  scipy                 # irspec gel (peak finding), its smoke-test section
   pdfplumber            # rules and word boxes of a built PDF (the split grid table check)
   citeproc-py-styles    # ~2500 CSL styles offline, if another one is ever needed
 )

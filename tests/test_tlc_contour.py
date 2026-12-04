@@ -1,16 +1,13 @@
-"""Synthetic regressions for tools/tlc_contour.py (output size and width)."""
+"""Synthetic regressions for irspec tlc (output size and width)."""
 import contextlib
 import io
 import os
-import sys
 import tempfile
 import unittest
-from pathlib import Path
 
 import numpy as np
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
-import tlc_contour as tlc
+from irspec import tlc_contour as tlc
 
 
 def noise(h, w, seed=0):

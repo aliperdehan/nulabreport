@@ -1,5 +1,5 @@
 {
-  "note": "SYNTHETIC gel from make_gel.py (not real data), mirrored: ladder in lane 6; make.sh copies this into a temporary folder and runs gel_tool.py there",
+  "note": "SYNTHETIC gel from make_gel.py (not real data), mirrored: ladder in lane 6; make.sh copies this into a temporary folder and runs irspec gel there",
   "photo": "photo.jpg",
   "out_dir": ".",
   "search_box": [0, 0, 1200, 1000],

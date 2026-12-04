@@ -1,7 +1,7 @@
-<!-- ONE IR SPECTRUM (orgchem). The CSV is the plain two-column file tools/spa_tool.py
-     (or jdx_tool.py) writes. Arguments: [pgfplots options] {csv} {y label}
+<!-- ONE IR SPECTRUM (orgchem). The CSV is the plain two-column file irspec spa
+     (or irspec jdx) writes. Arguments: [pgfplots options] {csv} {y label}
      {peak list wavenumber/label_y,...} {caption}. The peak list comes from
-     tools/spa_peaks.py, not from the eye. `[none]` as a second optional argument
+     irspec peaks, not from the eye. `[none]` as a second optional argument
      makes it non-floating. Must be in a {=latex} fence. -->
 ```{=latex}
 \irspectrum

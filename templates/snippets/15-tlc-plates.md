@@ -1,4 +1,4 @@
-<!-- THREE TLC PLATE CONTOURS SIDE BY SIDE (orgchem; from LR4-5). tools/tlc_contour.py
+<!-- THREE TLC PLATE CONTOURS SIDE BY SIDE (orgchem; from LR4-5). irspec tlc
      turns a plate scan into a bilevel PNG. Fixed height, so the plates align; the
      tabular keeps them in one row under one caption. -->
 ```{=latex}

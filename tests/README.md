@@ -28,7 +28,6 @@ bash tests/smoke-test.sh       # verify (builds and measures the output)
 | `../vendor/fonts/` | STIX Two Text + Math, full Regular/Bold/Italic/BoldItalic family — see below. |
 | `../vendor/chemfig/` | the author's installed chemfig (v1.71) plus its `simplekv.tex` dependency and the package manual — see below. |
 | `reference/` | Logo colour/scheme comparison renders from past decisions — provenance, not needed to build. |
-| `../tools/` (`spa_tool.py`, `spa_peaks.py`, `jdx_tool.py`, `ir_digitize.py`, `ir_corr.py`, `gc_tool.py`, `parse_vqud.py`, `vspd_tool.py`, `tlc_contour.py`, `scan_clean.py`, `absorbance_to_transmittance.py`) | Data-processing scripts that feed a report (instrument files → CSV, peak-picking, scan cleanup) — not part of the build itself. See `tools/CLAUDE.md` and `docs/nulabreport-manual.pdf`'s Tools section. |
 
 ---
 
@@ -58,14 +57,16 @@ geometry tabularx longtable xcolor hyperref`, installable with
 
 ## Python packages
 
-Only for *checking* output, never for building.
+These packages are for checking output. The spectroscopy and image lanes need
+irspec available to the test Python. Use an installed irspec, or set
+`IRSPEC_SRC` to the `src/` directory of a local irspec checkout.
 
 | pip package | used for |
 |---|---|
 | `pypdf` | page sizes and `/Rotate` — how a true landscape page is distinguished from a rotated one |
 | `pillow` | pixel measurement of rendered pages, the method every constant in the style came from |
 | `numpy` | scan, spectrum and geometry checks |
-| `scipy` | `tools/gel_tool.py` (peak finding) and its smoke-test section |
+| `scipy` | `irspec gel` (peak finding) and its smoke-test section |
 | `pdfplumber` | rules and word boxes of a built PDF (the split grid table check, v1.31.39) |
 | `citeproc-py-styles` | ~2500 CSL styles offline. `nu-labreport.csl` is the `apa-numeric-superscript-brackets` style from this package; install it if a different style is ever wanted, rather than downloading one. |
 

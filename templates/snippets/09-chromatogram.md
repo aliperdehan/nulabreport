@@ -1,5 +1,5 @@
 <!-- GAS CHROMATOGRAM (orgchem). Peaks are retention/ y-top / label_y / {name};
-     the numbers come from tools/gc_tool.py integrate, which also avoids label
+     the numbers come from irspec gc integrate, which also avoids label
      collisions. \chromatogramstack / \chromatogrampage take \chrompanel entries
      the way the IR stacks take \irpanel. -->
 ```{=latex}
