@@ -5,7 +5,7 @@ rem
 rem  Makes this folder visible to LaTeX and to pandoc, without copying anything
 rem  into your TeX Live installation:
 rem
-rem     %TEXMFHOME%\tex\latex\nulabreport          -> this folder
+rem     %TEXMFHOME%\tex\latex\nulabreport          -> this folder's package\ (only the package is on TeX's search path)
 rem     <pandoc data dir>\csl\{nu-labreport,ieee}.csl -> the CSLs in package\metadata
 rem
 rem  Each one is, in this order of preference:
@@ -62,7 +62,7 @@ if defined NO_KPSE echo        Put TeX Live's bin folder on PATH and run this ag
 rem --- 1. LaTeX ---------------------------------------------------------------
 echo LaTeX package
 if not exist "%TEXDIR%\" mkdir "%TEXDIR%"
-call :place dir "%HERE%" "%TEXLINK%"
+call :place dir "%HERE%\package" "%TEXLINK%"
 if errorlevel 1 set "FAILED=1"
 
 rem --- 2. pandoc citation style -----------------------------------------------
