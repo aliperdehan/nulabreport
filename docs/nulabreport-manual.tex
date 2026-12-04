@@ -863,6 +863,33 @@ and to mix library rows with one-off rows, use the long form:
 \end{chemicalstable}
 \end{code}
 
+\cs{chemical} and \cs{prelabphysicalrow} accept a per-row \texttt{role}.
+It appears in italics directly below the compound name. If the row also
+has a \texttt{form}, the form follows on its own line.
+
+\begin{code}
+  \chemical[role={Pellets, about 0.12 M aq. (titrant)}]{sodium-hydroxide}
+\end{code}
+
+Automatic compound tables have three independent settings. Set them with
+\cs{labsetup} before the table, or inside a group to limit their scope.
+Each defaults to \texttt{false}.
+\begin{itemize}
+  \item \texttt{hideemptycols=true} omits a column when all its values are
+    blank or dashes. The compound name and both columns of a merged
+    temperature are retained. Applies to \cs{chemicals},
+    \cs{prelabphysical} and \cs{prelabhazards}.
+  \item \texttt{chemdecimals=true} aligns plain numbers at the decimal
+    marker in molar mass, melting point, boiling point, density and
+    solubility. Ranges, dashes and other text remain readable in the same
+    columns. Applies to \cs{chemicals} and \cs{prelabphysical}.
+  \item \texttt{chemunitsinheader=true} writes shared units as quantity/unit
+    headings, for example MM / g mol\textsuperscript{\textminus 1}. A
+    matching \cs{qty} or \cs{SI} value loses its redundant unit. Values
+    with different units and annotated data keep their original text.
+    Applies to \cs{chemicals} and \cs{prelabphysical}.
+\end{itemize}
+
 \begin{note}
 \textbf{Citations in the chemicals caption.} The caption is a \LaTeX{} macro
 argument, so pandoc's citation processor never sees a \texttt{[@key]} written

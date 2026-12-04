@@ -12,7 +12,7 @@
 %  Manual: texdoc nulabreport  (or docs/nulabreport-manual.pdf in this package)
 % ==============================================================================
 \NeedsTeXFormat{LaTeX2e}
-\ProvidesPackage{nulabreport}[2026/12/04 v2.1.0 NU chemistry lab-report house style]
+\ProvidesPackage{nulabreport}[2026/12/04 v2.1.1 NU chemistry lab-report house style]
 
 % ---------------------------------------------------------------------------
 %  Course options. Each one only picks the right-hand half of the footer
@@ -640,7 +640,7 @@
   \gdef\Lab@ch@name{}\gdef\Lab@ch@mm{}\gdef\Lab@ch@mp{}\gdef\Lab@ch@bp{}%
   \gdef\Lab@ch@mpbp{}\gdef\Lab@ch@density{}\gdef\Lab@ch@solubility{}%
   \gdef\Lab@ch@flammability{}\gdef\Lab@ch@hazards{}\gdef\Lab@ch@source{}%
-  \gdef\Lab@ch@form{}}
+  \gdef\Lab@ch@form{}\gdef\Lab@ch@role{}}
 \Lab@ch@reset
 \define@key{labchem}{name}{\gdef\Lab@ch@name{#1}}
 \define@key{labchem}{mm}{\gdef\Lab@ch@mm{#1}}
@@ -657,6 +657,8 @@
 % a second line exists -- see the long comment on \chemical for why a row
 % macro must not branch.
 \define@key{labchem}{form}{\gdef\Lab@ch@form{\newline #1}}
+\define@key{labchem}{role}{%
+  \ifblank{#1}{\gdef\Lab@ch@role{}}{\gdef\Lab@ch@role{\newline\textit{#1}}}}
 
 % store: \Lab@chem@<key>@<field> := \Lab@ch@<field>
 \newcommand{\Lab@ch@store}[2]{%
@@ -3050,7 +3052,7 @@
   \Lab@ch@reset
   \Lab@ch@eachfield\Lab@ch@load{#2}%
   \setkeys{labchem}{#1}%
-  \Lab@ch@name\Lab@ch@form & \Lab@ch@mm &
+  \Lab@ch@name\Lab@ch@role\Lab@ch@form & \Lab@ch@mm &
   \ifx\Lab@ch@mpbp\@empty
     \Lab@ch@mp & \Lab@ch@bp
   \else
@@ -3090,6 +3092,9 @@
     & \textbf{Solubility}\newline\textbf{in water}
     & \textbf{Flamma-}\newline\textbf{bility}
     & \textbf{Toxicity,}\newline\textbf{Hazards} \\ \hline}
+\newcommand{\LabChemColumnCount}{8}
+\newcommand{\LabPrelabPhysicalColumnCount}{6}
+\newcommand{\LabPrelabHazardColumnCount}{3}
 
 % LR1's own proportions were .1512 .0974 .0836 .0735 .1166 .1337 .1278 .2162.
 % Those give the four numeric columns far more room than six characters need
@@ -3142,11 +3147,27 @@
 % between rows, which longtable reads as the start of an extra empty row.
 \ExplSyntaxOn
 \makeatletter
+\bool_new:N \l__nulab_chem_hide_bool
+\bool_new:N \l__nulab_chem_decimal_bool
+\bool_new:N \l__nulab_chem_units_bool
+\keys_define:nn { nulab/chem } {
+  hideemptycols .bool_set:N = \l__nulab_chem_hide_bool,
+  chemdecimals .bool_set:N = \l__nulab_chem_decimal_bool,
+  chemunitsinheader .bool_set:N = \l__nulab_chem_units_bool,
+}
+\define@key{labsetup}{hideemptycols}[true]{\keys_set:nn{nulab/chem}{hideemptycols=#1}}
+\define@key{labsetup}{chemdecimals}[true]{\keys_set:nn{nulab/chem}{chemdecimals=#1}}
+\define@key{labsetup}{chemunitsinheader}[true]{\keys_set:nn{nulab/chem}{chemunitsinheader=#1}}
+
 \NewDocumentCommand{\chemicals}{mm}{
-  \__nulab_chem_collect:NNn \chemical \Lab@chem@unknown {#1}
-  \begin{chemicalstable}{#2}
-    \tl_use:N \l__nulab_chemrows_tl
-  \end{chemicalstable}
+  \bool_if:nTF { \l__nulab_chem_hide_bool || \l__nulab_chem_decimal_bool || \l__nulab_chem_units_bool }
+    { \__nulab_chem_report:nn {#1} {#2} }
+    {
+      \__nulab_chem_collect:NNn \chemical \Lab@chem@unknown {#1}
+      \begin{chemicalstable}{#2}
+        \tl_use:N \l__nulab_chemrows_tl
+      \end{chemicalstable}
+    }
 }
 \makeatother
 \ExplSyntaxOff
@@ -3179,7 +3200,7 @@
   % obvious cause in the input. Never mutate \textwidth itself for a
   % same-page effect meant to be purely local; pass the adjusted figure
   % explicitly instead, exactly as here.
-  \LabTblSetWFrom{\dimexpr\textwidth+2\LabChemBleed\relax}{8}%
+  \LabTblSetWFrom{\dimexpr\textwidth+2\LabChemBleed\relax}{\LabChemColumnCount}%
   \setlength{\LTleft}{-\LabChemBleed}\setlength{\LTright}{\fill}%
   \begin{longtable}{#1}\hline \LabChemHeader
     \endfirsthead
@@ -3270,7 +3291,7 @@
   \Lab@ch@reset
   \Lab@ch@eachfield\Lab@ch@load{#2}%
   \setkeys{labchem}{#1}%
-  \Lab@ch@name\Lab@ch@form & \Lab@ch@mm &
+  \Lab@ch@name\Lab@ch@role\Lab@ch@form & \Lab@ch@mm &
   \ifx\Lab@ch@mpbp\@empty
     \Lab@ch@mp & \Lab@ch@bp
   \else
@@ -3304,7 +3325,7 @@
   \par\vspace{\LabTableSkip}%
   \begingroup
   \footnotesize\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.15}%
-  \LabTblSetW{6}%
+  \LabTblSetW{\LabPrelabPhysicalColumnCount}%
   \setlength{\LTcapwidth}{\linewidth}%
   \begin{longtable}{#1}%
     \caption{\Lab@tblcaption}\\
@@ -3323,7 +3344,7 @@
   \par\vspace{\LabTableSkip}%
   \begingroup
   \footnotesize\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.15}%
-  \LabTblSetW{3}%
+  \LabTblSetW{\LabPrelabHazardColumnCount}%
   \setlength{\LTcapwidth}{\linewidth}%
   \begin{longtable}{#1}%
     \caption{\Lab@tblcaption}\\
@@ -3350,16 +3371,254 @@
 \ExplSyntaxOn
 \makeatletter
 \NewDocumentCommand{\prelabphysical}{mm}{
-  \__nulab_chem_collect:NNn \prelabphysicalrow \Lab@prelabphys@unknown {#1}
-  \begin{prelabphysicaltable}{#2}
-    \tl_use:N \l__nulab_chemrows_tl
-  \end{prelabphysicaltable}
+  \bool_if:nTF { \l__nulab_chem_hide_bool || \l__nulab_chem_decimal_bool || \l__nulab_chem_units_bool }
+    { \__nulab_chem_physical:nn {#1} {#2} }
+    {
+      \__nulab_chem_collect:NNn \prelabphysicalrow \Lab@prelabphys@unknown {#1}
+      \begin{prelabphysicaltable}{#2}
+        \tl_use:N \l__nulab_chemrows_tl
+      \end{prelabphysicaltable}
+    }
 }
 \NewDocumentCommand{\prelabhazards}{mm}{
-  \__nulab_chem_collect:NNn \prelabhazardrow \Lab@prelabhaz@unknown {#1}
-  \begin{prelabhazardtable}{#2}
+  \bool_if:NTF \l__nulab_chem_hide_bool
+    { \__nulab_chem_hazards:nn {#1} {#2} }
+    {
+      \__nulab_chem_collect:NNn \prelabhazardrow \Lab@prelabhaz@unknown {#1}
+      \begin{prelabhazardtable}{#2}
+        \tl_use:N \l__nulab_chemrows_tl
+      \end{prelabhazardtable}
+    }
+}
+
+% The automatic tables can inspect all rows before opening longtable.
+% Keep the Q/Y/Z proportions and redistribute the space of omitted columns.
+\cs_new_protected:Npn \__nulab_chem_report:nn #1#2 {
+  \__nulab_chem_layout:NNnnnnn \LabChemColumnCount \LabChemHeader
+    {chemicalstable} {|}
+    {name=.150,mm=.068,mp=.066,bp=.078,density=.082,solubility=.155,flammability=.120,hazards=.281}
+    {#1} {#2}
+}
+\cs_new_protected:Npn \__nulab_chem_physical:nn #1#2 {
+  \__nulab_chem_layout:NNnnnnn \LabPrelabPhysicalColumnCount \LabPrelabPhysicalHeader
+    {prelabphysicaltable} {}
+    {name=.272,mm=.123,mp=.120,bp=.141,density=.149,solubility=.195}
+    {#1} {#2}
+}
+\cs_new_protected:Npn \__nulab_chem_hazards:nn #1#2 {
+  \__nulab_chem_layout:NNnnnnn \LabPrelabHazardColumnCount \LabPrelabHazardHeader
+    {prelabhazardtable} {} {name=.251,flammability=.201,hazards=.548} {#1} {#2}
+}
+\prop_new:N \l__nulab_chem_width_prop
+\prop_new:N \l__nulab_chem_present_prop
+\seq_new:N \l__nulab_chem_columns_seq
+\seq_new:N \l__nulab_chem_cells_seq
+\seq_new:N \l__nulab_chem_match_seq
+\fp_new:N \l__nulab_chem_width_fp
+\tl_new:N \l__nulab_chem_rule_tl
+\tl_new:N \l__nulab_chem_end_row_tl
+\tl_new:N \l__nulab_chem_preamble_tl
+\tl_new:N \l__nulab_chem_rendered_tl
+\tl_new:N \l__nulab_chem_value_tl
+\tl_new:N \l__nulab_chem_number_tl
+\tl_new:N \l__nulab_chem_unit_tl
+\bool_new:N \l__nulab_chem_merge_bool
+\cs_generate_variant:Nn \regex_match:nnTF {nV}
+\cs_generate_variant:Nn \regex_extract_once:nnNT {nV}
+
+\prop_const_from_keyval:Nn \c__nulab_chem_unit_prop {
+  mm={\gram\per\mole}, mp={\celsius}, bp={\celsius}, density={\gram\per\milli\litre}
+}
+\prop_const_from_keyval:Nn \c__nulab_chem_printed_unit_prop {
+  mm={\si{\gram}\space\si{\per\mole}}, mp={\si{\celsius}}, bp={\si{\celsius}},
+  density={\si{\gram}\space\si{\per\milli\litre}}
+}
+\prop_const_from_keyval:Nn \c__nulab_chem_header_prop {
+  name={Compound}, mm={MM,\newline g/mol}, mp={m.p.,\newline\si{\celsius}},
+  bp={b.p.,\newline\si{\celsius}}, density={Density,\newline g/mL},
+  solubility={Solubility\newline in~water}, flammability={Flamma-\newline bility},
+  hazards={Toxicity,\newline Hazards}
+}
+\prop_const_from_keyval:Nn \c__nulab_chem_label_prop {
+  mm={MM}, mp={m.p.}, bp={b.p.}, density={Density}
+}
+
+\NewDocumentCommand{\__nulab_chem_read_row:}{O{}m}{
+  \Lab@ch@reset
+  \Lab@ch@eachfield\Lab@ch@load{#2}
+  \setkeys{labchem}{#1}
+  \__nulab_chem_visit_row:
+}
+\cs_new_protected:Npn \__nulab_chem_read_unknown:n #1 {
+  \Lab@ch@reset
+  \gdef\Lab@ch@name{\textbf{??~unknown~chemical~\texttt{#1}}}
+  \__nulab_chem_visit_row:
+}
+\prg_new_conditional:Npnn \__nulab_chem_missing:n #1 {F,TF} {
+  \tl_set:Nv \l__nulab_chem_value_tl {Lab@ch@#1}
+  \regex_match:nVTF {\A\s*(?:-|--|---|–|—)?\s*\Z} \l__nulab_chem_value_tl
+    {\prg_return_true:} {\prg_return_false:}
+}
+\cs_new_protected:Npn \__nulab_chem_mark_row: {
+  \prop_map_inline:Nn \l__nulab_chem_width_prop {
+    \__nulab_chem_missing:nF {##1} {\prop_put:Nnn \l__nulab_chem_present_prop {##1} {}}
+  }
+  \__nulab_chem_missing:nF {mpbp} {
+    \prop_put:Nnn \l__nulab_chem_present_prop {mp} {}
+    \prop_put:Nnn \l__nulab_chem_present_prop {bp} {}
+  }
+}
+\cs_new_protected:Npn \__nulab_chem_add_column:nn #1#2 {
+  \seq_put_right:Nn \l__nulab_chem_columns_seq {#1}
+  \prop_put:Nnn \l__nulab_chem_width_prop {#1} {#2}
+}
+\cs_new:Npn \__nulab_chem_width:n #1 {
+  \fp_eval:n { \prop_item:Nn \l__nulab_chem_width_prop {#1} / \l__nulab_chem_width_fp }\LabTblW
+}
+\prg_new_conditional:Npnn \__nulab_chem_numeric:n #1 {TF} {
+  \bool_if:nTF {
+    \l__nulab_chem_decimal_bool &&
+    (\prop_if_in_p:Nn \c__nulab_chem_unit_prop {#1} || \str_if_eq_p:nn {#1} {solubility})
+  }
+    {\prg_return_true:}
+    {\prg_return_false:}
+}
+\cs_new_protected:Npn \__nulab_chem_text:nV #1#2 {
+  \__nulab_chem_numeric:nTF {#1}
+    {
+      % A braced text cell bypasses siunitx's parser. Give annotations and
+      % headers the same wrapping width as the other paragraph columns.
+      \seq_put_right:Nx \l__nulab_chem_cells_seq {
+        {\exp_not:N \parbox[t]{\__nulab_chem_width:n {#1}}
+          {\exp_not:n {\raggedright\sisetup{allow-quantity-breaks}} \exp_not:V #2}}
+      }
+    }
+    {\seq_put_right:NV \l__nulab_chem_cells_seq #2}
+}
+\cs_new_protected:Npn \__nulab_chem_header:n #1 {
+  \prop_get:NnN \c__nulab_chem_header_prop {#1} \l__nulab_chem_value_tl
+  \tl_if_eq:NnT \l__nulab_chem_end_row_tl {\midrule} {
+    \str_case:nn {#1} {
+      {flammability}{\tl_set:Nn \l__nulab_chem_value_tl {Flammability}}
+      {hazards}{\tl_set:Nn \l__nulab_chem_value_tl {Toxicity~\&~Hazards}}
+    }
+  }
+  \bool_if:NT \l__nulab_chem_units_bool {
+    \prop_get:NnNT \c__nulab_chem_printed_unit_prop {#1} \l__nulab_chem_unit_tl {
+      \tl_set:Nx \l__nulab_chem_value_tl {
+        \prop_item:Nn \c__nulab_chem_label_prop {#1}
+        \exp_not:n {\newline \scriptsize /\,} \exp_not:V \l__nulab_chem_unit_tl
+      }
+    }
+  }
+  \tl_set:Nx \l__nulab_chem_value_tl {\exp_not:N \textbf{\exp_not:V \l__nulab_chem_value_tl}}
+  \__nulab_chem_text:nV {#1} \l__nulab_chem_value_tl
+}
+\cs_new_protected:Npn \__nulab_chem_value:n #1 {
+  \tl_set:Nv \l__nulab_chem_value_tl {Lab@ch@#1}
+  \bool_if:NT \l__nulab_chem_units_bool {
+    \prop_get:NnNT \c__nulab_chem_unit_prop {#1} \l__nulab_chem_unit_tl {
+      % Strip a redundant explicit unit only when it matches the column.
+      % Mixed units, annotations, intervals and decompositions remain text.
+      \regex_extract_once:nVNT
+        {\A \s* (?:\c{qty}|\c{SI}) \cB\{ ([^{}]*) \cE\} \cB\{ ([^{}]*) \cE\} \s* \Z}
+        \l__nulab_chem_value_tl \l__nulab_chem_match_seq
+        {
+          \tl_set:Nx \l__nulab_chem_number_tl {\seq_item:Nn \l__nulab_chem_match_seq {3}}
+          \tl_if_eq:NNT \l__nulab_chem_number_tl \l__nulab_chem_unit_tl {
+            \tl_set:Nx \l__nulab_chem_value_tl {\seq_item:Nn \l__nulab_chem_match_seq {2}}
+          }
+        }
+    }
+  }
+  \__nulab_chem_numeric:nTF {#1} {
+    \tl_set_eq:NN \l__nulab_chem_number_tl \l__nulab_chem_value_tl
+    \regex_replace_once:nnN {\A\s*\$(.*?)\$\s*\Z} {\1} \l__nulab_chem_number_tl
+    \regex_match:nVTF {\A\s*[+\-]?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)\s*\Z} \l__nulab_chem_number_tl
+      {\seq_put_right:NV \l__nulab_chem_cells_seq \l__nulab_chem_number_tl}
+      {\__nulab_chem_text:nV {#1} \l__nulab_chem_value_tl}
+  } {
+    \seq_put_right:NV \l__nulab_chem_cells_seq \l__nulab_chem_value_tl
+  }
+}
+\cs_new_protected:Npn \__nulab_chem_temperature: {
+  \seq_put_right:Nx \l__nulab_chem_cells_seq {
+    \exp_not:N \multicolumn {2}
+      {C{\dimexpr \__nulab_chem_width:n {mp} + \__nulab_chem_width:n {bp}
+        + 2\tabcolsep \tl_if_empty:NF \l__nulab_chem_rule_tl {+\arrayrulewidth} \relax}
+        \l__nulab_chem_rule_tl}
+      {\exp_not:v {Lab@ch@mpbp}}
+  }
+}
+\cs_new_protected:Npn \__nulab_chem_render_row: {
+  \bool_set_false:N \l__nulab_chem_merge_bool
+  \__nulab_chem_missing:nF {mpbp} {\bool_set_true:N \l__nulab_chem_merge_bool}
+  \seq_clear:N \l__nulab_chem_cells_seq
+  \seq_map_inline:Nn \l__nulab_chem_columns_seq {
+    \str_case:nnF {##1} {
+      {name}{
+        \seq_put_right:Nx \l__nulab_chem_cells_seq {
+          \exp_not:v {Lab@ch@name}\exp_not:v {Lab@ch@role}\exp_not:v {Lab@ch@form}
+        }
+      }
+      {mp}{
+        \bool_if:NTF \l__nulab_chem_merge_bool {\__nulab_chem_temperature:} {\__nulab_chem_value:n {mp}}
+      }
+      {bp}{\bool_if:NF \l__nulab_chem_merge_bool {\__nulab_chem_value:n {bp}}}
+    } {\__nulab_chem_value:n {##1}}
+  }
+  \tl_put_right:Nx \l__nulab_chem_rendered_tl {
+    \seq_use:Nn \l__nulab_chem_cells_seq {&} \exp_not:N \\
+    \tl_if_empty:NF \l__nulab_chem_rule_tl {\exp_not:N \hline}
+  }
+}
+\cs_new_protected:Npn \__nulab_chem_layout:NNnnnnn #1#2#3#4#5#6#7 {
+  \group_begin:
+  \seq_clear:N \l__nulab_chem_columns_seq
+  \prop_clear:N \l__nulab_chem_width_prop
+  \keyval_parse:NNn \use_none:n \__nulab_chem_add_column:nn {#5}
+  \__nulab_chem_collect:NNn \__nulab_chem_read_row: \__nulab_chem_read_unknown:n {#6}
+  \bool_if:NT \l__nulab_chem_hide_bool {
+    \prop_clear:N \l__nulab_chem_present_prop
+    \prop_put:Nnn \l__nulab_chem_present_prop {name} {}
+    \cs_set_eq:NN \__nulab_chem_visit_row: \__nulab_chem_mark_row:
     \tl_use:N \l__nulab_chemrows_tl
-  \end{prelabhazardtable}
+    \seq_set_filter:NNn \l__nulab_chem_columns_seq \l__nulab_chem_columns_seq
+      {\prop_if_in_p:Nn \l__nulab_chem_present_prop {##1}}
+  }
+  \fp_zero:N \l__nulab_chem_width_fp
+  \seq_map_inline:Nn \l__nulab_chem_columns_seq {
+    \fp_add:Nn \l__nulab_chem_width_fp {\prop_item:Nn \l__nulab_chem_width_prop {##1}}
+  }
+  \tl_set:Nn \l__nulab_chem_rule_tl {#4}
+  \tl_if_empty:NTF \l__nulab_chem_rule_tl
+    {\tl_set:Nn \l__nulab_chem_end_row_tl {\midrule}}
+    {\tl_set:Nn \l__nulab_chem_end_row_tl {\hline}}
+  \tl_set_eq:NN \l__nulab_chem_preamble_tl \l__nulab_chem_rule_tl
+  \seq_clear:N \l__nulab_chem_cells_seq
+  \seq_map_inline:Nn \l__nulab_chem_columns_seq {
+    \tl_put_right:Nx \l__nulab_chem_preamble_tl {
+      \__nulab_chem_numeric:nTF {##1}
+        {S[table-fixed-width,table-column-width=\__nulab_chem_width:n {##1}]}
+        {L{\__nulab_chem_width:n {##1}}}
+      \l__nulab_chem_rule_tl
+    }
+    \__nulab_chem_header:n {##1}
+  }
+  \cs_set:Npx #1 {\seq_count:N \l__nulab_chem_columns_seq}
+  \cs_set:Npx #2 {
+    \seq_use:Nn \l__nulab_chem_cells_seq {&}
+    \exp_not:N \\ \exp_not:V \l__nulab_chem_end_row_tl
+  }
+  \tl_clear:N \l__nulab_chem_rendered_tl
+  \cs_set_eq:NN \__nulab_chem_visit_row: \__nulab_chem_render_row:
+  \tl_use:N \l__nulab_chemrows_tl
+  \use:x {
+    \exp_not:N \begin{#3}[{\exp_not:V \l__nulab_chem_preamble_tl}]{\exp_not:n {#7}}
+    \exp_not:V \l__nulab_chem_rendered_tl
+    \exp_not:N \end{#3}
+  }
+  \group_end:
 }
 \makeatother
 \ExplSyntaxOff

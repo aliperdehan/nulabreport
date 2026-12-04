@@ -1,0 +1,46 @@
+\documentclass[12pt]{article}
+\usepackage{nulabreport}
+\input{chemicals}
+\labsetup{furniture=false}
+
+% Synthetic entry for a field that repeats its column's unit.
+\DeclareChemical{unit-example}{
+  name={Unit example}, mm={\qty{12.34}{\gram\per\mole}},
+  density={\qty{1.11}{\gram\per\milli\litre}}, solubility={M},
+}
+
+\begin{document}
+\chemicals{water}{Default chemicals}
+\prelabphysical{water}{Default physical properties}
+
+\clearpage
+\begin{chemicalstable}{Role in a grid}
+  \chemical[role={Titrant role}]{water}
+  \chemical{acetanilide}
+\end{chemicalstable}
+\begin{prelabphysicaltable}{Role in prelab}
+  \prelabphysicalrow[role={Solvent role},form={Aqueous form}]{water}
+  \prelabphysicalrow{acetanilide}
+\end{prelabphysicaltable}
+
+\clearpage
+{\labsetup{hideemptycols=true}
+\chemicals{water}{Empty solubility and hazards}
+\prelabphysical{water}{Empty solubility}
+\prelabhazards{water}{Empty hazards}
+\chemicals{water, phosphoric-acid, acetanilide}{Populated columns and merged temperatures}}
+
+\clearpage
+{\labsetup{chemdecimals=true}
+\prelabphysical{water, acetanilide, methylcyclohexanol-1, methylcyclohexene-1, unit-example}
+  {Decimal alignment and text in numeric columns}}
+
+\clearpage
+{\labsetup{chemunitsinheader=true}
+\chemicals{unit-example, water}{Shared units}}
+
+\clearpage
+{\labsetup{hideemptycols=true,chemdecimals=true,chemunitsinheader=true}
+\prelabphysical{water, phosphoric-acid}{Combined options}}
+\prelabphysical{water}{Defaults after the group}
+\end{document}

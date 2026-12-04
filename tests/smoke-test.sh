@@ -12,6 +12,7 @@
 #      bash tests/smoke-test.sh --serial   everything, one section after another
 #      bash tests/smoke-test.sh --force    run even if nothing changed (see below)
 #      bash tests/smoke-test.sh --table-spans  run only the merged-cell PDF and DOCX checks
+#      bash tests/smoke-test.sh --chemical-options  run only the compound-table options check
 #
 #  Exit status is 0 only if every check passes. --quick is for the edit loop; the full run is the
 #  one that must pass before anything is shown or pushed.
@@ -33,6 +34,7 @@ for arg in "$@"; do
     --serial) MODE=serial ;;
     --force)  FORCE=1 ;;
     --table-spans) MODE=table-spans ;;
+    --chemical-options) MODE=chemical-options ;;
     -h|--help) sed -n '2,25p' "$0"; exit 0 ;;
     *) echo "unknown option: $arg (try --help)" >&2; exit 2 ;;
   esac
@@ -123,7 +125,7 @@ fi
 SMOKE_HASH="$HERE/tests/smoke-hash.py"
 LEVEL=full; [ "$MODE" = quick ] && LEVEL=quick
 HAVE_SNAP=""
-if [ "$MODE" != table-spans ] && [ -f "$SMOKE_HASH" ] &&
+if [ "$MODE" != table-spans ] && [ "$MODE" != chemical-options ] && [ -f "$SMOKE_HASH" ] &&
    python3 "$SMOKE_HASH" snapshot "$WORK/inputs.json" 2>/dev/null; then
   HAVE_SNAP=1
   if [ -z "$FORCE" ] && python3 "$SMOKE_HASH" check "$WORK/inputs.json" "$LEVEL"; then exit 0; fi
@@ -227,8 +229,57 @@ PYEOF
     fi
   done
 }
-section_table_spans
-if [ "$MODE" = table-spans ]; then exit "$FAILED"; fi
+section_chemical_options() {
+  echo "== compound table options =="
+  if ! command -v lualatex >/dev/null || ! command -v pdftotext >/dev/null; then
+    echo "  skip (needs LuaLaTeX and Poppler)"
+    return
+  fi
+  local dir="$WORK/chemical-options"
+  if ! mkdir "$dir" || ! cp "$HERE/tests/chemical-options.tex" "$dir/"; then
+    fail "could not stage the compound-table fixture"
+    return
+  fi
+  if (
+    cd "$dir" || exit 1
+    lualatex -recorder -interaction=nonstopmode -halt-on-error chemical-options.tex &&
+    pdftotext -layout chemical-options.pdf chemical-options.txt &&
+    pdftotext -bbox chemical-options.pdf chemical-options.html &&
+    python3 - <<'PYEOF'
+from pathlib import Path
+from xml.etree import ElementTree as ET
+
+default, roles, empty, decimals, units, combined = (
+    page for page in Path("chemical-options.txt").read_text().split("\f") if page.strip()
+)
+assert default.count("Solubility") == 2 and "Hazards" in default, default
+assert roles.count("Titrant role") == roles.count("Solvent role") == 1, roles
+assert roles.index("Solvent role") < roles.index("Aqueous form"), roles
+assert empty.count("Solubility") == empty.count("Hazards") == 1, empty
+assert "42 / 158" in empty and "(dec.)" in empty, empty
+assert "g/mol" in decimals and "24–26" in decimals and "slightly soluble" in decimals, decimals
+assert "12.34" in units and units.count("mol−1") == units.count("mL−1") == 1, units
+assert "g/mol" not in units and "g/mL" not in units and " M" in units, units
+assert "158 (dec.)" in combined and combined.count("/") >= 4 and "g/mol" in combined, combined
+
+page = ET.parse("chemical-options.html").findall(".//{*}page")[3]
+coords = {word.text: float(word.get("xMin")) for word in page.iterfind(".//{*}word")}
+# The mass of Acetanilide has one more digit before the decimal marker.
+# The densities have the same number of digits before it.
+assert 2 < coords["18.02"] - coords["135.16"] < 10, coords
+assert abs(coords["1.000"] - coords["1.219"]) < 1, coords
+PYEOF
+  ) > "$dir/build.log" 2>&1; then
+    pass "compound-table defaults, roles, omitted columns, decimal alignment and shared units"
+  else
+    fail "compound-table options"
+    tail -45 "$dir/build.log"
+  fi
+}
+
+if [ "$MODE" != chemical-options ]; then section_table_spans; fi
+if [ "$MODE" != table-spans ]; then section_chemical_options; fi
+if [ "$MODE" = table-spans ] || [ "$MODE" = chemical-options ]; then exit "$FAILED"; fi
 
 cd "$WORK" || exit 2
 cp "$PACKAGE/nulabreport.sty" "$META"/{nulabreport.lua,nu-labreport.csl,metadata.yaml} \

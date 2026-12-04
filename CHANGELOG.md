@@ -17,6 +17,12 @@ check an install is not stale.
 
 ---
 
+## v2.1.1 — 2026-12-04
+
+- Add an italic per-row `role` to `\chemical` and `\prelabphysicalrow`. Automatic
+  compound tables can omit wholly empty columns, align decimal values and show
+  shared units as quantity/unit headings. The three table settings default to off.
+
 ## v2.1.0 — 2026-12-04
 
 - Preserve horizontal alignment inside Markdown cells that span rows, including
