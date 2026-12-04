@@ -11,7 +11,7 @@
 #                                                 snippets, plot cache): about 8 minutes
 #      bash tests/smoke-test.sh --serial   everything, one section after another
 #      bash tests/smoke-test.sh --force    run even if nothing changed (see below)
-#      bash tests/smoke-test.sh --table-spans  run only the merged-cell PDF check
+#      bash tests/smoke-test.sh --table-spans  run only the merged-cell PDF and DOCX checks
 #
 #  Exit status is 0 only if every check passes. --quick is for the edit loop; the full run is the
 #  one that must pass before anything is shown or pushed.
@@ -170,33 +170,62 @@ section_table_spans() {
   fi
   local dir="$WORK/table-spans"
   if ! mkdir "$dir" ||
-     ! cp "$PACKAGE/nulabreport.sty" "$META/nulabreport.lua" "$HERE/tests/table-spans.md" "$dir/" ||
+     ! cp "$META/nulabreport.lua" "$HERE/tests"/table-spans{,-grid}.md "$dir/" ||
      ! printf '\\usepackage{nulabreport}\n\\labsetup{furniture=false}\n' > "$dir/preamble.tex"; then
     fail "could not stage the merged-cell fixture"
     return
   fi
-  if (
-    cd "$dir" || exit 1
-    "${SPDFMD[@]}" table-spans.md --no-cache --no-stamp --no-backup -o table-spans.pdf &&
-    pdftotext -bbox table-spans.pdf table-spans.html &&
-    python3 - table-spans.html <<'PYEOF'
+  local fixture
+  for fixture in table-spans table-spans-grid; do
+    if (
+      cd "$dir" || exit 1
+      "${SPDFMD[@]}" "$fixture.md" --no-cache --no-stamp --no-backup -o "$fixture.pdf" &&
+      "${SPDFMD[@]}" "$fixture.md" --no-cache --no-stamp --no-backup --to docx -o "$fixture.docx" &&
+      pdftotext -bbox "$fixture.pdf" "$fixture.html" &&
+      python3 - "$fixture" <<'PYEOF'
 import sys
 from xml.etree import ElementTree as ET
+from zipfile import ZipFile
 
+fixture = sys.argv[1]
 words = {}
-for word in ET.parse(sys.argv[1]).iterfind(".//{*}word"):
-    words.setdefault(word.text, []).append(float(word.get("yMin")))
+for word in ET.parse(f"{fixture}.html").iterfind(".//{*}word"):
+    if word.text in {"Vertical", "Block", "Aone", "Atwo", "Cfour", "Cfive",
+                     "Third", "Horizontal", "Cthree"}:
+        assert word.text not in words, word.text
+        words[word.text] = (float(word.get("yMin")), float(word.get("xMax")))
 for label, upper, lower in (("Vertical", "Aone", "Atwo"), ("Block", "Cfour", "Cfive")):
-    assert len(words[label]) == 1, (label, words[label])
     assert words[upper][0] < words[label][0] < words[lower][0], (label, words)
-assert words["Horizontal"] == words["Cthree"], words
+assert words["Horizontal"][0] == words["Cthree"][0], words
+assert abs(words["Vertical"][1] - words["Third"][1]) < 1, words
+
+w = {"w": "http://schemas.openxmlformats.org/wordprocessingml/2006/main"}
+def value(node, path, default=None):
+    match = node.find(path, w)
+    return match.get(f"{{{w['w']}}}val", default) if match is not None else default
+
+with ZipFile(f"{fixture}.docx") as archive:
+    doc = ET.fromstring(archive.read("word/document.xml"))
+table, = (t for t in doc.findall(".//w:tbl", w)
+          if value(t, "w:tblPr/w:tblStyle") == "PdfmdGrid")
+rows = [row.findall("w:tc", w) for row in table.findall("w:tr", w)]
+combined_col = 1 if fixture == "table-spans" else 0
+for cell, merge, width in ((rows[1][0], "restart", "1"), (rows[2][0], "continue", "1"),
+                           (rows[4][combined_col], "restart", "2"),
+                           (rows[5][combined_col], "continue", "2")):
+    assert value(cell, "w:tcPr/w:vMerge") == merge, ET.tostring(cell)
+    assert value(cell, "w:tcPr/w:gridSpan", "1") == width, ET.tostring(cell)
+assert value(rows[1][0], "w:p/w:pPr/w:jc") == "right", ET.tostring(rows[1][0])
+if fixture == "table-spans":
+    assert value(rows[4][1], "w:p/w:pPr/w:jc") == "left", ET.tostring(rows[4][1])
 PYEOF
-  ) > "$dir/build.log" 2>&1; then
-    pass "both row spans are centred vertically and the column span stays on its row"
-  else
-    fail "merged table cells in the pdfmd build"
-    tail -40 "$dir/build.log"
-  fi
+    ) > "$dir/$fixture.build.log" 2>&1; then
+      pass "$fixture: merged cell positions in PDF and native merges in DOCX"
+    else
+      fail "$fixture: merged table cells in the pdfmd build"
+      tail -40 "$dir/$fixture.build.log"
+    fi
+  done
 }
 section_table_spans
 if [ "$MODE" = table-spans ]; then exit "$FAILED"; fi

@@ -8,10 +8,10 @@ pdf-engine: lualatex
 
 | Group    | First           | Second | Result |
 |----------|-----------------|--------|--------|
-| Vertical | Aone            | Bone   | Cone   |
+| &r& Vertical | Aone        | Bone   | Cone   |
 | ^^       | Atwo            | Btwo   | Ctwo   |
-| Third    | &r& Horizontal | <<     | Cthree |
-| Fourth   | Block           | <<     | Cfour  |
+| &r& Third | &r& Horizontal | <<     | Cthree |
+| Fourth   | &l& Block       | <<     | Cfour  |
 | Fifth    | ^^              | <<     | Cfive  |
 
 Table: Row and column spans.

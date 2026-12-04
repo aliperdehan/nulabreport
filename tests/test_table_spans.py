@@ -6,21 +6,7 @@ import subprocess
 import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
-TABLE = r"""
-+----------+----------+----------+--------+
-| Group    | First    | Second   | Result |
-+==========+==========+==========+========+
-| Vertical | Aone     | Bone     | Cone   |
-|          +----------+----------+--------+
-|          | Atwo     | Btwo     | Ctwo   |
-+----------+----------+----------+--------+
-| Third    | Horizontal          | Cthree |
-+----------+----------+----------+--------+
-| Fourth   | Block               | Cfour  |
-+----------+                     +--------+
-| Fifth    |                     | Cfive  |
-+----------+---------------------+--------+
-"""
+TABLE = (ROOT / "tests/table-spans-grid.md").read_text().split("# Results\n", 1)[1]
 
 
 @unittest.skipUnless(shutil.which("pandoc"), "needs Pandoc")
@@ -48,22 +34,24 @@ class TableSpanTests(unittest.TestCase):
                 self.assertIsNotNone(table, output)
                 rows = table.group()
                 spec = "c|" if metadata == "tablestyle=grid" else "c"
-                self.assertIn(r"\multirow{2}{=}{Vertical} & Aone & Bone & Cone \\*", rows)
+                block_spec = "|r|" if metadata == "tablestyle=grid" else "r"
+                continuation_spec = "|c|" if metadata == "tablestyle=grid" else "c"
+                self.assertIn(r"\multirow{2}{=}{\raggedleft Vertical} & Aone & Bone & Cone \\*", rows)
                 self.assertIn(r" & Atwo & Btwo & Ctwo \\", rows)
                 self.assertIn(rf"Third & \multicolumn{{2}}{{{spec}}}{{Horizontal}} & Cthree", rows)
-                self.assertIn(rf"Fourth & \multicolumn{{2}}{{{spec}}}{{\multirow{{2}}{{*}}{{Block}}}}"
-                              r" & Cfour \\*", rows)
-                self.assertIn(rf"Fifth & \multicolumn{{2}}{{{spec}}}{{}} & Cfive", rows)
+                self.assertIn(rf"\multicolumn{{2}}{{{block_spec}}}{{\multirow{{2}}{{*}}{{Block}}}}"
+                              r" & Fourth & Cfour \\*", rows)
+                self.assertIn(rf"\multicolumn{{2}}{{{continuation_spec}}}{{}} & Fifth & Cfive", rows)
                 self.assertEqual(rows.count(r"\multirow{"), 2)
                 if metadata == "tablestyle=grid":
                     self.assertIn(r"Cone \\* \cline{2-4}", rows)
-                    self.assertIn(r"Cfour \\* \cline{1-1}\cline{4-4}", rows)
+                    self.assertIn(r"Cfour \\* \cline{3-4}", rows)
 
     def test_html_keeps_native_spans(self):
         html = self.render("html")
-        self.assertIn('<td rowspan="2">Vertical</td>', html)
+        self.assertIn('<td rowspan="2" style="text-align: right;">Vertical</td>', html)
         self.assertIn('<td colspan="2">Horizontal</td>', html)
-        self.assertRegex(html, r'<td (?:rowspan="2" colspan="2"|colspan="2" rowspan="2")>Block</td>')
+        self.assertRegex(html, r'<td (?=[^>]*rowspan="2")(?=[^>]*colspan="2")[^>]*>Block</td>')
 
 
 if __name__ == "__main__":

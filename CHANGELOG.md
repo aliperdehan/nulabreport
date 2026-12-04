@@ -17,6 +17,12 @@ check an install is not stale.
 
 ---
 
+## v2.1.0 — 2026-12-04
+
+- Preserve horizontal alignment inside Markdown cells that span rows, including
+  cells that also span columns. The smoke test checks grid and pipe tables in
+  LaTeX and verifies their native vertical merges in Word.
+
 ## v2.0.1 — 2026-12-04
 
 - `scripts/install.sh` and `install.cmd` link `package/` (not the repository root, which

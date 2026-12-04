@@ -61,7 +61,6 @@
 
   Known limits: a citation inside a table CELL is rendered at filter time, so
   it only resolves if citeproc has already run (pdfmd orders it that way).
-  Row spans are passed through as plain cells.
   ----------------------------------------------------------------------------
 
   ADDENDUM, 2026-09-13: `tablestyle: grid` in a document's (or course's
@@ -267,9 +266,11 @@ local function colspec(colspecs, grid)
   return spec, 'l'
 end
 
+local ROW_ALIGN = {l = '\\raggedright', c = '\\centering', r = '\\raggedleft'}
+
 --- The AST lists only uncovered cells. Leave empty alignment slots for
 --  continuations, with a blank multicolumn when several slots share a cell.
-local function render_row(row, bold, grid, fixed, spans)
+local function render_row(row, bold, grid, fixed, spans, colspecs)
   local cells, rules = {}, {}
   local col, index, rule_start = 1, 1, 1
   local joined = false
@@ -283,17 +284,29 @@ local function render_row(row, bold, grid, fixed, spans)
       index = index + 1
       cols, rows = cell.col_span or 1, cell.row_span or 1
       text = blocks_to_latex(cell.contents)
-      if cols > 1 then alignment = NATURAL_GRID[cell.alignment] or 'c' end
-      if rows > 1 and cols == 1 then
+      local width
+      if rows > 1 then
+        local natural = grid and NATURAL_GRID or NATURAL
+        local column = natural[colspecs[col][1]]
+        local letter = cell.alignment ~= 'AlignDefault' and natural[cell.alignment] or nil
         -- pdfmd can encode a natural-width cell's local alignment as raw
         -- \multicolumn{1}; it must stay outside \multirow's text box.
-        local letter, inner = text:match('^\\multicolumn{1}{([lcr])}{(.*)}$')
-        if letter then alignment, text = letter, inner end
-      end
-      if bold and text ~= '' then text = '\\textbf{' .. text .. '}' end
-      if rows > 1 then
-        local width = fixed and cols == 1 and not alignment and '=' or '*'
+        local override, inner = text:match('^\\multicolumn{1}{([lcr])}{(.*)}$')
+        if override then letter, text = override, inner end
+        letter = letter or column
+        if fixed and cols == 1 then
+          -- multirow resets the column's paragraph settings inside its box.
+          width = '='
+        else
+          if cols > 1 or letter ~= column then alignment = letter end
+          width = '*'
+        end
+        if bold and text ~= '' then text = '\\textbf{' .. text .. '}' end
+        if width == '=' then text = ROW_ALIGN[letter] .. ' ' .. text end
         text = string.format('\\multirow{%d}{%s}{%s}', rows, width, text)
+      else
+        if cols > 1 then alignment = NATURAL_GRID[cell.alignment] or 'c' end
+        if bold and text ~= '' then text = '\\textbf{' .. text .. '}' end
       end
     end
     if cols > 1 or alignment then
@@ -331,7 +344,7 @@ end
 
 local function render_head(tbl, grid, fixed)
   local spans, out = {}, {}
-  for _, row in ipairs(tbl.head.rows) do out[#out + 1] = render_row(row, true, grid, fixed, spans) end
+  for _, row in ipairs(tbl.head.rows) do out[#out + 1] = render_row(row, true, grid, fixed, spans, tbl.colspecs) end
   return table.concat(out, '\n')
 end
 
@@ -339,7 +352,7 @@ local function render_body(tbl, grid, fixed)
   local out, first_chunk = {}, 1
   local function append(rows, bold, spans)
     for _, row in ipairs(rows) do
-      local line, joined = render_row(row, bold, grid, fixed, spans)
+      local line, joined = render_row(row, bold, grid, fixed, spans, tbl.colspecs)
       out[#out + 1] = line
       if joined and #out == first_chunk then first_chunk = first_chunk + 1 end
     end

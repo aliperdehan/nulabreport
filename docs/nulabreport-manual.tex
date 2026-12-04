@@ -943,6 +943,12 @@ worth knowing:
     control over the proportions.
 \end{itemize}
 
+Cells may span rows and columns. In a grid table, leave out the rule inside
+the merged region. In a pdfmd pipe table, mark a covered cell with
+\texttt{\string^\string^} (from above) or \texttt{<<} (from the left).
+The merged cell keeps its horizontal alignment. Word exports keep the
+merges as editable table cells.
+
 To put a narrow table (or figure) in the margin with the prose flowing beside
 it, wrap it:
 
@@ -3608,8 +3614,7 @@ macro itself.
 \begin{note}
 \textbf{Known limitations.} A citation inside a \cs{chemicals\{...\}\{caption\}}
 caption is not processed (\S\ref{sec:chemicals}) --- cite in the sentence introducing the
-table instead. Row spans in a markdown table pass through as ordinary
-cells; use \texttt{labtable} with \cs{multirow} when you need them.
+table instead.
 \texttt{sidetable}/\texttt{sidefigure} will not sit correctly if started in
 the last few lines of a page. And: the plot-kind mechanism (\S\ref{sec:plotkinds}) is built
 for a CSV-driven trace with trough/apex peak labels --- a fitted
