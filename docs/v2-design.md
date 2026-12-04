@@ -198,3 +198,4 @@ tests/       (from dependencies/: smoke test, fixtures, checks)   vendor/ (fonts
 - step 11: Fold the pdfmd sidecar's helper blocks into `nulabreport.kit`.
 - step 12: Replace the tool forwarders with irspec commands and remove their fallback copies. `palleros_figs.py` waits for the irspec step.
 - step 13: Switch the CHEM212L and CHEM220L scaffold to the kit convention with inherited course settings. The CHEM220L dummy scaffold goes from 3 to 2 pages and the empty scaffold from 2 to 1 (D216).
+- step N4.1: Isolate the gate’s TeX search path and verify the frozen irspec style through lookup and recorder files.
