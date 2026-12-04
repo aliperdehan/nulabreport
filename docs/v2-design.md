@@ -203,3 +203,4 @@ tests/       (from dependencies/: smoke test, fixtures, checks)   vendor/ (fonts
 - step N4.1: Isolate the gate’s TeX search path and verify the frozen irspec style through lookup and recorder files.
 - step 14: Move the CHEM212L and CHEM220L Markdown templates to course-level kit settings and rebuild the CHEM220L Markdown reference with the inline header (3 to 2 pages, D216). CHEM212L renders identically. The CHEM220L dummy and empty templates follow the scaffold's approved 3 to 2 and 2 to 1 page counts.
 - step 15: Read the Word profile's own path from pdfmd's writer variable, as pdfmd 3.34.432 and later pass it, so the cover logo comes back.
+- step N4.2: Load irspec for reports and slides, forward plot setup and placement, and disable the retained v1 plot definitions.

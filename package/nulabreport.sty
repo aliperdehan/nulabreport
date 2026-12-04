@@ -730,6 +730,24 @@
   }
 \ExplSyntaxOff
 
+% irspec owns plots, gels, physical landscape pages and the picture-cache wrapper.
+% Discard the retained v1 implementations as arguments during the handover.
+% Passing an argument to the kernel gobbler also skips nested TeX conditionals.
+% House citation and trace red, measured on LR9-10 p. 2.
+\definecolor{nuirred}{HTML}{B03A2E}
+\RequirePackage{irspec}
+\irspecsetup{trace color=nuirred, caption look=report}
+\define@key{labsetup}{trace color}{\irspecsetup{trace color={#1}}}
+\define@key{labsetup}{captions}{\irspecsetup{captions={#1}}}
+\define@key{labsetup}{caption above skip}{\irspecsetup{caption above skip={#1}}}
+\define@key{labsetup}{caption below skip}{\irspecsetup{caption below skip={#1}}}
+\define@key{labsetup}{caption style}{\irspecsetup{caption style={#1}}}
+\define@key{labsetup}{caption size}{\irspecsetup{caption size={#1}}}
+\define@key{labsetup}{caption shape}{\irspecsetup{caption shape={#1}}}
+\define@key{labsetup}{caption label separator}{\irspecsetup{caption label separator={#1}}}
+\define@key{labsetup}{caption justification}{\irspecsetup{caption justification={#1}}}
+\define@key{labsetup}{caption look}{\irspecsetup{caption look={#1}}}
+
 % ---------------------------------------------------------------------------
 %  2b. Slides: under the `pres' option the package ends here, and the report layout (section 3 on) is
 %      never read.
@@ -746,9 +764,6 @@
   % has made them raw LaTeX by then (the reports load it in section 9, which slides never reach).
   \RequirePackage{booktabs}
   \RequirePackage{multirow}
-  % nuirred, the reports' citation red (B03A2E, measured on LR9-10 p. 2). Section 15 defines the same value inside
-  % irspec's excerpt, which a deck never reads; the smoke test compares the two.
-  \definecolor{nuirred}{HTML}{B03A2E}
   % At \begin{document}, as in the reports (section 13): Pandoc's template sets its own link colours after the
   % package, Blue for URLs among them.
   \AtBeginDocument{\hypersetup{colorlinks=true,linkcolor=nuirred,citecolor=nuirred,urlcolor=nuirred,
@@ -1100,9 +1115,9 @@
     {\normalfont\normalsize\bfseries}{}{0pt}{}%
   \titlespacing{\paragraph}{0pt}{#1}{#2}}
 \newcommand{\LabHeadings}[1]{%
-  \edef\Lab@hd{#1}\def\Lab@hd@h{house}\def\Lab@hd@l{latex}%
-  \ifx\Lab@hd\Lab@hd@h \Lab@latexheadingsfalse \Lab@headings@house
-  \else\ifx\Lab@hd\Lab@hd@l \Lab@latexheadingstrue \Lab@headings@latex
+  \edef\Lab@headingstyle{#1}\def\Lab@headingstyle@h{house}\def\Lab@headingstyle@l{latex}%
+  \ifx\Lab@headingstyle\Lab@headingstyle@h \Lab@latexheadingsfalse \Lab@headings@house
+  \else\ifx\Lab@headingstyle\Lab@headingstyle@l \Lab@latexheadingstrue \Lab@headings@latex
   \else \PackageWarning{nulabreport}{headings must be house or latex}%
   \fi\fi}
 \define@key{labsetup}{headings}{\LabHeadings{#1}}
@@ -1385,6 +1400,7 @@
 
 % ---------------------------------------------------------------------------
 % >>> irspec-excerpt:landscape
+\csname @gobble\endcsname{% Legacy plot code
 %  6. True landscape pages
 %     LR4's own wide GC page has MediaBox [0 0 842 595.25] and NO /Rotate
 %     entry: Word used a genuinely wider sheet and drew the header and footer on
@@ -1450,6 +1466,7 @@
   % next flushes it, which can be AFTER the portrait \linewidth has been
   % restored — the figure then lands on the wide page at the narrow width.
 }
+} % End legacy plot code
 % <<< irspec-excerpt:landscape
 
 % ---------------------------------------------------------------------------
@@ -1495,7 +1512,9 @@
 \newlength{\LabDisplaySkip}
 \newlength{\LabTableSkip}
 % >>> irspec-excerpt:captionskip-length
+\csname @gobble\endcsname{% Legacy plot code
 \newlength{\LabCaptionSkip}
+} % End legacy plot code
 % <<< irspec-excerpt:captionskip-length
 % Space AFTER \LabPrelabTitleBlock (\S "prelab" option, below), before the
 % first body content. Not a measurement like the report title block's own
@@ -1513,14 +1532,16 @@
 \setlength{\LabDisplaySkip}{\belowdisplayskip}
 \setlength{\LabTableSkip}{0.3\baselineskip}   % matches the "after" every
 % >>> irspec-excerpt:captionskip-default
+\csname @gobble\endcsname{% Legacy plot code
 \setlength{\LabCaptionSkip}{0.3\baselineskip} % table/caption already used
+} % End legacy plot code
 % <<< irspec-excerpt:captionskip-default
 % genchem default (v1.22.0, see \Lab@genchemtableskip above) -- both real
 % CHEM101L reports on file set this themselves; promoted to the option's
 % own default with the author's separate confirmation.
 \ifLab@genchemtableskip
   \setlength{\LabTableSkip}{1pt}
-  \setlength{\LabCaptionSkip}{1pt}
+  \irspecsetup{captionskip=1pt}
 \fi
 
 \newcommand{\Lab@applydisplayskip}{%
@@ -1529,7 +1550,9 @@
   \setlength{\abovedisplayshortskip}{\LabDisplaySkip}%
   \setlength{\belowdisplayshortskip}{\LabDisplaySkip}}
 \newcommand{\Lab@applycaptionskip}{%
-  \captionsetup{skip=\LabCaptionSkip, belowskip=\LabCaptionSkip}}
+  % Use the caption registers directly so keyval keeps parsing labsetup keys.
+  \setlength{\abovecaptionskip}{\LabCaptionSkip}%
+  \setlength{\belowcaptionskip}{\LabCaptionSkip}}
 % Deferred to \AtBeginDocument, NOT called inline here: amsmath (pulled in
 % by chemmacros, \S11, loaded much later in this file) resets
 % \abovedisplayskip/\belowdisplayskip/their short variants as part of its
@@ -1544,7 +1567,7 @@
 \define@key{labsetup}{displayskip}{\setlength{\LabDisplaySkip}{#1}\Lab@applydisplayskip}
 \define@key{labsetup}{tableskip}{\setlength{\LabTableSkip}{#1}}
 \define@key{labsetup}{prelabtitleskip}{\setlength{\LabPrelabTitleSkip}{#1}}
-\define@key{labsetup}{captionskip}{\setlength{\LabCaptionSkip}{#1}\Lab@applycaptionskip}
+\define@key{labsetup}{captionskip}{\irspecsetup{captionskip={#1}}\Lab@applycaptionskip}
 
 % ---------------------------------------------------------------------------
 %  7b. Residual asymmetry above vs. below a NUMBERED equation/reaction display,
@@ -1698,6 +1721,7 @@
   \Lab@OrigCenter}{\Lab@OrigEndCenter}
 
 % >>> irspec-excerpt:bare-captions
+\csname @gobble\endcsname{% Legacy plot code
 % \labsetup{captions=bare} — for a peer-share handout with no report
 % apparatus at all (see \labsetup{furniture=false} in sec. 5): a figure
 % caption that keeps the same footnotesize-italic-centred look as an
@@ -1763,6 +1787,7 @@
     \caption{#1}%
   \fi}
 
+} % End legacy plot code
 % A numbered, centred caption whose body is ordinary markdown, so [@citations]
 % inside it are processed by citeproc. The Lua filter emits these around every
 % markdown table caption; you can also write them by hand -- but the opening
@@ -2878,6 +2903,8 @@
 % paragraph. Since v1.32.0 it first places any markdown table still waiting
 % beside the figure (\LabDefer below), so tables keep their order.
 \newcommand{\LabEndWrap}{\par\LabFlushDeferred\Lab@endwrap}
+\renewcommand{\irspecbeforefloat}{\LabEndWrap}
+\renewcommand{\irspecgelside}[2]{\begin{sidefigure}{#1}{auto}#2\end{sidefigure}}
 \newcommand{\Lab@endwrap}{%
   \ifx\parshape\WF@fudgeparshape
     \ifnum\c@WF@wrappedlines>\@ne
@@ -3108,6 +3135,7 @@
   \end{figure}%
 }
 
+\csname @gobble\endcsname{% Legacy plot code
 % A gel photo with its lane numbers and molecular-mass marks typeset in the
 % document's own font (v1.31.38, CHEM341L Lab 5, SDS-PAGE). tools/gel_tool.py
 % writes the image and a label file next to it; every position is in that
@@ -3328,6 +3356,7 @@
   }
 \ExplSyntaxOff
 
+} % End legacy plot code
 % ---------------------------------------------------------------------------
 % 10. Compound library
 %     Declare each compound once, ever — in chemicals.tex beside your reports,
@@ -4044,6 +4073,7 @@
   \par\noindent\hspace*{0.25in}\theLabPhysical. #1: #2\par}
 
 % >>> irspec-excerpt:ir-spectra
+\csname @gobble\endcsname{% Legacy plot code
 % ---------------------------------------------------------------------------
 % 15. IR spectra — native vector figures read straight from CSV
 %
@@ -5728,6 +5758,7 @@
   \Lab@labstackpage{technique=gc,#1}{#2}{#3}{#4}}
 \makeatother
 
+} % End legacy plot code
 % <<< irspec-excerpt:ir-spectra
 % ---------------------------------------------------------------------------
 % 16. Procedure steps — pre-lab bench-record checklists (v1.15.0, 2026-09-21)
@@ -5900,6 +5931,7 @@
 \makeatother
 
 % >>> irspec-excerpt:plot-cache
+\csname @gobble\endcsname{% Legacy plot code
 % =============================================================================
 % 15b. Plot cache (v1.26.0). INERT unless pdfmd defines \LabPlotCacheDir (this package's
 % name for what pdfmd calls \pdfmdCacheDir; since pdfmd 3.28.37 the names this package uses
@@ -5926,6 +5958,8 @@
 % the engine, and drops an entry whose data file (CSV) changed.
 % =============================================================================
 \makeatletter
+} % End legacy plot code
+\makeatletter % Chemistry scheme cache
 % A scheme (\schemestart ... \schemestop) as one call: the unit of the scheme cache below, and what a request replays.
 % chemfig keeps one thing a scheme can change and a later one reads: the greatest depth of the molecule names so far
 % (\CF_dpmax, with gchemname on, which is its default). The standalone job hands it back to a build that finds the picture
@@ -5934,6 +5968,7 @@
   {\csname CF_dpmax\endcsname}}}
 \newcommand{\Lab@scheme}[2]{\schemestart #1\schemestop #2\Lab@sc@post}
 \ifdefined\LabPlotCacheDir\ifdefined\directlua\ifdefined\LabPlotRender\else
+\csname @gobble\endcsname{% Legacy plot code
   \newwrite\Lab@pc@req
   \AtBeginDocument{\immediate\openout\Lab@pc@req=\jobname.plotreq\relax}
   \newcommand{\Lab@pc@sep}{@@|@@}
@@ -6012,6 +6047,7 @@
   \renewcommand{\Lab@pg@render@i}[2]{%
     \expandafter\Lab@pc@pagestack\expandafter{\Lab@pg@panels}{#1}{#2}}
   \newcommand{\Lab@pc@pagestack}[3]{\Lab@stackbody{#3}{#2}{#1}}
+} % End legacy plot code
   % ---- schemes (v1.28.5): a \schemestart ... \schemestop is one unbreakable drawing, looked up like a plot (pdfmd >= 3.28.35:
   % \pdfmdCacheVersion 3). Taken as a delimited argument at \schemestart, so what the cache sees is the text between the two
   % (its optional arguments included) and the \chemmove calls that follow it: they point at its named atoms (@{name}), so

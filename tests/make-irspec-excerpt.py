@@ -78,6 +78,11 @@ PACKAGES = ["keyval", "xcolor", "etoolbox", "graphicx", "caption", "eso-pic"]
 
 def read_regions(lines):
     out = {}
+    handover_lines = {
+        r"\csname @gobble\endcsname{% Legacy plot code",
+        "} % End legacy plot code",
+        r"\makeatletter % Chemistry scheme cache",
+    }
     for name, _, _ in REGIONS:
         start = [i for i, l in enumerate(lines) if l.strip() == f"% >>> irspec-excerpt:{name}"]
         end = [i for i, l in enumerate(lines) if l.strip() == f"% <<< irspec-excerpt:{name}"]
@@ -86,7 +91,8 @@ def read_regions(lines):
                      f"in {STY.name}, need exactly one of each")
         if end[0] <= start[0] + 1:
             sys.exit(f"marker {name!r}: end marker is not after a non-empty region")
-        out[name] = "\n".join(lines[start[0] + 1:end[0]]).strip("\n")
+        out[name] = "\n".join(line for line in lines[start[0] + 1:end[0]]
+                              if line not in handover_lines).strip("\n")
     return out
 
 
