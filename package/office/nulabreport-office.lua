@@ -382,7 +382,11 @@ local function phys_cover(meta, preamble, word)
     line("Nazarbayev University", {bold = true, size = 14})
     line("School of Sciences and Humanities", {bold = true, size = 12}, {after = 12})
   end
-  local profile = stringify(meta["pdfmd-office-profile"] or "")
+  -- pdfmd 3.34.432 and later pass its private settings as writer variables, never as document metadata (a
+  -- document must not be able to name the profile); older pdfmd put them in the metadata.
+  local variables = PANDOC_WRITER_OPTIONS and PANDOC_WRITER_OPTIONS.variables
+  local profile = variables and variables["pdfmd-office-profile"] and tostring(variables["pdfmd-office-profile"])
+    or stringify(meta["pdfmd-office-profile"] or "")
   if profile ~= "" then
     local logo = pandoc.path.join({pandoc.path.directory(profile), "nulabreport-logo-black.png"})
     local image = pandoc.Image({}, logo, "", pandoc.Attr("", {}, {height = "0.88in"}))
