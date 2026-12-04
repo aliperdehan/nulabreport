@@ -12,7 +12,9 @@ disk, §6 below) — its own "Changelog" section was removed in favour of
 `CHANGELOG.md` as the single source. Still: check `CHANGELOG.md` for
 anything newer than the manual's own version-table entry before trusting it.
 
-**Commit first.** This folder is a git repository (private, on GitHub). Before any change, `git status` must be clean (commit or stash what's pending), so the last commit is the exact pre-edit state. Don't create `.bak` copies. `_superseded/` holds the backups from before git (up to `nulabreport.pre-publish.*.tar.gz`) and is not tracked; leave it alone.
+**Commit first.** This folder is a git repository (private, on GitHub). Before any change, `git status` must be clean (commit or stash what's pending), so the last commit is the exact pre-edit state. Don't create `.bak` copies. (The pre-git backups folder `_superseded/` was moved to the Trash on 2026-12-04; everything in it that mattered is in git or in the author's Drive.)
+
+**State of this guide (2026-12-04).** v2.0.0 changed the layout (`package/` holds the style, filter, kit, library, assets and Office profiles; tests are in `tests/`, fonts in `vendor/`), made `irspec.sty` a required separate package (irspec owns the plots; `kpsewhich irspec.sty` must find it) and moved report setup into pdfmd's kit convention (a course folder's `.pdfmd/config.yaml`, `templates/new-report.sh`). The old layout is the git tag `v1-final`. Sections below that were written in the v1 era (§§6-9 mostly) may name v1 paths or recipes: `docs/v2-design.md` and `docs/LOCAL-NOTES.md` are current; a full rewrite of this file is on the plan (`docs/TODO.md`).
 
 Recompiling a PDF while testing an update: a tracked one needs nothing (git restores it). Before overwriting an untracked one (a report outside this folder), copy it to `/private/tmp/nulabreport-pdf-backups/`, which macOS clears at restart. Never put anything inside this folder, ignored subfolders included: `~/Library/texmf/tex/latex/nulabreport` links here and TeX searches it recursively, so a stray `input.aux` or a copied `.sty` changes every LaTeX build on the machine. Temp folders, caches and build output go in `$TMPDIR`.
 
@@ -48,7 +50,7 @@ Check by calling any `mcp__remote-devices__*` tool. If they work:
 | Path | What it is |
 |---|---|
 | `~/dev/tex/nulabreport/` | **This package. The single source of truth.** |
-| `~/dev/python-projects/pdfmd.py` | the author's markdown→PDF wrapper (a symlink to `~/dev/py/pdfmd/pdfmd.py`, its own public git repo: github.com/aliperdehan/pdfmd). Patched for this pipeline; follow that repo's own `CLAUDE.md` (commit first) before touching it. |
+| `pdfmd` (on PATH) | the author's markdown→PDF wrapper: `~/.local/bin/pdfmd` runs the development checkout `~/dev/py/pdfmd` (its own public git repo: github.com/aliperdehan/pdfmd); follow that repo's own `CLAUDE.md` (commit first) before touching it. |
 | `.../Fall26/CHEM212L/labreports/` | Current course folder (CHEM212L, organic chemistry 2) |
 | `.../Summer26/CHEM211L/labreports/` | Last term's reports and the PDFs used as reference. **Do not change anything here** — it is finished coursework, and `pdf/` is the measurement ground truth. |
 
@@ -81,9 +83,9 @@ bash tests/smoke-test.sh --quick   # the edit loop: about 8 minutes (476 s measu
 bash tests/smoke-test.sh           # everything; must pass before you show the author anything
 ```
 
-The full run was 14 minutes when every section ran one after another; the three slow ones (parts mode,
-templates and snippets, the plot cache) now run side by side, and `--quick` leaves them out. `--serial` is the old
-one-after-another order, for debugging. Run the full test as a harness-managed background job and never edit
+The full run takes about 14 minutes with the slow sections side by side (828 s on 2026-12-04); one after another
+(`--serial`, for debugging) it takes about 32 minutes (measured 2026-10-15). `--quick` leaves the three slow ones
+(parts mode, templates and snippets, the plot cache) out. Run the full test as a harness-managed background job and never edit
 `smoke-test.sh` while it runs (bash reads a script as it goes).
 
 **It skips what has not changed (v1.28.10).** `tests/smoke-hash.py` hashes everything the test reads
@@ -309,8 +311,7 @@ explain how their own reports were produced. That shapes how to help:
   into a raw fenced `{=latex}` block so pandoc's own Markdown parser doesn't
   mangle a literal `%` inside it. None of this runs under bare `pandoc`. Use
   `pdfmd` (or, from a non-interactive shell/tool that won't expand the author's own
-  `alias pdfmd='python3 ~/dev/python-projects/pdfmd.py'`, the full path,
-  `python3 ~/dev/python-projects/pdfmd.py`) for every real build. A bare
+  `pdfmd` alias, the full path `~/.local/bin/pdfmd`) for every real build. A bare
   `pandoc …` invocation is fine ONLY as a scratch probe of a single
   pandoc-level question — e.g. reconstructing exactly what pandoc hands the
   engine to chase a misleading LaTeX error (§4), or checking which of two
@@ -449,18 +450,11 @@ before starting new work. What follows is what to know before touching an area.
   `tablestyle: grid` from the kit with roomier cells) and needs `studentid:` in the front matter (`term:` is
   optional, else derived from `performed:`/`date:`). It was read off the PDFs of Labs 1 to 3,
   not measured from a `.dotx`: there is none for this course. Kit mode `biochem`.
-- **A course folder's `nulabreport.lua` must be a symlink to this package's
-  copy, never a `cp`.** On the author's Mac `install.sh` doesn't set this one up (it
-  only links `nulabreport.sty` into TEXMFHOME and the CSL into pandoc's data
-  dir) — `LR1-2/nulabreport.lua -> ~/dev/tex/nulabreport/nulabreport.lua` was
-  made by hand and is correct. A sandbox session copied the file instead at
-  some point; the copy silently went stale after a `.lua` edit and every
-  build in that sandbox kept using the OLD filter logic (this is what
-  produced ruled-grid tables in a build well after v1.7.0 added booktabs,
-  and cost a debugging detour before the stale copy was found). Check with
-  `ls -la nulabreport.lua` in a course folder before trusting a rendered
-  table's style — the `l` at the start of the permissions and the `->` mean
-  it's live; a `-rw-...` with no arrow means it can drift.
+- **A report folder must never hold its own copy of `nulabreport.lua`, `chemicals.tex` or `nulab.bib`** (v2: the kit
+  supplies them, so a report folder needs none). A local copy silently goes stale after a package edit: in v1 a copied
+  `nulabreport.lua` kept every build on the OLD filter logic and produced ruled-grid tables long after booktabs
+  landed, and cost a debugging detour. If a report looks as if a package fix did not apply, `ls` the folder for
+  such a copy first and `diff` it against `package/`.
 - **A newer pandoc (confirmed with 3.11) clashed with this package on
   `xcolor`:** pandoc's template does `\usepackage{xcolor}` without options and
   `nulabreport.sty` then requests `[table]`, which raises "Option clash".
