@@ -1,6 +1,6 @@
 # nulabreport v2 and irspec.sty: design
 
-Approved by the author, 2026-11-25 (section 8 settled). Implementation progress is in section 9. Decisions are dated; section 8 lists the
+Approved by the author, 2026-11-25 (section 8 settled). STATE 2026-12-04: waves 0 to 3 are built and merged (v2.0.0, tag `v2.0.0`; the v1 layout is the tag `v1-final`); waves 4 to 6 are irspec's and the manual's. Implementation progress is in section 9. Decisions are dated; section 8 lists the
 questions that were open, with their answers. The evidence behind it (file inventories with `path:line`, the map of every macro in the plot code) is
 in Claude's notes as `survey-2026-11-25` and `plot-code-map-2026-11-25`; briefs for the executing agents quote what they need.
 
@@ -189,7 +189,7 @@ tests/       (from dependencies/: smoke test, fixtures, checks)   vendor/ (fonts
 5. The Overleaf spike passed: with the LuaLaTeX compiler, Lua's `io.open` read a binary file ("Read: 137 80 78 71"), so the
    Lua readers (wave 5) can promise Overleaf, with LuaLaTeX selected.
 
-## 9. Wave 2 progress
+## 9. Progress (waves 2 and 3, merged as v2.0.0)
 
 - step 4: Moved the shared preamble to `templates/preamble.tex` and updated its consumers.
 - step 5: Moved the package files, assets, Office profiles and library into `package/` and declared the kit resource folders.
