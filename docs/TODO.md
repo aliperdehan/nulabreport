@@ -133,8 +133,6 @@ Last reorganised 2026-12-04 (after the v2 merge: the plot code lives in irspec n
 - **CRC Handbook PDF**: the symlink `package/library/pubchem/CRC_Handbook_of_Chemistry_and_Physics_97.pdf` points at
   the Drive folder `Lessons/Y2/Fall26/CHEM212L/palleros`; the PDF itself is not on this Mac (only the extracted
   `crc/crc97.txt`). Put the PDF there to repair it.
-- **Built sample PDFs in `templates/`** (`report.pdf`, `report-latex.pdf` of CHEM101L, CHEM212L, CHEM220L are
-  tracked): decide whether they stay as examples or are built on demand.
 
 ## Decisions waiting on someone
 

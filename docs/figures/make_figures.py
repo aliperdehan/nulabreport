@@ -125,6 +125,17 @@ def ensure_pdf(pdf: Path) -> Path:
         return pdf
     if pdf in _BUILT:
         return _BUILT[pdf]
+    if (pdf.parent / "report.md").exists():            # a course template (templates/*/): built with pdfmd, not committed
+        print(f"  building {pdf.parent.name}/{pdf.name} with pdfmd in a temporary copy ...")
+        tmp = Path(tempfile.mkdtemp()) / pdf.parent.name
+        shutil.copytree(pdf.parent, tmp, ignore=shutil.ignore_patterns("*.pdf", "backup"))
+        subprocess.run(["pdfmd", "report.md", "--no-cache", "--no-backup", "--no-stamp"], cwd=tmp,
+                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False)
+        built = tmp / "report.pdf"
+        if not built.exists():
+            sys.exit(f"build failed: {pdf}")
+        _BUILT[pdf] = built
+        return built
     src = pdf.parent / "tex" / (pdf.stem + ".tex")
     if not src.exists():
         sys.exit(f"missing source PDF and no .tex to build it from: {pdf}")

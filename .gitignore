@@ -14,3 +14,6 @@ __pycache__/
 nulab-backups/
 # the smoke test's record of the last pass (tests/smoke-hash.py)
 tests/.smoke-stamps
+# Course templates: the built sample PDFs are made on demand (docs/figures/make_figures.py builds what it needs)
+templates/*/report.pdf
+templates/*/report-latex.pdf
