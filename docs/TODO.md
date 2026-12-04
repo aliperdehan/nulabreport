@@ -5,7 +5,7 @@ The package's open items, in one place. Nothing here is pressing unless it says 
 this file is the list of things that still need doing, deciding or checking.
 When an item is done, delete it here and put the result in `CHANGELOG.md`.
 
-Last reorganised 2026-10-29.
+Last reorganised 2026-12-04 (after the v2 merge: the plot code lives in irspec now; the full plan is in the maintainer's notes).
 
 ---
 
@@ -32,13 +32,11 @@ Last reorganised 2026-10-29.
   one-PubChem-citation convention in `CLAUDE.md` §7. A table typed by hand loses
   the single source of truth in `chemicals.tex`, so build it from the library.
 
-- **Move plot ownership to irspec.** The instrument and image commands already
-  live in irspec. See `v2-design.md` for the ownership switch, the standalone
-  style and the planned GUI. Collect more `.vspd` and `.vqud` fixtures for the
-  readers, including a `%T` spectrum, a multi-spectrum file and a quantitation
-  file from another instrument.
+- **Collect more reader fixtures for irspec** (plot ownership moved to irspec in v2.0.0): `.vspd` and `.vqud` files,
+  including a `%T` spectrum, a multi-spectrum file and a quantitation file from another instrument. They belong in
+  irspec's tests, not here.
 
-- **UV-Vis follow-ups (v1.31.0).** `irspec vspd` has no smoke-test coverage (needs a real `.vspd` fixture), only
+- **UV-Vis follow-ups (v1.31.0; the code is irspec's since v2.0.0).** `irspec vspd` has no smoke-test coverage (needs a real `.vspd` fixture), only
   Absorbance has been seen, and `\labstack`/overlay with `kind=uvvis` was not exercised, only `\labplot`.
   The built-in `uvvis` drops data outside `xmin`/`xmax` (see the comment in `nulabreport.sty`); a stack panel that
   sets `xmin` in its own options goes through the same style, unchecked.
@@ -48,13 +46,15 @@ Last reorganised 2026-10-29.
   is stretched to the bottom: the first heading stayed at the top, its 9.5 cm plot moved down by about 6 cm, a large
   white gap between them. The demo now uses `\raggedbottom` (a comment there says why); a real report that runs
   into it has no such switch, and §7 of `CLAUDE.md` only describes the cascade, not this. Reproduce with the
-  demo minus that line (the PDF before this change is in `backups/`), then decide: a `\vfil`-free fix in the
-  `[H]` placement code, or a note in the manual.
+  demo minus that line, then decide: a `\vfil`-free fix in the `[H]` placement code (irspec.sty owns it since
+  v2.0.0), or a note in the manual.
 
 - **A calibration-curve plot kind** (found 2026-09, CHEM341L). The `irspec vqud`
   output is concentration against absorbance with a fitted line and its own
   equation and R², a different shape from the trough/apex traces `\labplot` is
-  built for. In the manual's Known Limitations; not implemented.
+  built for. In the manual's Known Limitations; not implemented. Decision D220 (2026-12-04): build it, in irspec (it
+  owns plot kinds); a design sketch (inputs, where the equation goes, how R² is shown, how an unknown sample is
+  marked) goes to the author first.
 
 - **`templates/CHEM341L/`.** The `biochem` option is a real layout since v1.30.0
   and one real nulabreport report exists (Lab 4, a markdown report in
@@ -89,7 +89,8 @@ Last reorganised 2026-10-29.
 
 ## Tooling
 
-- **The plot-cache check fails since v1.31.23 (N2.3, inherited fonts); found 2026-11-13.** Three of its
+- **The plot-cache check fails since v1.31.23 (N2.3, inherited fonts); found 2026-11-13.** (The plot code moved to
+  irspec in v2.0.0: re-run `tests/plot_cache_check.py` against irspec 0.5.0 first; this item may now be irspec's.) Three of its
   checks fail: the second `--cache-plots` build stores plots again, and its pages differ from the uncached
   build (86 of 1241 words, picture difference 135/255). The difference is all on the two pages holding
   the four identical plots inside `\sffamily`/`\bfseries`/`\itshape` groups that N2.3 added to the check
@@ -114,6 +115,26 @@ Last reorganised 2026-10-29.
   package's silently ignores later corrections to the master. It cost real time
   twice (`CLAUDE.md` §6 and §7). A `diff`-and-warn step in the smoke test or in
   `pdfmd` would close it; or make the three links by `install.sh`.
+
+## From the 2026-12-04 plan (v2.0.x)
+
+- **A fetch mechanism for irspec** (decisions D219, D221). nulabreport 2 needs `irspec.sty` to load, and its plot
+  commands need the irspec Python tools. One resolver, built with pdfmd's kit dependencies (pdfmd D135): candidates are
+  the bundled copy (packed archives carry one since 2.0.1), GitHub, a path given by the user or the kit, and
+  `kpsewhich`; the newest wins by its `\ProvidesPackage` date and version; pinnable in the kit's root and per course
+  (`orgchem:`). Say so in the manual (a section on where irspec comes from and how to pin it).
+- **Manual, page 74 of v2.0.0** (9. When something goes wrong): inline code such as `\labsetup{headings=...}` runs
+  past the right margin (unbreakable `\texttt`; the v1 build had 42 overfull-box warnings). Let inline code break,
+  or rephrase; update the Known Limitations paragraph when the calibration-curve kind exists.
+- **A sample record for the PubChem scripts**: a tiny committed `PUBCHEM-dummy`-style JSON in
+  `package/library/pubchem/` so a fresh clone and the tests can run `build_index.py` without 117 MB of data.
+- **`scripts/install.cmd`**: the lines near its end still print the v1 recipe (`mklink` of metadata, bib and
+  filter into each report); replace them with the `new-report.sh` convention. Not run here (no Windows).
+- **CRC Handbook PDF**: the symlink `package/library/pubchem/CRC_Handbook_of_Chemistry_and_Physics_97.pdf` points at
+  the Drive folder `Lessons/Y2/Fall26/CHEM212L/palleros`; the PDF itself is not on this Mac (only the extracted
+  `crc/crc97.txt`). Put the PDF there to repair it.
+- **Built sample PDFs in `templates/`** (`report.pdf`, `report-latex.pdf` of CHEM101L, CHEM212L, CHEM220L are
+  tracked): decide whether they stay as examples or are built on demand.
 
 ## Decisions waiting on someone
 
