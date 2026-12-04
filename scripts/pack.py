@@ -6,6 +6,8 @@
   python3 scripts/pack.py --all                   every group (still no .git, backups, _superseded)
   python3 scripts/pack.py --with examples --keep-symlinks   keep internal links (smaller archive)
   python3 scripts/pack.py --list                  groups, file counts, sizes, what is on
+  python3 scripts/pack.py --irspec FILE           bundle this irspec.sty (default: the one kpsewhich finds)
+  python3 scripts/pack.py --no-irspec             do not bundle irspec.sty
   python3 scripts/pack.py -o ~/Desktop/nr.zip     choose the output (default ~/Downloads/nulabreport-vX.Y.Z.zip)
 
 What goes in is what git would see: tracked files and new files that are not
@@ -29,6 +31,10 @@ Groups (a top-level folder name is its own group; `--list` shows them):
   dependencies off: tests/ (smoke tests and sample reports), vendor/ (fonts and chemfig)
   pubchem     off: package/library/pubchem/'s scripts and docs (no data)
 
+irspec.sty: nulabreport 2 loads it (it is irspec's own package, not part of this repository), so the archive
+carries the copy that kpsewhich finds (or --irspec FILE) as package/irspec/irspec.sty, and PACKED.txt says which
+version. A later fetch mechanism will pick the newest of the bundled, fetched and installed copies (decision D219).
+
 Never packed: .git, dotfiles, backups/, anything under _superseded/, __pycache__,
 *.zip, and this script. The archive holds one folder, nulabreport/, and a short
 PACKED.txt saying what was left out.
@@ -51,6 +57,22 @@ DEFAULT_ON = {"core", "claude"}
 NEVER_DIRS = {"backups", "backup", "_superseded", "__pycache__"}
 NEVER_FILES = {"pack.py", "make-genchem-metadata.py"}      # the maintainer's own scripts (scripts/ itself is core)
 CORE_DIRS = {"package", "scripts"}
+
+
+def find_irspec(explicit):
+    """The irspec.sty to bundle: the file named, else the one TeX finds. Returns (path, version text)."""
+    if explicit:
+        path = Path(explicit).expanduser()
+    else:
+        try:
+            found = subprocess.run(["kpsewhich", "irspec.sty"], capture_output=True, text=True, timeout=60).stdout.strip()
+        except (OSError, subprocess.TimeoutExpired):
+            found = ""
+        path = Path(found) if found else None
+    if path is None or not path.is_file():
+        return None, ""
+    match = re.search(r"\\ProvidesPackage\{irspec\}\[([^\]]*)\]", path.read_text(encoding="utf-8", errors="replace"))
+    return path, match.group(1) if match else "unknown version"
 
 
 def tracked_files():
@@ -220,6 +242,8 @@ def main():
                     help="store internal relative symlinks and include their targets (smaller); "
                          "default: materialise real files/folders; outside links are refused")
     ap.add_argument("--list", action="store_true", help="show groups and exit")
+    ap.add_argument("--irspec", metavar="FILE", help="the irspec.sty to bundle (default: the one kpsewhich finds)")
+    ap.add_argument("--no-irspec", action="store_true", help="do not bundle irspec.sty")
     a = ap.parse_args()
 
     files = [p for p in tracked_files()
@@ -255,16 +279,25 @@ def main():
     out = (a.output or Path.home() / "Downloads" / f"nulabreport-v{ver}.zip").expanduser()
     out.parent.mkdir(parents=True, exist_ok=True)
 
+    irspec_path, irspec_version = (None, "") if a.no_irspec else find_irspec(a.irspec)
+    if irspec_path is None and not a.no_irspec:
+        sys.exit("cannot pack: no irspec.sty found (pip install irspec; irspec tex link), or name one with "
+                 "--irspec FILE, or leave it out with --no-irspec")
+    irspec_line = (f"irspec.sty bundled as package/irspec/irspec.sty: {irspec_version}.\n" if irspec_path
+                   else "irspec.sty NOT bundled: install irspec (irspec tex link) before building.\n")
     left = sorted(known - groups - {"claude"})
     link_note = ("Symlinks kept relative; their packable targets are included even from groups left out."
                  if a.keep_symlinks else "Internal symlinks materialised as real files/folders.")
     note = (f"nulabreport v{ver}, packed {datetime.date.today()} by pack.py.\n"
             f"Groups in: {', '.join(sorted(groups | {ALWAYS}))}.\n"
             f"Left out: {', '.join(left) or 'nothing'}, and the PubChem/CRC/SDS data.\n"
+            f"{irspec_line}"
             f"{link_note}\n"
             "CLAUDE.md and the manual may mention folders that are not in this zip.\n")
     with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as z:
         raw = write_entries(z, entries)
+        if irspec_path:
+            z.write(irspec_path, "nulabreport/package/irspec/irspec.sty")
         z.writestr("nulabreport/PACKED.txt", note)
     shown = str(out).replace(str(Path.home()), "~", 1)
     count = sum(not p.endswith("/") for p in entries)
