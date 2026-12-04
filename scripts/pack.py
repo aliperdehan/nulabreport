@@ -63,6 +63,11 @@ def tracked_files():
 def classify(rel: str):
     """(group, is_claude_md) of a path, or (None, False) for a path never packed."""
     parts = rel.split("/")
+    # These checked-in kit settings travel with the optional course templates.
+    if (len(parts) == 4 and parts[0] == "templates"
+            and parts[1] in {"CHEM212L", "CHEM220L"} and parts[2] == ".pdfmd"
+            and parts[3] in {"config.yaml", "metadata.yaml"}):
+        return "templates", False
     if (any(p.startswith(".") or p in NEVER_DIRS for p in parts)
             or parts[-1] in NEVER_FILES or parts[-1].endswith(".zip")):
         return None, False

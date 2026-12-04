@@ -25,7 +25,7 @@ in Claude's notes as `survey-2026-11-25` and `plot-code-map-2026-11-25`; briefs 
 - `backups/` (moved to the Trash 2026-11-25) and `_superseded/` are deleted; the two `.dotx` are in the author's Drive templates.
 - Tests and builds never write into the checkout.
 - D203 and D205: new reports use a course-level `.pdfmd/config.yaml` to select the kit and `.pdfmd/metadata.yaml`
-  for shared author and instructor settings. Existing reports keep their v1 links. Step 13 implements the chemistry scaffold.
+  for shared author and instructor settings. Existing reports keep their v1 links. Steps 13 and 14 implement the chemistry scaffold and templates.
 - TeX finds `irspec.sty` through irspec's link command and through nulabreport's kit fetching it from GitHub; CTAN later.
 - irspec's GUI follows the Colophon pattern (designed separately).
 - The physics mode landed on v1.x first (section 7, wave 0).
@@ -108,6 +108,8 @@ tests/       (from dependencies/: smoke test, fixtures, checks)   vendor/ (fonts
 - The CHEM212L and CHEM220L scaffold writes `report.md` and `parts/`. It writes the two `.pdfmd/` YAML files in
   the destination only when the D212 ancestor lookup finds no existing config. The kit supplies the preamble, filter,
   bibliography and compound library.
+- Each CHEM212L and CHEM220L template folder shares one `.pdfmd/` config and metadata pair across its single-file,
+  dummy and empty templates. The optional templates archive includes those four YAML files.
 - Hygiene: `test_style_regressions.py` and `test_pack.py` write to a temp folder; `examples/build.sh` and the manual build in a
   temp folder and copy the PDFs back; the smoke test drops the old `~/dev/python-projects/pdfmd.py` fallback; a test asserts
   that nothing under `package/` but the package's own files can be found by `kpsewhich` (no `.aux`, `.tex` leftovers).
@@ -199,3 +201,4 @@ tests/       (from dependencies/: smoke test, fixtures, checks)   vendor/ (fonts
 - step 12: Replace the tool forwarders with irspec commands and remove their fallback copies. `palleros_figs.py` waits for the irspec step.
 - step 13: Switch the CHEM212L and CHEM220L scaffold to the kit convention with inherited course settings. The CHEM220L dummy scaffold goes from 3 to 2 pages and the empty scaffold from 2 to 1 (D216).
 - step N4.1: Isolate the gate’s TeX search path and verify the frozen irspec style through lookup and recorder files.
+- step 14: Move the CHEM212L and CHEM220L Markdown templates to course-level kit settings and rebuild the CHEM220L Markdown reference with the inline header (3 to 2 pages, D216). CHEM212L renders identically. The CHEM220L dummy and empty templates follow the scaffold's approved 3 to 2 and 2 to 1 page counts.

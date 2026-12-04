@@ -71,6 +71,8 @@ headings. Both create `report.md` and `parts/`. The script searches for
 `.git` or through the filesystem root. If it finds a config, the report inherits
 the course settings. Otherwise the script writes both course YAML files under
 `.pdfmd/` in the destination. The kit supplies the preamble and shared files.
+For a single-file CHEM212L or CHEM220L report, copy `report.md` and the course's
+`.pdfmd/` settings, or place `report.md` below a course with those settings.
 
 ## Render a report
 

@@ -1,14 +1,10 @@
 ---
 title: |
   Lab \#N: Experiment Title Goes Here
-author:
-  - 'A. Student \role{reporting, conducting}'
-  - 'B. Student \role{conducting}'
 date: "01.09.2026"
 experiment: 1
 course: "Organic Chemistry II"
 section: "1 ChemLab"
-instructor: "O. Instructor"
 performed: "1 September 2026"
 ---
 

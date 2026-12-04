@@ -48,11 +48,11 @@ if [ "$COURSE" = PHYS161 ]; then
 fi
 VARIANT=${VARIANT:-dummy}
 case "$COURSE" in
-  CHEM212L) MODE=orgchem ;;
-  CHEM220L) MODE=qca ;;
+  CHEM212L|CHEM220L) ;;
   *) echo "no such template: $COURSE (have: CHEM212L, CHEM220L, PHYS161)" >&2; exit 2 ;;
 esac
-SRC="$HERE/$COURSE/parts-$VARIANT"
+TEMPLATE="$HERE/$COURSE"
+SRC="$TEMPLATE/parts-$VARIANT"
 [ -d "$SRC" ] || { echo "no such template: $COURSE/parts-$VARIANT" >&2; exit 2; }
 
 mkdir -p "$DEST/parts"
@@ -65,37 +65,13 @@ while :; do
   if [ -e "$ANCESTOR/.git" ] || [ -L "$ANCESTOR/.git" ] || [ "$ANCESTOR" = / ]; then
     printf 'No .pdfmd/config.yaml found through %s. Writing settings in %s/.pdfmd.\n' "$ANCESTOR" "$DEST"
     mkdir "$DEST/.pdfmd"
-    printf 'options:\n  kit: nulabreport:%s\n' "$MODE" > "$DEST/.pdfmd/config.yaml"
-    awk '
-      NR == 1 { next }
-      /^---$/ { exit }
-      /^(author|instructor):/ { shared = 1; print; next }
-      /^[^[:space:]]/ { shared = 0 }
-      shared { print }
-    ' "$SRC/report.md" > "$DEST/.pdfmd/metadata.yaml"
-    if [ "$MODE" = qca ]; then
-      cat >> "$DEST/.pdfmd/metadata.yaml" <<'YAML'
-header-includes: ['\LabScheme{word}', '\labsetup{tableskip=1pt, captionskip=1pt}']
-YAML
-    fi
+    cp "$TEMPLATE/.pdfmd/config.yaml" "$TEMPLATE/.pdfmd/metadata.yaml" "$DEST/.pdfmd/"
     break
   fi
   ANCESTOR="$(dirname "$ANCESTOR")"
 done
 
-# The existing template sources keep their legacy layout until the template move.
-awk '
-  NR == 1 { front = 1; print; next }
-  /^---$/ { front = 0 }
-  front && /^(author|instructor):/ { shared = 1; next }
-  front && /^[^[:space:]]/ { shared = 0 }
-  front && shared { next }
-  /written relative to THIS folder, as in a single-file report\. The shared/ {
-    sub(/ The shared$/, "")
-    print; getline; getline; next
-  }
-  { print }
-' "$SRC/report.md" > "$DEST/report.md"
+cp "$SRC/report.md" "$DEST/report.md"
 cp "$SRC"/parts/*.md "$DEST/parts/"
 
 echo "created $DEST from $COURSE/parts-$VARIANT"

@@ -47,18 +47,20 @@ case "$TEMP_ROOT/" in
   "$HERE/"*) echo "TMPDIR must be outside the checkout" >&2; exit 2 ;;
 esac
 # A tracked symlink that is a plain text file (a checkout made without symlinks, as on Windows by default) cannot
-# work: parts mode would fail on "metadata.yaml line 1" instead of saying why. Stop here and say it.
+# work: the legacy CHEM101L template and examples still need their real link targets.
 if git -C "$HERE" rev-parse --git-dir >/dev/null 2>&1; then
-  NOT_LINKS="$(git -C "$HERE" ls-files -s | awk -F'\t' '$1 ~ /^120000 / {print $2}' | while IFS= read -r p; do
-    [ -L "$HERE/$p" ] || echo "$p"; done)"
+  TRACKED_LINKS="$(git -C "$HERE" ls-files -s | awk -F'\t' '$1 ~ /^120000 / {print $2}')"
+  NOT_LINKS="$(while IFS= read -r p; do
+    [ -z "$p" ] || [ -L "$HERE/$p" ] || printf '%s\n' "$p"
+  done <<< "$TRACKED_LINKS")"
   if [ -n "$NOT_LINKS" ]; then
     echo "$(printf '%s\n' "$NOT_LINKS" | wc -l | tr -d ' ') tracked symlinks in $HERE are plain files (e.g. $(printf '%s\n' "$NOT_LINKS" | head -1)): this checkout was made without symlinks." >&2
     echo "On Windows: turn on Developer Mode, then clone again with  git clone -c core.symlinks=true <url>  (see README, Install). Nothing was run." >&2
     exit 2
   fi
-  DANGLING_LINKS="$(git -C "$HERE" ls-files -s | awk -F'	' '$1 ~ /^120000 / {print $2}' | while IFS= read -r p; do
+  DANGLING_LINKS="$(while IFS= read -r p; do
     if [ -L "$HERE/$p" ] && [ ! -e "$HERE/$p" ]; then printf '%s\n' "$p"; fi
-  done)"
+  done <<< "$TRACKED_LINKS")"
   if [ -n "$DANGLING_LINKS" ]; then
     printf 'Tracked symlinks with missing targets:\n%s\n' "$DANGLING_LINKS" >&2
     exit 2
@@ -375,26 +377,48 @@ fi
 section_templates() {
 echo
 echo "== templates and snippets (v1.25.3) =="
-# new-report.sh must make a folder that builds, in each course and each variant;
-# every snippet must still compile. Skipped without pdfmd >= 3.16.0 and pdftotext.
+# The scaffold builds with standalone or inherited settings and gives the same
+# text as the checked-in parts sources built under the course config.
 if [ ${#SPDFMD[@]} -eq 0 ] || ! command -v pdftotext >/dev/null \
    || ! grep -q -- "--list-parts" <<< "$PDFMD_HELP"; then
-  echo "  skip (needs pdfmd >= 3.16.0 and pdftotext)"
+  echo "  skip (needs pdfmd with parts and kit support, and pdftotext)"
 elif ! have_font "STIX Two Math"; then
   echo "  skip (the templates use the real house fonts, which this machine lacks)"
 else
-  TP="$WORK/tpl"; mkdir -p "$TP"
-  local course variant dest
+  local course variant source course_dir dest reference
+  local tpl="$WORK/tpl"
+  local pdfmd_build=("${SPDFMD[@]}" "${NOCACHE[@]}" --no-stamp --no-backup report.md)
   for course in CHEM212L CHEM220L; do
+    source="$HERE/templates/$course"
+    course_dir="$tpl/$course"
+    if ! mkdir -p "$course_dir" || ! cp -R "$source/.pdfmd" "$course_dir/"; then
+      fail "could not stage the $course kit settings"
+      continue
+    fi
     for variant in dummy empty; do
-      dest="$TP/$course-$variant"
-      if bash "$HERE/templates/new-report.sh" "$course" "$variant" "$dest" > "$dest.log" 2>&1; then
-        if (cd "$dest" && "${SPDFMD[@]}" "${NOCACHE[@]}" --no-stamp --no-backup report.md > build.log 2>&1) &&
-           pdftotext "$dest/report.pdf" "$dest/report.txt" &&
-           ! grep -qF '??' "$dest/report.txt"; then
-          pass "template $course $variant builds from new-report.sh"
-        else fail "template $course $variant did not build cleanly"; sed -n '1,8p' "$dest/build.log"; fi
-      else fail "new-report.sh $course $variant failed"; sed -n '1,5p' "$dest.log"; fi
+      reference="$course_dir/reference-$variant"
+      if [ "$variant" = dummy ]; then
+        dest="$course_dir/scaffold-$variant"
+      else
+        dest="$tpl/$course-standalone-$variant"
+      fi
+      if cp -R "$source/parts-$variant" "$reference" &&
+         bash "$HERE/templates/new-report.sh" "$course" "$variant" "$dest" > "$dest.log" 2>&1 &&
+         { { [ "$variant" = dummy ] && [ ! -e "$dest/.pdfmd" ]; } ||
+           { [ "$variant" = empty ] && [ -f "$dest/.pdfmd/config.yaml" ]; }; } &&
+         (cd "$reference" && "${pdfmd_build[@]}" > build.log 2>&1) &&
+         (cd "$dest" && "${pdfmd_build[@]}" > build.log 2>&1) &&
+         pdftotext -layout "$reference/report.pdf" "$reference/report.txt" &&
+         pdftotext -layout "$dest/report.pdf" "$dest/report.txt" &&
+         ! grep -qF '??' "$dest/report.txt" &&
+         diff -u "$reference/report.txt" "$dest/report.txt"; then
+        pass "template $course $variant builds with the same text from new-report.sh"
+      else
+        fail "template $course $variant did not match the scaffold (logs in $tpl)"
+        for log in "$dest.log" "$reference/build.log" "$dest/build.log"; do
+          if [ -f "$log" ]; then tail -8 "$log"; fi
+        done
+      fi
     done
   done
   # (v1.28.10: "every snippet builds" is checked once, by the plot cache section, whose reference build is
@@ -560,9 +584,9 @@ else
   fi
   ORGCHEM="$WORK/orgchem-cover"
   mkdir -p "$ORGCHEM"
-  cp "$HERE/templates/CHEM212L/report.md" "$ORGCHEM/"
+  cp -R "$HERE/templates/CHEM212L/report.md" "$HERE/templates/CHEM212L/.pdfmd" "$ORGCHEM/"
   if (cd "$ORGCHEM" &&
-      "${SPDFMD[@]}" "${NOCACHE[@]}" --kit nulabreport:orgchem --no-stamp --no-backup report.md -o report.pdf) \
+      "${SPDFMD[@]}" "${NOCACHE[@]}" --no-stamp --no-backup report.md -o report.pdf) \
       > "$ORGCHEM/build.log" 2>&1; then
     pass "orgchem kit produces the reference title page for the PHYS161 check"
   else

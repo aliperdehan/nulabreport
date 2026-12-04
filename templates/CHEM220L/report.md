@@ -1,11 +1,9 @@
 ---
 title: "Experiment Title Goes Here"
-author: "Student Name"
 date: "01.09.2026"
 experiment: 1
 course: "Quantitative Chemical Analysis"
 section: "1 ChemLab"
-instructor: "O. Instructor"
 performed: "1 September 2026"
 unknown: 1
 ---
