@@ -114,32 +114,38 @@ select IEEE. The packer and release updater already include root package files.
 ## v1.33.3 — 2026-11-24
 
 Pre-edit state: commit `82a5c81`. **A slide's hazard table is set in `\footnotesize`.**
-- A hazard field is a whole GHS sentence, not a word, so at the frame's own 10.95 pt the table outgrew the
-  slide: measured on the cetirizine deck, six compounds ran about 3.5 rows past the bottom row and four
-  about 1.5. At `\footnotesize` five fit with the source line in place. This is the one place the slide
-  hazard table departs from the Markdown slide tables of `table_slide`.
+- A hazard field is a whole GHS sentence, not a word, so at the frame's own 10.95 pt the
+  table outgrew the slide: measured on the cetirizine deck, six compounds ran about 3.5
+  rows past the bottom row and four about 1.5. At `\footnotesize` five fit with the source
+  line in place. This is the one place the slide hazard table departs from the Markdown
+  slide tables of `table_slide`.
 - The manual's slide section now names the limit, so a longer list goes on two slides.
 - Reports cannot change: the renderer is inside the `pres` branch, which a report never reads.
 
 ## v1.33.2 — 2026-11-24
 
 **Slides: `\prelabhazards{keys}{caption}` reads the shared compound library.**
-- **Kit and template:** `nulabreport:pres` loads `chemicals.tex`, and the template includes a hazards slide.
-  A key can carry a bracketed form, as in a report, and an unknown key gives the shared warning.
-- **The look (§2b):** a booktabs `tabular` with Compound, Flammability and Hazards, and an italic, unnumbered
-  caption above it. The table uses `\labfit` and the layout of the Markdown slide tables, with the column
-  proportions from the report hazards table.
-- **Measured on the template’s Markdown table:** 10.95 pt type, 6 pt column padding, a 3 pt caption skip
-  and 0.876/0.548 pt booktabs rules. The hazards table inherits those settings.
-- **Checks:** the template builds to six pages, with the library’s values on page 5. The five-page orgchem
-  sample has identical layout text and 150 dpi renders. The manual’s slides section includes the new call.
+- **Kit and template:** `nulabreport:pres` loads `chemicals.tex`, and the template
+  includes a hazards slide. A key can carry a bracketed form, as in a report, and an
+  unknown key gives the shared warning.
+- **The look (§2b):** a booktabs `tabular` with Compound, Flammability and Hazards, and an
+  italic, unnumbered caption above it. The table uses `\labfit` and the layout of the
+  Markdown slide tables, with the column proportions from the report hazards table.
+- **Measured on the template’s Markdown table:** 10.95 pt type, 6 pt column padding, a 3
+  pt caption skip and 0.876/0.548 pt booktabs rules. The hazards table inherits those
+  settings.
+- **Checks:** the template builds to six pages, with the library’s values on page 5. The
+  five-page orgchem sample has identical layout text and 150 dpi renders. The manual’s
+  slides section includes the new call.
 
 ## v1.33.1 — 2026-11-24
 
 **Compound declarations and lookup load before the report layout.**
-- The library fields, `\DeclareChemical` and the key-list collector with its unknown-compound warning move
-  unchanged from §10 to §2a. §10 still renders the report tables.
-- **Checks:** The five-page orgchem smoke sample has identical layout text and 150 dpi renders before and after.
+- The library fields, `\DeclareChemical` and the key-list collector with its
+  unknown-compound warning move unchanged from §10 to §2a. §10 still renders the report
+  tables.
+- **Checks:** The five-page orgchem smoke sample has identical layout text and 150 dpi
+  renders before and after.
 
 ## v1.33.0 — 2026-11-24
 
@@ -153,45 +159,54 @@ Pre-edit state: commit `82a5c81`. **A slide's hazard table is set in `\footnotes
 - **Template:** `templates/pres/slides.md`; the manual has a section "Slides (pres mode)".
 
 **The look (§2b of the `.sty`, read only under the `pres` option):**
-- Black on white, with `nuirred` (B03A2E, the same value as §15; the smoke test compares the two) only for links and
-  citations. Bold `\large` frame titles, round bullets, 0.7 cm side margins.
-- **Bottom row** on every slide but the title: the NU logo, the slide's source line and a black badge with the slide
-  number. The row is drawn on the page and is exactly as tall as two lines of the `\footnotesize` source, measured from
-  the font, so the logo, the badge and a two-line source share their top and bottom edges.
+- Black on white, with `nuirred` (B03A2E, the same value as §15; the smoke test compares
+  the two) only for links and citations. Bold `\large` frame titles, round bullets, 0.7 cm
+  side margins.
+- **Bottom row** on every slide but the title: the NU logo, the slide's source line and a
+  black badge with the slide number. The row is drawn on the page and is exactly as tall
+  as two lines of the `\footnotesize` source, measured from the font, so the logo, the
+  badge and a two-line source share their top and bottom edges.
 - **The logo is adjustable:**
   - `slidelogo:` `full`, `shield` (cropped from the same file at 0.8112 of its width) or `none`;
   - `slidelogopos:` `bottom-left`, `bottom-right`, `top-right` (beside the frame title) or `top-left` (above it, so the
     logo, the title and the text share one left edge);
   - also as `\labsetup` keys and pdfmd `latex-keys`;
   - with the shield, the badge is as wide as the shield.
-- **Title slide:** the logo, the title and subtitle between two rules, "Student:" and the author, the
-  `course` · `instructor` line when either is set, and the date at the foot. There is no university-name line, since
-  the logo carries it. The space left over goes 1:2 above the logo and above the date.
-- **Commands:** `\LabSlideSource{...}` (a longer source than two lines warns, naming the slide) and `\labfit{...}`
-  (shrinks to the line only when wider).
+- **Title slide:** the logo, the title and subtitle between two rules, "Student:" and the
+  author, the `course` · `instructor` line when either is set, and the date at the foot.
+  There is no university-name line, since the logo carries it. The space left over goes
+  1:2 above the logo and above the date.
+- **Commands:** `\LabSlideSource{...}` (a longer source than two lines warns, naming the
+  slide) and `\labfit{...}` (shrinks to the line only when wider).
 
 **Filter, Beamer with `nulab-slides` only:**
 - `::: source` becomes `\LabSlideSource`.
-- A table becomes a booktabs `tabular` inside `\labfit`: bold header, italic caption above, unnumbered, columns from the
-  dash widths or the alignment. A `longtable` cannot sit in a frame.
-- The slide branch loads booktabs itself, because Pandoc loads it only for documents that still have tables.
-- An HTML block (`<!-- ... -->`) is dropped. Beamer prints nothing for it, but one placed before the first `#` heading
-  still opened an empty frame: the template's own comment did, and the smoke test caught it.
+- A table becomes a booktabs `tabular` inside `\labfit`: bold header, italic caption
+  above, unnumbered, columns from the dash widths or the alignment. A `longtable` cannot
+  sit in a frame.
+- The slide branch loads booktabs itself, because Pandoc loads it only for documents that
+  still have tables.
+- An HTML block (`<!-- ... -->`) is dropped. Beamer prints nothing for it, but one placed
+  before the first `#` heading still opened an empty frame: the template's own comment
+  did, and the smoke test caught it.
 
 **Measured on the way:**
-- In a `[t]` frame a `\vfill` only shares Beamer's own bottom fill, so the title slide uses `plus 1filll`.
+- In a `[t]` frame a `\vfill` only shares Beamer's own bottom fill, so the title slide
+  uses `plus 1filll`.
 - Beamer adds 4 pt to the footline box: `\footheight` was 28.2 pt for a 0.85 cm box.
-- Pandoc's template sets its link colours after the package, so the deck sets them `\AtBeginDocument`, as the reports
-  do.
+- Pandoc's template sets its link colours after the package, so the deck sets them
+  `\AtBeginDocument`, as the reports do.
 
 **Checks:**
-- A 13-page probe deck built in all 9 logo settings. The author's first review (title block too high, bottom row not
-  lining up, title pushed right by a top-left logo) is what shaped the row, the top-left position and the title
-  slide's spacing.
-- A filter test deck covers a pipe table, a table with over-wide dash widths, a captioned table, a source frame
-  followed by one without, a four-line source (the warning fires) and `slide-notes: show`.
+- A 13-page probe deck built in all 9 logo settings. The author's first review (title
+  block too high, bottom row not lining up, title pushed right by a top-left logo) is what
+  shaped the row, the top-left position and the title slide's spacing.
+- A filter test deck covers a pipe table, a table with over-wide dash widths, a captioned
+  table, a source frame followed by one without, a four-line source (the warning fires)
+  and `slide-notes: show`.
 - LR9-10, LR8 and the smoke sample are still pixel-identical to the v1.32.4 baselines.
-- `smoke-test.sh --quick` builds the template (5 pages, Bold embedded, the reference listed, no `longtable`).
+- `smoke-test.sh --quick` builds the template (5 pages, Bold embedded, the reference
+  listed, no `longtable`).
 
 ## v1.32.5 — 2026-11-24
 
@@ -334,9 +349,10 @@ regeneration of irspec's fallback style answers.
 
 ## v1.32.0 — 2026-11-14
 
-**A table beside a side figure waits for the next paragraph; a split grid table keeps two rows on each
-page; a heading above a grid table moves with it (CHEM341L Lab 5).** Minor: it adds `\labsetup{sidewait}`
-and the `{.here}` caption class. All three chosen by the author after v1.31.39.
+**A table beside a side figure waits for the next paragraph; a split grid table keeps two
+rows on each page; a heading above a grid table moves with it (CHEM341L Lab 5).** Minor:
+it adds `\labsetup{sidewait}` and the `{.here}` caption class. All three chosen by the
+author after v1.31.39.
 
 - **A markdown table waits one paragraph beside a hanging side figure.** v1.31.39 set such a table below
   the figure and left the lines beside the figure blank (7 on Lab 5). Now the table is held back and the
@@ -357,77 +373,88 @@ and the `{.here}` caption class. All three chosen by the author after v1.31.39.
     draw it with another call's): they go below the figure as before.
   - Checked that it does nothing without a side figure: the 17 demos and four real reports (CHEM220L LR3,
     LR4, LR5, genchem; CHEM341L Lab 4, biochem) render pixel-identical to v1.31.39.
-- **A grid table split across pages leaves at least two rows on each page.** Lab 5's Table 1 left TEMED
-  alone on page 2; it now splits 4 + 2. longtable puts a page-break point after every `\hline` (the
-  `\penalty-\@lowpenalty` in the `\noalign` after its rule), which `\\*` cannot stop: booktabs rows can be
-  held together that way, grid rows could not. New `\LabHlineNobreak`: an `\hline` with `\@lowpenalty` set
-  to -10000 around it, so that penalty is +10000 (set back after; tested by forcing a 6-row table across
-  a page break at five positions: with it all rows move together, without it the table splits anywhere
-  from 5 + 1 to 1 + 5). The filter ends the second-to-last row with it and the first row with
-  `\LabHlineNobreakFirst`, which is a plain `\hline` right after a heading (see the next item); a table
-  of three rows or fewer moves whole. On a grid table's caption, `{.keep}` / `{keep=N}` keep it whole and
-  `{.nokeep}` lets it break anywhere, as before; `tablekeep:` stays a booktabs setting.
-- **A heading directly above a grid table moves to the next page with it.** longtable starts a table on a
-  new page when its header and first row do not fit (a forced `\vfil\break` in `\LT@start`), and the
-  heading above it stays behind. In Lab 5 this happened once page 2 held one more row of Table 1: "3.
-  Observations and results" and "3.1 Observations for each step" were left at the bottom of page 2 and
-  Table 2 began page 3. It cannot be undone once the heading is on the page, and a break before the
-  heading while longtable's output routine is active would print the table's header above the heading, so
-  it is decided before: the filter writes `\LabTableNeed{k}{...}` in front of the k headings, which sets the
-  table's header and first row as a plain `tabular` (the grid's font, padding, widths), measures it, and
-  ends the page before the headings when it, the table skips and 2\baselineskip for each heading do not
-  fit (needspace's rule). The first row is not tied to the second right after a heading, so this piece
-  stays small. Booktabs tables can still leave a heading behind (`docs/TODO.md`).
-- **Checks.** Smoke test, new section "tables beside a side figure, grid table rows and headings": the
-  waiting table comes after the next paragraph and before a heading; a 6-row grid table pushed down the
-  page at six positions never leaves a row alone; headings move with a grid table at those positions and
-  stay when there is room. Each fails on v1.31.39's files, and the heading stop also fails with the
-  filter's stop pass removed. irspec excerpt regenerated (header only).
+- **A grid table split across pages leaves at least two rows on each page.** Lab 5's Table
+  1 left TEMED alone on page 2; it now splits 4 + 2. longtable puts a page-break point
+  after every `\hline` (the `\penalty-\@lowpenalty` in the `\noalign` after its rule),
+  which `\\*` cannot stop: booktabs rows can be held together that way, grid rows could
+  not. New `\LabHlineNobreak`: an `\hline` with `\@lowpenalty` set to -10000 around it, so
+  that penalty is +10000 (set back after; tested by forcing a 6-row table across a page
+  break at five positions: with it all rows move together, without it the table splits
+  anywhere from 5 + 1 to 1 + 5). The filter ends the second-to-last row with it and the
+  first row with `\LabHlineNobreakFirst`, which is a plain `\hline` right after a heading
+  (see the next item); a table of three rows or fewer moves whole. On a grid table's
+  caption, `{.keep}` / `{keep=N}` keep it whole and `{.nokeep}` lets it break anywhere, as
+  before; `tablekeep:` stays a booktabs setting.
+- **A heading directly above a grid table moves to the next page with it.** longtable
+  starts a table on a new page when its header and first row do not fit (a forced
+  `\vfil\break` in `\LT@start`), and the heading above it stays behind. In Lab 5 this
+  happened once page 2 held one more row of Table 1: "3. Observations and results" and
+  "3.1 Observations for each step" were left at the bottom of page 2 and Table 2 began
+  page 3. It cannot be undone once the heading is on the page, and a break before the
+  heading while longtable's output routine is active would print the table's header above
+  the heading, so it is decided before: the filter writes `\LabTableNeed{k}{...}` in front
+  of the k headings, which sets the table's header and first row as a plain `tabular` (the
+  grid's font, padding, widths), measures it, and ends the page before the headings when
+  it, the table skips and 2\baselineskip for each heading do not fit (needspace's rule).
+  The first row is not tied to the second right after a heading, so this piece stays
+  small. Booktabs tables can still leave a heading behind (`docs/TODO.md`).
+- **Checks.** Smoke test, new section "tables beside a side figure, grid table rows and
+  headings": the waiting table comes after the next paragraph and before a heading; a
+  6-row grid table pushed down the page at six positions never leaves a row alone;
+  headings move with a grid table at those positions and stay when there is room. Each
+  fails on v1.31.39's files, and the heading stop also fails with the filter's stop pass
+  removed. irspec excerpt regenerated (header only).
 
 ## v1.31.39 — 2026-11-13
 
-**A table or `[H]` figure after a side figure starts below it, and a grid table split across pages keeps
-the rule above its repeated header (CHEM341L Lab 5).** Both seen by the author on the Lab 5 report.
+**A table or `[H]` figure after a side figure starts below it, and a grid table split
+across pages keeps the rule above its repeated header (CHEM341L Lab 5).** Both seen by the
+author on the Lab 5 report.
 
-- **A side figure taller than the prose beside it.** wrapfig narrows only paragraphs (it sets their
-  `\parshape`); the figure itself is a box with no height. So a full-width block that came while lines
-  of the wrap were still left was set straight across the figure. On Lab 5 the nine lines beside
-  the `\gelfigure` ran out first: Table 3 printed over the gel's lower bands and its caption, and the
-  paragraph after the table was still wrapped, stopping at the figure's edge with nothing beside it.
-  New `\LabEndWrap`: when a wrap is pending it skips the lines the figure still needs (wrapfig's own
-  count, `\c@WF@wrappedlines`, less one), ends the wrap, and warns in the LaTeX log ("A table or figure comes n
-  lines before the side figure beside the text ends ..."; 7 lines on Lab 5; pdfmd prints no package
-  warnings, so it shows only in a direct LaTeX build). It runs from the `env/<name>/before` hooks of
-  `labtable`, `labtabular`, `labtabularbt`, `chemicalstable`, the two prelab tables and `longtable`,
-  which come before `\begin` opens the environment's group (`\WF@finale`'s resets are local, and
-  undone at the group's end they left the wrap half-ended), and before the `[H]` figures:
+- **A side figure taller than the prose beside it.** wrapfig narrows only paragraphs (it
+  sets their `\parshape`); the figure itself is a box with no height. So a full-width
+  block that came while lines of the wrap were still left was set straight across the
+  figure. On Lab 5 the nine lines beside the `\gelfigure` ran out first: Table 3 printed
+  over the gel's lower bands and its caption, and the paragraph after the table was still
+  wrapped, stopping at the figure's edge with nothing beside it. New `\LabEndWrap`: when a
+  wrap is pending it skips the lines the figure still needs (wrapfig's own count,
+  `\c@WF@wrappedlines`, less one), ends the wrap, and warns in the LaTeX log ("A table or
+  figure comes n lines before the side figure beside the text ends ..."; 7 lines on Lab 5;
+  pdfmd prints no package warnings, so it shows only in a direct LaTeX build). It runs
+  from the `env/<name>/before` hooks of `labtable`, `labtabular`, `labtabularbt`,
+  `chemicalstable`, the two prelab tables and `longtable`, which come before `\begin`
+  opens the environment's group (`\WF@finale`'s resets are local, and undone at the
+  group's end they left the wrap half-ended), and before the `[H]` figures:
   `\Lab@placeplot` (`\labplot`, `\irspectrum`, `\chromatogram`), `\LabScanFigure`,
-  `\gelfigure[place=full]`. On Lab 5 Table 3 now starts 38 pt below the Figure 1 caption (16 pt is
-  the usual gap between text and a table; the rest is wrapfig's own clearance, the point where text
-  would go full width again) and the paragraph after it is full width. The lines beside the lower half
-  of the gel are blank; prose moved above the table would fill them. Left as before: a side figure
-  not yet placed (no paragraph between it and the table), floats that are not `[H]` (a pandoc image
-  is `htbp`), and headings, which are paragraphs and wrap.
-- **A split grid table.** `table_grid()` in `nulabreport.lua` repeated the header row for `\endhead`
-  without a rule above it. The first page's top rule is the `\hline` that `labtabular` writes after
-  `\begin{longtable}`, so it belonged to that page only, and every later page began with the header's
-  text and no top border (Lab 5 Tables 1 and 2; genchem's grid tables the same). The repeated head now
-  starts with `\hline`, as the Chemicals table's (`\hline \LabChemHeader \endhead`) and the booktabs
-  path's `\toprule` already did, and as Word's "repeat as header row" does.
+  `\gelfigure[place=full]`. On Lab 5 Table 3 now starts 38 pt below the Figure 1 caption
+  (16 pt is the usual gap between text and a table; the rest is wrapfig's own clearance,
+  the point where text would go full width again) and the paragraph after it is full
+  width. The lines beside the lower half of the gel are blank; prose moved above the table
+  would fill them. Left as before: a side figure not yet placed (no paragraph between it
+  and the table), floats that are not `[H]` (a pandoc image is `htbp`), and headings,
+  which are paragraphs and wrap.
+- **A split grid table.** `table_grid()` in `nulabreport.lua` repeated the header row for
+  `\endhead` without a rule above it. The first page's top rule is the `\hline` that
+  `labtabular` writes after `\begin{longtable}`, so it belonged to that page only, and
+  every later page began with the header's text and no top border (Lab 5 Tables 1 and 2;
+  genchem's grid tables the same). The repeated head now starts with `\hline`, as the
+  Chemicals table's (`\hline \LabChemHeader \endhead`) and the booktabs path's `\toprule`
+  already did, and as Word's "repeat as header row" does.
 - **`examples/build.sh`** runs pdfmd with `--no-backup --no-stamp`. pdfmd's folder for them is
   `.backups/` now (one in each folder of a report in parts); the cleanup, written for `backup/`,
   missed it, and a full rebuild left four inside the package folder, on TeX's search path. The
   PDFs are the same (compared page by page).
-- **Checks.** Smoke test, new section "side figure before a table; split grid table": a table and an
-  `[H]` scan after side figures taller than their prose start below them, the prose after the table
-  reaches past the figure's edge, the log has both warnings, and a 70-row grid table's page-2 header
-  has a rule in the 15 pt above it (pdfplumber). All three fail on v1.31.38's files. That section and
-  the `\gelfigure` one build with `TEXINPUTS=$WORK:`: from a subfolder TeX otherwise read the
-  installed package, not the copy under test. `dependencies/setup-sandbox.sh` installs pdfplumber,
-  and scipy, which `gel_tool.py` has needed since v1.31.38. Unchanged where no wrap is pending: of
-  the 17 demos, all but `gel-demo` render pixel-identical to v1.31.38's. In `gel-demo` the
-  `place=full` figure moves down below Figure 2, a side figure still hanging beside the heading above
-  it.
+- **Checks.** Smoke test, new section "side figure before a table; split grid table": a
+  table and an `[H]` scan after side figures taller than their prose start below them, the
+  prose after the table reaches past the figure's edge, the log has both warnings, and a
+  70-row grid table's page-2 header has a rule in the 15 pt above it (pdfplumber). All
+  three fail on v1.31.38's files. That section and the `\gelfigure` one build with
+  `TEXINPUTS=$WORK:`: from a subfolder TeX otherwise read the installed package, not the
+  copy under test. `dependencies/setup-sandbox.sh` installs pdfplumber, and scipy, which
+  `gel_tool.py` has needed since v1.31.38. Unchanged where no wrap is pending: of the 17
+  demos, all but `gel-demo` render pixel-identical to v1.31.38's. In `gel-demo` the
+  `place=full` figure moves down below Figure 2, a side figure still hanging beside the
+  heading above it.
 
 ## v1.31.38 — 2026-11-13
 
@@ -498,69 +525,85 @@ packer. No threshold added. The manual's version snapshot and PDF are updated.
 
 ## v1.31.36 — 2026-11-12
 
-**Manual: how `.odt` output is made (N3.1, decision 50; docs only).** The Word/OpenDocument section of
-`docs/nulabreport-manual.tex` gains an "OpenDocument" paragraph: an `.odt` goes through LibreOffice (pdfmd builds the
-`.docx` and converts it, which keeps the cover and the form; a pdfmd release that does this is needed); without
-LibreOffice pdfmd falls back to Pandoc's own `.odt` with a warning, a plainer file with no cover or form; `.docx` is the
-full Office output. No code changed; the Lua profile does not try to rebuild the cover for ODF. The manual's PDF was not
-rebuilt in this commit.
+**Manual: how `.odt` output is made (N3.1, decision 50; docs only).** The
+Word/OpenDocument section of `docs/nulabreport-manual.tex` gains an "OpenDocument"
+paragraph: an `.odt` goes through LibreOffice (pdfmd builds the `.docx` and converts it,
+which keeps the cover and the form; a pdfmd release that does this is needed); without
+LibreOffice pdfmd falls back to Pandoc's own `.odt` with a warning, a plainer file with no
+cover or form; `.docx` is the full Office output. No code changed; the Lua profile does
+not try to rebuild the cover for ODF. The manual's PDF was not rebuilt in this commit.
 
 ## v1.31.35 — 2026-11-12
 
-**N3.6: a short grid table with explicit widths fills the text width.** Pandoc measures a grid table's column widths
-against the 72-column default, so `+-------+-------+` arrives as two 0.1111 columns; `colspec` in `nulabreport.lua`
-used them as they were and the table took a quarter of the line, squeezing its cells. When every column has a width,
-`colspec` now scales them to sum to 1 (the whole `\LabTblW`) and keeps their proportions; with only some columns given,
-the rest are still sized from what is left, as before. Pipe tables and the widths pdfmd's own table-width filter writes
-already sum to 1 and are unchanged. The case shows when pdfmd leaves the source's widths alone (`pdfmd-options:
-column-widths: keep`), which is how the tests in `dependencies/test_office_lua.py` build it (a real pdfmd build to
-`.tex`): the two columns read 0.2222 each before the change and 0.5 after it, and a 7:11 grid keeps its ratio. No
+**N3.6: a short grid table with explicit widths fills the text width.** Pandoc measures a
+grid table's column widths against the 72-column default, so `+-------+-------+` arrives
+as two 0.1111 columns; `colspec` in `nulabreport.lua` used them as they were and the table
+took a quarter of the line, squeezing its cells. When every column has a width, `colspec`
+now scales them to sum to 1 (the whole `\LabTblW`) and keeps their proportions; with only
+some columns given, the rest are still sized from what is left, as before. Pipe tables and
+the widths pdfmd's own table-width filter writes already sum to 1 and are unchanged. The
+case shows when pdfmd leaves the source's widths alone
+(`pdfmd-options: column-widths: keep`), which is how the tests in
+`dependencies/test_office_lua.py` build it (a real pdfmd build to `.tex`): the two columns
+read 0.2222 each before the change and 0.5 after it, and a 7:11 grid keeps its ratio. No
 threshold added.
 
 ## v1.31.34 — 2026-11-12
 
-**N3.5: the `unknowns` alias reaches the Word cover.** A title-page report with `unknowns: "12, 34"` lost the
-unknown-sample line, because the Office cover read only `unknown`. `nulabreport-pdfmd.yaml` maps both spellings to
-`\LabUnknown`, `unknowns` after `unknown`, so the later one wins when both are non-empty; the cover in
-`office/nulabreport-office.lua` now reads `unknowns` first and falls back to `unknown`, the same precedence. Tests in
-`dependencies/test_office_lua.py` (alias alone, `unknown` alone, both) fail before the change and pass after it; each
-builds a cover and takes about a minute. No threshold added.
+**N3.5: the `unknowns` alias reaches the Word cover.** A title-page report with
+`unknowns: "12, 34"` lost the unknown-sample line, because the Office cover read only
+`unknown`. `nulabreport-pdfmd.yaml` maps both spellings to `\LabUnknown`, `unknowns` after
+`unknown`, so the later one wins when both are non-empty; the cover in
+`office/nulabreport-office.lua` now reads `unknowns` first and falls back to `unknown`,
+the same precedence. Tests in `dependencies/test_office_lua.py` (alias alone, `unknown`
+alone, both) fail before the change and pass after it; each builds a cover and takes about
+a minute. No threshold added.
 
 ## v1.31.33 — 2026-11-12
 
-**N3.4: author lists keep their separators in the Word form and cover.** `author: [Alice, Bob]` printed "AliceBob":
-Pandoc hands a metadata list to a Lua filter as a plain `List`, which has no `.t == "MetaList"`, so `meta_list` never took
-its list branch and `stringify` joined the entries. `meta_list` in `office/nulabreport-office.lua` now also recognises
-`pandoc.utils.type(value) == "List"`; the form joins the authors with ", " (the separator of the LaTeX form since
-v1.31.x), the cover and the biochem line take them one by one. Two tests in `dependencies/test_office_lua.py` (form and
-cover) fail before the change and pass after it. The cover test needs LaTeX for the logo fragment and takes about 40 s.
+**N3.4: author lists keep their separators in the Word form and cover.**
+`author: [Alice, Bob]` printed "AliceBob": Pandoc hands a metadata list to a Lua filter as
+a plain `List`, which has no `.t == "MetaList"`, so `meta_list` never took its list branch
+and `stringify` joined the entries. `meta_list` in `office/nulabreport-office.lua` now
+also recognises `pandoc.utils.type(value) == "List"`; the form joins the authors with ", "
+(the separator of the LaTeX form since v1.31.x), the cover and the biochem line take them
+one by one. Two tests in `dependencies/test_office_lua.py` (form and cover) fail before
+the change and pass after it. The cover test needs LaTeX for the logo fragment and takes
+about 40 s.
 
 ## v1.31.32 — 2026-11-12
 
-**N3.3: the Word rendering follows the `biochem` layout.** With `[biochem]` the Office profile fell through to the
-generic experiment form (no student ID, an Experiment No. and a Title row) and gave every heading a Roman numeral, so
-`# 1. Introduction` read "I.  1. INTRODUCTION". `office/nulabreport-office.lua` now has `biochem_form` (a centred bold
-underlined title, the subtitle under it, one line "Name: ... ID: ..." with the ID at a tab stop at `\LabBiochemIDpos`
-(0.63) of the text width, "Date performed" when `performed:` is set, and a rule under the last line; the ID comes from
-`studentid:` or `id:`, and a missing one warns as the PDF does) and `biochem_headings` (arabic "1.  INTRODUCTION" and
-"1.1 Theory:" as `\Lab@headings@biochem` does; a heading the author numbered by hand is left as typed, not numbered
-twice, which is kinder than the PDF, where a typed number doubles). `paragraph` gained a `tab` property. The running
-head ("CHEM341L Fall 2026") is not drawn: it belongs to the reference template's header, outside the Lua. Tests in
-`dependencies/test_office_lua.py` fail before the change and pass after it; the other courses keep their Roman
-headings. The two figures kept (0.63 and the 9026-twip text width) are the `.sty`'s own and the cover's own.
+**N3.3: the Word rendering follows the `biochem` layout.** With `[biochem]` the Office
+profile fell through to the generic experiment form (no student ID, an Experiment No. and
+a Title row) and gave every heading a Roman numeral, so `# 1. Introduction` read "I. 1.
+INTRODUCTION". `office/nulabreport-office.lua` now has `biochem_form` (a centred bold
+underlined title, the subtitle under it, one line "Name: ... ID: ..." with the ID at a tab
+stop at `\LabBiochemIDpos` (0.63) of the text width, "Date performed" when `performed:` is
+set, and a rule under the last line; the ID comes from `studentid:` or `id:`, and a
+missing one warns as the PDF does) and `biochem_headings` (arabic "1. INTRODUCTION" and
+"1.1 Theory:" as `\Lab@headings@biochem` does; a heading the author numbered by hand is
+left as typed, not numbered twice, which is kinder than the PDF, where a typed number
+doubles). `paragraph` gained a `tab` property. The running head ("CHEM341L Fall 2026") is
+not drawn: it belongs to the reference template's header, outside the Lua. Tests in
+`dependencies/test_office_lua.py` fail before the change and pass after it; the other
+courses keep their Roman headings. The two figures kept (0.63 and the 9026-twip text
+width) are the `.sty`'s own and the cover's own.
 
 ## v1.31.31 — 2026-11-12
 
-**N3.2: figure and table numbers in Word run in document order across every caption source.** The Word profile
-numbered a standalone `\LabCaptionBegin{table}` caption from a counter of its own, so a markdown table followed by one
-gave two "Table 1" captions, and the native, figure and chemicals-table captions went on counting without it.
-`caption_paragraphs` in `office/nulabreport-office.lua` is now one top-down pass over the document: a standalone
-caption takes LaTeX's number from its `\label` (the report's `.aux`, through pdfmd's `helpers.labels()`) or else the next
-number of its kind, and the captions pdfmd had numbered already are renumbered the same way, so a caption in between
-moves the later ones on. A caption pandoc-crossref numbered only moves the count. The first test of
-`dependencies/test_office_lua.py` (a real `pdfmd report.md -o report.docx` build, skipped without pdfmd and Pandoc)
-fails before the change (two tables read "Table 2") and passes after it. No threshold added. The `.sty` changed only in
-its version string.
+**N3.2: figure and table numbers in Word run in document order across every caption
+source.** The Word profile numbered a standalone `\LabCaptionBegin{table}` caption from a
+counter of its own, so a markdown table followed by one gave two "Table 1" captions, and
+the native, figure and chemicals-table captions went on counting without it.
+`caption_paragraphs` in `office/nulabreport-office.lua` is now one top-down pass over the
+document: a standalone caption takes LaTeX's number from its `\label` (the report's
+`.aux`, through pdfmd's `helpers.labels()`) or else the next number of its kind, and the
+captions pdfmd had numbered already are renumbered the same way, so a caption in between
+moves the later ones on. A caption pandoc-crossref numbered only moves the count. The
+first test of `dependencies/test_office_lua.py` (a real `pdfmd report.md -o report.docx`
+build, skipped without pdfmd and Pandoc) fails before the change (two tables read "Table
+2") and passes after it. No threshold added. The `.sty` changed only in its version
+string.
 
 ## v1.31.30 — 2026-11-12
 
@@ -572,11 +615,10 @@ written, now with a warning naming the budget and the actual size; the run
 does not fail. A met budget prints nothing. Tests in
 `dependencies/test_scan_clean.py` use noise at a 1 KB budget and a plain page.
 
-The package string (`\ProvidesPackage`) catches up here: v1.31.25 to v1.31.29 changed only the tools in
-`dependencies/` and left it at v1.31.24, so it says v1.31.30 from this entry on.
-No threshold added (`--target-kb` is the existing setting; the width and
-quality ladders are unchanged). `nulabreport.sty`'s version string was not
-bumped.
+The package string (`\ProvidesPackage`) catches up here: v1.31.25 to v1.31.29 changed only
+the tools in `dependencies/` and left it at v1.31.24, so it says v1.31.30 from this entry
+on. No threshold added (`--target-kb` is the existing setting; the width and quality
+ladders are unchanged). `nulabreport.sty`'s version string was not bumped.
 
 ## v1.31.29 — 2026-11-12
 
@@ -848,137 +890,171 @@ LuaLaTeX probe checked both `--` and `---` in monospace alongside roman dashes.
 
 ## v1.31.4 — 2026-11-10
 
-**`tools/scan_clean.py --flatten`: its five other numbers are options.** v1.31.2 left the scale of the paper-white
-estimate and the levels as named constants set by eye in the prototype; the author (2026-11-10): a number that changes
-behaviour is a setting. Each is now an option whose default is the old constant, which stays at the top of the script
-under its old name: `--flatten-scale` (4: the paper white is estimated on a copy this many times smaller; a whole
-number, 1 or more), `--flatten-floor` (60: the estimate never goes below it, so a dark desk corner is not divided
-into white; above 0, at most 255), `--flatten-black` and `--flatten-white` (0.12 and 0.92: the share of the local
-paper white at or below which a pixel prints black and at or above which it prints white; 0 <= black < white <= 1)
-and `--flatten-gamma` (1.15; above 0). The help text, the docstring and the manual say they were set by eye on three
-LR9 photos, not measured. A value out of range is refused (exit 2) before anything is written. `flatten_paper()` and
-`process()` take them as keyword arguments with the old defaults, so a caller that imports them is unchanged.
+**`tools/scan_clean.py --flatten`: its five other numbers are options.** v1.31.2 left the
+scale of the paper-white estimate and the levels as named constants set by eye in the
+prototype; the author (2026-11-10): a number that changes behaviour is a setting. Each is
+now an option whose default is the old constant, which stays at the top of the script
+under its old name: `--flatten-scale` (4: the paper white is estimated on a copy this many
+times smaller; a whole number, 1 or more), `--flatten-floor` (60: the estimate never goes
+below it, so a dark desk corner is not divided into white; above 0, at most 255),
+`--flatten-black` and `--flatten-white` (0.12 and 0.92: the share of the local paper white
+at or below which a pixel prints black and at or above which it prints white; 0 <= black <
+white <= 1) and `--flatten-gamma` (1.15; above 0). The help text, the docstring and the
+manual say they were set by eye on three LR9 photos, not measured. A value out of range is
+refused (exit 2) before anything is written. `flatten_paper()` and `process()` take them
+as keyword arguments with the old defaults, so a caller that imports them is unchanged.
 
-Checked: on the three LR9 photos the PNG and JPEG are byte-identical to v1.31.3's (which match the outputs v1.31.2
-was checked with) without `--flatten`, with `--flatten`, and with `--flatten` and all seven `--flatten-*` options
-spelled out at their defaults (`cmp`, 18 pairs). Each of the seven options at another value changes the PNG; nine
-out-of-range values (scale 0 and 2.5, floor 0 and 256, black -0.1, black 0.5 with white 0.4 and with white 0.5,
-white 1.1, gamma 0) exit 2 with no output. The smoke-test section "scan_clean.py" adds one check (the defaults spelled
-out give the same JPEG, `--flatten-gamma 3` a different one, black above white is refused); it fails on a copy that
-ignores `--flatten-gamma` and on one that drops the black/white check. Only that section and "irspec excerpt" were
-run, not the whole smoke test. Manual: the Tools section's `scan_clean.py` entry.
+Checked: on the three LR9 photos the PNG and JPEG are byte-identical to v1.31.3's (which
+match the outputs v1.31.2 was checked with) without `--flatten`, with `--flatten`, and
+with `--flatten` and all seven `--flatten-*` options spelled out at their defaults (`cmp`,
+18 pairs). Each of the seven options at another value changes the PNG; nine out-of-range
+values (scale 0 and 2.5, floor 0 and 256, black -0.1, black 0.5 with white 0.4 and with
+white 0.5, white 1.1, gamma 0) exit 2 with no output. The smoke-test section
+"scan_clean.py" adds one check (the defaults spelled out give the same JPEG,
+`--flatten-gamma 3` a different one, black above white is refused); it fails on a copy
+that ignores `--flatten-gamma` and on one that drops the black/white check. Only that
+section and "irspec excerpt" were run, not the whole smoke test. Manual: the Tools
+section's `scan_clean.py` entry.
 
 ## v1.31.3 — 2026-11-10
 
-**A report PDF's attached source leaves the comments out (`strip-comments: true`).** Since v1.27.8 (and v1.28.7
-for pre-labs and General Chemistry) `metadata.yaml`, `prelab-metadata.yaml` and, generated from the first,
-`genchem-metadata.yaml` set `strip-comments: false`, so the source attached to every report PDF was a full copy,
-comments included: an author's private NOTES comments in `report.md` shipped inside every PDF handed in. The author
-(2026-11-10): "let's actually strip comments true, default change, but that is fine". All three files now set
-`strip-comments: true` (pdfmd's own default): the attached source loses the `<!-- -->` comments of the Markdown, the
-preamble's `%` comments, the text between `.bib` entries and the `#` comments of the YAML files. The text, the tables
-and the settings still travel and `pdfmd --restore` still writes the folder back; what no longer comes back is the
-comments, so the restored YAML files are no longer byte-identical to the originals (the v1.27.8 entry's promise).
-One report that wants the full copy says so in its own front matter: `pdfmd-options: {strip-comments: false}`. The
-comments beside the setting in `metadata.yaml` and `prelab-metadata.yaml` say this; the manual never described the
+**A report PDF's attached source leaves the comments out (`strip-comments: true`).** Since
+v1.27.8 (and v1.28.7 for pre-labs and General Chemistry) `metadata.yaml`,
+`prelab-metadata.yaml` and, generated from the first, `genchem-metadata.yaml` set
+`strip-comments: false`, so the source attached to every report PDF was a full copy,
+comments included: an author's private NOTES comments in `report.md` shipped inside every
+PDF handed in. The author (2026-11-10): "let's actually strip comments true, default
+change, but that is fine". All three files now set `strip-comments: true` (pdfmd's own
+default): the attached source loses the `<!-- -->` comments of the Markdown, the
+preamble's `%` comments, the text between `.bib` entries and the `#` comments of the YAML
+files. The text, the tables and the settings still travel and `pdfmd --restore` still
+writes the folder back; what no longer comes back is the comments, so the restored YAML
+files are no longer byte-identical to the originals (the v1.27.8 entry's promise). One
+report that wants the full copy says so in its own front matter:
+`pdfmd-options: {strip-comments: false}`. The comments beside the setting in
+`metadata.yaml` and `prelab-metadata.yaml` say this; the manual never described the
 setting, so it is unchanged.
 
-Checked through pdfmd 3.33.66 (`scripts/pdfmd`, scratch XDG config/cache/data folders, the kit found through the TeX
-tree), a small report with `<!-- NOTES: PRIVATE-NOTE-7f3a ... -->` and `.pdfmd/config.yaml` `options: {kit:
-nulabreport:genchem}`, its attachments saved with `pdfdetach -saveall`: before the change the note is in
-`pdfmd-source.md`; after it, it is not (also with `kit: nulabreport:orgchem`, which reads `metadata.yaml`); with
-the front-matter opt-out it is there again. The full smoke test passed with v1.31.1 to v1.31.3 in place (1257 s, all
+Checked through pdfmd 3.33.66 (`scripts/pdfmd`, scratch XDG config/cache/data folders, the
+kit found through the TeX tree), a small report with
+`<!-- NOTES: PRIVATE-NOTE-7f3a ... -->` and `.pdfmd/config.yaml`
+`options: {kit: nulabreport:genchem}`, its attachments saved with `pdfdetach -saveall`:
+before the change the note is in `pdfmd-source.md`; after it, it is not (also with
+`kit: nulabreport:orgchem`, which reads `metadata.yaml`); with the front-matter opt-out it
+is there again. The full smoke test passed with v1.31.1 to v1.31.3 in place (1257 s, all
 checks), irspec's `irspec-ir.sty` regenerated for v1.31.3.
 
 ## v1.31.2 — 2026-11-10
 
-**`tools/scan_clean.py --flatten`: divide by the local paper white, for a page with a shadow across it (opt-in).**
-The default clean-up is one global autocontrast (then a brightness, contrast and sharpness bump), which sets a single
-black and white point for the whole page: on the LR9 photos the text under a shadow went nearly black with it.
-`--flatten` replaces that step: per colour channel, on a copy four times smaller, a max filter (grey dilation, which
-removes the thin ink) and a wide Gaussian blur estimate the paper's own white at every point, the page is divided by
-it, and levels make the paper white and keep the ink dark. The two sizes are options, as fractions of the cropped
-page's short side: `--flatten-dilate` (default 0.044) and `--flatten-blur` (default 0.025), which reproduce the
-prototype the method was found with (`flatscan.py`, written for LR9: a 21-pixel max filter and a blur of radius 12 on
-a quarter-size copy of a page about 1900 pixels across). The level constants (black 0.12, white 0.92, gamma 1.15, a
-floor of 60 under the paper estimate) are the prototype's, set by eye; they stay named constants at the top of the
-script. Without the flag nothing changes.
+**`tools/scan_clean.py --flatten`: divide by the local paper white, for a page with a
+shadow across it (opt-in).** The default clean-up is one global autocontrast (then a
+brightness, contrast and sharpness bump), which sets a single black and white point for
+the whole page: on the LR9 photos the text under a shadow went nearly black with it.
+`--flatten` replaces that step: per colour channel, on a copy four times smaller, a max
+filter (grey dilation, which removes the thin ink) and a wide Gaussian blur estimate the
+paper's own white at every point, the page is divided by it, and levels make the paper
+white and keep the ink dark. The two sizes are options, as fractions of the cropped page's
+short side: `--flatten-dilate` (default 0.044) and `--flatten-blur` (default 0.025), which
+reproduce the prototype the method was found with (`flatscan.py`, written for LR9: a
+21-pixel max filter and a blur of radius 12 on a quarter-size copy of a page about 1900
+pixels across). The level constants (black 0.12, white 0.92, gamma 1.15, a floor of 60
+under the paper estimate) are the prototype's, set by eye; they stay named constants at
+the top of the script. Without the flag nothing changes.
 
-Checked: without `--flatten`, PNG and JPEG are byte-identical to v1.31.1 on the three LR9 photos and three synthetic
-pages. With it, the three photos were looked at beside the default and the prototype's output: the shadow is gone and
-the printed and handwritten text is readable on all three, where the default had blackened half of one page; the
-result matches the prototype's by eye (a faint colour cast where the shadow was, as in the prototype). The smoke-test
-section "scan_clean.py" adds a synthetic page whose paper falls from 235 to 105 under a shadow: `flatten_paper()`
-gives paper 255 and ink 58 on the shadowed side (the default: paper 88, ink 0), and the check fails when the function
-is replaced by the autocontrast; `--flatten` from the command line keeps the box. Manual: the Tools section's
-`scan_clean.py` entry.
+Checked: without `--flatten`, PNG and JPEG are byte-identical to v1.31.1 on the three LR9
+photos and three synthetic pages. With it, the three photos were looked at beside the
+default and the prototype's output: the shadow is gone and the printed and handwritten
+text is readable on all three, where the default had blackened half of one page; the
+result matches the prototype's by eye (a faint colour cast where the shadow was, as in the
+prototype). The smoke-test section "scan_clean.py" adds a synthetic page whose paper falls
+from 235 to 105 under a shadow: `flatten_paper()` gives paper 255 and ink 58 on the
+shadowed side (the default: paper 88, ink 0), and the check fails when the function is
+replaced by the autocontrast; `--flatten` from the command line keeps the box. Manual: the
+Tools section's `scan_clean.py` entry.
 
 ## v1.31.1 — 2026-11-10
 
-**`tools/scan_clean.py` no longer writes a sliver without a word.** On a phone photo with a strong shadow across the
-page (CHEM101L LR9) the paper-box finder returned `bbox=1097,2465,1897,2474`, a box 9 pixels high, and the tool wrote
-a 3 KB JPEG of it with no warning. A detected box that covers less than `--min-paper-frac` of the straightened frame
-(default 0.30, the share the bug report suggested; a real page photo covers 0.8 to 0.95; 0 turns the check off) is
-now named in a WARNING on stderr and the whole frame is used instead. `find_paper_bbox()` is unchanged; the check is a
-new `check_paper_bbox()` called by `process()`.
+**`tools/scan_clean.py` no longer writes a sliver without a word.** On a phone photo with
+a strong shadow across the page (CHEM101L LR9) the paper-box finder returned
+`bbox=1097,2465,1897,2474`, a box 9 pixels high, and the tool wrote a 3 KB JPEG of it with
+no warning. A detected box that covers less than `--min-paper-frac` of the straightened
+frame (default 0.30, the share the bug report suggested; a real page photo covers 0.8 to
+0.95; 0 turns the check off) is now named in a WARNING on stderr and the whole frame is
+used instead. `find_paper_bbox()` is unchanged; the check is a new `check_paper_bbox()`
+called by `process()`.
 
-Checked: on the three LR9 photos the shadowed one warns (the box is 0.1 % of its 1934x2570 frame) and now gives a
-186 KB JPEG of the whole page; the other two give byte-identical PNG and JPEG output to v1.31.0, and so do two
-synthetic pages. A new smoke-test section, "scan_clean.py" (in `--quick`), builds a synthetic frame whose only bright
-run is an 18-row band (the box warns, the whole frame is used; with `--min-paper-frac 0` the old box is kept) and a
-page on a desk (its box unchanged, no warning); with the default set to 0 its first check fails. Manual: the Tools
-section's `scan_clean.py` entry.
+Checked: on the three LR9 photos the shadowed one warns (the box is 0.1 % of its 1934x2570
+frame) and now gives a 186 KB JPEG of the whole page; the other two give byte-identical
+PNG and JPEG output to v1.31.0, and so do two synthetic pages. A new smoke-test section,
+"scan_clean.py" (in `--quick`), builds a synthetic frame whose only bright run is an
+18-row band (the box warns, the whole frame is used; with `--min-paper-frac 0` the old box
+is kept) and a page on a desk (its box unchanged, no warning); with the default set to 0
+its first check fails. Manual: the Tools section's `scan_clean.py` entry.
 
 ## v1.31.0 — 2026-11-05
 
-**A built-in `uvvis` plot kind, and the UV-Vis tools behind it.** A UV-Vis spectrum (absorbance against wavelength,
-nm) is `\labplot[kind=uvvis]`: the example kind the manual and `plot-kind-demo.tex` told a report to define itself is
-now in the package, with the same columns (`wavelength`, `absorbance`), `apex` labels (a band's λmax above it,
-an empty name prints the wavelength), a framed box, pgfplots' own major ticks and four minor ticks between them. No
-`xmin`/`xmax` by default (the scan's own ends). **The range is chosen as for IR, with `xmin=`/`xmax=` in the call, and the y
-axis fits what is left in view** (pgfplots ignores the points outside the window): checked on a real 200–700 nm
-scan whose deep-UV end sits at A 4.5–4.9 (the author's guess: an old deuterium lamp); `xmin=350` gives −0.1 to 0.5, not 0 to 5.
-**The window also drops the data outside it** (`restrict x to domain`, ±2 % of the window as margin; one-sided: the open
-side unbounded, 10 nm margin): pgfplots took the y limits from the window but still turned every point outside it into
-a coordinate, and a saturated end more than ~60 times the axis height stops with "Dimension too large" (found by the
-smoke test's new probe, A = 40 below 300 nm with `xmin=350`; the first version of the fix then crashed on `xmin=` alone,
-because the open bound went through pgfmath: now a literal). The probe checks `xmin` alone, `xmin`+`xmax` and none.
+**A built-in `uvvis` plot kind, and the UV-Vis tools behind it.** A UV-Vis spectrum
+(absorbance against wavelength, nm) is `\labplot[kind=uvvis]`: the example kind the manual
+and `plot-kind-demo.tex` told a report to define itself is now in the package, with the
+same columns (`wavelength`, `absorbance`), `apex` labels (a band's λmax above it, an empty
+name prints the wavelength), a framed box, pgfplots' own major ticks and four minor ticks
+between them. No `xmin`/`xmax` by default (the scan's own ends). **The range is chosen as
+for IR, with `xmin=`/`xmax=` in the call, and the y axis fits what is left in view**
+(pgfplots ignores the points outside the window): checked on a real 200–700 nm scan whose
+deep-UV end sits at A 4.5–4.9 (the author's guess: an old deuterium lamp); `xmin=350`
+gives −0.1 to 0.5, not 0 to 5. **The window also drops the data outside it**
+(`restrict x to domain`, ±2 % of the window as margin; one-sided: the open side unbounded,
+10 nm margin): pgfplots took the y limits from the window but still turned every point
+outside it into a coordinate, and a saturated end more than ~60 times the axis height
+stops with "Dimension too large" (found by the smoke test's new probe, A = 40 below 300 nm
+with `xmin=350`; the first version of the fix then crashed on `xmin=` alone, because the
+open bound went through pgfmath: now a literal). The probe checks `xmin` alone,
+`xmin`+`xmax` and none.
 
 **New tools (not in irspec's scope, for now).**
-- `tools/vspd_tool.py` (`.vspd`, one spectrum, LabSolutions UV-Vis): `info`, `convert` (`wavelength,absorbance`,
-  ascending; the file stores float32 doubles, descending), `peaks` (the peak picks made in LabSolutions as a peak list
-  plus the `ymax` that clears the labels, for a window) and `verify` against the instrument's text export.
-  Verified on one file: wavelengths identical, all 101 values equal after the export's 3-decimal rounding (largest raw
-  difference 0.00049); a corrupted export value makes it exit 1. Only Absorbance has been seen.
-- `tools/parse_vqud.py` rewritten to read `Column Configuration` (RowID-keyed, complete) instead of zipping the
-  partial `Column Data` streams by position, which crashed on a new file (24 row IDs, 6 results, 0 standard readings).
-  Also reads `.vqum` (method: wavelength, repeats, slit, formula, unit) and `.vqut` (template) with `info`, writes a
-  `_calibration.csv` (refit K1, K0, r² next to the pair the file stores), detects the wavelength column by name
-  (`WL510.0`, no longer only `WL540.0`) and needs `olefile`. Command line unchanged.
-  **Checked** against all 24 printed rows of the report's PDFs (conc and absorbance: 0 differences) and its printed
-  K1 5.16493, K0 0.0373612, r² 0.99838. **Against the older CHEM341L file:** `standard_summary` byte-identical;
-  `standard_full` differs in one cell (group 15 Rep 1: the old Column Data said 0.106, the record and its double
-  0.10549 say 0.105: a stale cache); the sample tables now have all 24 rows, where the old output showed 6 labelled
-  "only reading stored". In that older file the stored K1/K0 is not a refit of its standards: reported as `DIFFERS`.
+- `tools/vspd_tool.py` (`.vspd`, one spectrum, LabSolutions UV-Vis): `info`, `convert`
+  (`wavelength,absorbance`, ascending; the file stores float32 doubles, descending),
+  `peaks` (the peak picks made in LabSolutions as a peak list plus the `ymax` that clears
+  the labels, for a window) and `verify` against the instrument's text export. Verified on
+  one file: wavelengths identical, all 101 values equal after the export's 3-decimal
+  rounding (largest raw difference 0.00049); a corrupted export value makes it exit 1.
+  Only Absorbance has been seen.
+- `tools/parse_vqud.py` rewritten to read `Column Configuration` (RowID-keyed, complete)
+  instead of zipping the partial `Column Data` streams by position, which crashed on a new
+  file (24 row IDs, 6 results, 0 standard readings). Also reads `.vqum` (method:
+  wavelength, repeats, slit, formula, unit) and `.vqut` (template) with `info`, writes a
+  `_calibration.csv` (refit K1, K0, r² next to the pair the file stores), detects the
+  wavelength column by name (`WL510.0`, no longer only `WL540.0`) and needs `olefile`.
+  Command line unchanged. **Checked** against all 24 printed rows of the report's PDFs
+  (conc and absorbance: 0 differences) and its printed K1 5.16493, K0 0.0373612, r²
+  0.99838. **Against the older CHEM341L file:** `standard_summary` byte-identical;
+  `standard_full` differs in one cell (group 15 Rep 1: the old Column Data said 0.106, the
+  record and its double 0.10549 say 0.105: a stale cache); the sample tables now have all
+  24 rows, where the old output showed 6 labelled "only reading stored". In that older
+  file the stored K1/K0 is not a refit of its standards: reported as `DIFFERS`.
 
-`examples/tex/plot-kind-demo.tex` shows the built-in `uvvis`, a narrowed range, and a new kind (`visible`) defined in
-the file's own preamble; it uses `\raggedbottom`, since the package's `\flushbottom` stretched its first page. Manual: the
-plot-kinds section (new `visible` example and the `uvvis` paragraph) and the Tools section (`parse_vqud.py` rewritten,
-`vspd_tool.py` added); its version line and table were still 1.28.10 and now read 1.31.0 (the body was not re-audited
-between those versions).
+`examples/tex/plot-kind-demo.tex` shows the built-in `uvvis`, a narrowed range, and a new
+kind (`visible`) defined in the file's own preamble; it uses `\raggedbottom`, since the
+package's `\flushbottom` stretched its first page. Manual: the plot-kinds section (new
+`visible` example and the `uvvis` paragraph) and the Tools section (`parse_vqud.py`
+rewritten, `vspd_tool.py` added); its version line and table were still 1.28.10 and now
+read 1.31.0 (the body was not re-audited between those versions).
 
-Checked: `smoke-test.sh` all checks passed (1031 s, full parallel run, nothing cached), including the new uvvis probe
-(full axis, `xmin`+`xmax`, `xmin` alone); irspec's own tests pass (199 OK, 2 skipped) with the regenerated excerpt.
-Not covered: `vspd_tool.py` (no `.vspd` fixture: no OLE writer here), `kind=uvvis` in `\labstack`/overlay, `%T` files.
+Checked: `smoke-test.sh` all checks passed (1031 s, full parallel run, nothing cached),
+including the new uvvis probe (full axis, `xmin`+`xmax`, `xmin` alone); irspec's own tests
+pass (199 OK, 2 skipped) with the regenerated excerpt. Not covered: `vspd_tool.py` (no
+`.vspd` fixture: no OLE writer here), `kind=uvvis` in `\labstack`/overlay, `%T` files.
 
 ## v1.30.6 — 2026-11-04
 
-**lua-ul is loaded with `[soul]`.** Under LuaLaTeX the package loaded `lua-ul` bare, before Pandoc's own
-`\usepackage[soul]{lua-ul}` (strikethrough, underline) and before pdfmd's highlight header, which loads it the
-same way, so any document using those stopped with "Option clash for package lua-ul". Now the first load carries
-`[soul]` too (`\ul`, `\st`, `\hl` are only aliases of lua-ul's own commands; nothing else changes).
+**lua-ul is loaded with `[soul]`.** Under LuaLaTeX the package loaded `lua-ul` bare,
+before Pandoc's own `\usepackage[soul]{lua-ul}` (strikethrough, underline) and before
+pdfmd's highlight header, which loads it the same way, so any document using those stopped
+with "Option clash for package lua-ul". Now the first load carries `[soul]` too (`\ul`,
+`\st`, `\hl` are only aliases of lua-ul's own commands; nothing else changes).
 
-Checked: `pdfmd examples/tex/markdown-authoring-demo` builds with lualatex (it failed with the clash before).
+Checked: `pdfmd examples/tex/markdown-authoring-demo` builds with lualatex (it failed with
+the clash before).
 
 ## v1.30.5 — 2026-11-02
 
@@ -1013,275 +1089,718 @@ number stays exactly where it was.
   Bodoni head).
 
 ## v1.30.2 — 2026-11-02
-`biochem`: the term boundaries from the registrar's calendars, and the head and page number as the author sees them in the Word reports. 1.30.0 to 1.30.2 are one uncommitted piece of work; this entry supersedes the head font, page-number and term lines of v1.30.1 below.
+`biochem`: the term boundaries from the registrar's calendars, and the head and page
+number as the author sees them in the Word reports. 1.30.0 to 1.30.2 are one uncommitted
+piece of work; this entry supersedes the head font, page-number and term lines of v1.30.1
+below.
 
-- **Term boundaries, from data.** v1.30.1 had guessed them (January to May Spring, June and July Summer, August to December Fall), which is wrong: Summer starts on May 31 2027 and Fall on August 17 2026. Read from `registrar.nu.edu.kz` ("UG and GR Academic Calendar" PDFs of 2024-25, 2025-26 and 2026-27), the middle of each break (end of the final exams to the first day of classes): Fall to Spring December 24, 27, 26 (gaps of 40, 32, 32 days), Spring to Summer May 21, 20, 18 (23 to 25 days), Summer to Fall August 6, 5 (24 days; only two Summer to Fall gaps were available, AY 2026-27's is not published yet). Rule: Fall August 5 to December 25, Spring December 26 to May 19 (December 26 to 31 are the Spring of the next year), Summer May 20 to August 4. The calendar moves by days a year and each break is three to five weeks wide, so the midpoint holds; the source URLs and the arithmetic are in the comment above `\LabBiochemTerm`. The first date of a list decides. Built for the seven days either side of the three boundaries: all correct.
-- **Head font.** Algerian, bold and slanted (what Labs 2 and 3 have and the author has seen most often), else the body font in bold italic small capitals. The fallback uses `\addfontfeature{Letters=SmallCaps}`, not `\scshape`: NFSS has one shape axis, so `\scshape` replaced `\itshape` and gave an upright head in a body font without a small-capitals face (found with `mainfont: Times New Roman`). Bodoni 72 Smallcaps (Lab 1) is no longer in the chain; `headfont: Bodoni 72 Smallcaps` still gives it. A font without a bold or italic face gets a synthetic one (`AutoFakeBold`, `AutoFakeSlant`), as Word does.
-- **Page number.** Word's footer, from page 2: a grey #808080 rule 2.25 pt thick across the text width, a vertical bar of the same grey 0.68 in from the left margin, and the number right-aligned against it in bold sans 16 pt, Word blue #4472C4. Measured on the Lab 3 and Lab 1 PDFs (rule 0.96 to 0.93 in above the edge, bar x 1.43 to 1.46 in, 0.25 in tall) and reproduced to the hundredth of an inch on a test page. Lab 1 has the same rule and bar with a plain black 11 pt number; Lab 3's was followed, the one the author pointed to. The kit sets `footskip=23pt`.
-- **Checked.** `dependencies/smoke-test.sh --quick` passed (99 ok, 0 FAIL, 331 s); the full run was not run. The Lab 4 report builds (3 A4 pages with `mainfont: Times New Roman`) and was looked at; the term rule was built for seven dates around the three boundaries.
+- **Term boundaries, from data.** v1.30.1 had guessed them (January to May Spring, June
+  and July Summer, August to December Fall), which is wrong: Summer starts on May 31 2027
+  and Fall on August 17 2026. Read from `registrar.nu.edu.kz` ("UG and GR Academic
+  Calendar" PDFs of 2024-25, 2025-26 and 2026-27), the middle of each break (end of the
+  final exams to the first day of classes): Fall to Spring December 24, 27, 26 (gaps of
+  40, 32, 32 days), Spring to Summer May 21, 20, 18 (23 to 25 days), Summer to Fall August
+  6, 5 (24 days; only two Summer to Fall gaps were available, AY 2026-27's is not
+  published yet). Rule: Fall August 5 to December 25, Spring December 26 to May 19
+  (December 26 to 31 are the Spring of the next year), Summer May 20 to August 4. The
+  calendar moves by days a year and each break is three to five weeks wide, so the
+  midpoint holds; the source URLs and the arithmetic are in the comment above
+  `\LabBiochemTerm`. The first date of a list decides. Built for the seven days either
+  side of the three boundaries: all correct.
+- **Head font.** Algerian, bold and slanted (what Labs 2 and 3 have and the author has
+  seen most often), else the body font in bold italic small capitals. The fallback uses
+  `\addfontfeature{Letters=SmallCaps}`, not `\scshape`: NFSS has one shape axis, so
+  `\scshape` replaced `\itshape` and gave an upright head in a body font without a
+  small-capitals face (found with `mainfont: Times New Roman`). Bodoni 72 Smallcaps (Lab 1)
+  is no longer in the chain; `headfont: Bodoni 72 Smallcaps` still gives it. A font
+  without a bold or italic face gets a synthetic one (`AutoFakeBold`, `AutoFakeSlant`), as
+  Word does.
+- **Page number.** Word's footer, from page 2: a grey #808080 rule 2.25 pt thick across
+  the text width, a vertical bar of the same grey 0.68 in from the left margin, and the
+  number right-aligned against it in bold sans 16 pt, Word blue #4472C4. Measured on the
+  Lab 3 and Lab 1 PDFs (rule 0.96 to 0.93 in above the edge, bar x 1.43 to 1.46 in, 0.25
+  in tall) and reproduced to the hundredth of an inch on a test page. Lab 1 has the same
+  rule and bar with a plain black 11 pt number; Lab 3's was followed, the one the author
+  pointed to. The kit sets `footskip=23pt`.
+- **Checked.** `dependencies/smoke-test.sh --quick` passed (99 ok, 0 FAIL, 331 s); the
+  full run was not run. The Lab 4 report builds (3 A4 pages with
+  `mainfont: Times New Roman`) and was looked at; the term rule was built for seven dates
+  around the three boundaries.
 
 ## v1.30.1 — 2026-11-02
-`biochem` is closer to the Word forms: tables, colours, head, page number, term. Found by the author laying the first build beside the Word PDF of Lab 2. 1.30.0 was never committed or pushed, so both entries ship together.
+`biochem` is closer to the Word forms: tables, colours, head, page number, term. Found by
+the author laying the first build beside the Word PDF of Lab 2. 1.30.0 was never committed
+or pushed, so both entries ship together.
 
-- **Tables: grid, roomier.** The kit's `biochem` mode carries `metadata: {tablestyle: grid}` (a per-mode default of the kit; no new metadata file), so a markdown table is a ruled grid with the caption below, as on the Word forms and in genchem. The cell padding is new and settable: `\LabGridFont`, `\LabGridColsep`, `\LabGridStretch`, keys `gridfont`, `gridcolsep`, `gridstretch` of `\labsetup`. genchem keeps `\footnotesize`, 3 pt, 1.15; biochem is `\small`, 6 pt, 1.5 (the Word rows are 0.42 in apart on 13 pt text, hand-sized; this is roomier than genchem, not a copy). `nulabreport.lua` writes `\tabcolsep=\LabGridColsep` before it measures the columns; it used to write a literal `3pt`, which is the same for every course but biochem.
-- **Colours.** `biochem` takes the `word` scheme that genchem already used (`\Lab@genchemschemetrue`): citations and cross-references are plain black, an address is Word-blue and underlined. Before, they were `nuirred`. The reference list is the same list as genchem's (APA 7 entries, numbered, hanging 0.5 in), now with those colours; nothing else about it differs between the two modes.
-- **Running head.** 14 pt, flush right, in the first installed of Algerian (Labs 2 and 3) and Bodoni 72 Smallcaps (Lab 1, ships with macOS), else italic small capitals of the body font; `headfont: Name` or `\labsetup{headfont=Name}` overrides it. The term is no longer a fixed string: `term:` if given, else Spring, Summer or Fall and the year from the first date in `performed:`, else from `date:` (January to May Spring, June and July Summer, August to December Fall; `\Lab@termfrom`, which reuses the date parser, so every date form it knows works). A date it cannot read gives a package warning and a head without a term. Note: Lab 1 and Lab 3's own heads say "2026" on page 1 and "2024" from page 2, an unedited header in the Word file; the package prints one term on every page.
-- **Page number.** Bottom left, 0.5 in inside the margin, sans 11 pt, none on page 1, as in all three Word reports (Arial 11 pt in Lab 1, bold 16 pt in an accent bar in Lab 3, so the bar is not copied). It was centred and on every page.
-- **Not changed.** The font (the author's call: `mainfont:`), the house headings, and the title being the report's own rather than "Lab report".
+- **Tables: grid, roomier.** The kit's `biochem` mode carries
+  `metadata: {tablestyle: grid}` (a per-mode default of the kit; no new metadata file), so
+  a markdown table is a ruled grid with the caption below, as on the Word forms and in
+  genchem. The cell padding is new and settable: `\LabGridFont`, `\LabGridColsep`,
+  `\LabGridStretch`, keys `gridfont`, `gridcolsep`, `gridstretch` of `\labsetup`. genchem
+  keeps `\footnotesize`, 3 pt, 1.15; biochem is `\small`, 6 pt, 1.5 (the Word rows are
+  0.42 in apart on 13 pt text, hand-sized; this is roomier than genchem, not a copy).
+  `nulabreport.lua` writes `\tabcolsep=\LabGridColsep` before it measures the columns; it
+  used to write a literal `3pt`, which is the same for every course but biochem.
+- **Colours.** `biochem` takes the `word` scheme that genchem already used
+  (`\Lab@genchemschemetrue`): citations and cross-references are plain black, an address
+  is Word-blue and underlined. Before, they were `nuirred`. The reference list is the same
+  list as genchem's (APA 7 entries, numbered, hanging 0.5 in), now with those colours;
+  nothing else about it differs between the two modes.
+- **Running head.** 14 pt, flush right, in the first installed of Algerian (Labs 2 and 3)
+  and Bodoni 72 Smallcaps (Lab 1, ships with macOS), else italic small capitals of the
+  body font; `headfont: Name` or `\labsetup{headfont=Name}` overrides it. The term is no
+  longer a fixed string: `term:` if given, else Spring, Summer or Fall and the year from
+  the first date in `performed:`, else from `date:` (January to May Spring, June and July
+  Summer, August to December Fall; `\Lab@termfrom`, which reuses the date parser, so every
+  date form it knows works). A date it cannot read gives a package warning and a head
+  without a term. Note: Lab 1 and Lab 3's own heads say "2026" on page 1 and "2024" from
+  page 2, an unedited header in the Word file; the package prints one term on every page.
+- **Page number.** Bottom left, 0.5 in inside the margin, sans 11 pt, none on page 1, as
+  in all three Word reports (Arial 11 pt in Lab 1, bold 16 pt in an accent bar in Lab 3,
+  so the bar is not copied). It was centred and on every page.
+- **Not changed.** The font (the author's call: `mainfont:`), the house headings, and the
+  title being the report's own rather than "Lab report".
 - **irspec** `irspec-ir.sty` header regenerated again (not committed).
-- **Checked.** `dependencies/smoke-test.sh --quick` passed (99 ok, 0 FAIL, 317 s); the full run (parts, templates and snippets, plot cache) was not run. The Lab 4 report builds to 4 A4 pages and was looked at; the term rule was built for six `performed:`/`date:`/`term:` cases.
+- **Checked.** `dependencies/smoke-test.sh --quick` passed (99 ok, 0 FAIL, 317 s); the
+  full run (parts, templates and snippets, plot cache) was not run. The Lab 4 report
+  builds to 4 A4 pages and was looked at; the term rule was built for six
+  `performed:`/`date:`/`term:` cases.
 
 ## v1.30.0 — 2026-11-02
-The `biochem` option is a real layout: the CHEM341L report form. Before, `biochem` only changed the footer strapline, which a biochemistry report does not print at all (the course has no letterhead; see below).
+The `biochem` option is a real layout: the CHEM341L report form. Before, `biochem` only
+changed the footer strapline, which a biochemistry report does not print at all (the
+course has no letterhead; see below).
 
-- **What the Word reports look like** (CHEM341L Lab 1, 2 and 3 of Fall 2026, read from their PDFs, 2026-11-02): "CHEM341L Fall 2026" in small capitals at the top right; a centred bold underlined title; one line with `Name: ...` at the left margin and `ID: ...` from 63 % of the text width (pdfplumber: 0.636 on Lab 1, 0.632 on Labs 2 and 3); a rule 0.084 to 0.092 in under that line; 0.75 in side margins; 13 pt Times New Roman, an 18 pt title and a 14 pt head; then the answers. No logo, no footer badge, no separate title page. Lab 3's page 2 has a plain page number.
-- **New** (`nulabreport.sty`): `\ifLab@biochem`, set by the `biochem` option. It (1) selects the page style `labbiochem` (running head 14 pt, flush right, `course` or CHEM341L, then `term`; centred page number; a plain LaTeX page style, not the eso-pic overlay), (2) switches the furniture overlay off, as `prelab` does, (3) uses `\LabBiochemTitleBlock` as `\maketitle` and (4) sets `secnumbers=none`, because the report numbers its own headings in the markdown ("1. Introduction", "3.1 ..."); the house heading style is otherwise unchanged (bold, upper case, 12 pt).
-- **Front matter.** `studentid:` (alias `id:`) fills `\LabStudentID`, `term:` fills `\LabTerm`; both are in `nulabreport-pdfmd.yaml`. A missing student ID gives a package warning, since the form has the field. `performed:` prints a "Date performed" line under the rule and is otherwise left out. pandoc glues `subtitle:` onto the title with a `\par`; the title block cuts it there so that only the title is underlined and the subtitle follows centred, not underlined.
-- **Kit.** `nulabreport.kit` gains the mode `biochem` (aliases 341, chem341, chem341l; defaults `metadata.yaml`, with `\geometry{left=0.75in,right=0.75in,bottom=1in}` from the kit (the Word forms' margins; no footer badge to leave room for), `metadata.yaml` otherwise, since the Word forms disagree on page size: Lab 1 is Letter, Labs 2 and 3 are A4, and the package's A4 is kept). Choose it with `pdfmd-options: {kit: nulabreport:biochem}` in the front matter or `pdfmd --kit nulabreport:biochem`.
-- **`nulab.bib`** (user data, no version bump of its own): seven sources for the CHEM341L Lab 4 report (`chem341l-manual-lab4`, `thermo-purelink-quick-plasmid-qrc`, `thermo-t042-nanodrop-ratios`, `wilfinger1997`, `birnboim1979`, `cshp-te-buffer-2025`, `neb-a260-a230-faq`). The report's hand-typed `[1]` ... `[7]` became `[@key]` citations and its reference list a `::: {#refs}` block. citeproc numbers by first appearance, so the numbers differ from the hand-typed ones (the Birnboim and Doly paper, typed as 5, is 2).
-- **First build looked wrong to the author** (2026-11-02, next to Lab 2's PDF) and the cause was measured, not guessed: the rule was 0.33 in under the Name line instead of 0.09 and `Date performed` sat below it, the head was 12 pt, the ID at 0.62 and the margins 1 in. All four are fixed above. Still different on purpose: the font (STIX Two, Word has Times New Roman, 13 pt), the house upper-case bold headings (the Word forms use sentence-case bold lines such as "I- Physical properties:"), and a specific title (the forms print "Lab report" alone).
-- **The student ID in examples.** The first version of this entry put a real student ID in the `.sty` comment and the manual's example; both now read `20XXXXXXX`. Never use a real ID as an example value.
-- **Checked** on the Mac, `pdfmd --no-cache` (lualatex): the Lab 4 report builds to 4 A4 pages; the head, the underlined title, the Name/ID line and the references render as intended (looked at at 80 dpi; not compared pixel by pixel with the Word PDFs, which are Word's own layout and font, Times New Roman). `dependencies/smoke-test.sh --quick` passed (99 ok, 0 FAIL, 361 s). The full run, with the three slow sections (parts mode, templates and snippets, plot cache), was not run.
-- **Not done.** `templates/CHEM341L/` (CHEM341L issues a different form per report; one real report now exists, Lab 4, but its sections are the manual's list for that one lab). A calibration-curve plot kind (`docs/TODO.md`). The manual's `.tex` has the new `biochem` row and paragraph; its PDF was not rebuilt.
-- **irspec.** The fallback style excerpt `irspec-ir.sty` was regenerated for the new version (header only, 3 lines); that change is in `~/dev/py/irspec` and is not committed.
+- **What the Word reports look like** (CHEM341L Lab 1, 2 and 3 of Fall 2026, read from
+  their PDFs, 2026-11-02): "CHEM341L Fall 2026" in small capitals at the top right; a
+  centred bold underlined title; one line with `Name: ...` at the left margin and
+  `ID: ...` from 63 % of the text width (pdfplumber: 0.636 on Lab 1, 0.632 on Labs 2 and
+  3); a rule 0.084 to 0.092 in under that line; 0.75 in side margins; 13 pt Times New
+  Roman, an 18 pt title and a 14 pt head; then the answers. No logo, no footer badge, no
+  separate title page. Lab 3's page 2 has a plain page number.
+- **New** (`nulabreport.sty`): `\ifLab@biochem`, set by the `biochem` option. It (1)
+  selects the page style `labbiochem` (running head 14 pt, flush right, `course` or
+  CHEM341L, then `term`; centred page number; a plain LaTeX page style, not the eso-pic
+  overlay), (2) switches the furniture overlay off, as `prelab` does, (3) uses
+  `\LabBiochemTitleBlock` as `\maketitle` and (4) sets `secnumbers=none`, because the
+  report numbers its own headings in the markdown ("1. Introduction", "3.1 ..."); the
+  house heading style is otherwise unchanged (bold, upper case, 12 pt).
+- **Front matter.** `studentid:` (alias `id:`) fills `\LabStudentID`, `term:` fills
+  `\LabTerm`; both are in `nulabreport-pdfmd.yaml`. A missing student ID gives a package
+  warning, since the form has the field. `performed:` prints a "Date performed" line under
+  the rule and is otherwise left out. pandoc glues `subtitle:` onto the title with a
+  `\par`; the title block cuts it there so that only the title is underlined and the
+  subtitle follows centred, not underlined.
+- **Kit.** `nulabreport.kit` gains the mode `biochem` (aliases 341, chem341, chem341l;
+  defaults `metadata.yaml`, with `\geometry{left=0.75in,right=0.75in,bottom=1in}` from the
+  kit (the Word forms' margins; no footer badge to leave room for), `metadata.yaml`
+  otherwise, since the Word forms disagree on page size: Lab 1 is Letter, Labs 2 and 3 are
+  A4, and the package's A4 is kept). Choose it with
+  `pdfmd-options: {kit: nulabreport:biochem}` in the front matter or
+  `pdfmd --kit nulabreport:biochem`.
+- **`nulab.bib`** (user data, no version bump of its own): seven sources for the CHEM341L
+  Lab 4 report (`chem341l-manual-lab4`, `thermo-purelink-quick-plasmid-qrc`,
+  `thermo-t042-nanodrop-ratios`, `wilfinger1997`, `birnboim1979`, `cshp-te-buffer-2025`,
+  `neb-a260-a230-faq`). The report's hand-typed `[1]` ... `[7]` became `[@key]` citations
+  and its reference list a `::: {#refs}` block. citeproc numbers by first appearance, so
+  the numbers differ from the hand-typed ones (the Birnboim and Doly paper, typed as 5, is
+  2).
+- **First build looked wrong to the author** (2026-11-02, next to Lab 2's PDF) and the
+  cause was measured, not guessed: the rule was 0.33 in under the Name line instead of
+  0.09 and `Date performed` sat below it, the head was 12 pt, the ID at 0.62 and the
+  margins 1 in. All four are fixed above. Still different on purpose: the font (STIX Two,
+  Word has Times New Roman, 13 pt), the house upper-case bold headings (the Word forms use
+  sentence-case bold lines such as "I- Physical properties:"), and a specific title (the
+  forms print "Lab report" alone).
+- **The student ID in examples.** The first version of this entry put a real student ID in
+  the `.sty` comment and the manual's example; both now read `20XXXXXXX`. Never use a real
+  ID as an example value.
+- **Checked** on the Mac, `pdfmd --no-cache` (lualatex): the Lab 4 report builds to 4 A4
+  pages; the head, the underlined title, the Name/ID line and the references render as
+  intended (looked at at 80 dpi; not compared pixel by pixel with the Word PDFs, which are
+  Word's own layout and font, Times New Roman). `dependencies/smoke-test.sh --quick`
+  passed (99 ok, 0 FAIL, 361 s). The full run, with the three slow sections (parts mode,
+  templates and snippets, plot cache), was not run.
+- **Not done.** `templates/CHEM341L/` (CHEM341L issues a different form per report; one
+  real report now exists, Lab 4, but its sections are the manual's list for that one lab).
+  A calibration-curve plot kind (`docs/TODO.md`). The manual's `.tex` has the new
+  `biochem` row and paragraph; its PDF was not rebuilt.
+- **irspec.** The fallback style excerpt `irspec-ir.sty` was regenerated for the new
+  version (header only, 3 lines); that change is in `~/dev/py/irspec` and is not
+  committed.
 
 ## v1.29.2 — 2026-10-31
-Tables inside `multicols` follow `tablestyle`. v1.29.1 wrote them with booktabs rules and the caption above whatever the style was, so in a `genchem` or `qca` report (`tablestyle: grid`) the tables beside them were fully ruled and these were not.
+Tables inside `multicols` follow `tablestyle`. v1.29.1 wrote them with booktabs rules and
+the caption above whatever the style was, so in a `genchem` or `qca` report
+(`tablestyle: grid`) the tables beside them were fully ruled and these were not.
 
-- **Fix** (`nulabreport.lua`): `table_flat` reads `table_style`. Under `grid` it uses `|` column fences, `\hline` above and after every row, the caption below by `\captionof` and `\tabcolsep` 2 pt (3 pt fills more than a column of three narrow columns); otherwise nothing changes. The tabular now starts with `\noindent`, so a grid table is not pushed right by the paragraph indent into the next column.
-- **Checked** on the Mac with CHEM220L LR6's three tables (37, 26 and 31 rows) in `multicols{3}` under the `qca` kit: each is ruled, aligned to its column, with the caption below, numbered Table 1 to 3. The booktabs path was checked by the smoke test only (the LaTeX it writes), not by eye.
+- **Fix** (`nulabreport.lua`): `table_flat` reads `table_style`. Under `grid` it uses `|`
+  column fences, `\hline` above and after every row, the caption below by `\captionof` and
+  `\tabcolsep` 2 pt (3 pt fills more than a column of three narrow columns); otherwise
+  nothing changes. The tabular now starts with `\noindent`, so a grid table is not pushed
+  right by the paragraph indent into the next column.
+- **Checked** on the Mac with CHEM220L LR6's three tables (37, 26 and 31 rows) in
+  `multicols{3}` under the `qca` kit: each is ruled, aligned to its column, with the
+  caption below, numbered Table 1 to 3. The booktabs path was checked by the smoke test
+  only (the LaTeX it writes), not by eye.
 
 ## v1.29.1 — 2026-10-31
-Tables inside `multicols` build. A markdown or pdfmd `.csv` table between a raw `\begin{multicols}{N}` and its `\end{multicols}` used to stop the build with `Package longtable Error: longtable not in 1-column mode`, because every table is a `longtable`. Found with CHEM220L LR6, where the three titration tables (26 to 37 rows) are set side by side.
+Tables inside `multicols` build. A markdown or pdfmd `.csv` table between a raw
+`\begin{multicols}{N}` and its `\end{multicols}` used to stop the build with
+`Package longtable Error: longtable not in 1-column mode`, because every table is a
+`longtable`. Found with CHEM220L LR6, where the three titration tables (26 to 37 rows) are
+set side by side.
 
-- **Fix** (`nulabreport.lua`): `MarkMulticols` (a `Pandoc` pass before `Table`) marks every table between the two raw blocks, descending into Divs (a pdfmd `.csv` block is one), and `Table()` writes a marked table with `table_flat`: a plain `tabular` (booktabs rules, `\footnotesize`, `\tabcolsep` 3 pt), the caption above it by `\captionof{table}`, widths taken from `\linewidth` (the column). The caption carries the `\label`, so `\cref{tbl:id}` and the numbering (Table 1, 2, 3 in the columns, the next ordinary table 4) work as before. Tables outside multicols are unchanged.
-- **How to write it.** The begin and the end each in their own `{=latex}` fence (a bare `\begin{multicols}` makes pandoc stop reading markdown inside it), and `\columnbreak` in a fence between the tables.
-- **Checked** on the Mac with three 37, 26 and 31-row CSV tables in `multicols{3}`: they build, one per column, the first two whole on one page, `\cref` resolves to the right numbers, and a pipe table after the block is still a `longtable`. A new smoke-test section reads the LaTeX the filter writes.
-- **Not checked.** A table wider than its column (it protrudes: a 4th "Note" column did in the test; leave it out or shorten it). Page breaks inside such a table do not happen, which does not matter while a table fits a column. Word and HTML output (`Table()` returns nothing for them, the raw blocks are dropped); pdfmd's office filter was not tried.
+- **Fix** (`nulabreport.lua`): `MarkMulticols` (a `Pandoc` pass before `Table`) marks
+  every table between the two raw blocks, descending into Divs (a pdfmd `.csv` block is
+  one), and `Table()` writes a marked table with `table_flat`: a plain `tabular` (booktabs
+  rules, `\footnotesize`, `\tabcolsep` 3 pt), the caption above it by `\captionof{table}`,
+  widths taken from `\linewidth` (the column). The caption carries the `\label`, so
+  `\cref{tbl:id}` and the numbering (Table 1, 2, 3 in the columns, the next ordinary table 4)
+  work as before. Tables outside multicols are unchanged.
+- **How to write it.** The begin and the end each in their own `{=latex}` fence (a bare
+  `\begin{multicols}` makes pandoc stop reading markdown inside it), and `\columnbreak` in
+  a fence between the tables.
+- **Checked** on the Mac with three 37, 26 and 31-row CSV tables in `multicols{3}`: they
+  build, one per column, the first two whole on one page, `\cref` resolves to the right
+  numbers, and a pipe table after the block is still a `longtable`. A new smoke-test
+  section reads the LaTeX the filter writes.
+- **Not checked.** A table wider than its column (it protrudes: a 4th "Note" column did in
+  the test; leave it out or shorten it). Page breaks inside such a table do not happen,
+  which does not matter while a table fits a column. Word and HTML output (`Table()`
+  returns nothing for them, the raw blocks are dropped); pdfmd's office filter was not
+  tried.
 
 ## v1.29.0 — 2026-10-31
-`nulabreport.kit`: the package is a pdfmd kit (pdfmd 3.31.34 or newer; `pdfmd --kits nulabreport` lists and checks it). Four modes: `genchem` (aliases 101, 102), `qca` (220), `orgchem` (211, 212, with the title page and `\labsetup{chembleed=0.35in}`, as `templates/CHEM212L/preamble.tex`) and `prelab` (the pre-lab checklist: the `prelab` option and `prelab-metadata.yaml`, so such a document needs only a `title:`). A mode names a package option and a metadata file of this folder (`genchem-metadata.yaml` for genchem and qca, `metadata.yaml` for orgchem), so the kit holds no copy that could drift from the generated file; the version comes from the `.sty` and the macro keys stay in `nulabreport-pdfmd.yaml`. With `options: {kit: nulabreport:qca}` in a course folder's `.pdfmd/config.yaml` a report needs no `metadata/` folder and no `preamble.tex`; a folder that has them builds as before. The kit adds `\input{chemicals}` and the filter, and an attached source carries the `.sty`, the `-pdfmd.yaml`, `chemicals.tex` and `assets/`, so a restored report rebuilds with no kit. `nulabreport.kit` is in the smoke test's hash (`ROOT_FILES`, `CORE`); `scripts/pack.py` packs it with the core files. README and CLAUDE.md §4 name it.
+`nulabreport.kit`: the package is a pdfmd kit (pdfmd 3.31.34 or newer;
+`pdfmd --kits nulabreport` lists and checks it). Four modes: `genchem` (aliases 101, 102),
+`qca` (220), `orgchem` (211, 212, with the title page and `\labsetup{chembleed=0.35in}`,
+as `templates/CHEM212L/preamble.tex`) and `prelab` (the pre-lab checklist: the `prelab`
+option and `prelab-metadata.yaml`, so such a document needs only a `title:`). A mode names
+a package option and a metadata file of this folder (`genchem-metadata.yaml` for genchem
+and qca, `metadata.yaml` for orgchem), so the kit holds no copy that could drift from the
+generated file; the version comes from the `.sty` and the macro keys stay in
+`nulabreport-pdfmd.yaml`. With `options: {kit: nulabreport:qca}` in a course folder's
+`.pdfmd/config.yaml` a report needs no `metadata/` folder and no `preamble.tex`; a folder
+that has them builds as before. The kit adds `\input{chemicals}` and the filter, and an
+attached source carries the `.sty`, the `-pdfmd.yaml`, `chemicals.tex` and `assets/`, so a
+restored report rebuilds with no kit. `nulabreport.kit` is in the smoke test's hash
+(`ROOT_FILES`, `CORE`); `scripts/pack.py` packs it with the core files. README and
+CLAUDE.md §4 name it.
 
 ## v1.28.30 — 2026-10-31
-`steelblue` (#4682B4) and `firebrick` (#B22222) are defined, with R's own names and values, so a chemfig or TikZ figure can use the colours of the report's R plots (`\color{steelblue}`) without a `\definecolor` in the figure block. Only these two; others are added when a figure needs them. `xcolor` is still loaded without `svgnames`.
+`steelblue` (#4682B4) and `firebrick` (#B22222) are defined, with R's own names and
+values, so a chemfig or TikZ figure can use the colours of the report's R plots
+(`\color{steelblue}`) without a `\definecolor` in the figure block. Only these two; others
+are added when a figure needs them. `xcolor` is still loaded without `svgnames`.
 
 ## v1.28.29 — 2026-10-31
-A plot placed `[H]` right after a float that is waiting for a page no longer overflows the page. Found while comparing `LR_sample_plots` on Windows and on the Mac, where it looked the same: page 5 had the titration plot's x-axis label and its caption printed over the footer ("Department of VolumeChemistry,ofSchooltitrantof ..."), and page 6 held only the "REFERENCES" heading.
+A plot placed `[H]` right after a float that is waiting for a page no longer overflows the
+page. Found while comparing `LR_sample_plots` on Windows and on the Mac, where it looked
+the same: page 5 had the titration plot's x-axis label and its caption printed over the
+footer ("Department of VolumeChemistry,ofSchooltitrantof ..."), and page 6 held only the
+"REFERENCES" heading.
 
-- **Cause.** The two-run chromatogram stack (a `[t]` float) did not fit at the foot of page 4 and was carried to the top of page 5, which cut that page's room from 688 pt to 260 pt. The section heading and the `[H]` plot after it (323 pt) are one block LaTeX will not split, and sat at the top of that page, so there was no break to take: `Overfull \vbox (53.26pt too high)`. The empty "REFERENCES" page was the same overflow pushing the last heading over.
-- **Fix** (`\Lab@placeplot`, used by `\labplot` and everything built on it): an `[H]` figure becomes `[t]`, with a package warning, only when a float is waiting, the figure does not fit what is left of the current page, and it would not fit at the top of the next page behind the floats that page takes from the queue (stopped at the first one over the `\topfraction`/`1 - \textfraction` cap). Otherwise `[H]` is as before, so nothing changes in a report without a waiting float, in landscape, or where the plot fits. `[none]` is still the way to keep a plot at one spot.
-- **Cost, stated.** The demoted plot waits behind the stacks, so its heading can end up pages before it (in `LR_sample_plots`, "V. A BUILT-IN PLOT KIND" stands on page 3 and Figure 8 on page 6). An overflowing page is the worse of the two. Keeping the heading with the plot would need a hook in the section headings; not done.
-- **Not measured, estimated.** The plot's height is read from the call's `height=` (default 9.5 cm) plus the axis label and two caption lines. Drawing the plot into a box to measure it changes where the waiting floats land (Figure 5 came out before Figure 4 in the fixture), so it is not done. A stack's height is not read this way, so a stack is under-estimated, which leaves the old `[H]` behaviour.
-- **Checked** on the Mac with the fixture: no overfull box, figure order unchanged (1 to 8), 6 pages, one warning (Figure 8). Not checked: a real report with waiting floats; Windows.
+- **Cause.** The two-run chromatogram stack (a `[t]` float) did not fit at the foot of
+  page 4 and was carried to the top of page 5, which cut that page's room from 688 pt to
+  260 pt. The section heading and the `[H]` plot after it (323 pt) are one block LaTeX
+  will not split, and sat at the top of that page, so there was no break to take:
+  `Overfull \vbox (53.26pt too high)`. The empty "REFERENCES" page was the same overflow
+  pushing the last heading over.
+- **Fix** (`\Lab@placeplot`, used by `\labplot` and everything built on it): an `[H]`
+  figure becomes `[t]`, with a package warning, only when a float is waiting, the figure
+  does not fit what is left of the current page, and it would not fit at the top of the
+  next page behind the floats that page takes from the queue (stopped at the first one
+  over the `\topfraction`/`1 - \textfraction` cap). Otherwise `[H]` is as before, so
+  nothing changes in a report without a waiting float, in landscape, or where the plot
+  fits. `[none]` is still the way to keep a plot at one spot.
+- **Cost, stated.** The demoted plot waits behind the stacks, so its heading can end up
+  pages before it (in `LR_sample_plots`, "V. A BUILT-IN PLOT KIND" stands on page 3 and
+  Figure 8 on page 6). An overflowing page is the worse of the two. Keeping the heading
+  with the plot would need a hook in the section headings; not done.
+- **Not measured, estimated.** The plot's height is read from the call's `height=`
+  (default 9.5 cm) plus the axis label and two caption lines. Drawing the plot into a box
+  to measure it changes where the waiting floats land (Figure 5 came out before Figure 4
+  in the fixture), so it is not done. A stack's height is not read this way, so a stack is
+  under-estimated, which leaves the old `[H]` behaviour.
+- **Checked** on the Mac with the fixture: no overfull box, figure order unchanged (1 to
+  8), 6 pages, one warning (Figure 8). Not checked: a real report with waiting floats;
+  Windows.
 
 ## v1.28.28 — 2026-10-30
-The smoke test finds fonts on Windows. It asked `fc-list`, which Windows does not have, so it concluded that STIX Two and JetBrains Mono were missing and tested with TeX Gyre Termes instead. No change to any report, and none on macOS or Linux, where `fc-list` exists and is asked as before (`fc-list : family`).
+The smoke test finds fonts on Windows. It asked `fc-list`, which Windows does not have, so
+it concluded that STIX Two and JetBrains Mono were missing and tested with TeX Gyre Termes
+instead. No change to any report, and none on macOS or Linux, where `fc-list` exists and
+is asked as before (`fc-list : family`).
 
-- **`have_font FAMILY`** (`dependencies/smoke-test.sh`) replaces the five `fc-list | grep` checks and the two captured font lists. Only when `fc-list` is missing does it ask LuaTeX's own font database (`luaotfload-tool --find`), which is what the builds use. A family found there is a family the builds can load.
-- **On Windows the test now runs with the house fonts**, not the fallback. The markdown/plain-LaTeX parity check, which needs STIX Two Text and JetBrains Mono and was skipped before, now runs and passes. No other check changed its result: 110 ok and the same 2 FAIL as before (`irspec-ir.sty` out of date; parts mode, which needs symlinks).
-- Checked on Windows 11 (full run on a tree with this change and v1.28.26; this branch itself was not run whole, as it has no symlinks to run parts mode with). **Not checked:** macOS, Linux (the `fc-list` branch is the old one, but I have not run it).
+- **`have_font FAMILY`** (`dependencies/smoke-test.sh`) replaces the five `fc-list | grep`
+  checks and the two captured font lists. Only when `fc-list` is missing does it ask
+  LuaTeX's own font database (`luaotfload-tool --find`), which is what the builds use. A
+  family found there is a family the builds can load.
+- **On Windows the test now runs with the house fonts**, not the fallback. The
+  markdown/plain-LaTeX parity check, which needs STIX Two Text and JetBrains Mono and was
+  skipped before, now runs and passes. No other check changed its result: 110 ok and the
+  same 2 FAIL as before (`irspec-ir.sty` out of date; parts mode, which needs symlinks).
+- Checked on Windows 11 (full run on a tree with this change and v1.28.26; this branch
+  itself was not run whole, as it has no symlinks to run parts mode with). **Not
+  checked:** macOS, Linux (the `fc-list` branch is the old one, but I have not run it).
 
 ## v1.28.27 — 2026-10-30
-Windows checkouts without symbolic links now say so, instead of failing deep inside a build. No change to any report, and none on macOS or Linux (a checkout there has real links).
+Windows checkouts without symbolic links now say so, instead of failing deep inside a
+build. No change to any report, and none on macOS or Linux (a checkout there has real
+links).
 
-- **Cause.** The repository tracks 32 symbolic links (`examples/tex/*`, the templates' and `parts-*/metadata/*` files). Git on Windows writes them as plain text files holding the target path unless Developer Mode is on and the clone was made with `core.symlinks=true`. Parts mode then failed with "Error at metadata.yaml line 1, col 1".
-- **README (Install)** tells the reader to turn on Developer Mode and clone with `git clone -c core.symlinks=true <url>`.
-- **`scripts/install.cmd`** prints the same when `git config core.symlinks` is `false` for this folder.
-- **`dependencies/smoke-test.sh`** stops at the top (exit 2, nothing run) when a tracked symlink is a plain file, naming how many and one example. It does not try to resolve them.
-- **`templates/new-report.sh`** stops under Git Bash/Cygwin (like `install.sh`): `ln -s` there makes copies, which go stale. No `new-report.cmd`.
-- Checked on Windows 11: the smoke test stops with the message on a checkout without symlinks; `bash -n` on both shell scripts. **Not checked:** a checkout with Developer Mode on (the test then passes the new guard by construction, not by a run), macOS, Linux.
+- **Cause.** The repository tracks 32 symbolic links (`examples/tex/*`, the templates' and
+  `parts-*/metadata/*` files). Git on Windows writes them as plain text files holding the
+  target path unless Developer Mode is on and the clone was made with
+  `core.symlinks=true`. Parts mode then failed with "Error at metadata.yaml line 1, col
+  1".
+- **README (Install)** tells the reader to turn on Developer Mode and clone with
+  `git clone -c core.symlinks=true <url>`.
+- **`scripts/install.cmd`** prints the same when `git config core.symlinks` is `false` for
+  this folder.
+- **`dependencies/smoke-test.sh`** stops at the top (exit 2, nothing run) when a tracked
+  symlink is a plain file, naming how many and one example. It does not try to resolve
+  them.
+- **`templates/new-report.sh`** stops under Git Bash/Cygwin (like `install.sh`): `ln -s`
+  there makes copies, which go stale. No `new-report.cmd`.
+- Checked on Windows 11: the smoke test stops with the message on a checkout without
+  symlinks; `bash -n` on both shell scripts. **Not checked:** a checkout with Developer
+  Mode on (the test then passes the new guard by construction, not by a run), macOS,
+  Linux.
 
 ## v1.28.26 — 2026-10-30
-The smoke test runs on Windows (Git Bash). It assumed macOS in six places; nothing it checks was loosened. No change to any report, and none to what the test does on macOS or Linux.
+The smoke test runs on Windows (Git Bash). It assumed macOS in six places; nothing it
+checks was loosened. No change to any report, and none to what the test does on macOS or
+Linux.
 
-- **`pdftotext` is Poppler's, asked for UTF-8 and LF** (`dependencies/smoke-test.sh`, `plot_cache_check.py`). Poppler's defaults follow the platform: on Windows the code page and CRLF, so a wrapped date left a `\r` in the text (`[c] 20th and 27th August...` failed) and an en dash came out as a hyphen. Git for Windows also ships Xpdf's `pdftotext` (4.06), which has no `-bbox` and sits before Poppler on `PATH`; with it the plot-cache check read one word per page and "passed" vacuously. The test now stops with "put Poppler's bin folder first on PATH" when `pdftotext -v` does not say Poppler. `-enc UTF-8 -eol unix` are Poppler's defaults on macOS and Linux.
+- **`pdftotext` is Poppler's, asked for UTF-8 and LF** (`dependencies/smoke-test.sh`,
+  `plot_cache_check.py`). Poppler's defaults follow the platform: on Windows the code page
+  and CRLF, so a wrapped date left a `\r` in the text (`[c] 20th and 27th August...`
+  failed) and an en dash came out as a hyphen. Git for Windows also ships Xpdf's
+  `pdftotext` (4.06), which has no `-bbox` and sits before Poppler on `PATH`; with it the
+  plot-cache check read one word per page and "passed" vacuously. The test now stops with
+  "put Poppler's bin folder first on PATH" when `pdftotext -v` does not say Poppler.
+  `-enc UTF-8 -eol unix` are Poppler's defaults on macOS and Linux.
 - **`IRSPEC_SRC` can be set** (`${IRSPEC_SRC:-$HOME/dev/py/irspec/src}`); the default is unchanged.
-- **The `spectrum_digitize` import check passes its folder through `argv`** instead of pasting `$HERE` into the Python source: under Git Bash `$HERE` is `/d/work/...`, which native Windows Python cannot read.
-- **pdfmd's cache is isolated on Windows too.** pdfmd keeps its cache in `%LOCALAPPDATA%\pdfmd` there and ignores `XDG_CACHE_HOME`, so the run wrote into the user's real cache. `use_cache_home` sets both (the second only under MSYS/MINGW/CYGWIN), and `plot_cache_check.py` sets `LOCALAPPDATA` when `os.name == "nt"`.
-- **One pdfmd for the whole run.** The test resolves `pdfmd` once (`command -v pdfmd`), hands that path to `plot_cache_check.py`, and prints which pdfmd and version it uses at the top. On Windows, Python's `subprocess` skips a bash shim and finds the first `pdfmd.exe` on `PATH`, which can be another version than the one bash runs. No change where `pdfmd` is a single executable.
+- **The `spectrum_digitize` import check passes its folder through `argv`** instead of
+  pasting `$HERE` into the Python source: under Git Bash `$HERE` is `/d/work/...`, which
+  native Windows Python cannot read.
+- **pdfmd's cache is isolated on Windows too.** pdfmd keeps its cache in
+  `%LOCALAPPDATA%\pdfmd` there and ignores `XDG_CACHE_HOME`, so the run wrote into the
+  user's real cache. `use_cache_home` sets both (the second only under MSYS/MINGW/CYGWIN),
+  and `plot_cache_check.py` sets `LOCALAPPDATA` when `os.name == "nt"`.
+- **One pdfmd for the whole run.** The test resolves `pdfmd` once (`command -v pdfmd`),
+  hands that path to `plot_cache_check.py`, and prints which pdfmd and version it uses at
+  the top. On Windows, Python's `subprocess` skips a bash shim and finds the first
+  `pdfmd.exe` on `PATH`, which can be another version than the one bash runs. No change
+  where `pdfmd` is a single executable.
 - Checked on Windows 11 (Git Bash, Poppler 26.02 first on `PATH`). Not run on macOS or Linux.
-- Not in this change: the symlink problem on Windows (parts mode), `fc-list` missing, and the plot-cache failure after a CSV edit (pdfmd).
+- Not in this change: the symlink problem on Windows (parts mode), `fc-list` missing, and
+  the plot-cache failure after a CSV edit (pdfmd).
 
 
 ## v1.28.25 — 2026-10-30
-`.gitattributes` marks binary files as binary. A PDF was corrupted by a Windows checkout. No change to any report.
+`.gitattributes` marks binary files as binary. A PDF was corrupted by a Windows checkout.
+No change to any report.
 
-- Found by the smoke test on Windows: `lualatex` and `xelatex` both failed with "reading image failed" on `assets/nu-logo-black.pdf`. The file in the working tree was 25669 bytes, the blob in git 25237. Git decides "text" from the content, `nu-logo-black.pdf` has no NUL byte, so with `core.autocrlf=true` (Git for Windows' default) the checkout gave it CRLF line endings and its cross-reference table no longer matched. Every report build failed.
-- `*.pdf *.png *.ttf *.otf *.zip *.dotx` are now `binary` (no conversion, no diff). Checked: after a fresh checkout the file is 25237 bytes and `git ls-files --eol` shows `w/lf attr/-text`. It was the only tracked PDF affected; the other PDFs, the PNGs and the TTFs contain NUL bytes and were never converted.
-- Not covered: the data files `*.csv *.tsv *.jdx *.txt *.list` also get CRLF on a Windows checkout. If a check turns out to depend on their bytes, they can be listed as `-text` the same way.
+- Found by the smoke test on Windows: `lualatex` and `xelatex` both failed with "reading
+  image failed" on `assets/nu-logo-black.pdf`. The file in the working tree was 25669
+  bytes, the blob in git 25237. Git decides "text" from the content, `nu-logo-black.pdf`
+  has no NUL byte, so with `core.autocrlf=true` (Git for Windows' default) the checkout
+  gave it CRLF line endings and its cross-reference table no longer matched. Every report
+  build failed.
+- `*.pdf *.png *.ttf *.otf *.zip *.dotx` are now `binary` (no conversion, no diff).
+  Checked: after a fresh checkout the file is 25237 bytes and `git ls-files --eol` shows
+  `w/lf attr/-text`. It was the only tracked PDF affected; the other PDFs, the PNGs and
+  the TTFs contain NUL bytes and were never converted.
+- Not covered: the data files `*.csv *.tsv *.jdx *.txt *.list` also get CRLF on a Windows
+  checkout. If a check turns out to depend on their bytes, they can be listed as `-text`
+  the same way.
 - irspec's fallback style file needs its usual regeneration (the version string changed).
 
 ## v1.28.24 — 2026-10-30
-`scripts/install.cmd`: the installer for Windows. `install.sh` stops on Windows instead of saying "linked" for a copy. No change to any report.
+`scripts/install.cmd`: the installer for Windows. `install.sh` stops on Windows instead of
+saying "linked" for a copy. No change to any report.
 
-- Found on Windows (Git Bash, no symlink privilege): `ln -s` silently makes a copy there. `install.sh` copied the whole package into `TEXMFHOME` and printed "linked"; a rerun then failed ("exists and is not a symlink") and `--uninstall` removed nothing.
-- `install.cmd` (plain cmd, no PowerShell) finds `TEXMFHOME` with `kpsewhich` (falls back to `%USERPROFILE%\texmf` and says so when TeX Live is not on `PATH`) and pandoc's data directory from `pandoc --version` (falls back to `%APPDATA%\pandoc`). For the package folder it tries `mklink /D`, then `mklink /J` (a junction: no privilege, live), then a `robocopy` copy; for the CSL file it tries `mklink`, then `copy`. A copy gets a `<name>.nulabreport-copy` marker file beside it and a loud note to run the script again after every update.
-- Safe to repeat: it replaces what an earlier run made (link, junction, or a copy with its marker) and refuses to touch anything else. `--uninstall` removes exactly those.
-- The checks run from `%TEMP%`, so a package file in the current folder cannot make LaTeX look as if it found it.
-- The closing hints are the Windows commands (`mklink`), and say that `metadata.yaml`, `nulab.bib` and `nulabreport.lua` must be links, not copies, and how to turn on Developer Mode so that `mklink` works on a file.
+- Found on Windows (Git Bash, no symlink privilege): `ln -s` silently makes a copy there.
+  `install.sh` copied the whole package into `TEXMFHOME` and printed "linked"; a rerun
+  then failed ("exists and is not a symlink") and `--uninstall` removed nothing.
+- `install.cmd` (plain cmd, no PowerShell) finds `TEXMFHOME` with `kpsewhich` (falls back
+  to `%USERPROFILE%\texmf` and says so when TeX Live is not on `PATH`) and pandoc's data
+  directory from `pandoc --version` (falls back to `%APPDATA%\pandoc`). For the package
+  folder it tries `mklink /D`, then `mklink /J` (a junction: no privilege, live), then a
+  `robocopy` copy; for the CSL file it tries `mklink`, then `copy`. A copy gets a
+  `<name>.nulabreport-copy` marker file beside it and a loud note to run the script again
+  after every update.
+- Safe to repeat: it replaces what an earlier run made (link, junction, or a copy with its
+  marker) and refuses to touch anything else. `--uninstall` removes exactly those.
+- The checks run from `%TEMP%`, so a package file in the current folder cannot make LaTeX
+  look as if it found it.
+- The closing hints are the Windows commands (`mklink`), and say that `metadata.yaml`,
+  `nulab.bib` and `nulabreport.lua` must be links, not copies, and how to turn on
+  Developer Mode so that `mklink` works on a file.
 - `install.sh`: on MSYS/MINGW/CYGWIN it prints that Windows uses `scripts\install.cmd` and exits 1.
-- `README.md`: a short Windows paragraph (install.cmd, TeX Live on `PATH`, the smoke test runs in Git Bash).
-- Tested on Windows 11 without symlink privilege: install, rerun, `--uninstall`, a copy-only run (links forced to fail), a path with spaces and parentheses. Not tested: with Developer Mode on (`mklink /D`), with TeX Live missing from `PATH` (the `kpsewhich` fallback), and a folder that is not on an NTFS volume.
+- `README.md`: a short Windows paragraph (install.cmd, TeX Live on `PATH`, the smoke test
+  runs in Git Bash).
+- Tested on Windows 11 without symlink privilege: install, rerun, `--uninstall`, a
+  copy-only run (links forced to fail), a path with spaces and parentheses. Not tested:
+  with Developer Mode on (`mklink /D`), with TeX Live missing from `PATH` (the `kpsewhich`
+  fallback), and a folder that is not on an NTFS volume.
 - irspec's fallback style file needs its usual regeneration (the version string changed).
 
 ## v1.28.23 — 2026-10-30
-`.gitattributes`: scripts and sources are LF in every working tree, whatever git's `core.autocrlf` is. No change to any report.
+`.gitattributes`: scripts and sources are LF in every working tree, whatever git's
+`core.autocrlf` is. No change to any report.
 
-- Found on Windows: with `core.autocrlf=true` (Git for Windows' default) a checkout turned `scripts/install.sh` and `dependencies/smoke-test.sh` into files with CRLF line endings. bash tolerated it in one case; it is a standing risk (`set -uo pipefail\r` is an error in bash).
-- LF is pinned for `*.sh *.lua *.py *.tex *.sty *.md *.yaml *.bib *.csl`; `*.cmd` is pinned CRLF (the Windows installer to come). Binary files (png, pdf, ttf, zip, dotx) are not matched. The ten CSV files in `examples/` that are stored with CRLF are not matched either, so nothing in the index changes: `git add --renormalize .` with these rules only shows the CSVs, and only because of a local `autocrlf`.
-- Checked: `git ls-files --eol` lists the same index state before and after for every file the rules match (all `i/lf`).
-- The version string bumps with it, so irspec's fallback style file needs its usual regeneration (`dependencies/make-irspec-excerpt.py`).
+- Found on Windows: with `core.autocrlf=true` (Git for Windows' default) a checkout turned
+  `scripts/install.sh` and `dependencies/smoke-test.sh` into files with CRLF line endings.
+  bash tolerated it in one case; it is a standing risk (`set -uo pipefail\r` is an error
+  in bash).
+- LF is pinned for `*.sh *.lua *.py *.tex *.sty *.md *.yaml *.bib *.csl`; `*.cmd` is
+  pinned CRLF (the Windows installer to come). Binary files (png, pdf, ttf, zip, dotx) are
+  not matched. The ten CSV files in `examples/` that are stored with CRLF are not matched
+  either, so nothing in the index changes: `git add --renormalize .` with these rules only
+  shows the CSVs, and only because of a local `autocrlf`.
+- Checked: `git ls-files --eol` lists the same index state before and after for every file
+  the rules match (all `i/lf`).
+- The version string bumps with it, so irspec's fallback style file needs its usual
+  regeneration (`dependencies/make-irspec-excerpt.py`).
 
 ## v1.28.22 — 2026-10-27
 `genchem-metadata.yaml` regenerated, and a rule so that it stays in step with `metadata.yaml`.
 
-- Commit `b087212` (2026-10-26) added the `partial: true` key to `metadata.yaml` with a two-line comment above it and copied all three lines into `genchem-metadata.yaml` by hand; the generator drops that comment, so the smoke test's "genchem-metadata.yaml is out of date" check failed. Regenerated: the only change is the two comment lines removed (no setting differs).
-- `CLAUDE.md`: after any change to `metadata.yaml`, run `scripts/make-genchem-metadata.py` and commit both together; the file is never edited by hand.
+- Commit `b087212` (2026-10-26) added the `partial: true` key to `metadata.yaml` with a
+  two-line comment above it and copied all three lines into `genchem-metadata.yaml` by
+  hand; the generator drops that comment, so the smoke test's "genchem-metadata.yaml is
+  out of date" check failed. Regenerated: the only change is the two comment lines removed
+  (no setting differs).
+- `CLAUDE.md`: after any change to `metadata.yaml`, run `scripts/make-genchem-metadata.py`
+  and commit both together; the file is never edited by hand.
 - irspec's fallback style file regenerated (it names the version).
 
 ## v1.28.21 — 2026-10-27
 An IR spectrum no longer prints a negative y tick label that its data never reaches.
 
-- The cause: peak labels hang below the trough, so the author sets `ymin=-20` to make room, and the axis then carried a tick (and a label) at -20 %T although the spectrum bottoms out at a few %T. The tick mark stays; only the number is dropped, for every negative tick, and only when the lowest y of the plotted trace is >= 0. A trace that does go below zero keeps its negative labels.
-- The `ir` kind's `yticklabel` is `\Lab@ir@yticklabel`, which prints pgfplots' own `\axisdefaultticklabel` otherwise, so every other label is unchanged. pgfplots' `data ymin` is no use here (with an explicit `ymin` it is that `ymin`), so the trace minimum is recorded by a second, invisible `\addplot` of the same data with a `filter point` (`\Lab@tracemin`, defined only for the `ir` kind, called at the four trace sites). The visible trace is not touched: a filter on it would switch pgfplots' Lua backend off and move its anti-aliasing by a grey level.
-- Each axis, each stack panel (reset after `\nextgroupplot`) and each overlay starts with an empty minimum; an empty minimum prints every label.
-- Checked by pixel diff against v1.28.20: the four-panel `\irspectrumpage` of LR8 (2 pages) is identical, and the LR8 appendix `\irspectrumcompare` differs only in the dropped "-20" glyph. A panel with negative data keeps its "-20" in either panel order.
+- The cause: peak labels hang below the trough, so the author sets `ymin=-20` to make
+  room, and the axis then carried a tick (and a label) at -20 %T although the spectrum
+  bottoms out at a few %T. The tick mark stays; only the number is dropped, for every
+  negative tick, and only when the lowest y of the plotted trace is >= 0. A trace that
+  does go below zero keeps its negative labels.
+- The `ir` kind's `yticklabel` is `\Lab@ir@yticklabel`, which prints pgfplots' own
+  `\axisdefaultticklabel` otherwise, so every other label is unchanged. pgfplots'
+  `data ymin` is no use here (with an explicit `ymin` it is that `ymin`), so the trace
+  minimum is recorded by a second, invisible `\addplot` of the same data with a
+  `filter point` (`\Lab@tracemin`, defined only for the `ir` kind, called at the four
+  trace sites). The visible trace is not touched: a filter on it would switch pgfplots'
+  Lua backend off and move its anti-aliasing by a grey level.
+- Each axis, each stack panel (reset after `\nextgroupplot`) and each overlay starts with
+  an empty minimum; an empty minimum prints every label.
+- Checked by pixel diff against v1.28.20: the four-panel `\irspectrumpage` of LR8 (2
+  pages) is identical, and the LR8 appendix `\irspectrumcompare` differs only in the
+  dropped "-20" glyph. A panel with negative data keeps its "-20" in either panel order.
 - irspec's fallback style file regenerated.
 
 ## v1.28.20 — 2026-10-24
-`metadata.yaml` turns on `subs: true` in `calc:` (pdfmd v3.30.8+), so a worked calculation prints the expression twice: with the names, then with their values put in.
+`metadata.yaml` turns on `subs: true` in `calc:` (pdfmd v3.30.8+), so a worked calculation
+prints the expression twice: with the names, then with their values put in.
 
-- `calc: {digits: 4sf, subs: true}`. `` `C = n / V = {ans}`{=} `` is now typeset as `C = n / V = 0.01500 / 0.02500 = 0.6000`; `{nosubs}` or `{subs:off}` in one line keeps the short form there. A lone name, an expression without names and a repeated `{ans}` get no extra copy. Checked through `pdfmd` with the key in `pdfmd-options:`. No report written so far uses `{ans}` after names, so none changes. With an older pdfmd the key is ignored and the calculation prints as before.
+- `calc: {digits: 4sf, subs: true}`. `` `C = n / V = {ans}`{=} `` is now typeset as
+  `C = n / V = 0.01500 / 0.02500 = 0.6000`; `{nosubs}` or `{subs:off}` in one line keeps
+  the short form there. A lone name, an expression without names and a repeated `{ans}`
+  get no extra copy. Checked through `pdfmd` with the key in `pdfmd-options:`. No report
+  written so far uses `{ans}` after names, so none changes. With an older pdfmd the key is
+  ignored and the calculation prints as before.
 - `genchem-metadata.yaml` regenerated by `scripts/make-genchem-metadata.py` (`--check` passes).
 - Not run: the smoke test (nothing but one metadata key changed).
 
 ## v1.28.19 — 2026-10-24
-The package's top level is tidied: the four maintenance scripts moved into a new `scripts/` folder. Files that reports link to by path (`metadata.yaml`, `genchem-metadata.yaml`, `prelab-metadata.yaml`, `preamble.tex`, `nulabreport.lua`, `nulab.bib`, `chemicals.tex`, `nu-labreport.csl`, `nulabreport.sty`, `nulabreport-pdfmd.yaml`) did not move, so no existing report or `TEXMFHOME` link breaks.
+The package's top level is tidied: the four maintenance scripts moved into a new
+`scripts/` folder. Files that reports link to by path (`metadata.yaml`,
+`genchem-metadata.yaml`, `prelab-metadata.yaml`, `preamble.tex`, `nulabreport.lua`,
+`nulab.bib`, `chemicals.tex`, `nu-labreport.csl`, `nulabreport.sty`,
+`nulabreport-pdfmd.yaml`) did not move, so no existing report or `TEXMFHOME` link breaks.
 
-- `install.sh`, `update.py`, `pack.py`, `make-genchem-metadata.py` → `scripts/`. Each finds the package folder as the one above itself. The commands are now `bash scripts/install.sh`, `python3 scripts/update.py status|pull|sync`, `python3 scripts/pack.py`, `python3 scripts/make-genchem-metadata.py`.
-- A classmate who updates by `git pull` or `update.py pull` finds the old `install.sh` and `update.py` gone and the new ones under `scripts/`; nothing they wrote is touched (`chemicals.tex` and `nulab.bib` are still merged entry by entry).
-- `pack.py`: `scripts/` is core (`install.sh`, `update.py` ship); `pack.py` and `make-genchem-metadata.py` still do not.
-- References updated: the manual (§ install, § giving it to a classmate, § updating), `CLAUDE.md`, `docs/LOCAL-NOTES.md`, `dependencies/README.md`, the smoke test and `smoke-hash.py` (which now hashes `scripts/`).
+- `install.sh`, `update.py`, `pack.py`, `make-genchem-metadata.py` → `scripts/`. Each
+  finds the package folder as the one above itself. The commands are now
+  `bash scripts/install.sh`, `python3 scripts/update.py status|pull|sync`,
+  `python3 scripts/pack.py`, `python3 scripts/make-genchem-metadata.py`.
+- A classmate who updates by `git pull` or `update.py pull` finds the old `install.sh` and
+  `update.py` gone and the new ones under `scripts/`; nothing they wrote is touched
+  (`chemicals.tex` and `nulab.bib` are still merged entry by entry).
+- `pack.py`: `scripts/` is core (`install.sh`, `update.py` ship); `pack.py` and
+  `make-genchem-metadata.py` still do not.
+- References updated: the manual (§ install, § giving it to a classmate, § updating),
+  `CLAUDE.md`, `docs/LOCAL-NOTES.md`, `dependencies/README.md`, the smoke test and
+  `smoke-hash.py` (which now hashes `scripts/`).
 
 ## v1.28.18 — 2026-10-24
-`metadata.yaml` turns pdfmd's inline calculator on at four significant figures, and `genchem-metadata.yaml` is now generated from it instead of kept in step by hand.
+`metadata.yaml` turns pdfmd's inline calculator on at four significant figures, and
+`genchem-metadata.yaml` is now generated from it instead of kept in step by hand.
 
-- `metadata.yaml`, under `pdfmd-options:`: `calc: {digits: 4sf}` (pdfmd v3.30.0+; the calculator was already on by default, this sets the format of every result for every report that finds the file). With a comment on `{=}`, `{ans}`, `::: calc`, `{=3sf}` and `calc: off`. Checked through `pdfmd`: `` `n / 0.5`{=} `` prints 0.04054 under `4sf` and 0.041 when the file says `2sf`.
-- `make-genchem-metadata.py` (new, in the package folder, not packed by `pack.py`): writes `genchem-metadata.yaml` as every non-comment line of `metadata.yaml` with the `# tablestyle: grid` line uncommented, under a two-line header. One edit in `metadata.yaml` and one `python3 make-genchem-metadata.py` keep both in step; `--check` exits 1 when the generated file is out of date, `--print` shows it.
-- `genchem-metadata.yaml` therefore lost its own comments (they are in `metadata.yaml`) and now carries every key the main file has. Two that it lacked are new for a GenChem report: `stamp: store: file` (the BUILD NOTES block lives in `.backups/report.hst`, not in the report) and `backup:` (`.backups`, dashed names). Nothing else differs.
+- `metadata.yaml`, under `pdfmd-options:`: `calc: {digits: 4sf}` (pdfmd v3.30.0+; the
+  calculator was already on by default, this sets the format of every result for every
+  report that finds the file). With a comment on `{=}`, `{ans}`, `::: calc`, `{=3sf}` and
+  `calc: off`. Checked through `pdfmd`: `` `n / 0.5`{=} `` prints 0.04054 under `4sf` and
+  0.041 when the file says `2sf`.
+- `make-genchem-metadata.py` (new, in the package folder, not packed by `pack.py`): writes
+  `genchem-metadata.yaml` as every non-comment line of `metadata.yaml` with the
+  `# tablestyle: grid` line uncommented, under a two-line header. One edit in
+  `metadata.yaml` and one `python3 make-genchem-metadata.py` keep both in step; `--check`
+  exits 1 when the generated file is out of date, `--print` shows it.
+- `genchem-metadata.yaml` therefore lost its own comments (they are in `metadata.yaml`)
+  and now carries every key the main file has. Two that it lacked are new for a GenChem
+  report: `stamp: store: file` (the BUILD NOTES block lives in `.backups/report.hst`, not
+  in the report) and `backup:` (`.backups`, dashed names). Nothing else differs.
 - Smoke test: a check that `genchem-metadata.yaml` is what `metadata.yaml` generates.
 
 ## v1.28.17 — 2026-10-24
-A table's identifier now becomes a `\label`, so `\cref{tbl:id}` prints "Table N" instead of `??`. Found writing CHEM220L LR5: `{#tbl:id}` on a table was accepted and silently dropped.
+A table's identifier now becomes a `\label`, so `\cref{tbl:id}` prints "Table N" instead
+of `??`. Found writing CHEM220L LR5: `{#tbl:id}` on a table was accepted and silently
+dropped.
 
-- `nulabreport.lua`, `Table()`: when the table carries an identifier (`{#tbl:id}` on a pipe table's caption line, `{#tbl:id}` or `id="tbl:id"` on a pdfmd `.csv` div, or `{#tbl:id}` inside `caption="..."`), `\label{id}` is appended inside the caption argument — the form that already worked when typed by hand. The caption has stepped the counter by then, so the label takes the printed number, in both the booktabs path (`\caption`) and the grid path (`\LabCaptionOf`, after `labtabular`'s own `\addtocounter{table}{-1}`).
-- `[text](#tbl:id)` needed nothing further: pandoc already writes an internal link as `\hyperref[id]{text}`, which now has a label to find.
-- A table with an identifier but no caption gets no label (nothing steps the counter, so the label would name the previous table); the filter says so on stderr.
+- `nulabreport.lua`, `Table()`: when the table carries an identifier (`{#tbl:id}` on a
+  pipe table's caption line, `{#tbl:id}` or `id="tbl:id"` on a pdfmd `.csv` div, or
+  `{#tbl:id}` inside `caption="..."`), `\label{id}` is appended inside the caption
+  argument — the form that already worked when typed by hand. The caption has stepped the
+  counter by then, so the label takes the printed number, in both the booktabs path
+  (`\caption`) and the grid path (`\LabCaptionOf`, after `labtabular`'s own
+  `\addtocounter{table}{-1}`).
+- `[text](#tbl:id)` needed nothing further: pandoc already writes an internal link as
+  `\hyperref[id]{text}`, which now has a label to find.
+- A table with an identifier but no caption gets no label (nothing steps the counter, so
+  the label would name the previous table); the filter says so on stderr.
 - A table without an identifier produces exactly the LaTeX it did before.
-- Smoke test: `LR_sample.md`'s masses table is labelled and referred to with `\cref`; a new check asserts the text reads "Table N", not `??`.
+- Smoke test: `LR_sample.md`'s masses table is labelled and referred to with `\cref`; a
+  new check asserts the text reads "Table N", not `??`.
 
-Verified through `pdfmd --no-cache` (lualatex) on a six-table report (div id, id in the caption attribute, raw `\label` in the caption, pipe table, `id=` attribute, no-caption table) in both `tablestyle: booktabs` and `grid`: every `\cref` prints the number of its own table. Full smoke test passed (126 ok, 0 FAIL; 721 s, parallel run).
+Verified through `pdfmd --no-cache` (lualatex) on a six-table report (div id, id in the
+caption attribute, raw `\label` in the caption, pipe table, `id=` attribute, no-caption
+table) in both `tablestyle: booktabs` and `grid`: every `\cref` prints the number of its
+own table. Full smoke test passed (126 ok, 0 FAIL; 721 s, parallel run).
 
 ## v1.28.16 — 2026-10-22
-The "short tables are kept whole" limit (v1.18.0) is no longer hard-coded at 10 body rows; a peer's report needed another number. Three ways to set it, strongest last:
+The "short tables are kept whole" limit (v1.18.0) is no longer hard-coded at 10 body rows;
+a peer's report needed another number. Three ways to set it, strongest last:
 
-- `tablekeep: N` in `metadata.yaml` or a report's front matter, for every table (`0` lets every table break). `nulabreport.lua` reads it in its Meta pass, like `tablestyle`.
-- `pdfmd --table-keep N` or `pdfmd-options: {table-keep: N}` (pdfmd 3.30.2 and later, also in `pdfmd --setup`): pdfmd passes `-M tablekeep=N`, which wins over the metadata file. Command line, then `pdfmd-options`, then `tablekeep:`, then 10.
-- On one table's caption line, which pandoc 3 reads into the table's attributes: `Table: Caption. {.keep}` (always whole), `{.nokeep}` (may break), `{keep=4}` (limit for this table). Verified that the attribute text does not leak into the printed caption.
+- `tablekeep: N` in `metadata.yaml` or a report's front matter, for every table (`0` lets
+  every table break). `nulabreport.lua` reads it in its Meta pass, like `tablestyle`.
+- `pdfmd --table-keep N` or `pdfmd-options: {table-keep: N}` (pdfmd 3.30.2 and later, also
+  in `pdfmd --setup`): pdfmd passes `-M tablekeep=N`, which wins over the metadata file.
+  Command line, then `pdfmd-options`, then `tablekeep:`, then 10.
+- On one table's caption line, which pandoc 3 reads into the table's attributes:
+  `Table: Caption. {.keep}` (always whole), `{.nokeep}` (may break), `{keep=4}` (limit for
+  this table). Verified that the attribute text does not leak into the printed caption.
 
-Booktabs tables only. A `tablestyle: grid` table cannot be kept whole by this mechanism: longtable puts its own break opportunity after every `\hline` row (`\LT@sep`), and `\*` and a penalty after the rule were both tried and still split a 4-row grid table 3 / 1. Left as it was; the manual says so.
+Booktabs tables only. A `tablestyle: grid` table cannot be kept whole by this mechanism:
+longtable puts its own break opportunity after every `\hline` row (`\LT@sep`), and `\*`
+and a penalty after the rule were both tried and still split a 4-row grid table 3 / 1.
+Left as it was; the manual says so.
 
-Verified through `pdfmd --no-cache` on a page-straddling 4-row table: default, `tablekeep: 0/2/10`, `{.keep}`, `{.nokeep}`, `{keep=2}`, `{keep=4}`, and the pdfmd flag/option against a `tablekeep:` in the metadata. Nothing to change in a report that does not set it.
+Verified through `pdfmd --no-cache` on a page-straddling 4-row table: default,
+`tablekeep: 0/2/10`, `{.keep}`, `{.nokeep}`, `{keep=2}`, `{keep=4}`, and the pdfmd
+flag/option against a `tablekeep:` in the metadata. Nothing to change in a report that
+does not set it.
 
 ---
 
 ## v1.28.15 — 2026-10-21
-`nu-labreport.csl` now prints "Retrieved <date>, from <URL>" for every web source that has an access date (`urldate` in the bib), whether or not the entry also has a year. The style took the APA rule literally and printed the date only for sources with no `issued` and no `status`, so an entry such as `pubchem-qca-lr4` (`year = {2026}`, `urldate = {2026-10-21}`) showed the URL alone. The CHEM220L LR3 grader asked for "the dates of access for web links" and said the next report would lose 3 marks. The condition in the `source-DOI-URL` macro is now `<if variable="accessed">`. Books, and any source without a `urldate`, are unchanged; a source with a DOI still shows the DOI only.
+`nu-labreport.csl` now prints "Retrieved <date>, from <URL>" for every web source that has
+an access date (`urldate` in the bib), whether or not the entry also has a year. The style
+took the APA rule literally and printed the date only for sources with no `issued` and no
+`status`, so an entry such as `pubchem-qca-lr4` (`year = {2026}`,
+`urldate = {2026-10-21}`) showed the URL alone. The CHEM220L LR3 grader asked for "the
+dates of access for web links" and said the next report would lose 3 marks. The condition
+in the `source-DOI-URL` macro is now `<if variable="accessed">`. Books, and any source
+without a `urldate`, are unchanged; a source with a DOI still shows the DOI only.
 
-Verified with `pandoc --citeproc` on four entries (a PubChem and a Fisher SDS entry with `urldate`, `crc97` and `harris2010` without): the first two end with "Retrieved October 21, 2026, from https://…", the two books are unchanged.
+Verified with `pandoc --citeproc` on four entries (a PubChem and a Fisher SDS entry with
+`urldate`, `crc97` and `harris2010` without): the first two end with "Retrieved October
+21, 2026, from https://…", the two books are unchanged.
 
-Also in this version, `genchem-metadata.yaml`'s `pdfmd-options` gets `csv: {rows: 30, cols: 10}` (pdfmd v3.27.2+). Tables read from a CSV file were cut at pdfmd's default of 10 rows by 7 columns, so a larger results table lost its last rows or columns in the PDF. A `rows=` / `cols=` set on the table itself still wins. Nothing to change in a report.
+Also in this version, `genchem-metadata.yaml`'s `pdfmd-options` gets
+`csv: {rows: 30, cols: 10}` (pdfmd v3.27.2+). Tables read from a CSV file were cut at
+pdfmd's default of 10 rows by 7 columns, so a larger results table lost its last rows or
+columns in the PDF. A `rows=` / `cols=` set on the table itself still wins. Nothing to
+change in a report.
 
 ---
 
 ## v1.28.14 — 2026-10-19
-`scheme=word`'s cross-reference and citation colour is no longer a literal `black` in the scheme: it reads the new `\LabBodyColour` (default `black`), the colour of running text by name, so `\renewcommand{\LabBodyColour}{...}` in `preamble.tex` changes both. `\LabBodyColour` is only read by those links; it does not recolour the body text. No change to any render (the default is the same colour).
+`scheme=word`'s cross-reference and citation colour is no longer a literal `black` in the
+scheme: it reads the new `\LabBodyColour` (default `black`), the colour of running text by
+name, so `\renewcommand{\LabBodyColour}{...}` in `preamble.tex` changes both.
+`\LabBodyColour` is only read by those links; it does not recolour the body text. No
+change to any render (the default is the same colour).
 
 ---
 
 ## v1.28.13 — 2026-10-19
-The captions of `\prelabphysical` and `\prelabhazards` tables are now above the table, like every other booktabs table (they were below). Both environments were first built by copying `chemicalstable`, whose Word-grid table has its caption below (`\LabCaptionOf` after `\end{longtable}`); the 2026-09-21 fix that gave them booktabs rules did not move the caption. It is now a real `\caption{...}\\` as the longtable's first row, the way `labtabularbt` and `nulabreport.lua` put it, with `\LTcapwidth` at `\linewidth` (the tables span the text width), and the `\addtocounter{table}{-1}` correction and the `-0.4\baselineskip` that went with the caption below are gone. `chemicalstable` (the Word grid) keeps its caption below. Nothing to change in a report.
+The captions of `\prelabphysical` and `\prelabhazards` tables are now above the table,
+like every other booktabs table (they were below). Both environments were first built by
+copying `chemicalstable`, whose Word-grid table has its caption below (`\LabCaptionOf`
+after `\end{longtable}`); the 2026-09-21 fix that gave them booktabs rules did not move
+the caption. It is now a real `\caption{...}\\` as the longtable's first row, the way
+`labtabularbt` and `nulabreport.lua` put it, with `\LTcapwidth` at `\linewidth` (the
+tables span the text width), and the `\addtocounter{table}{-1}` correction and the
+`-0.4\baselineskip` that went with the caption below are gone. `chemicalstable` (the Word
+grid) keeps its caption below. Nothing to change in a report.
 
-Verified on a prelab built with `pdfmd --no-cache` (`prelab-metadata.yaml`, one `\prelabphysical` and one `\prelabhazards`): both captions centred above their tables, numbered 1 and 2; looked at the render.
+Verified on a prelab built with `pdfmd --no-cache` (`prelab-metadata.yaml`, one
+`\prelabphysical` and one `\prelabhazards`): both captions centred above their tables,
+numbered 1 and 2; looked at the render.
 
 ---
 
 ## v1.28.12 — 2026-10-19
-`scheme=word` (the genchem default) now colours links the way a Word document does. Cross-references (`\ref`, `\cref`) and citation markers are plain black text, no longer the footer badge's maroon; only an external address (`\url`, `\href`, a URL in the bibliography) is coloured, in Word's own hyperlink blue `#0000FF`, and underlined. This was the one place a genchem PDF differed from the departmental Word form printed to PDF. `black` and `gold` are unchanged (all three kinds still follow `\LabLinkColour`, `nuirred`).
+`scheme=word` (the genchem default) now colours links the way a Word document does.
+Cross-references (`\ref`, `\cref`) and citation markers are plain black text, no longer
+the footer badge's maroon; only an external address (`\url`, `\href`, a URL in the
+bibliography) is coloured, in Word's own hyperlink blue `#0000FF`, and underlined. This
+was the one place a genchem PDF differed from the departmental Word form printed to PDF.
+`black` and `gold` are unchanged (all three kinds still follow `\LabLinkColour`,
+`nuirred`).
 
-How: `\LabLinkColour` is split into `\LabRefColour`, `\LabCiteColour` and `\LabUrlColour`, which `nulabreport.sty` §12's `\hypersetup` now reads (`linkcolor`, `citecolor`, `urlcolor`); each defaults to `\LabLinkColour`, `\Lab@scheme@black/gold` put them back to that, and `\Lab@scheme@word` sets black, black and `LabWordLink`. The colour is measured, not recalled: the `Hyperlink` character style of the departmental `CHEM101L LR.dotx`, `CHEM211L LR.dotx` and `office/nulabreport-reference.dotx` is `w:color 0000FF` with `w:u single`, and the theme's `hlink` is `0000FF` (not the `0563C1` of a stock Office 2013+ theme). The underline is a `\hyper@linkurl` wrapper around lua-ul's `\underLine` (LuaLaTeX only, as pinned in `metadata.yaml`; on another engine the address is coloured, not underlined), switched by `\Lab@urlunderline`, which only `scheme=word` turns on. lua-ul draws it through the line, so a wrapped `\url` keeps its line under both pieces.
+How: `\LabLinkColour` is split into `\LabRefColour`, `\LabCiteColour` and `\LabUrlColour`,
+which `nulabreport.sty` §12's `\hypersetup` now reads (`linkcolor`, `citecolor`,
+`urlcolor`); each defaults to `\LabLinkColour`, `\Lab@scheme@black/gold` put them back to
+that, and `\Lab@scheme@word` sets black, black and `LabWordLink`. The colour is measured,
+not recalled: the `Hyperlink` character style of the departmental `CHEM101L LR.dotx`,
+`CHEM211L LR.dotx` and `office/nulabreport-reference.dotx` is `w:color 0000FF` with
+`w:u single`, and the theme's `hlink` is `0000FF` (not the `0563C1` of a stock Office
+2013+ theme). The underline is a `\hyper@linkurl` wrapper around lua-ul's `\underLine`
+(LuaLaTeX only, as pinned in `metadata.yaml`; on another engine the address is coloured,
+not underlined), switched by `\Lab@urlunderline`, which only `scheme=word` turns on.
+lua-ul draws it through the line, so a wrapped `\url` keeps its line under both pieces.
 
-The rule's position is STIX Two Text's own underline (`post` table: position -78, thickness 51 of 1000 per em, read with fontTools): `top=-0.078em, bottom=-0.129em`. lua-ul's default sits deeper and deepened the last line of a paragraph by 1.6 pt, moving everything after it (measured on a test paragraph with an underlined link at its end: 175.29 pt without underline, 176.9 pt with the default rule, 175.29 pt with this one). Change both numbers if `mainfont` changes.
+The rule's position is STIX Two Text's own underline (`post` table: position -78,
+thickness 51 of 1000 per em, read with fontTools): `top=-0.078em, bottom=-0.129em`.
+lua-ul's default sits deeper and deepened the last line of a paragraph by 1.6 pt, moving
+everything after it (measured on a test paragraph with an underlined link at its end:
+175.29 pt without underline, 176.9 pt with the default rule, 175.29 pt with this one).
+Change both numbers if `mainfont` changes.
 
-Verified on a genchem test report built with `pdfmd --no-cache`: `[1]`, `[2]`, "Table 1" and "Section 2" are black; a long PubChem address wrapping across two lines is blue with a line under both pieces; an inline `[link](...)` likewise; line positions on the page are identical to the build without the underline. Looked at in 300 dpi crops.
+Verified on a genchem test report built with `pdfmd --no-cache`: `[1]`, `[2]`, "Table 1"
+and "Section 2" are black; a long PubChem address wrapping across two lines is blue with a
+line under both pieces; an inline `[link](...)` likewise; line positions on the page are
+identical to the build without the underline. Looked at in 300 dpi crops.
 
 ---
 
 ## v1.28.11 — 2026-10-19
-A scheme pasted from mol2chemfig that contains a wavy ("either" stereo) bond failed with `Package pgfkeys Error: I do not know the key '/tikz/mcfwavy'`. mol2chemfig writes that bond as `-[,,,,mcfwavy]`, which chemfig hands to TikZ as a path option, and defines the style `mcfwavy` in its own preamble; here nothing defined it. `nulabreport.sty` §11 (Chemistry) now defines it with mol2chemfig's own values (`decorate`, `snake`, amplitude 0.4 mm, segment length 2 mm, pre/post length 0 mm), right after the `\setchemfig` settings, and loads `decorations.pathmorphing` explicitly (the snake decoration lives there; pgfplots happened to load it already). Nothing to change in a report: a mol2chemfig scheme works without extra setup.
+A scheme pasted from mol2chemfig that contains a wavy ("either" stereo) bond failed with
+`Package pgfkeys Error: I do not know the key '/tikz/mcfwavy'`. mol2chemfig writes that
+bond as `-[,,,,mcfwavy]`, which chemfig hands to TikZ as a path option, and defines the
+style `mcfwavy` in its own preamble; here nothing defined it. `nulabreport.sty` §11
+(Chemistry) now defines it with mol2chemfig's own values (`decorate`, `snake`, amplitude
+0.4 mm, segment length 2 mm, pre/post length 0 mm), right after the `\setchemfig`
+settings, and loads `decorations.pathmorphing` explicitly (the snake decoration lives
+there; pgfplots happened to load it already). Nothing to change in a report: a mol2chemfig
+scheme works without extra setup.
 
-Verified: a one-line document with `\chemfig{A-[,,,,mcfwavy]B}` gives the error above on v1.28.10 and compiles on this version with a wavy bond drawn, looked at in a 400 dpi crop. Only that was run: no smoke test (neither `--quick` nor the full run) and no check was added for it.
+Verified: a one-line document with `\chemfig{A-[,,,,mcfwavy]B}` gives the error above on
+v1.28.10 and compiles on this version with a wavy bond drawn, looked at in a 400 dpi crop.
+Only that was run: no smoke test (neither `--quick` nor the full run) and no check was
+added for it.
 
 ---
 
 ## v1.28.10 — 2026-10-16
-The eight IR scripts (`spa_tool.py`, `spa_peaks.py`, `jdx_tool.py`, `ir_digitize.py`, `ir_organize.py`, `ir_corr.py`, `absorbance_to_transmittance.py`, `absorptivity_to_absorbance.py`) moved to the public `irspec` package (`~/dev/py/irspec`, command `irspec`, 0.1.0). The files at the old paths in `tools/` now only forward to it, so every old command line, HOWTO recipe and `import ir_digitize` (`spectrum_digitize.py` uses its helpers) keeps working: with `irspec` installed or on `PYTHONPATH` they run its code; without it they run the previous copies, kept in the tracked `tools/_superseded/`, and print one note on stderr. Patch bump (shipped files other than the `.sty` changed; nothing a report is written with did). Not in irspec: `palleros_figs.py`, `spectrum_digitize.py`, `gc_tool.py`, `tlc_contour.py`, `scan_clean.py`, `parse_vqud.py`.
+The eight IR scripts (`spa_tool.py`, `spa_peaks.py`, `jdx_tool.py`, `ir_digitize.py`,
+`ir_organize.py`, `ir_corr.py`, `absorbance_to_transmittance.py`,
+`absorptivity_to_absorbance.py`) moved to the public `irspec` package (`~/dev/py/irspec`,
+command `irspec`, 0.1.0). The files at the old paths in `tools/` now only forward to it,
+so every old command line, HOWTO recipe and `import ir_digitize` (`spectrum_digitize.py`
+uses its helpers) keeps working: with `irspec` installed or on `PYTHONPATH` they run its
+code; without it they run the previous copies, kept in the tracked `tools/_superseded/`,
+and print one note on stderr. Patch bump (shipped files other than the `.sty` changed;
+nothing a report is written with did). Not in irspec: `palleros_figs.py`,
+`spectrum_digitize.py`, `gc_tool.py`, `tlc_contour.py`, `scan_clean.py`, `parse_vqud.py`.
 
-Verified: irspec's differential test (16 commands) with `tools/_superseded/` as the oracle and the forwarding files as the subject, both with irspec importable and without it, byte for byte; the same on the author's LR6 reference folders (WebBook, SDBS: CSVs identical to the hand-run recipes) and a Palleros IR figure. The smoke test has an "IR tools forwarding" section (runs under `--quick`): each forwarding file's `--help` equals irspec's module (the `_superseded` copy when irspec is absent) and `spectrum_digitize` still imports `ir_digitize`'s helpers; mutation-checked. Also in this release, test infrastructure only: the smoke test skips what has not changed (`dependencies/smoke-hash.py`: a whole run when nothing it reads changed, and each of the three slow sections when its own inputs did not; `--force` overrides) and the plot-cache check builds its uncached documents side by side with the cached chain (full run 445 s, was 644 s). The manual's Tools section says where the scripts went; its title page and version table (1.28.4 until now) are at 1.28.10. irspec's fallback `irspec-ir.sty` was regenerated from this version.
+Verified: irspec's differential test (16 commands) with `tools/_superseded/` as the oracle
+and the forwarding files as the subject, both with irspec importable and without it, byte
+for byte; the same on the author's LR6 reference folders (WebBook, SDBS: CSVs identical to
+the hand-run recipes) and a Palleros IR figure. The smoke test has an "IR tools
+forwarding" section (runs under `--quick`): each forwarding file's `--help` equals
+irspec's module (the `_superseded` copy when irspec is absent) and `spectrum_digitize`
+still imports `ir_digitize`'s helpers; mutation-checked. Also in this release, test
+infrastructure only: the smoke test skips what has not changed
+(`dependencies/smoke-hash.py`: a whole run when nothing it reads changed, and each of the
+three slow sections when its own inputs did not; `--force` overrides) and the plot-cache
+check builds its uncached documents side by side with the cached chain (full run 445 s,
+was 644 s). The manual's Tools section says where the scripts went; its title page and
+version table (1.28.4 until now) are at 1.28.10. irspec's fallback `irspec-ir.sty` was
+regenerated from this version.
 
 ---
 
 ## v1.28.9 — 2026-10-15
-Comment-only: nine `% >>> irspec-excerpt:NAME` / `% <<< irspec-excerpt:NAME` marker pairs in `nulabreport.sty` (the `\definecolor{nugold}` line, `\labsetup`, the landscape environment, the `\LabCaptionSkip` length and default, `\LabIfSet`, the bare-captions block, section 15, section 15b). Nothing is compiled differently: a one-spectrum document built with the full package before and after the markers is identical (0 differing pixels, `pdftoppm -r 100`).
+Comment-only: nine `% >>> irspec-excerpt:NAME` / `% <<< irspec-excerpt:NAME` marker pairs
+in `nulabreport.sty` (the `\definecolor{nugold}` line, `\labsetup`, the landscape
+environment, the `\LabCaptionSkip` length and default, `\LabIfSet`, the bare-captions
+block, section 15, section 15b). Nothing is compiled differently: a one-spectrum document
+built with the full package before and after the markers is identical (0 differing pixels,
+`pdftoppm -r 100`).
 
-What they are for: `irspec`, the public IR-spectra tool being split out of `tools/` (`~/dev/py/irspec`), builds standalone spectrum PDFs with the real package when it is installed and with a fallback, `irspec-ir.sty`, when it is not. The fallback is **generated, never copied by hand**: `dependencies/make-irspec-excerpt.py` cuts the marked regions out of this file (it fails if a marker is missing, duplicated or out of order; `--check PATH` compares a regeneration with a committed copy). The region list was found by compiling, not by searching: a first scan said section 15 needed only two macros from outside itself, and the real list is nine regions, because the bare-caption footer, the landscape page-register swap, `nugold` and `\labsetup` come with it. Generated excerpt vs. full package, same preamble (STIX Two, unicode-math, babel British, microtype): 0 differing pixels on LR7's phenacetin-crude spectrum. If you edit near a marker, rerun the generator and commit the excerpt in the irspec repo too.
+What they are for: `irspec`, the public IR-spectra tool being split out of `tools/`
+(`~/dev/py/irspec`), builds standalone spectrum PDFs with the real package when it is
+installed and with a fallback, `irspec-ir.sty`, when it is not. The fallback is
+**generated, never copied by hand**: `dependencies/make-irspec-excerpt.py` cuts the marked
+regions out of this file (it fails if a marker is missing, duplicated or out of order;
+`--check PATH` compares a regeneration with a committed copy). The region list was found
+by compiling, not by searching: a first scan said section 15 needed only two macros from
+outside itself, and the real list is nine regions, because the bare-caption footer, the
+landscape page-register swap, `nugold` and `\labsetup` come with it. Generated excerpt vs.
+full package, same preamble (STIX Two, unicode-math, babel British, microtype): 0
+differing pixels on LR7's phenacetin-crude spectrum. If you edit near a marker, rerun the
+generator and commit the excerpt in the irspec repo too.
 
 ---
 
 ## v1.28.8 — 2026-10-14
-`\LabScanFigure` height cap is a setting: `\labsetup{scanheight=0.95\textheight}` (default `0.85\textheight`, so existing reports are unchanged). Scans taller than about 1.28 times their width were stopped by the cap and printed narrower than the text block; with the setting they fill the full text width and keep their proportions. Used first by CHEM101L LR5 (page ratios 1.35 to 1.41, which the old cap held to about 94 % and 90 % of the width).
+`\LabScanFigure` height cap is a setting: `\labsetup{scanheight=0.95\textheight}` (default
+`0.85\textheight`, so existing reports are unchanged). Scans taller than about 1.28 times
+their width were stopped by the cap and printed narrower than the text block; with the
+setting they fill the full text width and keep their proportions. Used first by CHEM101L
+LR5 (page ratios 1.35 to 1.41, which the old cap held to about 94 % and 90 % of the
+width).
 
 ---
 
 ## v1.28.7 — 2026-10-13
 
-A report's PDF now carries what a rebuild needs of this machine. `metadata.yaml`, `prelab-metadata.yaml` and
-`genchem-metadata.yaml` set `bundle-packages: true` (nulabreport.sty, its logos, `chemicals.tex`, and
-`nulabreport-pdfmd.yaml`, which tells pdfmd the title-page keys and the picture-cache names) and `attach-csl: true`
-(nu-labreport.csl, or the style the document names, when it cites); pre-labs and General Chemistry reports also
-`attach-source: true` and `strip-comments: false`, as the Organic reports had. Checked with pdfmd 3.28.38: a PDF's source
-restored into an EMPTY home folder (no `~/Library/texmf`, no pdfmd config, no Pandoc data folder) rebuilds to the same
-pages. Cost: about 90 KB a PDF (the package packs 3:1, the style 6:1, the logos 8 KB and 25 KB); `pdfmd report.pdf --restore`
-then needs nothing of the author's tree except the fonts. Set `bundle-packages: false` / `attach-csl: false` in a report's
-own `pdfmd-options` to opt out.
+A report's PDF now carries what a rebuild needs of this machine. `metadata.yaml`,
+`prelab-metadata.yaml` and `genchem-metadata.yaml` set `bundle-packages: true`
+(nulabreport.sty, its logos, `chemicals.tex`, and `nulabreport-pdfmd.yaml`, which tells
+pdfmd the title-page keys and the picture-cache names) and `attach-csl: true`
+(nu-labreport.csl, or the style the document names, when it cites); pre-labs and General
+Chemistry reports also `attach-source: true` and `strip-comments: false`, as the Organic
+reports had. Checked with pdfmd 3.28.38: a PDF's source restored into an EMPTY home folder
+(no `~/Library/texmf`, no pdfmd config, no Pandoc data folder) rebuilds to the same pages.
+Cost: about 90 KB a PDF (the package packs 3:1, the style 6:1, the logos 8 KB and 25 KB);
+`pdfmd report.pdf --restore` then needs nothing of the author's tree except the fonts. Set
+`bundle-packages: false` / `attach-csl: false` in a report's own `pdfmd-options` to opt
+out.
 
 ---
 
 ## v1.28.6 — 2026-10-13
 
-`nulabreport-pdfmd.yaml` has a `picture-cache:` block: the names this package uses for pdfmd's picture cache
-(`LabPlotCacheDir`, `LabPlotRender`, `.plotreq`, `Lab@pc@wd/ht/dp`). Until pdfmd 3.28.37 pdfmd itself defined them; it
-names no package now, so a package that began before the protocol had neutral names says its own here. Nothing in the
-package changed: with pdfmd older than 3.28.37 the cache works as before, with it the file must be beside `nulabreport.sty`
-(the install already puts them together).
+`nulabreport-pdfmd.yaml` has a `picture-cache:` block: the names this package uses for
+pdfmd's picture cache (`LabPlotCacheDir`, `LabPlotRender`, `.plotreq`, `Lab@pc@wd/ht/dp`).
+Until pdfmd 3.28.37 pdfmd itself defined them; it names no package now, so a package that
+began before the protocol had neutral names says its own here. Nothing in the package
+changed: with pdfmd older than 3.28.37 the cache works as before, with it the file must be
+beside `nulabreport.sty` (the install already puts them together).
 
 ---
 
 ## v1.28.5 — 2026-10-13
 
-The author asked for the cache to hold "exactly what the real document has" and liked that two schemes of a pre-lab may
-fall on different pages. Measured first: on the Pre-lab 7 (two scheme files, seven pages) the schemes were about a third
-of a rebuild (17.9 s against 11.8 s without them, wall clock; 24 s of CPU against 17 s with the cache below).
+The author asked for the cache to hold "exactly what the real document has" and liked that
+two schemes of a pre-lab may fall on different pages. Measured first: on the Pre-lab 7
+(two scheme files, seven pages) the schemes were about a third of a rebuild (17.9 s
+against 11.8 s without them, wall clock; 24 s of CPU against 17 s with the cache below).
 
 ### Added
 
@@ -1307,17 +1826,20 @@ of a rebuild (17.9 s against 11.8 s without them, wall clock; 24 s of CPU agains
     `--merge` file carry each scheme's TeX and are the same with and without the cache. A warm rebuild of the Pre-lab 7
     costs 29% less CPU. `dependencies/plot_cache_check.py` has the cases (plain, named atoms with their arrow, a `~`, a
     colour, a changed `\setchemfig`) and fails on any word or picture that differs.
-- **The cache's names are pdfmd's now** (`\pdfmdCacheDir`; `\LabPlotCacheDir` stays, as an alias, which this file still
-  tests, so pdfmd 3.27.28 to 3.28.33 cache the plots as before).
+- **The cache's names are pdfmd's now** (`\pdfmdCacheDir`; `\LabPlotCacheDir` stays, as an
+  alias, which this file still tests, so pdfmd 3.27.28 to 3.28.33 cache the plots as
+  before).
 
 ## v1.28.4 — 2026-10-12
 
-The author compared LR6 built two ways: the book's PNGs, and the redraws with the new plot kinds. The MS was
-"perfect" and the ¹³C "decent", but the ¹H redraw did not look like the book. The book draws an integral curve
-over each multiplet, its rise standing on the lines. The tool took the curves out and never drew them back, so the
-main axis showed short lines whose heights were wrong: the 3 H group at 7.38 ppm stood lower than the 1 H doublet
-at 7.71. Two other asks came in the same round. Can plots be resized like IR, by width as well as height? And can
-they be resized relatively ("y-30% x-90%"), leaving every report as it is?
+The author compared LR6 built two ways: the book's PNGs, and the redraws with the new plot
+kinds. The MS was "perfect" and the ¹³C "decent", but the ¹H redraw did not look like the
+book. The book draws an integral curve over each multiplet, its rise standing on the
+lines. The tool took the curves out and never drew them back, so the main axis showed
+short lines whose heights were wrong: the 3 H group at 7.38 ppm stood lower than the 1 H
+doublet at 7.71. Two other asks came in the same round. Can plots be resized like IR, by
+width as well as height? And can they be resized relatively ("y-30% x-90%"), leaving every
+report as it is?
 
 ### Added
 
@@ -1352,16 +1874,18 @@ they be resized relatively ("y-30% x-90%"), leaving every report as it is?
 
 ### Fixed
 
-- **A label's "not moved sideways by the fan" test compared floats with `==`**, so 2.31 came back from mm and ppm as
-  2.3100000000000005 and missed its upright place. It is now `abs(lx - x) < 1e-6`. It mattered only once the
-  integral curves came in: Fig. 21.6's 2.31 is then placed upright between its integral (17 %) and the inset above
-  it, not lifted over the inset on a leader running up the whole plot.
+- **A label's "not moved sideways by the fan" test compared floats with `==`**, so 2.31
+  came back from mm and ppm as 2.3100000000000005 and missed its upright place. It is now
+  `abs(lx - x) < 1e-6`. It mattered only once the integral curves came in: Fig. 21.6's
+  2.31 is then placed upright between its integral (17 %) and the inset above it, not
+  lifted over the inset on a leader running up the whole plot.
 
 ### Effect on existing output
 
 - The ¹³C outputs of all nine Palleros figures (29 files) are byte-identical.
-- ¹H: the integrals CSV and the `integrals=` line are new. Three figures' labels moved off their integrals: 21.6's
-  2.31, both of 21.18's, and 21.21's 4.00. Every other list and every inset list is byte-identical.
+- ¹H: the integrals CSV and the `integrals=` line are new. Three figures' labels moved off
+  their integrals: 21.6's 2.31, both of 21.18's, and 21.21's 4.00. Every other list and
+  every inset list is byte-identical.
 - No report changes: a call without `integrals=`, `xsize` or `ysize` is drawn as before.
   - LR6 (a copy, with the book's PNGs) built with v1.28.3 and with v1.28.4 is pixel-identical on all 15 pages.
   - Every example PDF is pixel-identical to the same source built with v1.28.3, apart from `spectra-demo`'s ¹H
@@ -1375,10 +1899,11 @@ they be resized relatively ("y-30% x-90%"), leaving every report as it is?
 
 ## v1.28.3 — 2026-10-12
 
-The author reviewed v1.28.2's ¹H redraws and flagged four figures. Two had integral curves drawn as solid bars:
-Fig. 21.9 ("really wrong") and Fig. 15.3 ("working really wrong on integrals"). Fig. 22.4 had a "solvent" mark the
-book does not have, and Fig. 21.18's lines did not look like the book's. Only `tools/spectrum_digitize.py` changed,
-plus its docs, the demo and one smoke check; the `.sty` carries only the version.
+The author reviewed v1.28.2's ¹H redraws and flagged four figures. Two had integral curves
+drawn as solid bars: Fig. 21.9 ("really wrong") and Fig. 15.3 ("working really wrong on
+integrals"). Fig. 22.4 had a "solvent" mark the book does not have, and Fig. 21.18's lines
+did not look like the book's. Only `tools/spectrum_digitize.py` changed, plus its docs,
+the demo and one smoke check; the `.sty` carries only the version.
 
 ### Fixed
 
@@ -1399,26 +1924,31 @@ plus its docs, the demo and one smoke check; the `.sty` carries only the version
   - Figs. 21.9 and 15.3 now pass the redraw check: 9 of 9, against 7.
   - New smoke check: a synthetic trace with a line, its broken-off tip, a rising integral piece over the baseline, and
     a broad line with an integral passing under its top. Only the integral piece may go.
-- **An inset's pen when an integral runs over most of it.** Fig. 21.9's insets read 57 and 77 px, against a 4-px
-  stroke, because the 20th percentile of column heights is no pen there. When an inset reads more than twice the main
-  axis's pen, it now takes the commonest single-run length, at most the main's. The pen is also kept after the
-  floating ink is dropped.
-- **¹H solvent search: 0.04 ppm, not 0.02.** Fig. 15.3's CHCl₃, which the book marks, reads 7.28 and was missed. The
-  line found must still not lie under an integral (Fig. 21.6's 7.29/7.31 para-H).
+- **An inset's pen when an integral runs over most of it.** Fig. 21.9's insets read 57 and
+  77 px, against a 4-px stroke, because the 20th percentile of column heights is no pen
+  there. When an inset reads more than twice the main axis's pen, it now takes the
+  commonest single-run length, at most the main's. The pen is also kept after the floating
+  ink is dropped.
+- **¹H solvent search: 0.04 ppm, not 0.02.** Fig. 15.3's CHCl₃, which the book marks,
+  reads 7.28 and was missed. The line found must still not lie under an integral (Fig.
+  21.6's 7.29/7.31 para-H).
 
 ### Changed
 
-- **The 22.4 demo leaves its CHCl₃ line unmarked** (`--solvent-style none`), as the book does. The book marks some
-  solvent lines (Figs. 21.15 and 15.3) and not others (22.4, 21.3), and their heights do not tell them apart: 21.15's
-  marked line is 2 % of the tallest, 22.4's unmarked one 1 %. A height threshold was tried and dropped, so this is
-  a per-figure choice, now in the docstring, the help and the manual. The manual's example carries the flag.
+- **The 22.4 demo leaves its CHCl₃ line unmarked** (`--solvent-style none`), as the book
+  does. The book marks some solvent lines (Figs. 21.15 and 15.3) and not others (22.4,
+  21.3), and their heights do not tell them apart: 21.15's marked line is 2 % of the
+  tallest, 22.4's unmarked one 1 %. A height threshold was tried and dropped, so this is a
+  per-figure choice, now in the docstring, the help and the manual. The manual's example
+  carries the flag.
 
 ### Known, not fixed
 
-- **Fig. 21.18's 8.04 line is drawn no taller than its TMS.** The book's integral climbs straight up over the line
-  from 20 % to 90 % of the height, and the line's top cannot be told from the integral's stroke. A rule that put the
-  climbed stretch back was tried and dropped: it also stretched one line of Fig. 22.4's 6.45 doublet up to its
-  integral's top, where the inset shows the two lines equal.
+- **Fig. 21.18's 8.04 line is drawn no taller than its TMS.** The book's integral climbs
+  straight up over the line from 20 % to 90 % of the height, and the line's top cannot be
+  told from the integral's stroke. A rule that put the climbed stretch back was tried and
+  dropped: it also stretched one line of Fig. 22.4's 6.45 doublet up to its integral's
+  top, where the inset shows the two lines equal.
 - **Fig. 21.9:**
   - Short integral pieces wedged between close lines still show.
   - The =CH integral reads 394 px against the hand's 226 (its upper end lies inside the vinyl inset's box).
@@ -1426,13 +1956,14 @@ plus its docs, the demo and one smoke check; the `.sty` carries only the version
     from the main axis: 15.4; hand: 16.3). The piece of integral left inside the left line's outline pulls that line's
     foot reading 0.02 ppm to the right.
   - The drawing is usable, the multiplet table is not.
-- **Fig. 15.3:** the integrals are unchanged by this release: 0.86 / 1.71 / 1.86 / 2.07 / 3.14 / 3.09 H against
-  1 / 2 / 2 / 2 / 3 / 3, plus a 0.27-H group at 1.97 ppm on two impurity bumps (which takes its share of the 13 H).
+- **Fig. 15.3:** the integrals are unchanged by this release: 0.86 / 1.71 / 1.86 / 2.07 /
+  3.14 / 3.09 H against 1 / 2 / 2 / 2 / 3 / 3, plus a 0.27-H group at 1.97 ppm on two
+  impurity bumps (which takes its share of the 13 H).
 
 ## v1.28.2 — 2026-10-11
 
-The author asked for ¹H on every Palleros figure, an optional integral in the labels, and the book's own layout: the
-zoomed insets drawn inside the plot, as the default.
+The author asked for ¹H on every Palleros figure, an optional integral in the labels, and
+the book's own layout: the zoomed insets drawn inside the plot, as the default.
 
 ### Added
 
@@ -1472,8 +2003,8 @@ zoomed insets drawn inside the plot, as the default.
     2-tick ones, and warns.
   - A `CHECK` line appears when a ruler's first major tick has no printed number, the trap behind four wrong scales
     so far.
-- `examples/spectra-demo` writes and `\input`s every NMR call. It adds ¹H Fig. 22.4 in the book's layout, and
-  Fig. 21.10 in both layouts.
+- `examples/spectra-demo` writes and `\input`s every NMR call. It adds ¹H Fig. 22.4 in the
+  book's layout, and Fig. 21.10 in both layouts.
 - The manual covers `inset=` and ¹H, with two new crops. Smoke-test checks added:
   - Fig. 22.4's integrals against LR6's hand read-out;
   - the generated call builds, with both insets drawn;
@@ -1481,17 +2012,18 @@ zoomed insets drawn inside the plot, as the default.
 
 ### Changed
 
-- **The drawn trace is the centreline of steep strokes.** A line in an enlarged inset was coming out as a filled
-  block. The ¹³C peak lists are unchanged.
-- **Baseline and noise come from flat columns only.** An inset filled by one multiplet read 3 of its ~10 lines.
-  The ¹³C lists are unchanged except camphor's merged 43.3/43.1 line, 43.31 → 43.36.
+- **The drawn trace is the centreline of steep strokes.** A line in an enlarged inset was
+  coming out as a filled block. The ¹³C peak lists are unchanged.
+- **Baseline and noise come from flat columns only.** An inset filled by one multiplet
+  read 3 of its ~10 lines. The ¹³C lists are unchanged except camphor's merged 43.3/43.1
+  line, 43.31 → 43.36.
 - **The ¹H solvent match is tighter:** 0.02 ppm, never under an integral.
 
 ### Validated
 
 On the nine Palleros ¹H figures, against the hand read-outs on file:
-- **Fig. 22.4:** the integrals read 0.96/2.04/2.90/0.99/3.11 H against 0.96/2.04/2.90/0.99/3.10, with both J within
-  0.1 Hz.
+- **Fig. 22.4:** the integrals read 0.96/2.04/2.90/0.99/3.11 H against
+  0.96/2.04/2.90/0.99/3.10, with both J within 0.1 Hz.
 - **Fig. 21.6:** steps of 822/72/80 px against 818/74/80.
 - **Fig. 21.12:** the aromatic split 312 | 597 px, against the hand's 2.3 | 4.2 H.
 
@@ -1503,26 +2035,27 @@ The full list is in the tool's docstring, sec. 4.
 
 ### Corrected
 
-- **v1.28.1's clipped-line evidence was never read.** It cited "published benzophenone shifts (CDCl₃: 196.7, 137.5,
-  132.4, 130.0, 128.2), from an RSC supporting-information file". Those values came from a web search's summary, and
-  both RSC files return 404. The one source actually read is Xu et al., *Molecules* 2023, 28, 3031, compound 4f:
-  196.6, 137.4, 132.3, 129.9, 128.1, in DMSO-d₆ rather than CDCl₃. It still favours reading below the cut (the
-  tool's clipped lines carry the figure's own +0.2 ppm offset), but it is weak evidence. The manual, docstring and
-  tools guide now say so.
+- **v1.28.1's clipped-line evidence was never read.** It cited "published benzophenone
+  shifts (CDCl₃: 196.7, 137.5, 132.4, 130.0, 128.2), from an RSC supporting-information
+  file". Those values came from a web search's summary, and both RSC files return 404. The
+  one source actually read is Xu et al., *Molecules* 2023, 28, 3031, compound 4f: 196.6,
+  137.4, 132.3, 129.9, 128.1, in DMSO-d₆ rather than CDCl₃. It still favours reading below
+  the cut (the tool's clipped lines carry the figure's own +0.2 ppm offset), but it is
+  weak evidence. The manual, docstring and tools guide now say so.
 
 ---
 
 ## v1.28.1 — 2026-10-11
 
-The author's review of v1.28.0: the MS drawing was right; the ¹³C labels were good but crowded; the solvent mark the
-book prints ("solvent" with an arrow) was missing; and labels should be able to sit at their peaks' own heights, as
-the IR labels do.
+The author's review of v1.28.0: the MS drawing was right; the ¹³C labels were good but
+crowded; the solvent mark the book prints ("solvent" with an arrow) was missing; and
+labels should be able to sit at their peaks' own heights, as the IR labels do.
 
 ### Added
 
 - **Callout entries in the `fan` label style.** An entry with an empty `knee_y`
-  (`x/apex_y//label_x/label_y/text`) draws upright text centred over an arrow to the line's top, the way the book
-  marks its solvent. Entries with a knee are unchanged.
+  (`x/apex_y//label_x/label_y/text`) draws upright text centred over an arrow to the
+  line's top, the way the book marks its solvent. Entries with a knee are unchanged.
 - **`spectrum_digitize.py nmr` label options:**
   - `--label-style follow` (new default) places each label just above its own line, 4 % over the trace beneath it,
     and fans a crowded group at that group's height.
@@ -1534,9 +2067,10 @@ the IR labels do.
     stands 0.9 ppm from the solvent, and the first placement sat on its label.
   - `label` gives a rotated label like the rest; `none` gives no mark.
   - `--solvent-label` sets the text (e.g. `CDCl$_3$`).
-- **An expansion inset gets its own peak list** (`NAME_inset1.list`, beside its `NAME_inset1.csv`), so it can be
-  drawn as a labelled second `\labplot` under the main one. This is the author's choice over `\labstack` panels or
-  a box inside the axes (not built).
+- **An expansion inset gets its own peak list** (`NAME_inset1.list`, beside its
+  `NAME_inset1.csv`), so it can be drawn as a labelled second `\labplot` under the main
+  one. This is the author's choice over `\labstack` panels or a box inside the axes (not
+  built).
 - **Documentation:**
   - Manual: a new subsection "Mass and NMR spectra" and a Tools subsection for `spectrum_digitize.py`, with three
     rendered crops (`docs/figures/make_figures.py`). The script count is corrected to fourteen.
@@ -1571,11 +2105,13 @@ the IR labels do.
     style, with the m/z alone.
   - `\labplot[kind=nmr, ymax=...]{csv}{peaks}{caption}` draws a reversed δ axis with no y axis (`shift,intensity`;
     only relative heights mean anything in a digitized figure).
-- **A third label style, `fan`** (`\labdefineplotkind{...}{trough|apex|fan}{...}`). NMR lines stand a fraction of a
-  millimetre apart (methyl cinnamate's 130.5, 129.1 and 128.3 ppm are 1.6 mm apart on the printed axis), so the
-  labels are spread along the top, as a spectrometer prints them. Each label is joined to its line by a leader that
-  bends at a knee. One entry is `x/apex_y/knee_y/label_x/label_y/text`. Every position is decided by the script that
-  found the peaks, as with the other two styles. The `plot-unknown-kind` error names it.
+- **A third label style, `fan`** (`\labdefineplotkind{...}{trough|apex|fan}{...}`). NMR
+  lines stand a fraction of a millimetre apart (methyl cinnamate's 130.5, 129.1 and 128.3
+  ppm are 1.6 mm apart on the printed axis), so the labels are spread along the top, as a
+  spectrometer prints them. Each label is joined to its line by a leader that bends at a
+  knee. One entry is `x/apex_y/knee_y/label_x/label_y/text`. Every position is decided by
+  the script that found the peaks, as with the other two styles. The `plot-unknown-kind`
+  error names it.
 - **`tools/spectrum_digitize.py`** (`ms`, `nmr`) reads a spectrum published only as a picture and writes the CSV, a
   peak table and the ready-to-paste peak list:
   - calibration from the tick marks (a fitted grid, values given as `FIRST:STEP`, never read by OCR);
@@ -1591,15 +2127,16 @@ the IR labels do.
 
 ### Verified
 
-- Five existing demos (IR single and overlay, chromatogram, plot kinds, stack pages) render pixel-identical to
-  v1.27.11.
+- Five existing demos (IR single and overlay, chromatogram, plot kinds, stack pages)
+  render pixel-identical to v1.27.11.
 - Full smoke test: 94 ok, 0 failed.
 
 ### Not yet
 
-- The manual's Tools section and kinds documentation, an `examples/` demo and smoke-test checks for the new kinds
-  follow in the next patch, with the solvent annotation and a height-following label option the author asked for
-  in review. ¹H spectra come after that.
+- The manual's Tools section and kinds documentation, an `examples/` demo and smoke-test
+  checks for the new kinds follow in the next patch, with the solvent annotation and a
+  height-following label option the author asked for in review. ¹H spectra come after
+  that.
 
 ---
 
@@ -1616,8 +2153,8 @@ the IR labels do.
   - TeX Live's packages;
   - the SHA-1 of every file the plot read (its CSV, the package's own files in `~/Library/texmf`).
 
-  `pdfmd --no-cache` skips both caches for one build. The safeguards came with pdfmd 3.27.28, made for this change
-  after checks on copies of LR4-5 and LR3. Before it:
+`pdfmd --no-cache` skips both caches for one build. The safeguards came with pdfmd
+3.27.28, made for this change after checks on copies of LR4-5 and LR3. Before it:
   - building three other documents threw a report's plots away;
   - a part built alone drew its plots again;
   - a `tlmgr update` or a change to the vendored chemfig kept the old plots.
@@ -1625,12 +2162,13 @@ the IR labels do.
   An older pdfmd still builds correctly with this setting, with those gaps.
 
   LR4-5 with pdfmd 3.27.28:
-  - every word of the cached build sits where it does in the uncached one (0 of 12315 words moved by more than 0.05
-    bp), and the pages differ as pictures only by anti-aliasing;
+  - every word of the cached build sits where it does in the uncached one (0 of 12315
+    words moved by more than 0.05 bp), and the pages differ as pictures only by
+    anti-aliasing;
   - 98 s with no cache, 55 s with the `.aux` files, 30-45 s with both;
   - the first build after a package change draws every plot again: about 140 s, once.
-- `metadata.yaml`'s cache comment and the manual's "The plot cache" paragraph say so; the manual's numbers are the
-  ones above.
+- `metadata.yaml`'s cache comment and the manual's "The plot cache" paragraph say so; the
+  manual's numbers are the ones above.
 
 ## v1.27.10 — 2026-10-10
 
@@ -1647,17 +2185,19 @@ the IR labels do.
   - LR4-5 had "(Figure 1a, Equation (5))" for "(Figure 2a, Table 3)";
   - the demo's Discussion had "(Section 4, Results)" for "(Table 1, Results)".
 
-  The pass costs part of a build: on LR4-5 the Discussion took 82 s instead of 35 s, against 135 s for the whole report
-  (pdfmd 3.27.22). `--seed-labels off` skips it for one build, and
-  references into other parts then print as `??`.
-- **The rebuild cache is on**: `cache: {aux: true}` in the same three files, at the author's request. An unchanged
-  report is typeset in one engine pass instead of two or three. `pdfmd --no-cache` skips it for one build. The plot
-  cache (`plots: true`) stays off unless set.
-- Manual: "What a partial build is" and "Faster rebuilds: the cache" describe both. The timing paragraph no longer
-  quotes seconds that the pass changes. The troubleshooting entry for `??` in a part is rewritten, and a new one covers
-  a wrong number (a copied `metadata.yaml` without the line). The manual PDF is not rebuilt.
-- Split-report demo: the scaffold's comment, the Discussion and the Workup no longer say a part built alone prints
-  `??`.
+The pass costs part of a build: on LR4-5 the Discussion took 82 s instead of 35 s, against
+135 s for the whole report (pdfmd 3.27.22). `--seed-labels off` skips it for one build,
+and references into other parts then print as `??`.
+- **The rebuild cache is on**: `cache: {aux: true}` in the same three files, at the
+  author's request. An unchanged report is typeset in one engine pass instead of two or
+  three. `pdfmd --no-cache` skips it for one build. The plot cache (`plots: true`) stays
+  off unless set.
+- Manual: "What a partial build is" and "Faster rebuilds: the cache" describe both. The
+  timing paragraph no longer quotes seconds that the pass changes. The troubleshooting
+  entry for `??` in a part is rewritten, and a new one covers a wrong number (a copied
+  `metadata.yaml` without the line). The manual PDF is not rebuilt.
+- Split-report demo: the scaffold's comment, the Discussion and the Workup no longer say a
+  part built alone prints `??`.
 
 ### Tests
 
@@ -1678,10 +2218,12 @@ the IR labels do.
 
 ### Changed
 
-- `metadata.yaml`: CSV tables (`::: {.csv file=...}`) show up to 30 rows and 10 columns before they are cut, instead of
-  pdfmd's 10 x 7 (`pdfmd-options: {csv: {rows: 30, cols: 10}}`, pdfmd 3.27.2+; older pdfmd ignores it). With pdfmd
-  3.27.4+ a cut table keeps its first and last rows and columns, with an ellipsis between them, and the note under it
-  says how many it shows. A block's own `rows=`/`cols=` still win.
+- `metadata.yaml`: CSV tables (`::: {.csv file=...}`) show up to 30 rows and 10 columns
+  before they are cut, instead of pdfmd's 10 x 7
+  (`pdfmd-options: {csv: {rows: 30, cols: 10}}`, pdfmd 3.27.2+; older pdfmd ignores it).
+  With pdfmd 3.27.4+ a cut table keeps its first and last rows and columns, with an
+  ellipsis between them, and the note under it says how many it shows. A block's own
+  `rows=`/`cols=` still win.
 
 ## v1.27.8 — 2026-10-09
 
@@ -1701,14 +2243,15 @@ the IR labels do.
 
 ### Fixed
 
-- The Word/OpenDocument route (`office/nulabreport-office.lua`): the form block (Name / Date Performed /
-  Experiment No. / Title of Experiment) now has the grid of the LaTeX one — the Experiment No. rule is as short as
-  there (it had taken the whole column), the Name rule stops before a gap, and "Date Performed:" sits after it; the
-  title label spans the first two columns like its wider box in `\LabTitleBlock`, and the experiment number is
+- The Word/OpenDocument route (`office/nulabreport-office.lua`): the form block (Name /
+  Date Performed / Experiment No. / Title of Experiment) now has the grid of the LaTeX one
+  — the Experiment No. rule is as short as there (it had taken the whole column), the Name
+  rule stops before a gap, and "Date Performed:" sits after it; the title label spans the
+  first two columns like its wider box in `\LabTitleBlock`, and the experiment number is
   centred on its rule.
-- A partial build (`pdfmd report#results`) has no cover in a Word file either (the form, the title page), as in the
-  PDF since v1.27.6; `partial-title: true` brings it back. Together with pdfmd 3.24.21 this makes
-  `pdfmd -e soffice report#results` work.
+- A partial build (`pdfmd report#results`) has no cover in a Word file either (the form,
+  the title page), as in the PDF since v1.27.6; `partial-title: true` brings it back.
+  Together with pdfmd 3.24.21 this makes `pdfmd -e soffice report#results` work.
 
 ---
 
@@ -1716,17 +2259,21 @@ the IR labels do.
 
 ### Changed
 
-- A partial build (`pdfmd report#results`, `pdfmd parts/45-results.md`) no longer draws the cover — the form block,
-  the title page or the prelab title block — so the page starts at the part. `nulabreport.lua` takes `title` out of
-  the metadata when pdfmd marks the build `pdfmd-partial` (Pandoc calls `\maketitle` only when there is a title; the
-  style uses `\@title` nowhere else) and keeps it as `title-meta` for the PDF properties. `partial-title: true` in
-  the front matter keeps the cover; a full build is unchanged. (A `\renewcommand{\maketitle}` through
-  `header-includes` was tried first and does not work: the `-H` files pdfmd passes replace that key.)
-- Manual §4.21 says so; the smoke test checks that a part has no cover and the full report still has one.
-- The smoke test is faster (was 14.4 minutes, all sections in sequence): `--quick` skips the three slow sections
-  (parts mode, templates and snippets, the plot cache) for the edit loop, and in a full run those three run in the
-  background side by side with the rest; `--serial` restores the old order. A failure in a background section is
-  recorded in a file, since it cannot set the parent's flag.
+- A partial build (`pdfmd report#results`, `pdfmd parts/45-results.md`) no longer draws
+  the cover — the form block, the title page or the prelab title block — so the page
+  starts at the part. `nulabreport.lua` takes `title` out of the metadata when pdfmd marks
+  the build `pdfmd-partial` (Pandoc calls `\maketitle` only when there is a title; the
+  style uses `\@title` nowhere else) and keeps it as `title-meta` for the PDF properties.
+  `partial-title: true` in the front matter keeps the cover; a full build is unchanged. (A
+  `\renewcommand{\maketitle}` through `header-includes` was tried first and does not work:
+  the `-H` files pdfmd passes replace that key.)
+- Manual §4.21 says so; the smoke test checks that a part has no cover and the full report
+  still has one.
+- The smoke test is faster (was 14.4 minutes, all sections in sequence): `--quick` skips
+  the three slow sections (parts mode, templates and snippets, the plot cache) for the
+  edit loop, and in a full run those three run in the background side by side with the
+  rest; `--serial` restores the old order. A failure in a background section is recorded
+  in a file, since it cannot set the parent's flag.
 
 ---
 
@@ -1734,9 +2281,10 @@ the IR labels do.
 
 ### Fixed
 
-- The Word file's colour scheme follows the PDF's instead of "every course but genchem is black": `nulabreport-office.yaml` reads
-  the same `\LabScheme{...}` / `scheme=...` of the preamble (pdfmd >= 3.24.14, `pick:`), so a QCA report set to
-  `\LabScheme{word}` keeps the maroon box and the brown logo, and `gold` has its olive box and gold logo
+- The Word file's colour scheme follows the PDF's instead of "every course but genchem is
+  black": `nulabreport-office.yaml` reads the same `\LabScheme{...}` / `scheme=...` of the
+  preamble (pdfmd >= 3.24.14, `pick:`), so a QCA report set to `\LabScheme{word}` keeps
+  the maroon box and the brown logo, and `gold` has its olive box and gold logo
   (`office/nulabreport-logo-gold.png`).
 
 ---
@@ -1745,10 +2293,12 @@ the IR labels do.
 
 ### Added
 
-- **The chemicals table is native in Word** (pdfmd >= 3.24.10): `nulabreport-office.lua` builds `\chemicals{...}{caption}` as an
-  editable table from the report's own library (the `\DeclareChemical` entries of the `chemicals.tex` its preamble
-  `\input`s): the PDF's column widths, bold header, per-call `key[form]` second lines, a merged m.p./b.p. cell for `mpbp`, a
-  repeating header row, the caption below. It was a picture. A grid table (`tablestyle: grid`) has the PDF's tight padding.
+- **The chemicals table is native in Word** (pdfmd >= 3.24.10): `nulabreport-office.lua`
+  builds `\chemicals{...}{caption}` as an editable table from the report's own library
+  (the `\DeclareChemical` entries of the `chemicals.tex` its preamble `\input`s): the
+  PDF's column widths, bold header, per-call `key[form]` second lines, a merged m.p./b.p.
+  cell for `mpbp`, a repeating header row, the caption below. It was a picture. A grid
+  table (`tablestyle: grid`) has the PDF's tight padding.
 
 ---
 
@@ -1756,10 +2306,12 @@ the IR labels do.
 
 ### Added
 
-- **`nulabreport-pdfmd.yaml`** beside the `.sty`: the front-matter keys of the report (`experiment`, `group`, `course`,
-  `section`, `instructor`, `performed`, `unknown`/`unknowns`) and the macros they fill (`\LabExperiment`, ...) are now this
-  package's own statement, read by pdfmd (>= 3.24.9), not a table inside pdfmd. pdfmd keeps its built-in copy for older
-  installs of the package; a report builds identically either way.
+- **`nulabreport-pdfmd.yaml`** beside the `.sty`: the front-matter keys of the report
+  (`experiment`, `group`, `course`, `section`, `instructor`, `performed`,
+  `unknown`/`unknowns`) and the macros they fill (`\LabExperiment`, ...) are now this
+  package's own statement, read by pdfmd (>= 3.24.9), not a table inside pdfmd. pdfmd
+  keeps its built-in copy for older installs of the package; a report builds identically
+  either way.
 
 ---
 
@@ -1769,11 +2321,14 @@ Word output again (pdfmd v3.24.8): the tables and the page number.
 
 ### Fixed
 
-- `nulabreport.lua` rewrote every Pandoc table into raw LaTeX whatever the output, which Word has no use for: the table was
-  drawn as a picture. The rewrite is for LaTeX only now (as `FixDisplaySpacing` already was); for Word the table stays a
-  table and `nulabreport-office.lua` styles it: booktabs rules with the caption above, or the grid with the caption below
-  (`tablestyle: grid`), bold header cells, a gap after it. The PDF is unchanged.
-- The page number of the black scheme (every course but genchem) was black on the black box: it is white.
+- `nulabreport.lua` rewrote every Pandoc table into raw LaTeX whatever the output, which
+  Word has no use for: the table was drawn as a picture. The rewrite is for LaTeX only now
+  (as `FixDisplaySpacing` already was); for Word the table stays a table and
+  `nulabreport-office.lua` styles it: booktabs rules with the caption above, or the grid
+  with the caption below (`tablestyle: grid`), bold header cells, a gap after it. The PDF
+  is unchanged.
+- The page number of the black scheme (every course but genchem) was black on the black
+  box: it is white.
 
 ---
 
@@ -1783,9 +2338,10 @@ Word output, after reading the six reports page by page.
 
 ### Fixed
 
-- The Word header and footer carried the template's brown raster logo and maroon page-number box for every course; all
-  but genchem now get the black logo and box the PDF has (`office/nulabreport-logo-black.png`, colours replaced per
-  course option in `nulabreport-office.yaml`).
+- The Word header and footer carried the template's brown raster logo and maroon
+  page-number box for every course; all but genchem now get the black logo and box the PDF
+  has (`office/nulabreport-logo-black.png`, colours replaced per course option in
+  `nulabreport-office.yaml`).
 - The form's labels wrapped ("Experi-ment No.", "Title of Experi-ment:"): the columns are wider.
 - The cover's dates are anchored to the foot of the page, as in the PDF.
 
@@ -1793,25 +2349,30 @@ Word output, after reading the six reports page by page.
 
 ## v1.27.0 — 2026-10-08
 
-A report built to Word (`pdfmd report.md -o report.docx`, pdfmd v3.24+): the department's template, house
-headings, cover or form and the report's own figures, equations and tables, for when an instructor asks for a
-`.docx`. The PDF stays the primary output; nothing in the LaTeX side changed.
+A report built to Word (`pdfmd report.md -o report.docx`, pdfmd v3.24+): the department's
+template, house headings, cover or form and the report's own figures, equations and
+tables, for when an instructor asks for a `.docx`. The PDF stays the primary output;
+nothing in the LaTeX side changed.
 
 ### Added
 
-- **`office/`**: `nulabreport-office.yaml` (which of the template's styles pdfmd's headings, text and captions
-  take; the course's footer wording per option `orgchem`/`genchem`/`qca`/`biochem`; a page of its own for the
-  `titlepage` cover), `nulabreport-reference.dotx` (the CHEM211L departmental template: logo header, page-number
-  footer, heading and caption styles) and `nulabreport-office.lua` (the cover or the Name / Date Performed form
-  from the front matter and `\LabCourse`/`\LabInstructor`, the house headings "I.  INTRODUCTION" and "Purpose:",
-  `[pre-lab N]`/`[in-lab N]`, the Figure/Table caption paragraphs). pdfmd finds them beside the `.sty`; no
-  setting in a report. Equations, `\ce`, `\si`, references, figures and the chemicals table come from pdfmd itself
-  (native Word where possible, otherwise a vector picture LaTeX draws in the report's own preamble).
+- **`office/`**: `nulabreport-office.yaml` (which of the template's styles pdfmd's
+  headings, text and captions take; the course's footer wording per option
+  `orgchem`/`genchem`/`qca`/`biochem`; a page of its own for the `titlepage` cover),
+  `nulabreport-reference.dotx` (the CHEM211L departmental template: logo header,
+  page-number footer, heading and caption styles) and `nulabreport-office.lua` (the cover
+  or the Name / Date Performed form from the front matter and
+  `\LabCourse`/`\LabInstructor`, the house headings "I. INTRODUCTION" and "Purpose:",
+  `[pre-lab N]`/`[in-lab N]`, the Figure/Table caption paragraphs). pdfmd finds them
+  beside the `.sty`; no setting in a report. Equations, `\ce`, `\si`, references, figures
+  and the chemicals table come from pdfmd itself (native Word where possible, otherwise a
+  vector picture LaTeX draws in the report's own preamble).
 
 ### Fixed
 
-- `nulabreport.lua`'s `FixDisplaySpacing` ran for every output format and turned a display equation into a raw
-  LaTeX block, which a Word (or HTML) writer drops: the equation vanished. It now acts for LaTeX only.
+- `nulabreport.lua`'s `FixDisplaySpacing` ran for every output format and turned a display
+  equation into a raw LaTeX block, which a Word (or HTML) writer drops: the equation
+  vanished. It now acts for LaTeX only.
 
 ---
 
