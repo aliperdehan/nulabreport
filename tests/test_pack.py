@@ -214,6 +214,12 @@ class PackTests(unittest.TestCase):
         texmf = self.work / "texmf"
         (texmf / "tex/latex").mkdir(parents=True)
         (texmf / "tex/latex/nulabreport").symlink_to(package, target_is_directory=True)
+        # Since v2.0.0 the report loads irspec.sty, which is its own package and is not part of
+        # this archive: take it from the TeX search path the test was started with.
+        found = subprocess.run(["kpsewhich", "irspec.sty"], env=self.env, capture_output=True, text=True).stdout.strip()
+        if not found:
+            self.skipTest("irspec.sty is needed (irspec tex link)")
+        (texmf / "tex/latex/irspec").symlink_to(Path(found).resolve().parent, target_is_directory=True)
         env = {**self.env, "TEXMFHOME": str(texmf),
                "TEXMFVAR": str(self.work / "texmf-var"),
                "TEXMFCONFIG": str(self.work / "texmf-config"),
