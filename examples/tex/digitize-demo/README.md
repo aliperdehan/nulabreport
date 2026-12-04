@@ -1,4 +1,4 @@
-# digitize-demo -- `ir_digitize.py --palleros` / `--omnic`, end to end
+# digitize-demo -- `irspec digitize convert --palleros` / `--omnic`, end to end
 
 Real inputs (not synthetic): two Palleros figures (`img/Palleros_Fig*.png`, the
 clean black-on-white output of `tools/palleros_figs.py`) and two full-screen

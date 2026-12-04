@@ -1,23 +1,22 @@
 #!/usr/bin/env bash
-# Regenerates csv/ and check/ from img/ with tools/spectrum_digitize.py.
+# Regenerates csv/ and check/ from img/ with irspec spectrum.
 # Run from this folder:  bash make.sh      (then build spectra-demo.tex)
 # Each NMR run writes its whole \labplot call to check/NAME.tex (--tex-out),
 # which spectra-demo.tex \inputs: nothing is pasted by hand. The MS peak list
 # (check/MS_*.list) is pasted, as `ms` has no --tex-out.
 set -uo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")"
-T=../../../tools
 mkdir -p csv check
 
 ms() {  # NAME IMAGE X-TICKS Y-TICKS PRINTED-LABELS
-  python3 $T/spectrum_digitize.py ms "img/$2" --x-ticks "$3" --y-ticks "$4" --check "$5" --labels "$5" \
+  irspec spectrum ms "img/$2" --x-ticks "$3" --y-ticks "$4" --check "$5" --labels "$5" \
     --out "csv/$1.csv" --peaks-out "csv/$1_peaks.csv" --list-out "check/$1.list" \
     --overlay "check/$1_overlay.png" > "check/$1.log"
   echo "$1: exit $?"
 }
 nmr() {  # NAME IMAGE CAPTION ARGS...
   local name=$1 img=$2 cap=$3; shift 3
-  python3 $T/spectrum_digitize.py nmr "img/$img" "$@" \
+  irspec spectrum nmr "img/$img" "$@" \
     --out "csv/$name.csv" --peaks-out "csv/${name}_peaks.csv" --list-out "check/$name.list" \
     --overlay "check/${name}_overlay.png" --tex-out "check/$name.tex" --caption "$cap" > "check/$name.log"
   echo "$name: exit $?"

@@ -1,4 +1,4 @@
-# spectra-demo -- `spectrum_digitize.py ms` / `nmr`, end to end
+# spectra-demo -- `irspec spectrum ms` / `nmr`, end to end
 
 Real inputs (not synthetic): five Palleros figures in `img/`, the clean
 black-on-white output of `tools/palleros_figs.py` (copies of the ones in the

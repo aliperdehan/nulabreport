@@ -16,13 +16,18 @@ preamble, filter and a working PDF engine by itself. Use `pdfmd`, never a bare
 
 | | |
 |---|---|
-| `nulabreport.sty`, `nulabreport.lua` | the house style, and the filter that turns markdown tables into house-style tables |
-| `chemicals.tex`, `nulab.bib` | the shared compound library and bibliography (add compounds here, never inline in a report) |
-| `metadata.yaml`, `preamble.tex`, `nu-labreport.csl`, `ieee.csl` | report defaults and citation styles |
+| `package/nulabreport.sty`, `package/nulabreport.kit` | the house style and pdfmd kit |
+| `package/library/` | the shared compound library, bibliography and PubChem tooling |
+| `package/metadata/` | report defaults, citation styles and Lua filter |
+| `package/assets/`, `package/office/` | logos and Office output templates |
+| `templates/preamble.tex` | the report preamble template |
 | `templates/` | a blank report skeleton per course (CHEM101L, CHEM212L, CHEM220L, PHYS161), `new-report.sh`, and paste-ready `snippets/` |
 | `examples/` | one built demo per feature, with sources in `examples/tex/` |
-| `docs/` | `nulabreport-manual.pdf` (start here), `CHANGELOG.md` |
-| `tools/`, `scripts/` | IR/GC data helpers (the IR ones now live in [`irspec`](https://github.com/aliperdehan/irspec)), install, update and pack scripts |
+| `tests/` | Smoke tests, fixtures and sandbox setup |
+| `vendor/` | Bundled STIX Two fonts and chemfig |
+| `docs/` | `nulabreport-manual.pdf` (start here) |
+| `CHANGELOG.md` | Release history |
+| `tools/palleros_figs.py`, `scripts/` | Figure extraction, installation, updates and archives. Instrument and image processing lives in [`irspec`](https://github.com/aliperdehan/irspec). |
 
 ## Install
 
@@ -34,13 +39,23 @@ It links the package into `TEXMFHOME` and both CSL styles into pandoc's data
 directory. It is safe to run again. You also need pandoc, a TeX Live with `lualatex`, and
 the STIX Two and JetBrains Mono fonts.
 
+The house style loads `irspec.sty` from irspec 0.5.0 or later. Install irspec
+and run `irspec tex link`, then check the active copy with
+`irspec tex link --status` or `kpsewhich irspec.sty`. This applies to both the
+pdfmd kit and direct LaTeX builds. The kit dependency fetch is planned for
+pdfmd's kit installer. CTAN distribution is planned after that.
+
+Rebuild v1 reports with the Git tag `v1-final`. See
+[Converting an old report](docs/v2-design.md#converting-an-old-report) to
+move a copy to the v2 kit.
+
 **Windows:** run `scripts\install.cmd` in Command Prompt or PowerShell (not
 `install.sh`). It tries a symbolic link, then a junction, which needs no
 privilege and stays live, and only then a copy, which it says out loud: a copy
 does not follow updates, so run `install.cmd` again after each one. Put TeX
 Live's `bin\windows` folder on `PATH` first. `install.cmd --uninstall` removes
 what it made. The smoke test is a bash script: run it in Git Bash
-(`bash dependencies/smoke-test.sh`).
+(`bash tests/smoke-test.sh`).
 
 This repository holds symbolic links (the templates' and `examples/tex/`'s
 files). Git on Windows turns them into plain text files unless you first turn
@@ -51,10 +66,7 @@ Settings, System, Advanced, For developers) and clone with
 git clone -c core.symlinks=true <url>
 ```
 
-Without that, parts-mode reports fail at `metadata.yaml`, and the smoke test
-stops and says so. `templates/new-report.sh` does not run in Git Bash (it would
-copy where it should link); start a Windows report as the manual describes, or
-use WSL.
+The smoke test checks the links before building the legacy fixtures.
 
 ## Start a report
 
@@ -63,11 +75,14 @@ bash templates/new-report.sh CHEM212L dummy ~/Downloads/LR7   # or: empty
 cd ~/Downloads/LR7
 ```
 
-`dummy` gives placeholder prose and an example of every construct; `empty`
-gives the headings only. You get `report.md` (front matter only), `parts/`
-(one file per section) and `metadata/` (your `preamble.tex` and links to the
-shared files). Prefer a single file? Copy `templates/<COURSE>/report.md`
-instead.
+`dummy` gives placeholder prose and example constructs. `empty` gives the
+headings. Both create `report.md` and `parts/`. The script searches for
+`.pdfmd/config.yaml` from the destination through the first folder containing
+`.git` or through the filesystem root. If it finds a config, the report inherits
+the course settings. Otherwise the script writes both course YAML files under
+`.pdfmd/` in the destination. The kit supplies the preamble and shared files.
+For a single-file CHEM212L or CHEM220L report, copy `report.md` and the course's
+`.pdfmd/` settings, or place `report.md` below a course with those settings.
 
 ## Render a report
 
@@ -83,18 +98,21 @@ pdfmd --open                 # ...and opens the PDF when it is done
 pdfmd --no-cache             # a clean build; use it after changing the package
 ```
 
-**A course folder with no `metadata/` (pdfmd 3.31.34 or newer).** `nulabreport.kit` is a pdfmd kit: the package, its
-filter and defaults for `genchem`, `qca`, `orgchem`, `biochem`, `prelab`, `phys` and `pres`.
-Put `options: {kit: nulabreport:qca}` in the course folder's `.pdfmd/config.yaml` and every report below it needs only
-its own `report.md` (what is personal, such as your name, goes in `.pdfmd/metadata.yaml`). `pdfmd --kits nulabreport`
-shows it. Nothing has to be installed beyond the package itself, and a folder with its own `metadata/` builds as before.
+**Course configuration.** Put `options: {kit: nulabreport:qca}` in the course folder's
+`.pdfmd/config.yaml` and shared author and course metadata in `.pdfmd/metadata.yaml`.
+Each report below it can consist of its own `report.md`. `package/nulabreport.kit` supplies
+the filter and defaults for `genchem`, `qca`, `orgchem`, `biochem`, `prelab`, `phys` and `pres`.
+The format-2 kit supplies the shared bibliography, citation styles and logos through
+its resource folders. Its `latex-keys:` and `picture-cache:` blocks also apply when a
+report's preamble loads the package directly. Run `pdfmd --kits nulabreport` to inspect the kit. The v2 layout
+was verified with pdfmd 3.34.483. Use the v1 checkout to rebuild existing v1 reports.
 
 **PHYS161.** Start with `bash templates/new-report.sh PHYS161 ./projectile` and build `report.md` through the
 `nulabreport:phys` kit. The default `look: latex` uses Latin Modern and article headings. `look: word` uses
 a Times face and framed pages. Set it in the front matter or `.pdfmd/metadata.yaml`. Both looks use IEEE and
-build to PDF (pdfmd 3.32.30+) or `pdfmd report.md --to docx` (pdfmd 3.33.303+).
+build to PDF or to Word with `pdfmd report.md --to docx`.
 
-**Slides (pdfmd 3.34.33 or newer).** The kit's `pres` mode builds a 16:9 Beamer deck in the reports' look:
+**Slides.** The kit's `pres` mode builds a 16:9 Beamer deck in the reports' look:
 `pdfmd slides.md` with `pdfmd-options: {kit: nulabreport:pres}` in its front matter. Start from
 `templates/pres/slides.md`; the manual's section "Slides (pres mode)" has the keys (`slidelogo`, `slidelogopos`,
 `course`, `instructor`) and the `::: source` block.
@@ -116,10 +134,10 @@ missing image or citation without building).
 
 ## Where to read more
 
-- `docs/nulabreport-manual.pdf`: every macro, the provenance of the measurements, the traps.
+- `docs/nulabreport-manual.pdf`: every macro, the provenance of the measurements, the traps. Rebuild it with `bash docs/build-manual.sh`.
 - `examples/README.md` and `templates/snippets/README.md`: working code to copy.
-- `docs/CHANGELOG.md`: what changed, newest first. The version is in the `\ProvidesPackage` line of `nulabreport.sty`.
+- `CHANGELOG.md`: what changed, newest first. The version is in the `\ProvidesPackage` line of `package/nulabreport.sty`.
 - `CLAUDE.md`: notes for an AI agent working on the package itself.
 
-Not in the repository: `pubchem/` data (copyright and size), the reference
+Not in the repository: `package/library/pubchem/` data (copyright and size), the reference
 PDFs and the departmental `.dotx` the measurements were taken from.

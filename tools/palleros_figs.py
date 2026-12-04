@@ -24,7 +24,7 @@ black on white and writes as pNNN.png.
 
 Mask pixels are not square (about 4.81 px/pt across, 4.94 px/pt down), so a
 crop is ~2.6 % taller than the printed figure. That does not matter for
-anything read off the figure's own axes (ir_digitize.py --palleros calibrates
+anything read off the figure's own axes (irspec digitize convert --palleros calibrates
 both axes from the ticks); do not "fix" it by resampling.
 
 Pages printed sideways in the book (Unit 21 NMR, Figs. 21.9-21.12) need a 90
@@ -34,7 +34,7 @@ as PIL). Unit 22 pages are portrait.
 Known limit: JBIG2 symbol matching is lossy. Some glyphs come out as a
 neighbouring glyph or a black block (Fig. 21.11's labels '2814.6', '1675.8'
 show as black boxes; '787.6' can look like '767.6'). Numbers read off a figure
-must be checked against the trace -- `ir_digitize.py ... --check` does that for
+must be checked against the trace -- `irspec digitize ... --check` does that for
 IR band positions.
 
 ===============================================================================
@@ -61,7 +61,7 @@ crop   PAGE.png NAME BOX -> OUT/Palleros_NAME.png, 1-bit, black on white.
                          same page measures 0.05, so the tilt is in the print
                          of that figure). It re-levels a baseline the book drew
                          tilted -- say so in the report if it matters. IR plots
-                         do NOT need it: ir_digitize.py --palleros levels them
+                         do NOT need it: irspec digitize convert --palleros levels them
                          itself from the x axis line.
        --angle DEG       the same levelling with a fixed angle (anticlockwise,
                          as PIL), for exact reproduction of an earlier

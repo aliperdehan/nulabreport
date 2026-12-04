@@ -47,7 +47,14 @@ import sys
 from pathlib import Path
 
 PKG = Path(__file__).resolve().parent.parent      # the package folder, one above scripts/
+STYLE = "package/nulabreport.sty"
+KIT = "package/nulabreport.kit"
+LEGACY_HELPER = "package/nulabreport-pdfmd.yaml"
+FILTER = "package/metadata/nulabreport.lua"
+CHANGELOG_PATHS = ("CHANGELOG.md", "docs/CHANGELOG.md")
+LIBRARY = Path("package/library")
 LIBS = ("chemicals.tex", "nulab.bib")          # user-owned data
+LIB_PATHS = tuple((LIBRARY / name).as_posix() for name in LIBS)
 SYNC_RECORD = ".nulabreport-sync.json"
 BACKUP_DIR = "nulab-backups"
 # never copied by `pull --from`: user data, and dev-only material
@@ -224,7 +231,7 @@ def backup(path):
 def package_version(root=PKG, text=None):
     if text is None:
         try:
-            text = (Path(root) / "nulabreport.sty").read_text(encoding="utf-8", errors="replace")
+            text = (Path(root) / STYLE).read_text(encoding="utf-8", errors="replace")
         except OSError:
             return None
     m = re.search(r"\\ProvidesPackage\{nulabreport\}\[[^\]]*?\bv(\d+\.\d+\.\d+)", text)
@@ -235,10 +242,19 @@ def vkey(v):
     return tuple(int(x) for x in v.split("."))
 
 
+def read_changelog(root):
+    for name in CHANGELOG_PATHS:
+        try:
+            return (root / name).read_text(encoding="utf-8")
+        except FileNotFoundError:
+            continue
+    return ""
+
+
 def changelog_digest(since, upto, changelog_text=None):
     """Headline + first line of each bullet for versions in (since, upto]."""
     try:
-        text = changelog_text or (PKG / "docs" / "CHANGELOG.md").read_text(encoding="utf-8")
+        text = changelog_text or read_changelog(PKG)
     except OSError:
         return []
     out, cur, take = [], None, False
@@ -373,7 +389,7 @@ def cmd_sync(a):
         if t.name == "nulabreport.lua":
             if t.is_symlink():
                 ok(f"{t}  (symlink -- always current)")
-            elif filecmp.cmp(t, PKG / "nulabreport.lua", shallow=False):
+            elif filecmp.cmp(t, PKG / FILTER, shallow=False):
                 warn(f"{t} is a copy identical to the package's; it will go "
                      f"stale -- use --fix-lua to replace it with a symlink")
             else:
@@ -383,7 +399,7 @@ def cmd_sync(a):
                 if a.apply:
                     b = backup(t)
                     t.unlink()
-                    t.symlink_to(PKG / "nulabreport.lua")
+                    t.symlink_to(PKG / FILTER)
                     ok(f"replaced by symlink; old copy saved as {b}")
                 else:
                     info("  would replace with a symlink (add --apply)")
@@ -391,16 +407,16 @@ def cmd_sync(a):
         if t.is_symlink():
             ok(f"{t}  (symlink to {os.readlink(t)} -- nothing to merge)")
             continue
-        if t.resolve() == (PKG / t.name).resolve():
+        if t.resolve() == (PKG / LIBRARY / t.name).resolve():
             continue
         rec = load_record(folder_of(t))
         base = rec.get("entries", {}).get(t.name)
-        if not sync_lib(t, PKG / t.name, a.apply, take, f"v{ver}",
+        if not sync_lib(t, PKG / LIBRARY / t.name, a.apply, take, f"v{ver}",
                         verbose=not a.brief, base=base):
             failures += 1
         else:
             synced.setdefault(folder_of(t), {})[t.name] = entry_hashes(
-                (PKG / t.name).read_text(encoding="utf-8"), kind_of(t))
+                (PKG / LIBRARY / t.name).read_text(encoding="utf-8"), kind_of(t))
         touched.add(folder_of(t))
     if take - TAKEN:
         warn(f"--take: no differing entry named "
@@ -448,7 +464,7 @@ def cmd_status(a):
         found = ""
     if not found:
         bad("LaTeX cannot find nulabreport.sty -- run: bash scripts/install.sh")
-    elif Path(found).resolve().parent != PKG:
+    elif Path(found).resolve() != PKG / STYLE:
         warn(f"LaTeX uses a DIFFERENT copy: {found}")
     else:
         ok("LaTeX resolves nulabreport.sty to this folder")
@@ -464,7 +480,7 @@ def cmd_status(a):
                 ok("up to date with " + up.stdout.strip())
             else:
                 remote_ver = package_version(text=git(
-                    "show", "@{u}:nulabreport.sty").stdout)
+                    "show", f"@{{u}}:{STYLE}").stdout)
                 warn(f"{behind} new commit(s) upstream (v{remote_ver}); "
                      f"run: python3 scripts/update.py pull")
             if ahead != "0":
@@ -479,7 +495,7 @@ def _libs_changed_locally():
     mod, other = [], []
     for line in r.stdout.splitlines():
         f = line[3:].strip()
-        (mod if f in LIBS else other).append(f)
+        (mod if f in LIB_PATHS else other).append(f)
     return mod, other
 
 
@@ -508,15 +524,19 @@ def cmd_pull(a):
         info("commit or stash them (or move the change into a report's own "
              "preamble.tex), then run this again")
         return 1
-    new_ver = package_version(text=git("show", "@{u}:nulabreport.sty").stdout)
+    new_ver = package_version(text=git("show", f"@{{u}}:{STYLE}").stdout)
     print(f"  {behind} new commit(s); v{ver} -> v{new_ver}\n")
     if ver and new_ver and vkey(ver) < vkey(new_ver):
-        for l in changelog_digest(ver, new_ver, git(
-                "show", "@{u}:docs/CHANGELOG.md").stdout)[:80]:
+        upstream_changelog = ""
+        for path in CHANGELOG_PATHS:
+            upstream_changelog = git("show", f"@{{u}}:{path}").stdout
+            if upstream_changelog:
+                break
+        for l in changelog_digest(ver, new_ver, upstream_changelog)[:80]:
             print(f"    {l}")
         print()
     # what would happen to the two libraries kept inside the package folder
-    for name in LIBS:
+    for name in LIB_PATHS:
         if name in mod:
             up_text = git("show", f"@{{u}}:{name}").stdout
             plan = plan_merge((PKG / name).read_text(encoding="utf-8"), up_text, kind_of(name),
@@ -559,7 +579,7 @@ def cmd_pull(a):
 
 def _pull_overlay(a, ver):
     src = Path(a.from_dir).expanduser().resolve()
-    if not (src / "nulabreport.sty").exists():
+    if not (src / STYLE).exists():
         bad(f"{src} does not look like a release (no nulabreport.sty)")
         return 1
     new_ver = package_version(src)
@@ -578,21 +598,26 @@ def _pull_overlay(a, ver):
             d = PKG / rel
             if not d.exists() or not filecmp.cmp(s, d, shallow=False):
                 changes.append((s, d, rel, d.exists()))
+    legacy_helper = PKG / LEGACY_HELPER
+    # A loose-file overlay would leave the old helper in place, where pdfmd
+    # would read it before the helper blocks in the incoming kit.
+    remove_helper = ((src / KIT).is_file() and not (src / LEGACY_HELPER).exists()
+                     and legacy_helper.is_file())
     print(f"  {len(changes)} package file(s) differ "
           f"({sum(1 for c in changes if not c[3])} new)")
     for _, _, rel, existed in changes[:40]:
         print(f"      {'~' if existed else '+'} {rel}")
     if len(changes) > 40:
         print(f"      ... and {len(changes) - 40} more")
-    for name in LIBS:
+    if remove_helper:
+        print(f"      - {LEGACY_HELPER} (moved into {KIT})")
+    for name in LIB_PATHS:
         if (src / name).exists() and (PKG / name).exists():
             sync_lib(PKG / name, src / name, a.apply, set(),
                      f"v{new_ver}", verbose=False)
     if ver and new_ver and vkey(ver) < vkey(new_ver):
         print()
-        for l in changelog_digest(ver, new_ver, (
-                src / "docs" / "CHANGELOG.md").read_text(encoding="utf-8")
-                if (src / "docs" / "CHANGELOG.md").exists() else None)[:80]:
+        for l in changelog_digest(ver, new_ver, read_changelog(src))[:80]:
             print(f"    {l}")
     if not a.apply:
         print(f"\n  {D}Nothing was changed. Re-run with --apply.{O}")
@@ -604,8 +629,13 @@ def _pull_overlay(a, ver):
             shutil.copy2(d, bdir / rel)
         d.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(s, d)
+    if remove_helper:
+        saved_helper = bdir / LEGACY_HELPER
+        saved_helper.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(legacy_helper, saved_helper)
+        legacy_helper.unlink()
     ok(f"package files updated; replaced files saved under {bdir}"
-       if any(c[3] for c in changes) else "package files updated")
+       if remove_helper or any(c[3] for c in changes) else "package files updated")
     ok(f"now at v{package_version()}")
     info("next: python3 scripts/update.py sync <your report folders> [--apply]")
     return 0

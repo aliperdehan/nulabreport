@@ -38,8 +38,8 @@ cp "$E/ch1_plain.csv"      "$R/ir/plain/product_plain.csv"
 cp "$E/resgent_plain.csv"  "$R/ir/plain/reagent_plain.csv"
 cp "$E/gc/group1_plain.csv" "$R/gc/"
 cp "$E/titration_demo.csv" "$R/titration/titration.csv"
-cp "$PKG/assets/nu-logo.png" "$R/photos/plate.png"
-for i in 1 2 3; do cp "$PKG/assets/nu-logo.png" "$R/tlc/contour/plate-${i}_contour.png"; done
+cp "$PKG/package/assets/nu-logo.png" "$R/photos/plate.png"
+for i in 1 2 3; do cp "$PKG/package/assets/nu-logo.png" "$R/tlc/contour/plate-${i}_contour.png"; done
 cp "$HERE/tex/scheme-example.tex" "$R/tex/"
 # \cref targets the snippets use and a part cannot supply on its own
 if [ -n "${SNIPPETS_NO_BUILD:-}" ]; then echo "assembled $(ls "$HERE"/[0-9][0-9]-*.md | wc -l | tr -d ' ') snippets in $R (not built)"; exit 0; fi

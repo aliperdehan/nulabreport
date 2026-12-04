@@ -1,6 +1,6 @@
 """Derive the biochem Word template; every part except header1.xml stays byte-identical.
 
-Run after changing office/nulabreport-reference.dotx. Header measurements and font
+Run after changing package/office/nulabreport-reference.dotx. Header measurements and font
 come from nulabreport.sty's biochem running head (14 pt, bold italic, flush right).
 """
 from pathlib import Path
@@ -32,4 +32,4 @@ def build(source, target):
 
 
 if __name__ == "__main__":
-    build(ROOT / "office/nulabreport-reference.dotx", ROOT / "office/nulabreport-biochem-reference.dotx")
+    build(ROOT / "package/office/nulabreport-reference.dotx", ROOT / "package/office/nulabreport-biochem-reference.dotx")

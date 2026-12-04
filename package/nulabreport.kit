@@ -1,0 +1,114 @@
+# pdfmd kit for this package (pdfmd with format-2 template resources). `pdfmd --kits nulabreport` shows it and checks it.
+#
+# Choose it in a folder's `.pdfmd/config.yaml` (`options: {kit: nulabreport:qca}`), in a report's front matter
+# (`pdfmd-options: {kit: nulabreport:orgchem}`) or for one run (`pdfmd --kit nulabreport:qca report.md`).
+# pdfmd finds this file through the folder of nulabreport.sty that TeX knows. TeX also needs irspec.sty
+# (see the README). The course-level config selects the kit for all reports below it.
+#
+# Nothing here is copied from elsewhere: the metadata of a mode is a path into this folder (genchem-metadata.yaml is
+# generated from metadata.yaml, see ../CLAUDE.md) and the version is read from nulabreport.sty. pdfmd also reads
+# this kit's latex-keys and picture-cache blocks beside the style when a preamble loads the package directly.
+# scripts/pack.py includes the named kit in the core archive and skips dotfiles.
+kit-format: 2
+kind: template
+name: nulabreport
+description: NU chemistry and physics lab reports
+package: nulabreport
+default-mode: genchem
+resources: [library, metadata, assets]
+
+modes:
+  genchem:
+    aliases: [101, 102, chem101, chem101l]
+    options: [genchem]
+    defaults: metadata/genchem-metadata.yaml
+    latex: ['\input{chemicals}']
+  qca:
+    aliases: [220, chem220, chem220l]
+    options: [qca]
+    defaults: metadata/genchem-metadata.yaml
+    latex: ['\input{chemicals}']
+  orgchem:
+    aliases: [211, 212, chem211, chem212, chem212l]
+    options: [orgchem, titlepage]
+    defaults: metadata/metadata.yaml
+    latex: ['\input{chemicals}', '\labsetup{chembleed=0.35in}']
+  biochem:
+    aliases: [341, chem341, chem341l]
+    options: [biochem]
+    defaults: metadata/metadata.yaml
+    metadata: {tablestyle: grid}   # the Word forms' ruled grid tables (as genchem), with roomier cells (\LabGridStretch)
+    # the Word forms of Labs 1 to 3 have 0.75 in side margins (text from 0.75 to 7.52 in on A4, pdfplumber) and no
+    # footer badge, so no 1.17 in bottom margin either. The bottom margin is 1.15 in, not Word's 1 in, so the grey
+    # footer rule (67 pt above the edge) has a clear line of air under the last text line instead of 5 pt (v1.30.4);
+    # footskip 34 pt keeps the page number where it was (1.15 in - 34 pt = 49 pt above the edge)
+    latex: ['\input{chemicals}', '\geometry{left=0.75in,right=0.75in,bottom=1.15in,footskip=34pt}']
+  phys:
+    aliases: [161, phys161, phys161l]
+    options: [phys]
+    defaults: metadata/phys-metadata.yaml
+    metadata: {nulab-phys: true}
+  prelab:
+    options: [prelab]
+    defaults: metadata/prelab-metadata.yaml
+    latex: ['\input{chemicals}']
+  pres:
+    # slides: a 16:9 Beamer deck in the reports' look (v1.33.0); see the manual's slide section
+    aliases: [nulabpres, slides]
+    options: [pres]
+    latex: ['\input{chemicals}']
+    metadata:
+      aspectratio: 169
+      fontsize: 11pt
+      classoption: [t]
+      lang: en-GB
+      mainfont: "STIX Two Text"
+      mathfont: "STIX Two Math"
+      monofont: "JetBrains Mono"
+      csl: nu-labreport.csl
+      bibliography: nulab.bib
+      link-citations: true
+      nulab-slides: true
+      pdfmd-options: {presentation: true, pdf-engine: lualatex}
+
+# Chemistry modes load the compound library for reports and slides (section 2a).
+lua: [metadata/nulabreport.lua]
+
+# what an attached source takes along. A restored report still needs irspec.sty on TeX's search path.
+# (the Lua filter is left out on purpose: the source embeds it, and a carried nulabreport.lua would be applied again by name)
+# pdfmd carries the literal input of chemicals automatically from library/.
+carry: [nulabreport.sty, nulabreport.kit, assets/]
+
+# latex-keys: front-matter key -> the macro it fills. A report's `experiment: Titration of KHP` becomes
+# \renewcommand{\LabExperiment}{Titration of KHP} after the preamble, which sets the \newcommand defaults.
+latex-keys:
+  experiment: LabExperiment
+  group: LabGroup
+  # title-page fields (the `titlepage` layout); all optional
+  course: LabCourse
+  section: LabSection
+  instructor: LabInstructor
+  performed: LabPerformed
+  unknown: LabUnknown
+  unknowns: LabUnknown      # the same macro, whichever spelling reads right for a singular or plural value
+  # `biochem` front matter (v1.30.0): the ID on the Name/ID line and the term in the running head
+  studentid: LabStudentID
+  id: LabStudentID          # the same macro; the Word forms label the field "ID"
+  term: LabTerm
+  headfont: LabHeadFontName   # running head font, biochem; empty = Algerian, else the body font in bold italic small capitals
+  # PHYS161 cover, typography and frame
+  look: LabPhysLook
+  # slides (the `pres` mode, v1.33.0): the logo's form (full|shield|none) and corner
+  slidelogo: LabSlideLogo
+  slidelogopos: LabSlideLogoPos
+
+# picture-cache: the names this package used for the picture cache before pdfmd's protocol had neutral ones
+# (\pdfmdCacheDir ...). pdfmd (>= 3.28.37) defines and reads these as well; without this block the cache is inert.
+# `requests` is a file suffix, the others macro names.
+picture-cache:
+  dir: LabPlotCacheDir
+  render: LabPlotRender
+  requests: .plotreq
+  wd: Lab@pc@wd
+  ht: Lab@pc@ht
+  dp: Lab@pc@dp

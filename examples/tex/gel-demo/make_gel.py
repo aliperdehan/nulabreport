@@ -3,10 +3,10 @@
 
 NOT REAL DATA. A drawn gel (Coomassie-blue bands, a prestained ladder whose 75 and 25 kDa
 reference bands are near-black, a faint ridge at the top of the resolving gel, a blue dye
-front) set into a white bench at a slight perspective, so tools/gel_tool.py has the same
+front) set into a white bench at a slight perspective, so irspec gel has the same
 jobs as on a phone photo: find the corners, straighten, number the lanes, find origin and
 front, assign the ladder, fit. Every band sits EXACTLY on log10(kDa) = A + B * Rf, so the
-masses gel_tool.py estimates can be checked against the planted ones (PLANTED below).
+masses irspec gel estimates can be checked against the planted ones (PLANTED below).
 
     python3 make_gel.py photo.jpg            # ladder in lane 1
     python3 make_gel.py photo.jpg --mirror   # the same gel left to right: ladder in lane 6

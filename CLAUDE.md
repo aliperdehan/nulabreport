@@ -1,6 +1,6 @@
 # Working on nulabreport — a guide for future Claude sessions
 
-You are looking at Ali Perdekhan's lab-report house style: a LaTeX package plus
+You are looking at the author's lab-report house style: a LaTeX package plus
 a pandoc filter that turns plain markdown into a PDF matching the Nazarbayev
 University Department of Chemistry report format.
 
@@ -9,7 +9,7 @@ macro, the provenance of every measurement, and the traps. This file is about
 *how to work on it*; the manual is about what it does. As of v1.21.2 the manual
 is current and comprehensive (rebuilt from a full scan of every real report on
 disk, §6 below) — its own "Changelog" section was removed in favour of
-`docs/CHANGELOG.md` as the single source. Still: check `docs/CHANGELOG.md` for
+`CHANGELOG.md` as the single source. Still: check `CHANGELOG.md` for
 anything newer than the manual's own version-table entry before trusting it.
 
 **Commit first.** This folder is a git repository (private, on GitHub). Before any change, `git status` must be clean (commit or stash what's pending), so the last commit is the exact pre-edit state. Don't create `.bak` copies. `_superseded/` holds the backups from before git (up to `nulabreport.pre-publish.*.tar.gz`) and is not tracked; leave it alone.
@@ -65,8 +65,8 @@ also need the reference material only if you are re-deriving measurements — th
 reference PDFs and the `.dotx` are **not** in the package and must be asked for
 separately.
 
-Set the sandbox up with `dependencies/setup-sandbox.sh`, verify with
-`dependencies/smoke-test.sh`, then hand changed files back for them to drop in.
+Set the sandbox up with `tests/setup-sandbox.sh`, verify with
+`tests/smoke-test.sh`, then hand changed files back for them to drop in.
 Do not assume anything in project knowledge is current — the package on their disk
 is authoritative and this is under active development.
 
@@ -75,10 +75,10 @@ is authoritative and this is under active development.
 ## 3. The loop for any change
 
 ```bash
-bash dependencies/setup-sandbox.sh     # first time in a fresh container
+bash tests/setup-sandbox.sh     # first time in a fresh container
 # ... edit nulabreport.sty / nulabreport.lua ...
-bash dependencies/smoke-test.sh --quick   # the edit loop: about 8 minutes (476 s measured 2026-10-16)
-bash dependencies/smoke-test.sh           # everything; must pass before you show the author anything
+bash tests/smoke-test.sh --quick   # the edit loop: about 8 minutes (476 s measured 2026-10-16)
+bash tests/smoke-test.sh           # everything; must pass before you show the author anything
 ```
 
 The full run was 14 minutes when every section ran one after another; the three slow ones (parts mode,
@@ -86,21 +86,21 @@ templates and snippets, the plot cache) now run side by side, and `--quick` leav
 one-after-another order, for debugging. Run the full test as a harness-managed background job and never edit
 `smoke-test.sh` while it runs (bash reads a script as it goes).
 
-**It skips what has not changed (v1.28.10).** `dependencies/smoke-hash.py` hashes everything the test reads
-(the package files, `assets/ dependencies/ examples/ scripts/ templates/ tools/`, pdfmd.py, irspec's source, the
+**It skips what has not changed (v1.28.10).** `tests/smoke-hash.py` hashes everything the test reads
+(`package/ tests/ vendor/ examples/ scripts/ templates/ tools/`, pdfmd.py, irspec's source, the
 pandoc/lualatex/python3 versions; whole-line `%` comments in `.sty/.tex/.cls` are dropped, nothing else is
 normalised) and the run prints "Nothing the smoke test reads has changed since the ... pass: not running it" when the
 hash equals a covering pass (a full pass covers `--quick`, not the other way round). Each of the three slow sections also has
 its own stamp (core files + its own paths + its function and the harness text above `# ---- the three slow sections`),
 so editing `templates/` reruns only that section and editing `nulabreport.sty` reruns all of them; a section is
-stamped only when it printed an `ok` and no `FAIL`. `--force` runs everything; `python3 dependencies/smoke-hash.py
+stamped only when it printed an `ok` and no `FAIL`. `--force` runs everything; `python3 tests/smoke-hash.py
 explain` says what changed since the last pass. Stamps live under `$TMPDIR`, keyed by checkout. Limits:
 it cannot see an installed font or a TeX Live update, so use `--force` after one. Anything new the test reads must be
 reachable from that hash (a new top-level folder goes in `TOP_DIRS`, a new slow section in `SECTIONS`), or edits to it
 will be skipped as "unchanged". Measured 2026-10-16: full run with nothing cached 445 s on a quiet machine (782 s
 while other jobs ran); the plot-cache section alone 350 s.
 
-The smoke test builds `dependencies/LR_sample.md` with all three engines and checks the
+The smoke test builds `tests/LR_sample.md` with all three engines and checks the
 things that have actually broken before: landscape pages are genuinely wide and
 not `/Rotate`d, all engines agree on pagination, the compound library resolves,
 citations render, and the footer badge measures 0.430 in wide sitting 0.683 in
@@ -122,15 +122,16 @@ a = np.array(Image.open("pg-1.png").convert("RGB"))
 # inches = pixels / 300
 ```
 
-Bump the version in `nulabreport.sty` and add a `docs/CHANGELOG.md` entry in the same
+Bump the version in `nulabreport.sty` and add a `CHANGELOG.md` entry in the same
 change. `\listfiles` in a test document prints the version actually in use,
 which is how you tell a stale install from a real bug.
 
-**After a version bump, regenerate irspec's fallback style file.** Its header names this version, and the smoke
-test's "irspec excerpt" check fails when it has drifted: `python3 dependencies/make-irspec-excerpt.py --out
-~/dev/py/irspec/src/irspec/data/irspec-ir.sty`, then commit it in irspec (`~/dev/py/irspec`, see its `CLAUDE.md`).
+**TeX must resolve `irspec.sty`.** The house style depends on irspec
+0.5.0 or later. Use `kpsewhich irspec.sty` to check the active copy, and the
+TeX recorder to verify a build used the intended copy. Plot and gel
+implementation changes belong in irspec.
 
-**After any change to `metadata.yaml`, regenerate `genchem-metadata.yaml`** (`python3 scripts/make-genchem-metadata.py`)
+**After any change to `package/metadata/metadata.yaml`, regenerate `package/metadata/genchem-metadata.yaml`** (`python3 scripts/make-genchem-metadata.py`)
 and commit both in the same change; `python3 scripts/make-genchem-metadata.py --check` tells whether they agree, and the
 smoke test fails when they do not. Never edit `genchem-metadata.yaml` by hand. (Commit `b3e246e` changed both by hand
 and left them 2 comment lines apart, which the smoke test caught on 2026-10-27.)
@@ -141,25 +142,48 @@ and left them 2 comment lines apart, which the smoke test caught on 2026-10-27.)
 
 | File | Contains |
 |---|---|
-| `nulabreport.sty` | Everything visual. Sections are numbered and commented; §2 holds the measured constants. |
-| `nulabreport.lua` | Markdown tables → house-style ruled tables. pandoc 3 AST only. |
-| `nulabreport.kit` | The pdfmd kit (pdfmd ≥ 3.31.34; the `pres` mode ≥ 3.34.33): modes `genchem`, `qca`, `orgchem`, `biochem` (v1.30.0), `prelab`, `pres` (slides, v1.33.0: §2b of the `.sty`, its settings in the mode's own `metadata:`), each naming a package option and a metadata file of this folder, never a copy of one; the version is read from the `.sty`. Not a dotfile, because `pack.py` skips dotfiles. A new course mode, or a renamed metadata file, is an edit here. `pdfmd --kits nulabreport` checks it. |
-| `chemicals.tex` | Compound library. Add compounds here, never inline in a report. |
-| `nulab.bib` | Shared bibliography, mostly PubChem, keyed to the compounds. |
-| `pubchem/` | Where `chemicals.tex` and `nulab.bib` get their values: PubChem JSON cache, CRC Handbook lookup, vendor SDSs, with their lookup/fetch scripts. Only scripts, docs and two small indexes are in git; the data is ignored (copyright, size). Read `pubchem/CLAUDE.md` before adding a compound. |
-| `scripts/pack.py` | Zips the package small for a classmate or an AI agent (`~/Downloads/nulabreport-vX.Y.Z.zip`, ~0.7 MB): core files and CLAUDE.md by default, `--with tools,templates,...` or `--all` for more, `--list` for the groups. Reads git's file list, so ignored data (pubchem/) never goes in; never packs `.git`, `backups/`, `_superseded/`. |
-| `nu-labreport.csl` | Citation style: APA 7 with superscript bracket citations. |
-| `metadata.yaml`, `preamble.tex` | Templates copied into each course folder. |
+| `package/nulabreport.sty` | Everything visual. Sections are numbered and commented; §2 holds the measured constants. |
+| `package/metadata/nulabreport.lua` | Markdown tables → house-style ruled tables. pandoc 3 AST only. |
+| `package/nulabreport.kit` | The format-2 pdfmd template kit (verified with 3.34.348). Its `resources:` folders are `library`, `metadata` and `assets`. Its `latex-keys:` and `picture-cache:` blocks also serve reports that load the package directly. Modes: `genchem`, `qca`, `orgchem`, `biochem` (v1.30.0), `prelab`, `phys`, `pres` (slides, v1.33.0: §2b of the `.sty`, its settings in the mode's own `metadata:`), each naming a package option and a metadata file of this folder, never a copy of one; the version is read from the `.sty`. Not a dotfile, because `pack.py` skips dotfiles. A new course mode, or a renamed metadata file, is an edit here. `pdfmd --kits nulabreport` checks it. |
+| `package/library/chemicals.tex` | Compound library. Add compounds here, never inline in a report. |
+| `package/library/nulab.bib` | Shared bibliography, mostly PubChem, keyed to the compounds. |
+| `package/library/pubchem/` | Where `chemicals.tex` and `nulab.bib` get their values: PubChem JSON cache, CRC Handbook lookup, vendor SDSs, with their lookup/fetch scripts. Only scripts, docs and two small indexes are in git; the data is ignored (copyright, size). Read `package/library/pubchem/CLAUDE.md` before adding a compound. |
+| `scripts/pack.py` | Zips the package small for a classmate or an AI agent (`~/Downloads/nulabreport-vX.Y.Z.zip`, ~0.7 MB): core files and CLAUDE.md by default, `--with tools,templates,...` or `--all` for more, `--list` for the groups. Reads git's file list, so ignored data (package/library/pubchem/) never goes in; never packs `.git`, `backups/`, `_superseded/`. |
+| `package/metadata/nu-labreport.csl`, `package/metadata/ieee.csl` | Citation style: APA 7 with superscript bracket citations, and IEEE for prelab and physics. |
+| `package/metadata/metadata.yaml`, `templates/preamble.tex` | Shared report defaults and the copyable preamble. |
 | `scripts/install.sh` | Symlinks the folder into `TEXMFHOME` and the CSL into pandoc's data directory. Nothing is ever copied into TeX Live. macOS and Linux; on Windows it stops and points to `install.cmd`. |
 | `scripts/install.cmd` | The Windows twin (plain cmd, CRLF): symbolic link, else junction (folders), else a copy with a `.nulabreport-copy` marker file and a loud "run me again after an update" note; `--uninstall`. Keep it doing what `install.sh` does. |
-| `docs/` | `CHANGELOG.md`, `TODO.md` (what is still open), `LOCAL-NOTES.md`, `nulabreport-manual.tex`/`.pdf` — everything that explains the package rather than building it. |
-| `assets/` | `nu-logo-black.pdf`, `nu-logo-gold.pdf`, `nu-logo.png` — found by `\LabLogoFile`'s bare-filename `\includegraphics` regardless of which subdirectory they sit in (kpathsea searches `TEXMFHOME` recursively; verified 2026-09-12). |
-| `dependencies/` | Sandbox setup, smoke test (and its `LR_sample.md` fixture), vendored third-party sources (`vendor/`), and past measurement/comparison renders (`reference/`). |
+| `CHANGELOG.md` | Release history. |
+| `docs/` | `TODO.md` (what is still open), `LOCAL-NOTES.md`, `nulabreport-manual.tex`/`.pdf` — everything that explains the package rather than building it. |
+| `package/office/` | Office profiles, reference templates and their logos. |
+| `package/assets/` | `nu-logo-black.pdf`, `nu-logo-gold.pdf`, `nu-logo.png` — found by `\LabLogoFile`'s bare-filename `\includegraphics` regardless of which subdirectory they sit in (kpathsea searches `TEXMFHOME` recursively; verified 2026-09-12). |
+| `tests/` | Sandbox setup, smoke test (and its `LR_sample.md` fixture), and past measurement/comparison renders (`reference/`). |
+| `vendor/` | Bundled STIX Two fonts and chemfig. |
 | `scripts/update.py` | v1.23.0 . Helper for a classmate (or any second machine) to move to a new release without losing her own `chemicals.tex`/`nulab.bib`: `status`, `pull` (git or `--from DIR`), `sync <folders>` — an entry-by-entry merge (hers kept; the release's new entries appended; an entry she never edited follows a release correction, tracked by `.nulabreport-sync.json`). Dry run unless `--apply`, backups in `nulab-backups/`. Smoke-tested. Manual §2.4. |
-| `tools/` | **The eight IR scripts moved to the `irspec` package (`~/dev/py/irspec`, 2026-10-16); the files here only forward to it (originals in `tools/_superseded/`), see `tools/CLAUDE.md`.** Standalone data-processing scripts that feed the package but aren't part of building a report — ten of them as of v1.21.2: `spa_tool.py`/`spa_peaks.py` (OMNIC `.SPA` → CSV + peak-picking), `jdx_tool.py` (JCAMP-DX `.jdx` → CSV), `ir_digitize.py` (an IR spectrum published only as an image → CSV), `ir_corr.py` (Pearson r between two IR CSVs), `gc_tool.py` (Thermo Xcalibur GC `.RAW` → CSV, triangulation/trapezoidal integration), `parse_vqud.py` (Shimadzu UV-Vis quantitation `.vqud/.vqum/.vqut` → CSV; rewritten v1.31.0), `vspd_tool.py` (Shimadzu UV-Vis spectra `.vspd` → CSV for `kind=uvvis`, v1.31.0), `tlc_contour.py` (TLC plate scan → bilevel PNG), `scan_clean.py` (phone-photo scan cleanup), `absorbance_to_transmittance.py`, `absorptivity_to_absorbance.py` (QUANT-IR gas-phase α → A). Full usage/gotchas: `tools/CLAUDE.md` and the manual's own Tools section. |
-| `genchem-metadata.yaml`, `prelab-metadata.yaml` | Course/mode-specific variants of `metadata.yaml`. **`genchem-metadata.yaml` is generated (v1.28.18): edit `metadata.yaml`, then `python3 scripts/make-genchem-metadata.py`; the smoke test checks it.** `prelab-metadata.yaml` is meant to be symlinked (not copied) into a prelab folder, per its own v1.15.0 changelog entry; `genchem-metadata.yaml` is in real use the same way (CHEM101L lab4's own `metadata.yaml` is a symlink to it). |
-| `examples/` | One self-contained demo per feature family (v1.21.2) — standalone `.tex` files that compile directly with the real package (no pandoc), plus `markdown-authoring-demo.md` for the pandoc/`nulabreport.lua` layer and `tools-walkthrough/` for a real `tools/*.py` run. Since v1.25.1 the sources all live in `examples/tex/` and the surface holds only the built PDFs, the README and `build.sh`, which builds every demo (latexmk/lualatex, `pdfmd` for the markdown one), deletes the auxiliary files and moves the PDFs up (`--no-cleanup`, `--no-move`, one demo by name). Rebuild with it, never by hand-copying PDFs. See `examples/README.md`. |
-| `templates/` | A minimal skeleton per course that has a real report on file (v1.21.2/v1.22.0) — CHEM101L, CHEM212L, CHEM220L, standard section order, each course's own real `\labsetup`/option convention, bracketed placeholder prose. Two forms per course: `report.md`+`preamble.tex` (markdown+`pdfmd`, symlink `metadata.yaml`/`nulab.bib`/`nulabreport.lua` in per §6's own convention below, same as any new report folder) and `report-latex.tex` (pure LaTeX, no pandoc/`pdfmd` at all — for anyone writing directly against `nulabreport.sty` in an editor like VS Code; front-matter fields are set with plain `\renewcommand` instead of YAML). Since v1.25.3 CHEM212L and CHEM220L also have `parts-dummy/` and `parts-empty/` (report in parts: scaffold + `parts/` + `metadata/`), started with `templates/new-report.sh COURSE [dummy|empty] DEST` (which makes the links as absolute paths), and `templates/snippets/` holds paste-ready code per construct, built by `check.sh`. No CHEM341L template yet — no real report on file to draw its per-report form from (CHEM341L's Lab2, checked 2026-09-28, is still a Word `.docx`). |
+| `tools/palleros_figs.py` | Extracts and prepares figure crops for digitising. The instrument and image commands live in irspec (see below). |
+| `package/metadata/{genchem,prelab,phys}-metadata.yaml` | Course and mode variants of the shared metadata. **`genchem-metadata.yaml` is generated (v1.28.18): edit `metadata.yaml`, then `python3 scripts/make-genchem-metadata.py`; the smoke test checks it.** `prelab-metadata.yaml` is meant to be symlinked (not copied) into a prelab folder, per its own v1.15.0 changelog entry; `genchem-metadata.yaml` is in real use the same way (CHEM101L lab4's own `metadata.yaml` is a symlink to it). |
+| `examples/` | One self-contained demo per feature family (v1.21.2) — standalone `.tex` files that compile directly with the real package (no pandoc), plus `markdown-authoring-demo.md` for the pandoc/`nulabreport.lua` layer and `tools-walkthrough/` for a real `tools/*.py` run. Since v1.25.1 the sources all live in `examples/tex/` and the surface holds only the built PDFs, the README and `build.sh`, which builds every demo (latexmk/lualatex, `pdfmd` for the markdown one), builds in scratch and copies the PDFs back (`--no-cleanup` keeps build files, `--no-move` keeps PDFs in scratch). Rebuild with it, never by hand-copying PDFs. See `examples/README.md`. |
+| `templates/` | A minimal skeleton per course that has a real report on file (v1.21.2/v1.22.0) — CHEM101L, CHEM212L, CHEM220L, standard section order, each course's own real `\labsetup`/option convention, bracketed placeholder prose. Two forms per course: `report.md` (Markdown with `pdfmd`: CHEM212L and CHEM220L share the course's `.pdfmd/` kit settings, while CHEM101L uses its preamble and linked metadata, bibliography and filter) and `report-latex.tex` (pure LaTeX, no pandoc/`pdfmd` at all — for anyone writing directly against `nulabreport.sty` in an editor like VS Code; front-matter fields are set with plain `\renewcommand` instead of YAML). Since v1.25.3 CHEM212L and CHEM220L also have `parts-dummy/` and `parts-empty/` (report in parts: scaffold + `parts/`), used as source material by `templates/new-report.sh COURSE [dummy\|empty] DEST`. The scaffold inherits the course configuration or copies the course's two `.pdfmd/` YAML files into the destination. `templates/snippets/` holds paste-ready code per construct, built by `check.sh`. No CHEM341L template yet — no real report on file to draw its per-report form from (CHEM341L's Lab2, checked 2026-09-28, is still a Word `.docx`). |
+
+### Instrument and image tools
+
+Use `irspec session` for a folder of spectra, or the individual commands
+`irspec spa`, `irspec jdx`, `irspec peaks`, `irspec digitize`, `irspec corr`,
+`irspec a2t`, `irspec absorptivity`, `irspec gc`, `irspec vqud`, `irspec vspd`,
+`irspec spectrum`, `irspec tlc`, `irspec gel` and `irspec scan`. Use the
+irspec module docstrings for the file formats and the manual's Tools section
+for report recipes. Plots read the plain two-column CSV. The archival IR CSV
+uses semicolons and decimal commas. Keep absorbance and transmittance explicit
+and use the scale of the trace when setting peak thresholds.
+
+For gel measurements, `irspec gel all CONFIG` writes `gel.png` and
+`gel_labels.csv` for `\gelfigure`. Keep the calibration and manual assignments
+in the config. The synthetic gel checks exercise lane placement and known masses.
+
+`tools/palleros_figs.py` prepares individual crops for `irspec digitize` and
+`irspec spectrum`. Preserve each crop's provenance and verify its ruler and
+printed peak positions before using the digitised trace. The demo recipes
+under `examples/tex/` record the checks.
 
 ### Design decisions worth not re-litigating
 
@@ -181,7 +205,7 @@ and left them 2 comment lines apart, which the smoke test caught on 2026-10-27.)
   same real Chemicals table and the same real RF table from LR1-2 both ways,
   side by side, and asking — not guessed: a dense data table read as close to
   illegible fully gridded and cleanly in booktabs; the Chemicals table, tried
-  booktabs the same way, did not benefit. See `docs/CHANGELOG.md` v1.7.0.
+  booktabs the same way, did not benefit. See `CHANGELOG.md` v1.7.0.
 - **`\usepackage` lives in `preamble.tex`, not `metadata.yaml`.** pandoc's
   `--include-in-header` replaces the `header-includes` variable rather than
   adding to it.
@@ -204,10 +228,10 @@ and left them 2 comment lines apart, which the smoke test caught on 2026-10-27.)
   of the float/stack/placement code, which is where every hard-won
   placement fix (§15 of the .sty) lives. Any change to the `ir` kind or to
   `\Lab@plotbody`/`\Lab@stackbody` must be pixel-diffed against the
-  previous version (method: `docs/CHANGELOG.md` v1.19.0).
+  previous version (method: `CHANGELOG.md` v1.19.0).
 - **Anything a plot macro decides per trace must be expanded where it is
   used, and per-panel state must be global** (v1.25.0 overlay mode, three
-  separate bugs, full account in `docs/CHANGELOG.md`). pgfplots builds an
+  separate bugs, full account in `CHANGELOG.md`). pgfplots builds an
   `\addplot` and replays `axis cs` `\draw`/`\node` only at `\end{axis}` /
   the next `\nextgroupplot`, so a colour in a macro is read after the *last*
   trace (use `\expanded{\noexpand\addplot[color=\Lab@tc]}`); a macro inside a
@@ -215,14 +239,14 @@ and left them 2 comment lines apart, which the smoke test caught on 2026-10-27.)
   `\expandafter{…}` or inline it with `\expanded`); and `\nextgroupplot` closes
   the previous panel's TeX group, so assign per-panel values after it or
   globally. The check that guards this counts nuirred text-show operations in
-  the PDF (`dependencies/smoke-test.sh`), not pixels.
+  the PDF (`tests/smoke-test.sh`), not pixels.
 - **A multi-argument raw macro (`\irspectrum`, `\irspectrumcompare`) written
   bare in a report's markdown gets silently truncated by pandoc** — its
   markdown reader passes through an unknown `\command[opt]{arg}` only up to
   the first mandatory brace group; every argument after that is read back as
   plain text, braces and all, and breaks the paragraph the `pgfplots axis`
   needs. Always wrap the whole call in a fenced raw block:
-  `` ```{=latex} ``  … `` ``` ``. See `docs/CHANGELOG.md` v1.9.1 for the exact
+  `` ```{=latex} ``  … `` ``` ``. See `CHANGELOG.md` v1.9.1 for the exact
   failure and why the LaTeX error it produces points nowhere near the real
   cause. If a report's build fails with an obscure LaTeX error pointing at a
   line that looks unrelated (a prose paragraph, a table row), reconstruct the
@@ -262,7 +286,7 @@ explain how their own reports were produced. That shapes how to help:
   common, that is a feature request.
 - **Show them the render.** They judge visually and are usually right. Send a
   cropped PNG of the part in question rather than describing it.
-- **Say when something is unverified.** `dependencies/setup-sandbox.sh` installs
+- **Say when something is unverified.** `tests/setup-sandbox.sh` installs
   the real bundled STIX Two family (see §6), so a freshly set-up sandbox is
   font-faithful — but always verify a sandbox has actually run that script
   (`fc-match "STIX Two Text"` should resolve to a bundled file, not a
@@ -306,14 +330,14 @@ explain how their own reports were produced. That shapes how to help:
 The list of things still to do, decide or check is `docs/TODO.md`; read it
 before starting new work. What follows is what to know before touching an area.
 
-- `dependencies/` now bundles the full STIX Two family (Regular/Bold/Italic/
+- `vendor/` bundles the full STIX Two family (Regular/Bold/Italic/
   BoldItalic) and the author's installed chemfig (v1.71, newer than apt's v1.66), as
-  of 2026-09-08 — see `dependencies/README.md`. A sandbox with only Regular
+  of 2026-09-08 — see `tests/README.md`. A sandbox with only Regular
   installed doesn't error, it silently substitutes Regular for every bold and
   italic request; that cost real time as a "styling bug" investigation on
   LR1-2 before someone checked the xelatex log instead of the .sty. If
   bold/italic ever looks flat in a sandbox render again, check
-  `dependencies/vendor/fonts/` has all four Text weights before suspecting a macro.
+  `vendor/fonts/` has all four Text weights before suspecting a macro.
 - **The smoke test was extended in v1.21.2, at the author's explicit
   request, alongside the manual/examples rebuild below.** It used to check
   only the essentials it was originally written for (engines, landscape,
@@ -321,13 +345,13 @@ before starting new work. What follows is what to know before touching an area.
   since v1.5 — IR stacks/compare/page, chromatograms and plot kinds, prelab
   tables, `\procstep`, peer-share mode, `sidefigure`/`sidetable` — now has
   an automated, measured check too (not just "the build didn't crash"),
-  additive to what was already there. See `docs/CHANGELOG.md` v1.21.2 for
+  additive to what was already there. See `CHANGELOG.md` v1.21.2 for
   exactly what each new check asserts.
 - **`examples/` and the manual were rebuilt to publication quality in
   v1.21.2 (2026-09-28)** — the project this same bullet used to describe as
   not-yet-started. Driven by a full scan of every real report on disk
   (CHEM101L, 211L, 212L, 220L qca — CHEM341L has no report on disk yet) for
-  actual feature usage, plus a full read of `docs/CHANGELOG.md`. `examples/`
+  actual feature usage, plus a full read of `CHANGELOG.md`. `examples/`
   now has one self-contained demo `.tex` per feature family (chemicals,
   prelab/`\procstep`, chromatograms, custom plot kinds, stack pages,
   tables/schemes, peer-share) plus a `tools-walkthrough/` and an
@@ -342,7 +366,7 @@ before starting new work. What follows is what to know before touching an area.
   (the `{=latex}` fence and CHEM212L LR1-2's `\input{tex/fragment.tex}`
   style), and an expanded troubleshooting section. A new `templates/`
   directory (see §4) gives CHEM101L/212L/220L a blank starting skeleton,
-  each in its course's own real convention. See `docs/CHANGELOG.md`
+  each in its course's own real convention. See `CHANGELOG.md`
   v1.21.2 for the full list.
 - **One version number, in `nulabreport.sty`'s `\ProvidesPackage` line
   (v1.23.0).** `nulabreport.lua` no longer carries a version header (it
@@ -351,7 +375,7 @@ before starting new work. What follows is what to know before touching an area.
   anything else that ships in the package — `nulabreport.lua`, `scripts/update.py`,
   `tools/*.py`, the templates, `metadata.yaml`/`preamble.tex`, the manual —
   bumps **patch**; edits to `chemicals.tex`/`nulab.bib` (user data, merged by
-  `scripts/update.py`) bump nothing. Each bump still gets a `docs/CHANGELOG.md` entry.
+  `scripts/update.py`) bump nothing. Each bump still gets a `CHANGELOG.md` entry.
 - **v1.23.0 (2026-09-30), what to know before touching these areas.**
   (1) `headings=house|latex` is a macro pair, `\Lab@headings@house`/`@latex`,
   re-issuing the titlesec calls; a new heading level or a spacing change must
@@ -374,7 +398,7 @@ before starting new work. What follows is what to know before touching an area.
   (the package does, at the top); a later `\labsetup{mainfont}` shifts the
   reaction display by ~1 px. **Manual figures** are vector crops made by
   `docs/figures/make_figures.py` from the examples' PDFs — after any layout
-  change: rebuild `examples/` (`bash examples/build.sh`), run the script, rebuild the manual, and look.
+  change: rebuild `examples/` (`bash examples/build.sh`), run the script, rebuild the manual with `bash docs/build-manual.sh`, and look.
 - **Rebuild cache (v1.25.3/v1.26.0; pdfmd >= 3.17/3.18).** `cache: {aux, plots}`
   under `pdfmd-options:` (commented out in `metadata.yaml`; `--cache`,
   `--cache-plots`, `--no-cache`, `--clear-cache`). It never skips a build and
@@ -413,7 +437,7 @@ before starting new work. What follows is what to know before touching an area.
   unless the author raises this again themselves.
 - **`\labdefineplotkind` closed for the titration-curve case**: CHEM220L LR2's
   hand-rolled `tikzpicture`/`axis` pair is covered by the built-in `titration`
-  plot kind (v1.22.0), see `docs/CHANGELOG.md`. The CHEM341L calibration-curve
+  plot kind (v1.22.0), see `CHANGELOG.md`. The CHEM341L calibration-curve
   gap and the missing `templates/CHEM341L/` are in `docs/TODO.md`.
 - CHEM220L (quantitative analysis) has no instructor template; the `qca` option
   is our own design (revision waits on a graded report, `docs/TODO.md`).
@@ -455,9 +479,9 @@ before starting new work. What follows is what to know before touching an area.
   concrete confirmation plus the one gap found: `lmodern.sty` (pandoc's
   default template unconditionally wants it) is missing on a fresh Ubuntu
   noble TeX Live install even though `texlive-fonts-recommended` reports as
-  installed; `dependencies/setup-sandbox.sh`'s `APT_PACKAGES` now includes
+  installed; `tests/setup-sandbox.sh`'s `APT_PACKAGES` now includes
   `lmodern` explicitly. Recipe that worked: stage `nulabreport.sty`/`.lua`/
-  `chemicals.tex`/`assets/`/`dependencies/vendor/{fonts,chemfig}` plus the
+  `package/library/chemicals.tex`, `package/assets/` and `vendor/{fonts,chemfig}` plus the
   report's own `.md`+CSVs into the container, point `TEXMFHOME` at a scratch
   dir holding the staged package files (kpathsea finds them recursively, no
   symlink farm needed), install the bundled fonts there with `fc-cache`, run
@@ -475,7 +499,7 @@ before starting new work. What follows is what to know before touching an area.
 
 ## 7. Lessons from the LR1-2 citation/layout session (2026-09-09)
 
-Full detail is in `docs/CHANGELOG.md` v1.8.1/v1.8.2 (per-value provenance, exact
+Full detail is in `CHANGELOG.md` v1.8.1/v1.8.2 (per-value provenance, exact
 measurements). This section is only the parts that will bite the *next*
 report too if you don't know to look for them.
 
@@ -492,7 +516,7 @@ report too if you don't know to look for them.
   edit actually changed a report's build: check whether the report folder
   has its *own* copy of that file, and `diff` it against the package's.
   This has now cost real time twice; a `diff`-and-warn step in
-  `dependencies/smoke-test.sh`, or converting these to symlinks like
+  `tests/smoke-test.sh`, or converting these to symlinks like
   `install.sh` already does for the package itself, would close it for good
   — not done here, flagged for whoever next touches the build tooling.
 - **Labelling a pandoc-rendered table for `\cref`/`\Cref`.** `nulabreport.lua`'s
@@ -682,7 +706,7 @@ this package will hit the identical traps.
 Building `\chemical`'s two prelab siblings (`\prelabphysical`/`\prelabhazards`,
 v1.13.0) surfaced one deep, genuinely surprising LaTeX gotcha — full technical
 detail (a dozen-plus isolated MWEs, exact trace excerpts) is in
-`docs/CHANGELOG.md`'s v1.13.0 "Fixed" entry; this is just the rule to
+`CHANGELOG.md`'s v1.13.0 "Fixed" entry; this is just the rule to
 remember so nobody has to re-derive it:
 
 - **A macro defined via `\newcommand[n][default]` (or xparse's

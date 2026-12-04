@@ -1,0 +1,3 @@
+author: "Student Name"
+instructor: "O. Instructor"
+header-includes: ['\LabScheme{word}', '\labsetup{tableskip=1pt, captionskip=1pt}']

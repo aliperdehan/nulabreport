@@ -6,7 +6,7 @@
 #  into your TeX Live installation. The links it makes:
 #
 #     $TEXMFHOME/tex/latex/nulabreport   ->  this folder
-#     <pandoc data dir>/csl/{nu-labreport,ieee}.csl  ->  the CSLs in this folder
+#     <pandoc data dir>/csl/{nu-labreport,ieee}.csl  ->  the CSLs in package/metadata/
 #
 #  Everything stays here, so this folder remains the single source of truth:
 #  put it under git, edit it, hand it to a classmate.
@@ -59,7 +59,7 @@ if [ "${1:-}" = "--uninstall" ]; then
   [ -L "$TEXLINK" ] && rm "$TEXLINK" && ok "removed $TEXLINK"
   for csl in "${CSL_FILES[@]}"; do
     link="$CSLDIR/$csl"
-    if [ -L "$link" ] && [ "$(readlink "$link")" = "$HERE/$csl" ]; then
+    if [ -L "$link" ] && [ "$(readlink "$link")" = "$HERE/package/metadata/$csl" ]; then
       rm "$link" && ok "removed $link"
     fi
   done
@@ -86,12 +86,12 @@ echo "Citation styles"
 mkdir -p "$CSLDIR"
 for csl in "${CSL_FILES[@]}"; do
   link="$CSLDIR/$csl"
-  if [ -L "$link" ] && [ "$(readlink "$link")" = "$HERE/$csl" ]; then
+  if [ -L "$link" ] && [ "$(readlink "$link")" = "$HERE/package/metadata/$csl" ]; then
     ok "linked $link"
   elif [ -e "$link" ] || [ -L "$link" ]; then
-    if cmp -s "$HERE/$csl" "$link"; then ok "$link already has the bundled style"
+    if cmp -s "$HERE/package/metadata/$csl" "$link"; then ok "$link already has the bundled style"
     else bad "$link exists and differs from the bundled style — move it aside first"; fi
-  elif ln -s "$HERE/$csl" "$link"; then
+  elif ln -s "$HERE/package/metadata/$csl" "$link"; then
     ok "linked $link"
   fi
 done
@@ -127,10 +127,10 @@ done
 
 echo
 echo "To start a new report folder (see the manual, 'A new report folder'):"
-echo "  cp $HERE/preamble.tex  <report folder>/     # a real file; set the course option in it"
-echo "  ln -s $HERE/metadata.yaml   <report folder>/metadata.yaml"
-echo "  ln -s $HERE/nulab.bib       <report folder>/nulab.bib"
-echo "  ln -s $HERE/nulabreport.lua <report folder>/nulabreport.lua"
+echo "  cp $HERE/templates/preamble.tex  <report folder>/     # a real file; set the course option in it"
+echo "  ln -s $HERE/package/metadata/metadata.yaml   <report folder>/metadata.yaml"
+echo "  ln -s $HERE/package/library/nulab.bib       <report folder>/nulab.bib"
+echo "  ln -s $HERE/package/metadata/nulabreport.lua <report folder>/nulabreport.lua"
 echo "  # course option: orgchem | genchem | qca | biochem   (genchem: link genchem-metadata.yaml)"
 echo
 echo "Or start from a template:  $HERE/templates/"

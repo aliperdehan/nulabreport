@@ -17,17 +17,17 @@ Absolute internal links are made relative in that mode. Links outside the
 repository, broken links and unshareable targets are refused before writing.
 
 Groups (a top-level folder name is its own group; `--list` shows them):
-  core        always: the .sty, .lua, .csl, chemicals.tex, nulab.bib, the yaml and
-              tex templates, scripts/ (install.sh, update.py), assets/, office/
+  core        always: package/ (including nulabreport.kit and its helper blocks),
+              templates/preamble.tex and scripts/ (install.sh, update.py)
   claude      on:  CLAUDE.md files (the root one, plus one for each folder that is in)
-  changelog   off: docs/CHANGELOG.md
+  changelog   off: CHANGELOG.md
   manual      off: docs/nulabreport-manual.pdf
   docs        off: the rest of docs/ (manual source, figures, notes)
-  tools       off: tools/ (IR, GC, digitising scripts)
+  tools       off: tools/ (Palleros figure extraction)
   templates   off: templates/ (a skeleton per course)
   examples    off: examples/ (demo PDFs and their sources)
-  dependencies off: smoke tests, sample reports
-  pubchem     off: pubchem/'s scripts and docs (no data)
+  dependencies off: tests/ (smoke tests and sample reports), vendor/ (fonts and chemfig)
+  pubchem     off: package/library/pubchem/'s scripts and docs (no data)
 
 Never packed: .git, dotfiles, backups/, anything under _superseded/, __pycache__,
 *.zip, and this script. The archive holds one folder, nulabreport/, and a short
@@ -50,8 +50,7 @@ ALWAYS = "core"
 DEFAULT_ON = {"core", "claude"}
 NEVER_DIRS = {"backups", "backup", "_superseded", "__pycache__"}
 NEVER_FILES = {"pack.py", "make-genchem-metadata.py"}      # the maintainer's own scripts (scripts/ itself is core)
-DOC_GROUPS = {"CHANGELOG.md": "changelog", "nulabreport-manual.pdf": "manual"}
-CORE_DIRS = {"assets", "office", "scripts"}
+CORE_DIRS = {"package", "scripts"}
 
 
 def tracked_files():
@@ -64,15 +63,26 @@ def tracked_files():
 def classify(rel: str):
     """(group, is_claude_md) of a path, or (None, False) for a path never packed."""
     parts = rel.split("/")
+    # These checked-in kit settings travel with the optional course templates.
+    if (len(parts) == 4 and parts[0] == "templates"
+            and parts[1] in {"CHEM212L", "CHEM220L"} and parts[2] == ".pdfmd"
+            and parts[3] in {"config.yaml", "metadata.yaml"}):
+        return "templates", False
     if (any(p.startswith(".") or p in NEVER_DIRS for p in parts)
             or parts[-1] in NEVER_FILES or parts[-1].endswith(".zip")):
         return None, False
     is_claude = parts[-1] == "CLAUDE.md"
-    if len(parts) == 1:
+    if rel == "CHANGELOG.md":
+        return "changelog", is_claude
+    if len(parts) == 1 or rel == "templates/preamble.tex":
         return ("claude" if is_claude else ALWAYS), is_claude
     top = parts[0]
+    if parts[:3] == ["package", "library", "pubchem"]:
+        return "pubchem", is_claude
+    if top in {"tests", "vendor"}:
+        return "dependencies", is_claude
     if top == "docs":
-        return DOC_GROUPS.get(parts[-1], "docs") if len(parts) == 2 else "docs", is_claude
+        return ("manual" if rel == "docs/nulabreport-manual.pdf" else "docs"), is_claude
     return (ALWAYS if top in CORE_DIRS else top), is_claude
 
 
@@ -91,7 +101,7 @@ def select(rel: str, groups: set):
 
 def version():
     m = re.search(r"\\ProvidesPackage\{nulabreport\}\[\S+ v([\d.]+)",
-                  (HERE / "nulabreport.sty").read_text(encoding="utf-8"))
+                  (HERE / "package/nulabreport.sty").read_text(encoding="utf-8"))
     return m.group(1) if m else "unknown"
 
 

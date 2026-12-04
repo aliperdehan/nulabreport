@@ -1,0 +1,247 @@
+"""LaTeX regressions for the house style; build files stay in temporary storage.
+
+Run with Python, optionally selecting a unittest method. These are direct
+package tests, not substitutes for the smoke harness's pdfmd builds.
+"""
+import os
+import re
+from pathlib import Path
+import shutil
+import subprocess
+import tempfile
+import unittest
+
+from check_irspec_path import STYLE, check_recorder, recorded_styles
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+@unittest.skipUnless(shutil.which("lualatex") and shutil.which("pdftotext"),
+                     "needs LuaLaTeX and Poppler")
+class StyleTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        parent = Path(os.environ.get("TMPDIR") or tempfile.gettempdir()).resolve()
+        if ROOT in (parent, *parent.parents):
+            raise ValueError("TMPDIR must be outside the checkout")
+        tmp = tempfile.TemporaryDirectory(dir=parent, prefix="nulabreport-style-")
+        cls.addClassCleanup(tmp.cleanup)
+        cls.work = Path(tmp.name).resolve()
+        lookup = subprocess.run(["kpsewhich", STYLE], capture_output=True, text=True, check=True)
+        cls.irspec = Path(lookup.stdout.strip()).resolve(strict=True)
+        latex = cls.work / "texmf-home/tex/latex/irspec"
+        latex.mkdir(parents=True)
+        (latex / STYLE).symlink_to(cls.irspec)
+        for name in ("texmf-var", "texmf-config", "texmf-cache"):
+            (cls.work / name).mkdir()
+
+    def test_work_directory_is_outside_checkout(self):
+        self.assertNotIn(ROOT, (self.work, *self.work.parents))
+
+    def build(self, name, body, preamble="", options="", passes=1, setup="", files=None, expect_error=False):
+        folder = self.work / name
+        self.assertNotIn(ROOT, folder.resolve().parents)
+        folder.mkdir(parents=True, exist_ok=True)
+        for filename, content in (files or {}).items():
+            (folder / filename).write_text(content, encoding="utf-8")
+        package = Path(os.environ.get("STYLE_REGRESSION_PACKAGE", ROOT / "package/nulabreport.sty"))
+        shutil.copyfile(package, folder / "nulabreport.sty")
+        source = (r"\documentclass[12pt]{article}" + "\n" + preamble + "\n" +
+                  rf"\usepackage[{options}]{{nulabreport}}" + "\n" +
+                  setup + "\n" + r"\begin{document}" + "\n" + body + "\n" + r"\end{document}")
+        (folder / "test.tex").write_text(source, encoding="utf-8")
+        env = {**os.environ, "TEXINPUTS": ":".join((".", str(ROOT / "package/library"), str(ROOT / "package/assets"),
+                                      str(ROOT / "vendor/chemfig"),
+                                      os.environ.get("TEXINPUTS", ""))),
+               # The checkout may be installed through a recursive TEXMFHOME
+               # link; isolate it so builds cannot read each other's .aux files.
+               "TEXMFHOME": str(self.work / "texmf-home"),
+               "TEXMFVAR": str(self.work / "texmf-var"), "TEXMFCONFIG": str(self.work / "texmf-config"),
+               "TEXMFCACHE": str(self.work / "texmf-cache"),
+               "openout_any": "a",
+               "XDG_CACHE_HOME": str(self.work / "cache")}
+        for _ in range(passes):
+            result = subprocess.run(["lualatex", "-recorder", "-interaction=nonstopmode",
+                                     *([] if expect_error else ["-halt-on-error"]), "test.tex"],
+                                    cwd=folder, env=env, capture_output=True, text=True, timeout=120)
+            if expect_error:
+                self.assertNotEqual(result.returncode, 0, result.stdout + result.stderr)
+                self.assertTrue((folder / "test.pdf").exists(), (result.stdout + result.stderr)[-6000:])
+            else:
+                self.assertEqual(result.returncode, 0, (result.stdout + result.stderr)[-6000:])
+        record = folder / "test.fls"
+        self.assertEqual(recorded_styles(record, "nulabreport.sty"), {folder / "nulabreport.sty"})
+        check_recorder(record, self.irspec)
+        return folder
+
+    def text(self, folder):
+        return subprocess.run(["pdftotext", "-layout", str(folder / "test.pdf"), "-"],
+                              env={**os.environ}, capture_output=True, text=True, check=True).stdout
+
+    def test_multiple_authors(self):
+        for options in ("form", "prelab", "titlepage"):
+            with self.subTest(options=options):
+                folder = self.build("authors-" + options,
+                                    r"\maketitle Body.",
+                                    r"\title{Test}\author{Student One \and Student Two}\date{12 November 2026}",
+                                    options)
+                self.assertIn("Student One, Student Two", self.text(folder))
+        folder = self.build("authors-empty", r"\maketitle Body.",
+                            r"\title{Test}\author{}\date{12 November 2026}", "prelab")
+        self.assertNotIn("November", self.text(folder))
+
+    def test_titlepage_furniture(self):
+        for setting in ("false", "true"):
+            with self.subTest(setting=setting):
+                folder = self.build("furniture-" + setting,
+                                    r"\maketitle Body.",
+                                    r"\title{Test}\author{}\date{}", "titlepage",
+                                    setup=rf"\labsetup{{furniture={setting}}}")
+                self.assertEqual("Department of Chemistry" in self.text(folder), setting == "true")
+
+    def test_maths_font_selection(self):
+        cases = (
+            ("default", "", "", "STIXTwoMath"),
+            ("before", r"\usepackage{amsmath,amssymb,unicode-math}\setmathfont{TeX Gyre Termes Math}", "", "TeXGyreTermesMath"),
+            ("after", "", r"\setmathfont{TeX Gyre Termes Math}", "TeXGyreTermesMath"),
+            ("override", r"\usepackage{amsmath,amssymb,unicode-math}\setmathfont{TeX Gyre Termes Math}",
+             r"\labsetup{mathfont=STIX Two Math}", "STIXTwoMath"),
+        )
+        for name, preamble, setup, font in cases:
+            with self.subTest(name=name):
+                folder = self.build("maths-" + name, "$x+1$", preamble, setup=setup)
+                fonts = subprocess.run(["pdffonts", str(folder / "test.pdf")], env={**os.environ},
+                                       capture_output=True, text=True, check=True).stdout
+                self.assertIn(font, fonts)
+
+    def test_section_numerals(self):
+        folder = self.build("section-numerals", r"""
+\tableofcontents
+\section{Roman}\label{sec:roman}
+\labsetup{secnumbers=arabic}
+\section{Arabic}\label{sec:arabic}
+\labsetup{headings=latex}
+\section{Latex}\label{sec:latex}
+\labsetup{headings=house}
+\section{House}\label{sec:house}
+\labsetup{secnumbers=none}
+\section{Unnumbered}
+Refs: \ref{sec:roman}, \ref{sec:arabic}, \ref{sec:latex}, \ref{sec:house}.
+""", passes=2)
+        aux = (folder / "test.aux").read_text(encoding="utf-8")
+        toc = (folder / "test.toc").read_text(encoding="utf-8")
+        for key, numeral in (("roman", "I"), ("arabic", "2"), ("latex", "3"), ("house", "IV")):
+            self.assertIn(r"\newlabel{sec:" + key + "}{{" + numeral + "}", aux)
+            self.assertIn(r"\numberline {" + numeral + "}", toc)
+        self.assertIn("Refs: I, 2, 3, IV.", self.text(folder))
+        self.assertIn(r"\contentsline {section}{Unnumbered}", toc)
+
+    def test_instructor_lines(self):
+        folder = self.build("instructor-lines", r"\maketitle Body.",
+                            r"\title{Test}\author{}\date{}", "titlepage",
+                            setup=r"\renewcommand{\LabInstructor}{Instructor One, Instructor Two}")
+        lines = [line.strip() for line in self.text(folder).splitlines()]
+        self.assertIn("Instructor One", lines)
+        self.assertIn("Instructor Two", lines)
+
+    def test_explicit_display_environments(self):
+        folder = self.build("display-environments", r"""
+\[\begin{aligned}a&=\hspace{2\linewidth}b\end{aligned}\]
+\[\begin{gathered}c=\hspace{2\linewidth}d\end{gathered}\]
+\[x=\hspace{2\linewidth}y=z\]
+\[\left( x=\hspace{2\linewidth}y \right)\]
+""", setup=r"""
+\ExplSyntaxOn
+\cs_new_eq:NN \reg_original_split:n \__lab_dsp_broken:n
+\cs_set_protected:Npn \__lab_dsp_broken:n #1
+  { \typeout{REG-AUTO-SPLIT} \reg_original_split:n {#1} }
+\ExplSyntaxOff
+""")
+        log = (folder / "test.log").read_text(encoding="utf-8")
+        self.assertEqual(log.count("REG-AUTO-SPLIT"), 1)
+
+    def test_plot_caption_setup(self):
+        folder = self.build(
+            "plot-caption-setup",
+            r"\irspectrum{trace.csv}{Transmittance \%}{}{Configured caption.}",
+            setup=r"""
+\DeclareCaptionFont{skipprobe}{\typeout{CAPTION-SKIPS \the\abovecaptionskip/\the\belowcaptionskip}}
+\labsetup{captionskip=3pt, caption above skip=10pt, caption below skip=0pt,
+          caption look=plain, caption style={font+=skipprobe}}
+""",
+            files={"trace.csv": "wavenumber,transmittance\n4000,90\n2000,60\n500,90\n"},
+        )
+        log = (folder / "test.log").read_text(encoding="utf-8")
+        self.assertIn("CAPTION-SKIPS 10.0pt/0.0pt", log)
+        self.assertIn("Figure 1: Configured caption.", self.text(folder))
+
+    def test_saved_page_bare_captions(self):
+        panels = r"\irpanel{trace.csv}{}{}\irpanel{trace.csv}{}{}"
+        folder = self.build("saved-page-captions", r"""
+\makeatletter\gdef\Lab@barefootertext{TEXTCAPTION}\makeatother
+ANCHOR.
+\irspectrumpage{""" + panels + r"""}{NEXTCAPTION}
+\irspectrumpage[][previous]{""" + panels + r"""}{PREVIOUSCAPTION}
+""", setup=r"\labsetup{furniture=false,captions=bare}",
+                            files={"trace.csv": "wavenumber,transmittance\n4000,90\n2000,60\n500,90\n"})
+        pages = [page for page in self.text(folder).split("\f") if page.strip()]
+        self.assertEqual(len(pages), 3)
+        for page, caption in zip(pages, ("PREVIOUSCAPTION", "TEXTCAPTION", "NEXTCAPTION")):
+            self.assertIn(caption, page)
+            for other in ("PREVIOUSCAPTION", "TEXTCAPTION", "NEXTCAPTION"):
+                if other != caption:
+                    self.assertNotIn(other, page)
+        self.assertIn("ANCHOR", pages[1])
+
+    def test_plot_cache_font_context(self):
+        font_probe = r"""
+\makeatletter
+\newcommand{\regfont}{\typeout{REGFONT=\f@encoding|\f@family|\f@series|\f@shape}}
+\makeatother
+"""
+        plot = r"\regfont\irspectrum[][none]{trace.csv}{Transmittance \%}{}{}"
+        body = "\n".join("{" + font + plot + "}\n" for font in
+                         ("", r"\sffamily ", r"\bfseries ", r"\itshape "))
+        folder = self.build("plot-fonts", body, r"\def\LabPlotCacheDir{missing/}",
+                            setup=font_probe,
+                            files={"trace.csv": "wavenumber,transmittance\n4000,90\n2000,60\n500,90\n"})
+        requests = [line.split("@@|@@") for line in
+                    (folder / "test.plotreq").read_text(encoding="utf-8").splitlines()]
+        self.assertEqual(len(requests), 4)
+        self.assertEqual(len({request[0] for request in requests}), 4)
+        expected = re.findall(r"REGFONT=(.*)", (folder / "test.log").read_text(encoding="utf-8"))
+        replay = "\n".join(r"\begingroup\ExplSyntaxOn" + "\n" + request[3] + "\n" +
+                           r"\ExplSyntaxOff\regfont Font.\par\endgroup" for request in requests)
+        replay_folder = self.build("plot-font-replay", replay, setup=font_probe)
+        actual = re.findall(r"REGFONT=(.*)", (replay_folder / "test.log").read_text(encoding="utf-8"))
+        self.assertEqual(actual, expected)
+
+    def test_empty_overlay_palette(self):
+        probe = r"""
+\makeatletter
+\let\regpick\Lab@ovpick
+\renewcommand{\Lab@ovpick}[1]{\regpick{#1}\typeout{REGCOLOUR=\Lab@tc}}
+\makeatother
+"""
+        for own_colours in (True, False):
+            with self.subTest(own_colours=own_colours):
+                second = "trace color=green" if own_colours else ""
+                body = (r"\irspectrumoverlay[overlay colors={}][none]{"
+                        r"\irpanel{trace.csv}{trace color=blue}{}"
+                        r"\irpanel{trace.csv}{" + second + "}{} }{}")
+                folder = self.build("empty-palette-" + str(own_colours), body, setup=probe,
+                                    files={"trace.csv": "wavenumber,transmittance\n4000,90\n2000,60\n500,90\n"},
+                                    expect_error=not own_colours)
+                log = (folder / "test.log").read_text(encoding="utf-8")
+                self.assertEqual(re.findall(r"REGCOLOUR=(.*)", log),
+                                 ["blue", "green" if own_colours else "nuirred"])
+                if own_colours:
+                    self.assertNotIn("overlay-palette-short", log)
+                    self.assertNotIn("Package irspec Warning", log)
+                else:
+                    self.assertIn("Empty `overlay colors' palette", " ".join(log.split()))
+                    self.assertNotIn("Division by zero", log)
+
+
+if __name__ == "__main__":
+    unittest.main()

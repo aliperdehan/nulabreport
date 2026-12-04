@@ -1,14 +1,10 @@
 ---
 title: |
   Lab \#N: Experiment Title Goes Here
-author:
-  - 'A. Student \role{reporting, conducting}'
-  - 'B. Student \role{conducting}'
 date: "01.09.2026"
 experiment: 1
 course: "Organic Chemistry II"
 section: "1 ChemLab"
-instructor: "O. Instructor"
 performed: "1 September 2026"
 ---
 
@@ -81,7 +77,7 @@ numbered equations for anything referenced in the Discussion.]_
 
 _[Placeholder: whether the product was obtained, its IR/melting-point
 evidence for identity, and the error analysis. Add the IR spectrum once you
-have the CSV -- see `tools/spa_tool.py`/`jdx_tool.py` and
+have the CSV -- see `irspec spa`/`irspec jdx` and
 docs/nulabreport-manual.tex \S4.6 and its Tools section:]_
 
 <!-- ```{=latex}
@@ -89,7 +85,7 @@ docs/nulabreport-manual.tex \S4.6 and its Tools section:]_
   [ymin=40]
   {ir/plain/product_plain.csv}
   {Transmittance \%}
-  {<peaklist from spa_tool.py/spa_peaks.py>}
+  {<peaklist from irspec spa/irspec peaks>}
   {Crude product IR spectrum.}
 ``` -->
 
