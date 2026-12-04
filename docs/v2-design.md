@@ -170,19 +170,20 @@ tests/       (from dependencies/: smoke test, fixtures, checks)   vendor/ (fonts
 | Wave | Repo | What | Version |
 |---|---|---|---|
 | 0 | nulabreport v1.x | Physics mode (own small design after the author's "best reports" download) | v1.34.x |
-| 1 | irspec | `tex/irspec.sty` from the plot ranges, hooks, `\irspecsetup`, emitters switched, `irspec tex link`; standalone identical | 0.4.0 |
+| 1 | irspec | `tex/irspec.sty` from the plot ranges, hooks, `\irspecsetup`, emitters switched, `irspec tex link`; standalone handoff (done) | 0.4.x |
+| 1a | irspec | Independent caption skips and appearance keys, with one version for the CLI and style (D218, done) | 0.5.0 |
 | 1' | pdfmd | D134, D135 (parallel with wave 1) | 3.34.x |
 | 2 | nulabreport v2 branch | Layout moves (identical), hygiene, `tools/` deleted, library merge | - |
-| 3 | nulabreport v2 branch | Loads `irspec.sty`, deletes its plot code (examples identical); the author's link switches | v2.0.0 |
-| 4 | irspec | Internal renames (identical), CTAN bundle: README, manual PDF, licence | 0.5.0 |
-| 5 | irspec | Lua readers and auto peaks in TeX (after the spike) | 0.6.0 |
+| 3 | nulabreport v2 branch | Loads `irspec.sty` and removes duplicate plot code (built). Checkout integration is pending | v2.0.0 |
+| 4 | irspec | Internal renames (identical), CTAN bundle: README, manual PDF, licence | Next minor |
+| 5 | irspec | Lua readers and auto peaks in TeX (after the spike) | Following minor |
 | 6 | both | Manual rewrite from the coverage table (331 items, 31 undocumented, 104 without example); irspec GUI design | - |
 
 ## 8. Settled questions (the author, 2026-11-25: "good" to every recommendation)
 
 1. Public names: the `\lab...` names stay for CTAN; only internal names get the `irspec` prefix.
-2. Plot keys in reports: nulabreport's `\labsetup` forwards plot keys (`captions`, trace colour) to `\irspecsetup`, so a
-   report has one setup command.
+2. Plot keys in reports: nulabreport's `\labsetup` forwards `captions`, `captionskip`, the individual caption keys and
+   `trace color` to `\irspecsetup`, so a report has one setup command.
 3. The sidecar folds into `nulabreport.kit` (pdfmd D134).
 4. The pubchem tooling lives in `package/library/` (its JSON caches are invisible to TeX).
 5. The Overleaf spike passed: with the LuaLaTeX compiler, Lua's `io.open` read a binary file ("Read: 137 80 78 71"), so the
@@ -205,3 +206,4 @@ tests/       (from dependencies/: smoke test, fixtures, checks)   vendor/ (fonts
 - step 15: Read the Word profile's own path from pdfmd's writer variable, as pdfmd 3.34.432 and later pass it, so the cover logo comes back.
 - step N4.2: Load irspec for reports and slides, forward plot setup and placement, and disable the retained v1 plot definitions.
 - step N4.3: Remove the old plot, gel, landscape, caption and plot cache implementations and the excerpt generator. Keep the chemistry-scheme replay and report integration fixtures. `palleros_figs.py` waits for its separate move.
+- step N4.4: Build v2.0.0 and document the irspec dependency and v1 migration. The live TeX link switch, merge to main and pushes are pending.

@@ -126,9 +126,10 @@ Bump the version in `nulabreport.sty` and add a `CHANGELOG.md` entry in the same
 change. `\listfiles` in a test document prints the version actually in use,
 which is how you tell a stale install from a real bug.
 
-**After a version bump, regenerate irspec's fallback style file.** Its header names this version, and the smoke
-test's "irspec excerpt" check fails when it has drifted: `python3 tests/make-irspec-excerpt.py --out
-~/dev/py/irspec/src/irspec/data/irspec-ir.sty`, then commit it in irspec (`~/dev/py/irspec`, see its `CLAUDE.md`).
+**TeX must resolve `irspec.sty`.** The house style depends on irspec
+0.5.0 or later. Use `kpsewhich irspec.sty` to check the active copy, and the
+TeX recorder to verify a build used the intended copy. Plot and gel
+implementation changes belong in irspec.
 
 **After any change to `package/metadata/metadata.yaml`, regenerate `package/metadata/genchem-metadata.yaml`** (`python3 scripts/make-genchem-metadata.py`)
 and commit both in the same change; `python3 scripts/make-genchem-metadata.py --check` tells whether they agree, and the

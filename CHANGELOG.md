@@ -17,6 +17,18 @@ check an install is not stale.
 
 ---
 
+## v2.0.0 — 2026-12-04
+
+- The house style and kit live under `package/`. New organic and quantitative
+  chemistry templates select the kit and inherit course settings.
+- The house style loads `irspec.sty` for plots, gels, physical landscape
+  pages, plot captions and picture caching. It forwards report plot setup to
+  irspec and retains the chemistry-scheme replay. The duplicate plot code,
+  standalone excerpt generator and tool forwarders were removed.
+- The plot style first shipped in irspec 0.4.x. This release requires irspec
+  0.5.0 or later for the separately configurable caption skips and appearance.
+- Old reports: rebuild with the Git tag `v1-final`.
+
 ## v1.34.11 — 2026-12-02
 
 Render row spans and combined row and column spans in booktabs, ruled-grid,

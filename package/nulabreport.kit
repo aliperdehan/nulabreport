@@ -2,8 +2,8 @@
 #
 # Choose it in a folder's `.pdfmd/config.yaml` (`options: {kit: nulabreport:qca}`), in a report's front matter
 # (`pdfmd-options: {kit: nulabreport:orgchem}`) or for one run (`pdfmd --kit nulabreport:qca report.md`).
-# pdfmd finds this file through the folder of nulabreport.sty that TeX knows, so installing the package is the
-# only setup. The course-level config selects the kit for all reports below it.
+# pdfmd finds this file through the folder of nulabreport.sty that TeX knows. TeX also needs irspec.sty
+# (see the README). The course-level config selects the kit for all reports below it.
 #
 # Nothing here is copied from elsewhere: the metadata of a mode is a path into this folder (genchem-metadata.yaml is
 # generated from metadata.yaml, see ../CLAUDE.md) and the version is read from nulabreport.sty. pdfmd also reads
@@ -74,7 +74,7 @@ modes:
 # Chemistry modes load the compound library for reports and slides (section 2a).
 lua: [metadata/nulabreport.lua]
 
-# what an attached source takes along, so a restored report builds with no kit and no install
+# what an attached source takes along. A restored report still needs irspec.sty on TeX's search path.
 # (the Lua filter is left out on purpose: the source embeds it, and a carried nulabreport.lua would be applied again by name)
 # pdfmd carries the literal input of chemicals automatically from library/.
 carry: [nulabreport.sty, nulabreport.kit, assets/]

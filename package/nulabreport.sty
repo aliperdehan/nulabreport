@@ -12,7 +12,7 @@
 %  Manual: texdoc nulabreport  (or docs/nulabreport-manual.pdf in this package)
 % ==============================================================================
 \NeedsTeXFormat{LaTeX2e}
-\ProvidesPackage{nulabreport}[2026/12/02 v1.34.11 NU chemistry lab-report house style]
+\ProvidesPackage{nulabreport}[2026/12/04 v2.0.0 NU chemistry lab-report house style]
 
 % ---------------------------------------------------------------------------
 %  Course options. Each one only picks the right-hand half of the footer
@@ -728,7 +728,7 @@
 % irspec owns plots, gels, physical landscape pages and the picture-cache wrapper.
 % House citation and trace red, measured on LR9-10 p. 2.
 \definecolor{nuirred}{HTML}{B03A2E}
-\RequirePackage{irspec}
+\RequirePackage{irspec}[2026/12/04]
 \irspecsetup{trace color=nuirred, caption look=report}
 \define@key{labsetup}{trace color}{\irspecsetup{trace color={#1}}}
 \define@key{labsetup}{captions}{\irspecsetup{captions={#1}}}

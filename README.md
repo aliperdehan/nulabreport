@@ -39,6 +39,16 @@ It links the package into `TEXMFHOME` and both CSL styles into pandoc's data
 directory. It is safe to run again. You also need pandoc, a TeX Live with `lualatex`, and
 the STIX Two and JetBrains Mono fonts.
 
+The house style loads `irspec.sty` from irspec 0.5.0 or later. Install irspec
+and run `irspec tex link`, then check the active copy with
+`irspec tex link --status` or `kpsewhich irspec.sty`. This applies to both the
+pdfmd kit and direct LaTeX builds. The kit dependency fetch is planned for
+pdfmd's kit installer. CTAN distribution is planned after that.
+
+Rebuild v1 reports with the Git tag `v1-final`. See
+[Converting an old report](docs/v2-design.md#converting-an-old-report) to
+move a copy to the v2 kit.
+
 **Windows:** run `scripts\install.cmd` in Command Prompt or PowerShell (not
 `install.sh`). It tries a symbolic link, then a junction, which needs no
 privilege and stays live, and only then a copy, which it says out loud: a copy

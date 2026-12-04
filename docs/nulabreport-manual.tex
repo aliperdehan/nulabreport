@@ -48,7 +48,7 @@
 
 \title{\textbf{\color{numaroon}nulabreport}\\[2pt]
   \large NU chemistry lab-report house style for pandoc + \LaTeX}
-\author{Version 1.34.6 --- 25 November 2026}
+\author{Version 2.0.0 --- 4 December 2026}
 \date{}
 
 \begin{document}
@@ -159,7 +159,7 @@ nulabreport/                   the real files, yours to edit and share
   tests/                       smoke tests and sandbox setup
   vendor/                      bundled fonts and chemfig
   tools/palleros_figs.py       figure extraction and preparation
-  irspec (separate package)    instrument and image processing
+  irspec (separate package)    TeX plots and instrument or image processing
 
 $TEXMFHOME/tex/latex/nulabreport        -> symlink, so \usepackage finds it
 <pandoc data dir>/csl/nu-labreport.csl  -> symlink, so csl: finds it
@@ -194,6 +194,18 @@ kpsewhich -var-value=TEXMFHOME
 and adjust the path at the top of \texttt{scripts/install.sh}. No \texttt{mktexlsr} or
 \texttt{texhash} step is needed --- that tree is searched directly.
 
+\subsection{Finding the irspec style}
+
+Both direct \LaTeX{} and pdfmd reports require \texttt{irspec.sty} from
+irspec 0.5.0 or later. Run \texttt{irspec tex link} to make the style
+available in \texttt{TEXMFHOME}. Check the active copy with
+\texttt{irspec tex link -{}-status} or \texttt{kpsewhich irspec.sty}.
+The pdfmd kit is intended to fetch the style at kit installation once
+dependency fetching is available. CTAN distribution is planned.
+
+Rebuild v1 reports from the Git tag \texttt{v1-final}. See
+\texttt{docs/v2-design.md} to migrate a copy to the v2 kit.
+
 \subsection{Giving it to a classmate}
 
 Hand over the whole \texttt{nulabreport} folder --- a zip or a git repository,
@@ -202,8 +214,8 @@ refers to any particular home directory. For the markdown workflow they will
 need \TeX{} Live, pandoc~3 \emph{and} \texttt{pdfmd} itself installed
 (\texttt{github.com/aliperdehan/pdfmd} --- \texttt{scripts/install.sh} checks for \TeX{}
 Live and pandoc, but not \texttt{pdfmd}, since it's a separate project); for the
-pure \LaTeX{} workflow (\texttt{templates/*/report-latex.tex}) \TeX{} Live alone is
-enough, no pandoc or \texttt{pdfmd} at all. Their own
+pure \LaTeX{} workflow (\texttt{templates/*/report-latex.tex}) they need \TeX{} Live with
+\texttt{irspec.sty} on its search path. Their own
 \texttt{chemicals.tex} and \texttt{nulab.bib} are then theirs to grow.
 
 \paragraph{Packing a shareable archive.} Run \texttt{scripts/pack.py} from the
@@ -344,7 +356,7 @@ title page; the real current version is always whatever
 \toprule
 \textbf{Component} & \textbf{Version} & \textbf{Notes} \\
 \midrule \endhead
-\texttt{nulabreport.sty} & 1.34.6 & the version of record; bump it and add a
+\texttt{nulabreport.sty} & 2.0.0 & the version of record; bump it and add a
   \texttt{CHANGELOG.md} entry in the same change \\
 \texttt{nulabreport.lua}, \texttt{update.py} & --- & no version of their own
   (the Lua header's used to be kept in step; nothing read it, so it was
@@ -357,8 +369,8 @@ title page; the real current version is always whatever
   entries (a compound addition, a bib fix, a metadata key) \\
 \texttt{palleros\_figs.py} & --- & figure extraction, documented in its module
   docstring and the Tools section \\
-\texttt{irspec} & versioned separately & instrument and image tools, documented
-  in the Tools section \\
+\texttt{irspec} & 0.5.0 or later & provides \texttt{irspec.sty}, plots,
+  gel figures and the instrument and image tools \\
 vendored chemfig & 1.71 & \texttt{vendor/chemfig/}, newer than
   apt's 1.66; the author's own installed copy \\
 bundled fonts & STIX Two Text + Math, Regular / Bold / Italic / BoldItalic &
