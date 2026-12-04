@@ -48,7 +48,7 @@
 
 \title{\textbf{\color{numaroon}nulabreport}\\[2pt]
   \large NU chemistry lab-report house style for pandoc + \LaTeX}
-\author{Version 2.0.0 --- 4 December 2026}
+\author{Version 2.0.1 --- 4 December 2026}
 \date{}
 
 \begin{document}
@@ -168,7 +168,7 @@ $TEXMFHOME/tex/latex/nulabreport        -> symlink, so \usepackage finds it
 
 The logo and documentation files are found regardless of which subdirectory
 they sit in: kpathsea searches \texttt{TEXMFHOME} recursively, so a bare-filename
-\cs{includegraphics\{nu-logo-black\}} resolves \texttt{package/assets/nu-logo-black.pdf}
+\cs{includegraphics\{\allowbreak{}nu-logo-black\}} resolves \texttt{package/assets/nu-logo-black.pdf}
 exactly as it would a top-level file.
 
 \subsection{Running the installer}
@@ -356,7 +356,7 @@ title page; the real current version is always whatever
 \toprule
 \textbf{Component} & \textbf{Version} & \textbf{Notes} \\
 \midrule \endhead
-\texttt{nulabreport.sty} & 2.0.0 & the version of record; bump it and add a
+\texttt{nulabreport.sty} & 2.0.1 & the version of record; bump it and add a
   \texttt{CHANGELOG.md} entry in the same change \\
 \texttt{nulabreport.lua}, \texttt{update.py} & --- & no version of their own
   (the Lua header's used to be kept in step; nothing read it, so it was
@@ -506,9 +506,9 @@ no real report exists yet to draw one from.
 \textbf{Course settings.}
 \begin{itemize}
   \item \textbf{orgchem} (CHEM211L/212L): the kit supplies
-    \cs{labsetup\{chembleed=0.35in\}} for the eight-column Chemicals table.
+    \cs{labsetup\{\allowbreak{}chembleed=\allowbreak{}0.35in\}} for the eight-column Chemicals table.
     The reports also use raw \LaTeX{} fences and
-    \cs{input\{tex/fragment.tex\}} (\S\ref{sec:rawlatex}).
+    \cs{input\{\allowbreak{}tex/fragment.tex\}} (\S\ref{sec:rawlatex}).
   \item \textbf{qca} (CHEM220L): the Markdown kit uses one inline line for the
     name, performed date, experiment number and title. The instructor, course,
     section, unknown number and separate submission date are absent from that
@@ -518,7 +518,7 @@ header-includes: ['\LabScheme{word}', '\labsetup{tableskip=1pt, captionskip=1pt}
 \end{code}
   \item \textbf{genchem} (CHEM101L): \texttt{tableskip}/\texttt{captionskip}
     default to 1pt for this option (v1.22.0) --- both real reports on file
-    set \cs{labsetup\{tableskip=1pt, captionskip=1pt\}} identically
+    set \cs{labsetup\{\allowbreak{}tableskip=\allowbreak{}1pt,\allowbreak{} captionskip=\allowbreak{}1pt\}} identically
     themselves, a real observed convention promoted to the option's own
     default once the author confirmed it; a report no longer needs the line
     at all, though setting it explicitly is still harmless.
@@ -633,14 +633,14 @@ wins.
 \toprule
 \textbf{What} & \textbf{Markdown (\texttt{metadata.yaml})} & \textbf{\LaTeX{} (preamble)} \\
 \midrule
-body font & \texttt{mainfont: "STIX Two Text"} & \cs{labsetup\{mainfont=\{STIX Two Text\}\}} \\
-monospace & \texttt{monofont: "JetBrains Mono"} & \cs{labsetup\{monofont=\{JetBrains Mono\}\}} \\
-sans-serif & \texttt{sansfont: "Helvetica Neue"} & \cs{labsetup\{sansfont=\{Helvetica Neue\}\}} \\
-maths font & \texttt{mathfont: "STIX Two Math"} & \cs{labsetup\{mathfont=\{STIX Two Math\}\}} \\
-body size & \texttt{fontsize: 12pt} & \cs{documentclass[12pt]\{article\}} \\
+body font & \texttt{mainfont: "STIX Two Text"} & \cs{labsetup\{\allowbreak{}mainfont=\allowbreak{}\{\allowbreak{}STIX Two Text\}\}} \\
+monospace & \texttt{monofont: "JetBrains Mono"} & \cs{labsetup\{\allowbreak{}monofont=\allowbreak{}\{\allowbreak{}JetBrains Mono\}\}} \\
+sans-serif & \texttt{sansfont: "Helvetica Neue"} & \cs{labsetup\{\allowbreak{}sansfont=\allowbreak{}\{\allowbreak{}Helvetica Neue\}\}} \\
+maths font & \texttt{mathfont: "STIX Two Math"} & \cs{labsetup\{\allowbreak{}mathfont=\allowbreak{}\{\allowbreak{}STIX Two Math\}\}} \\
+body size & \texttt{fontsize: 12pt} & \cs{documentclass[12pt]\{\allowbreak{}article\}} \\
 margins & \texttt{geometry:} list & \cs{geometry\{\ldots\}} \\
-heading style & (in \texttt{preamble.tex}, not YAML) & \cs{labsetup\{headings=latex\}} \\
-colour scheme & (in \texttt{preamble.tex}, not YAML) & \cs{labsetup\{scheme=gold\}} \\
+heading style & (in \texttt{preamble.tex}, not YAML) & \cs{labsetup\{\allowbreak{}headings=\allowbreak{}latex\}} \\
+colour scheme & (in \texttt{preamble.tex}, not YAML) & \cs{labsetup\{\allowbreak{}scheme=\allowbreak{}gold\}} \\
 \bottomrule
 \end{tabular}
 \end{center}
@@ -777,7 +777,7 @@ Body paragraphs are justified with a 0.5\,in first-line indent, including the
 first paragraph after a heading. You do not do anything to get that.
 
 If you would rather have ordinary \LaTeX{} headings --- larger, numbered
-\texttt{1}, \texttt{1.1}, no capitals --- add \cs{labsetup\{headings=latex\}} to
+\texttt{1}, \texttt{1.1}, no capitals --- add \cs{labsetup\{\allowbreak{}headings=\allowbreak{}latex\}} to
 \texttt{preamble.tex}; nothing in the markdown changes
 (\S\ref{sec:settings}).
 
@@ -990,7 +990,7 @@ and the table under it, as moving that paragraph by hand did. A table never
 waits past anything that is not a paragraph (a heading, a list, a page
 break, another figure); two tables in a row wait together, in order.
 \texttt{Table: Caption. \{.here\}} keeps one table where it is written, and
-\cs{labsetup\{sidewait=false\}} turns waiting off.
+\cs{labsetup\{\allowbreak{}sidewait=\allowbreak{}false\}} turns waiting off.
 
 A table or figure that does not wait (\cs{chemicals}, a \texttt{labtable},
 \cs{labplot}, \cs{LabScanFigure}, \cs{gelfigure} with \texttt{place=full},
@@ -1901,7 +1901,7 @@ $$1.412 - (0.318 + 0.094) = \SI{1.000}{\gram}$$
 \textbf{Chemical formulae} use \pkg{mhchem}: \cs{ce\{H2SO4\}}, \cs{ce\{C6H5-OH\}}.
 
 \textbf{Section numbering} is Roman by default (I, II, III), which is one
-convention; Arabic is equally common. \cs{labsetup\{secnumbers=roman\}},
+convention; Arabic is equally common. \cs{labsetup\{\allowbreak{}secnumbers=\allowbreak{}roman\}},
 \texttt{arabic}, or \texttt{none}.
 
 \textbf{Units} use \pkg{siunitx}: \cs{SI\{25.0\}\{\cs{milli}\cs{liter}\}},
@@ -1915,8 +1915,8 @@ letterforms in the middle of Times-like prose; the package sets STIX Two Math,
 the companion face of the same family, instead. If that font is not installed
 the maths simply keeps whatever face it had --- a warning in the log, never a
 failed build --- and under pdflatex nothing changes at all. Override with
-\cs{labsetup\{mathfont=TeX Gyre Termes Math\}}, or
-\cs{labsetup\{mathfont=none\}} to leave maths alone.
+\cs{labsetup\{\allowbreak{}mathfont=\allowbreak{}TeX Gyre Termes Math\}}, or
+\cs{labsetup\{\allowbreak{}mathfont=\allowbreak{}none\}} to leave maths alone.
 
 Three units siunitx does not define are added here: \cs{molar}, \cs{atm} and
 \cs{torr}. There are also shortcuts for the combinations that come up
@@ -2682,9 +2682,9 @@ Leave one out and its line disappears from the title block.
 \toprule
 \textbf{Markdown} & \textbf{\LaTeX{}} \\
 \midrule \endhead
-\texttt{\# Introduction} & \cs{section\{Introduction\}} --- capitalised and numbered \texttt{I.} for you \\
+\texttt{\# Introduction} & \cs{section\{\allowbreak{}Introduction\}} --- capitalised and numbered \texttt{I.} for you \\
 \texttt{\#\# Theory} & \cs{subsection\{Theory\}} --- bold italic, colon added for you \\
-\texttt{\#\#\# Glassware} & \cs{subsubsection\{Glassware\}} \\
+\texttt{\#\#\# Glassware} & \cs{subsubsection\{\allowbreak{}Glassware\}} \\
 a pipe table with a caption line & a \texttt{table[H]} with \cs{caption} above a \texttt{booktabs} \texttt{tabular} (\cs{toprule}, \cs{midrule}, \cs{bottomrule}) \\
 \texttt{![caption](fig.png)} & \texttt{figure[H]}, \cs{includegraphics}, \cs{caption} \\
 \texttt{[@key]} & \cs{cite\{key\}}, with a hand-written \texttt{thebibliography} \\
@@ -2692,8 +2692,8 @@ a pipe table with a caption line & a \texttt{table[H]} with \cs{caption} above a
 \cs{ce\{H2O\}}, \cs{qty\{5\}\{\textbackslash mL\}} & the same --- mhchem and siunitx are always loaded \\
 a \texttt{\{=latex\}} fence & nothing: it \emph{is} \LaTeX{} \\
 \texttt{title:}, \texttt{author:}, \texttt{date:} & \cs{title}, \cs{author}, \cs{date} (\cs{and} between authors) \\
-\texttt{experiment:}, \texttt{course:}, \ldots & \cs{renewcommand\{\textbackslash LabExperiment\}\{\ldots\}}, etc. \\
-\texttt{mainfont:} etc. & \cs{labsetup\{mainfont=\{\ldots\}\}} (\S\ref{sec:settings}) \\
+\texttt{experiment:}, \texttt{course:}, \ldots & \cs{renewcommand\{\allowbreak{}\textbackslash LabExperiment\}\{\ldots\}}, etc. \\
+\texttt{mainfont:} etc. & \cs{labsetup\{\allowbreak{}mainfont=\allowbreak{}\{\allowbreak{}\ldots\}\}} (\S\ref{sec:settings}) \\
 \texttt{preamble.tex} contents & the document's own preamble \\
 \bottomrule
 \end{longtable}
@@ -2706,7 +2706,7 @@ unnumbered one. They are real sectioning commands in both heading styles
 (\S\ref{sec:settings}); the house style merely sets them at body size to match
 the Word template, with the Roman numeral, capitals and colon added
 automatically, so write \cs{subsection\{Theory\}}, not \cs{subsection\{Theory:\}}.
-If that Word look is not wanted, \cs{labsetup\{headings=latex\}} (or the package
+If that Word look is not wanted, \cs{labsetup\{\allowbreak{}headings=\allowbreak{}latex\}} (or the package
 option \texttt{latexheadings}) switches to ordinary \LaTeX{} headings.
 
 \subsection{Tables, figures, equations, cross-references}
@@ -2784,7 +2784,7 @@ omitted --- call the wrapper, not the internals it dispatches to.
 \multicolumn{2}{@{}l}{\textbf{Chemicals \& prelab tables}} \\
 \cs{DeclareChemical\{key\}\{fields\}} & adds a compound to the library \\
 \cs{chemicals\{keys\}\{caption\}} & the whole chemicals table; \texttt{key[form]} adds a per-report concentration/form line \\
-\cs{chemical[overrides]\{key\}} & one row of it, long form \\
+\cs{chemical[overrides]\{\allowbreak{}key\}} & one row of it, long form \\
 \cs{prelabphysical\{keys\}\{caption\}}, \cs{prelabhazards\{keys\}\{caption\}} &
   narrower physical-properties / flammability-hazards tables, same library \\
 \cs{prelabphysicalrow}, \cs{prelabhazardrow} & one row of each, long form \\
@@ -2806,7 +2806,7 @@ omitted --- call the wrapper, not the internals it dispatches to.
 \cs{proclist}, \cs{procheader}, \cs{proccleanup} & the surrounding list environment and header/cleanup helpers \\
 \multicolumn{2}{@{}l}{\textbf{Tables, figures, misc.}} \\
 \cs{LabScanFigure\{path\}[caption]} & a scanned worksheet page \\
-\cs{gelfigure[keys]\{image\}\{caption\}} & a gel photo with lane numbers and kDa marks from \texttt{irspec gel}'s label file (\S\ref{sec:gel}) \\
+\cs{gelfigure[keys]\{\allowbreak{}image\}\{caption\}} & a gel photo with lane numbers and kDa marks from \texttt{irspec gel}'s label file (\S\ref{sec:gel}) \\
 \cs{LabEndWrap} & ends a side figure's wrap: what follows starts below the figure (tables and \texttt{[H]} figures do it themselves, \S\ref{sec:othertables}) \\
 \cs{sample\{n\}} & ``Sample No.\ n'' heading; resets the property counter \\
 \cs{physical\{label\}\{value\}} & one numbered physical-property line \\
@@ -2814,7 +2814,7 @@ omitted --- call the wrapper, not the internals it dispatches to.
 \cs{prelab\{n\}}, \cs{inlab\{n\}} & \textbf{[pre-lab n]}, \textbf{[in-lab n]} \\
 \cs{Rf} & the retention-factor symbol, italic $R$ roman subscript f \\
 \cs{xoverline\{x\}} & an overline scaled to the symbol, for sample means \\
-\cs{LabCaptionBegin\{figure\}}\ldots\cs{LabCaptionEnd} & a hand-written caption around
+\cs{LabCaptionBegin\{\allowbreak{}figure\}}\ldots\cs{LabCaptionEnd} & a hand-written caption around
   running markdown prose (one line: text on the \emph{same} line as the opening call) \\
 \multicolumn{2}{@{}l}{\textbf{Configuration}} \\
 \cs{labsetup\{key=value\}} & see below \\
@@ -3477,13 +3477,13 @@ font and \texttt{xelatex} does not wire up its Bold. Build with \texttt{lualatex
 \texttt{STIXTwoText-Bold}.
 
 \textbf{``headings must be house or latex'', or the heading style does not
-change.} \cs{labsetup\{headings=\ldots\}} takes exactly \texttt{house} or
+change.} \cs{labsetup\{\allowbreak{}headings=\allowbreak{}\ldots\}} takes exactly \texttt{house} or
 \texttt{latex}. A macro that expands to one of them (\cs{HEADINGS}) is fine.
 If numbering looks wrong afterwards, \texttt{headings=} came \emph{after}
 \texttt{secnumbers=}; swap them.
 
 \textbf{``Font \ldots{} not found; keeping the current \ldots{} font''.} The
-font named in \cs{labsetup\{mainfont=\ldots\}} (or a YAML \texttt{mainfont:})
+font named in \cs{labsetup\{\allowbreak{}mainfont=\allowbreak{}\ldots\}} (or a YAML \texttt{mainfont:})
 is not installed under that family name. Check with \texttt{fc-list | grep -i
 name}; nothing else breaks, the previous font simply stays.
 

@@ -17,6 +17,23 @@ check an install is not stale.
 
 ---
 
+## v2.0.1 — 2026-12-04
+
+- `scripts/install.sh` and `install.cmd` link `package/` (not the repository root, which
+  put tests, examples and docs on TeX's search path), check that LaTeX finds `irspec.sty`
+  and point to `templates/new-report.sh` instead of the v1 recipe of copying a preamble and
+  linking three files per report.
+- `scripts/pack.py` bundles `irspec.sty` in the archive as `package/irspec/irspec.sty`
+  (`--irspec FILE`, `--no-irspec`); `PACKED.txt` says which version. A later fetch
+  mechanism will pick the newest copy.
+- The PubChem data (JSON records, CRC text, safety data sheets) now sits in
+  `package/library/pubchem/`, where the lookup scripts expect it; it is not tracked.
+- Manual: long inline macro names in the manual may break across lines, which fixes the
+  overlong lines of "When something goes wrong" (the worst overran the margin by 71 pt);
+  35 smaller overfull boxes of other kinds remain (paths and long names in running text).
+- Documentation: `docs/TODO.md`, `docs/LOCAL-NOTES.md`, `CLAUDE.md` and
+  `docs/v2-design.md` describe the v2 layout; `CLAUDE.md` says which sections are v1-era.
+
 ## v2.0.0 — 2026-12-04
 
 - The house style and kit live under `package/`. New organic and quantitative
