@@ -56,10 +56,7 @@ Settings, System, Advanced, For developers) and clone with
 git clone -c core.symlinks=true <url>
 ```
 
-Without that, parts-mode reports fail at `metadata.yaml`, and the smoke test
-stops and says so. `templates/new-report.sh` does not run in Git Bash (it would
-copy where it should link); start a Windows report as the manual describes, or
-use WSL.
+The smoke test checks the links before building the legacy fixtures.
 
 ## Start a report
 
@@ -68,11 +65,12 @@ bash templates/new-report.sh CHEM212L dummy ~/Downloads/LR7   # or: empty
 cd ~/Downloads/LR7
 ```
 
-`dummy` gives placeholder prose and an example of every construct; `empty`
-gives the headings only. You get `report.md` (front matter only), `parts/`
-(one file per section) and `metadata/` (your `preamble.tex` and links to the
-shared files). Prefer a single file? Copy `templates/<COURSE>/report.md`
-instead.
+`dummy` gives placeholder prose and example constructs. `empty` gives the
+headings. Both create `report.md` and `parts/`. The script searches for
+`.pdfmd/config.yaml` from the destination through the first folder containing
+`.git` or through the filesystem root. If it finds a config, the report inherits
+the course settings. Otherwise the script writes both course YAML files under
+`.pdfmd/` in the destination. The kit supplies the preamble and shared files.
 
 ## Render a report
 
@@ -95,7 +93,7 @@ the filter and defaults for `genchem`, `qca`, `orgchem`, `biochem`, `prelab`, `p
 The format-2 kit supplies the shared bibliography, citation styles and logos through
 its resource folders. Its `latex-keys:` and `picture-cache:` blocks also apply when a
 report's preamble loads the package directly. Run `pdfmd --kits nulabreport` to inspect the kit. The v2 layout
-was verified with pdfmd 3.34.348. Use the v1 checkout to rebuild existing v1 reports.
+was verified with pdfmd 3.34.483. Use the v1 checkout to rebuild existing v1 reports.
 
 **PHYS161.** Start with `bash templates/new-report.sh PHYS161 ./projectile` and build `report.md` through the
 `nulabreport:phys` kit. The default `look: latex` uses Latin Modern and article headings. `look: word` uses

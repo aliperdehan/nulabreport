@@ -393,17 +393,11 @@ options:
   kit: nulabreport:orgchem
 \end{code}
 
-Put shared author and course metadata in \texttt{.pdfmd/metadata.yaml}.
-Reports below that folder inherit the settings and can consist of a single
-Markdown file.
-
-A linked template uses its own \texttt{preamble.tex} and three links to the
-package (\S\ref{sec:newfolder}). Set the course option in that preamble:
-
-\begin{code}
-\usepackage[orgchem]{nulabreport}
-\input{chemicals}
-\end{code}
+Put shared \texttt{author} and \texttt{instructor} in
+\texttt{.pdfmd/metadata.yaml}. Reports below that folder inherit the settings.
+Keep the experiment title, number and dates in each \texttt{report.md}. The
+kit supplies the preamble, filter, shared bibliography and compound library.
+The course-folder workflow was verified with pdfmd 3.34.483.
 
 \begin{center}
 \begin{tabular}{@{}lll@{}}
@@ -442,27 +436,15 @@ tend to change are collected in \S\ref{sec:settings}.)
 
 \subsection{A new report folder}\label{sec:newfolder}
 
-\begin{code}
-cd path/to/course/LR3
-P=path/to/nulabreport
-cp $P/templates/preamble.tex .                       # a real file: yours to edit
-ln -s $P/package/metadata/metadata.yaml   metadata.yaml
-ln -s $P/package/library/nulab.bib        nulab.bib
-ln -s $P/package/metadata/nulabreport.lua nulabreport.lua
-\end{code}
+Under a configured course folder, create \texttt{report.md} for the new
+experiment. For a standalone report, put the kit selection and shared metadata
+in the report folder's own \texttt{.pdfmd/}, as above. Use
+\texttt{nulabreport:genchem} for CHEM101L and \texttt{nulabreport:prelab}
+for a prelab.
 
-Do \emph{not} \texttt{cp} the last three. A copy works today and silently goes
-stale the day the package changes: a table-style fix in the filter, a corrected
-compound, and the report keeps building with the old ones. \texttt{ls -la}
-shows which you have: a leading \texttt{l} and a \texttt{-\textgreater} mean it is a
-live link. If you already have copies, \texttt{python3 scripts/update.py sync .}
-lists them and \texttt{-{}-fix-lua} repairs the filter one
-(\S\ref{sec:updating}). Keep \cs{input\{chemicals\}} in \texttt{preamble.tex}
-\emph{bare}: \cs{input\{tex/chemicals\}} reads a report-local file that a new
-folder does not have.
-
-A prelab folder differs only in linking \texttt{prelab-metadata.yaml} instead of
-\texttt{metadata.yaml}, and a genchem folder \texttt{genchem-metadata.yaml}.
+Existing v1 reports can keep their preambles and links to the shared files.
+Use the v1 checkout to rebuild a report whose printed fields depend on that
+layout.
 
 \subsection{Starting from a template}\label{sec:templates}
 
@@ -476,9 +458,9 @@ offered twice, and you pick the workflow:
 \toprule
 \textbf{File} & \textbf{For} \\
 \midrule
-\texttt{report.md} + \texttt{preamble.tex} & markdown and \texttt{pdfmd}; link the other three files as above \\
+\texttt{report.md} + \texttt{preamble.tex} & Existing Markdown template sources with their legacy links \\
 \texttt{report-latex.tex} & plain \LaTeX{} in any editor, no pandoc and no \texttt{pdfmd}; compile with \texttt{lualatex} (\S\ref{sec:latex}) \\
-\texttt{parts-dummy/}, \texttt{parts-empty/} (CHEM212L, CHEM220L) & a report kept as a scaffold plus \texttt{parts/} and \texttt{metadata/} (\S\ref{sec:parts}): with placeholder prose and one example of each construct, or the headings only \\
+\texttt{parts-dummy/}, \texttt{parts-empty/} (CHEM212L, CHEM220L) & The scaffold and parts used by the script below (\S\ref{sec:parts}). Choose placeholder prose and example constructs, or the headings only \\
 \bottomrule
 \end{tabular}
 \end{center}
@@ -488,18 +470,15 @@ offered twice, and you pick the workflow:
 bash templates/new-report.sh CHEM212L dummy ~/Downloads/LR7
 bash templates/new-report.sh CHEM220L empty ~/Downloads/LR3
 \end{code}
-makes the folder in the layout the package expects: \texttt{report.md} (the
-scaffold), \texttt{parts/} (one file per section: Introduction with Theory,
-Purpose, Techniques and Procedure, Materials, Chemicals, Calculations,
-Discussion, Conclusion, Questions, Appendix, References for orgchem; Introduction,
-Materials, Chemicals, Procedure, Calculations, Discussion, Conclusions,
-References for qca) and \texttt{metadata/} (your \texttt{preamble.tex}, and links to
-the package's \texttt{metadata.yaml}, \texttt{nulab.bib}, \texttt{nulabreport.lua} and
-\texttt{chemicals.tex}). The links are made as absolute paths into this package,
-which is why the script exists: a template folder's own links are relative and
-break when the folder is copied by hand. \texttt{dummy} keeps placeholder prose and
-one example of each construct; \texttt{empty} keeps the headings. There is no
-genchem version: its reports are short enough to stay one file.
+creates \texttt{report.md} (front matter) and \texttt{parts/} (one file per
+section). \texttt{dummy} provides placeholder prose and worked constructs,
+and \texttt{empty} provides the section headings. The script looks for
+\texttt{.pdfmd/config.yaml} from the destination up through the first folder
+containing \texttt{.git}, or through the filesystem root. If it finds a config,
+the report inherits it. Otherwise it writes \texttt{.pdfmd/config.yaml} and
+\texttt{.pdfmd/metadata.yaml} in the destination. Replace the placeholders in
+the shared metadata or set up one course folder for several reports.
+Build with \texttt{pdfmd report.md} from the report folder.
 
 \textbf{Snippets.} \texttt{templates/snippets/} holds paste-ready markdown for the
 constructs a report needs most (the Chemicals table, equations and reactions, tables,
@@ -512,25 +491,19 @@ There is no CHEM341L template: the course issues a different form per report and
 no real report exists yet to draw one from.
 
 \begin{note}
-\textbf{What real reports in each course actually add on top of the
-option.} None of this is a default --- it's what's been observed in use,
-recorded so the next report in the same course starts from the right
-convention instead of rediscovering it.
+\textbf{Course settings.}
 \begin{itemize}
-  \item \textbf{orgchem} (CHEM211L/212L): \cs{labsetup\{chembleed=0.35in\}} in
-    \texttt{preamble.tex} is the real convention every orgchem report on file
-    uses --- the Chemicals table's default \texttt{chembleed} is \texttt{0pt}
-    (no bleed into the margins), and a real 8-column Chemicals table needs
-    the room. Also the course where the \texttt{\{=latex\}}-fence and
-    \texttt{\textbackslash input\{tex/fragment.tex\}} authoring conventions
-    both show up (\S\ref{sec:rawlatex}).
-  \item \textbf{qca} (CHEM220L): \texttt{titlepage} rather than \texttt{form}
-    is the real convention when a report spans several non-contiguous
-    session dates, since the title page has room for \texttt{performed} to
-    say so in prose while the inline Word-form block does not. No
-    instructor template exists for this course --- the option is this
-    package's own design and may need revising once a report comes back
-    graded.
+  \item \textbf{orgchem} (CHEM211L/212L): the kit supplies
+    \cs{labsetup\{chembleed=0.35in\}} for the eight-column Chemicals table.
+    The reports also use raw \LaTeX{} fences and
+    \cs{input\{tex/fragment.tex\}} (\S\ref{sec:rawlatex}).
+  \item \textbf{qca} (CHEM220L): the Markdown kit uses one inline line for the
+    name, performed date, experiment number and title. The instructor, course,
+    section, unknown number and separate submission date are absent from that
+    layout. Put the course's two settings in \texttt{.pdfmd/metadata.yaml}:
+\begin{code}
+header-includes: ['\LabScheme{word}', '\labsetup{tableskip=1pt, captionskip=1pt}']
+\end{code}
   \item \textbf{genchem} (CHEM101L): \texttt{tableskip}/\texttt{captionskip}
     default to 1pt for this option (v1.22.0) --- both real reports on file
     set \cs{labsetup\{tableskip=1pt, captionskip=1pt\}} identically
@@ -547,7 +520,7 @@ convention instead of rediscovering it.
 \end{note}
 
 \begin{note}
-\textbf{Why the \cs{usepackage} line is in \texttt{preamble.tex} and not in
+\textbf{Why a legacy report's \cs{usepackage} line is in \texttt{preamble.tex} and not in
 \texttt{metadata.yaml}.} pdfmd passes preambles to pandoc with
 \texttt{-{}-include-in-header}, and a value given there \emph{replaces} a
 \texttt{header-includes:} written in metadata rather than adding to it. Putting
@@ -1779,9 +1752,8 @@ This switches \cs{maketitle} to just the title (plus a small author/date
 byline if the document sets \texttt{author:}), and defaults
 \texttt{furniture=false} with \texttt{\textbackslash pagestyle\{plain\}} so
 page numbers still print without the logo/footer overlay.
-\texttt{prelab-metadata.yaml} and a report-local \texttt{preamble.tex} using
-this option are the two files a fresh prelab folder needs (symlink the
-metadata file, as in \S\ref{sec:newfolder}).
+For a new Markdown prelab, select \texttt{nulabreport:prelab} as in
+\S\ref{sec:newfolder}. The kit supplies the prelab preamble and metadata.
 
 The checklist body itself is \cs{procstep} --- one call per procedure step,
 replacing the hand-typed \texttt{- Obs: \_\_\_\_\_\_} / \texttt{- Time:
@@ -2422,13 +2394,12 @@ notes) stays in the scaffold. \texttt{-{}-split-depth 2} also cuts at the
 pdfmd report.md
 \end{code}
 
-pdfmd finds \texttt{preamble.tex}, \texttt{metadata.yaml} and
-\texttt{nulabreport.lua} beside the document, switches on citation processing
-when it sees a \texttt{[@key]}, and builds with \texttt{lualatex}: the shipped
-\texttt{metadata.yaml} pins it with \texttt{pdf-engine: lualatex} under
-\texttt{pdfmd-options:}. It is pinned, not left to fall through lualatex,
-xelatex and pdflatex, because the engines do \emph{not} all produce the same
-output with the house font: under \texttt{xelatex} the variable STIX Two Text
+For a kit report, pdfmd reads the folder settings and uses the kit's
+preamble, metadata and filter. For a linked report, pdfmd finds
+\texttt{preamble.tex}, \texttt{metadata.yaml} and \texttt{nulabreport.lua}
+beside the document. It switches on citation processing when it sees a
+\texttt{[@key]}. The shipped report defaults pin \texttt{lualatex}.
+The engines differ with the house font: under \texttt{xelatex} the variable STIX Two Text
 that macOS ships has no Bold face, so headings and \cs{textbf} silently come out
 in the regular weight, and \texttt{pdflatex} cannot load the font at all. A
 pinned engine also means a genuine \texttt{lualatex} failure shows as an error

@@ -14,38 +14,23 @@
 #
 #  PHYS161 creates a single kit-based report.md. Use no variant for PHYS161.
 #
-#  The chemistry templates use the layout for a report in parts:
+#  Chemistry reports contain report.md and parts/. The kit supplies the
+#  preamble and shared resources. The script searches from DEST through the
+#  first folder containing .git, or through the filesystem root, for
+#  .pdfmd/config.yaml. Without one it writes the kit config and shared
+#  metadata into DEST/.pdfmd.
 #
-#      DEST/report.md          the scaffold: front matter only
-#      DEST/parts/             one file per section, in filename order
-#      DEST/metadata/          preamble.tex (yours to edit) and links to the
-#                              package's metadata.yaml, nulab.bib,
-#                              nulabreport.lua and chemicals.tex
-#
-#  The links are made here as absolute paths into the package this script
-#  lives in, so they work wherever DEST is (a template folder's own links are
-#  relative to the template, and break when it is copied by hand). Nothing is
-#  ever copied from the package: edits to the shared files stay shared.
-#  Then:  cd DEST && pdfmd report
+#  Then:  cd DEST && pdfmd report.md
 # =============================================================================
 set -euo pipefail
 
-# Git Bash and Cygwin: `ln -s` would quietly make COPIES there (no symlink privilege), and the report would then keep
-# stale copies of the shared files without a word.
-case "$(uname -s)" in
-  MSYS*|MINGW*|CYGWIN*)
-    echo "This is Windows: this script would copy the shared files instead of linking them, and a copy goes stale. Start a report by hand as the manual says (\"A new report folder\", with mklink, which needs Developer Mode), or work in WSL." >&2
-    exit 1 ;;
-esac
-
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-PKG="$(cd "$HERE/.." && pwd)"
 
-usage() { sed -n '2,29p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; }
+usage() { sed -n '2,23p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; }
 [ $# -ge 2 ] || { usage; exit 2; }
 COURSE="$1"; shift
 VARIANT=""
-case "$1" in dummy|empty) VARIANT="$1"; shift ;; esac
+case "${1:-}" in dummy|empty) VARIANT="$1"; shift ;; esac
 [ $# -eq 1 ] || { usage; exit 2; }
 DEST="$1"
 
@@ -62,19 +47,56 @@ if [ "$COURSE" = PHYS161 ]; then
   exit 0
 fi
 VARIANT=${VARIANT:-dummy}
+case "$COURSE" in
+  CHEM212L) MODE=orgchem ;;
+  CHEM220L) MODE=qca ;;
+  *) echo "no such template: $COURSE (have: CHEM212L, CHEM220L, PHYS161)" >&2; exit 2 ;;
+esac
 SRC="$HERE/$COURSE/parts-$VARIANT"
-[ -d "$SRC" ] || { echo "no such template: $COURSE/parts-$VARIANT (have: CHEM212L, CHEM220L, PHYS161)" >&2; exit 2; }
+[ -d "$SRC" ] || { echo "no such template: $COURSE/parts-$VARIANT" >&2; exit 2; }
 
-mkdir -p "$DEST/parts" "$DEST/metadata"
-cp "$SRC/report.md" "$DEST/report.md"
+mkdir -p "$DEST/parts"
+ANCESTOR="$(cd "$DEST" && pwd -P)"
+while :; do
+  if [ -f "$ANCESTOR/.pdfmd/config.yaml" ]; then
+    printf 'Using kit settings from %s/.pdfmd/config.yaml.\n' "$ANCESTOR"
+    break
+  fi
+  if [ -e "$ANCESTOR/.git" ] || [ -L "$ANCESTOR/.git" ] || [ "$ANCESTOR" = / ]; then
+    printf 'No .pdfmd/config.yaml found through %s. Writing settings in %s/.pdfmd.\n' "$ANCESTOR" "$DEST"
+    mkdir "$DEST/.pdfmd"
+    printf 'options:\n  kit: nulabreport:%s\n' "$MODE" > "$DEST/.pdfmd/config.yaml"
+    awk '
+      NR == 1 { next }
+      /^---$/ { exit }
+      /^(author|instructor):/ { shared = 1; print; next }
+      /^[^[:space:]]/ { shared = 0 }
+      shared { print }
+    ' "$SRC/report.md" > "$DEST/.pdfmd/metadata.yaml"
+    if [ "$MODE" = qca ]; then
+      cat >> "$DEST/.pdfmd/metadata.yaml" <<'YAML'
+header-includes: ['\LabScheme{word}', '\labsetup{tableskip=1pt, captionskip=1pt}']
+YAML
+    fi
+    break
+  fi
+  ANCESTOR="$(dirname "$ANCESTOR")"
+done
+
+# The existing template sources keep their legacy layout until the template move.
+awk '
+  NR == 1 { front = 1; print; next }
+  /^---$/ { front = 0 }
+  front && /^(author|instructor):/ { shared = 1; next }
+  front && /^[^[:space:]]/ { shared = 0 }
+  front && shared { next }
+  /written relative to THIS folder, as in a single-file report\. The shared/ {
+    sub(/ The shared$/, "")
+    print; getline; getline; next
+  }
+  { print }
+' "$SRC/report.md" > "$DEST/report.md"
 cp "$SRC"/parts/*.md "$DEST/parts/"
-cp "$SRC/metadata/preamble.tex" "$DEST/metadata/preamble.tex"
-for f in metadata.yaml nulabreport.lua; do
-  ln -s "$PKG/package/metadata/$f" "$DEST/metadata/$f"
-done
-for f in nulab.bib chemicals.tex; do
-  ln -s "$PKG/package/library/$f" "$DEST/metadata/$f"
-done
 
 echo "created $DEST from $COURSE/parts-$VARIANT"
 for part in "$DEST"/parts/*.md; do

@@ -24,8 +24,8 @@ in Claude's notes as `survey-2026-11-25` and `plot-code-map-2026-11-25`; briefs 
   merges into the root CLAUDE.md and irspec's.
 - `backups/` (moved to the Trash 2026-11-25) and `_superseded/` are deleted; the two `.dotx` are in the author's Drive templates.
 - Tests and builds never write into the checkout.
-- D203 and D205: new reports use a course-level `.pdfmd/config.yaml` to select the kit. Existing reports keep
-  their v1 links. A later scaffold change will write the course-level config and a two-line `.pdfmd/metadata.yaml`.
+- D203 and D205: new reports use a course-level `.pdfmd/config.yaml` to select the kit and `.pdfmd/metadata.yaml`
+  for shared author and instructor settings. Existing reports keep their v1 links. Step 13 implements the chemistry scaffold.
 - TeX finds `irspec.sty` through irspec's link command and through nulabreport's kit fetching it from GitHub; CTAN later.
 - irspec's GUI follows the Colophon pattern (designed separately).
 - The physics mode landed on v1.x first (section 7, wave 0).
@@ -105,6 +105,9 @@ tests/       (from dependencies/: smoke test, fixtures, checks)   vendor/ (fonts
 - The format-2 kit selects `resources: [library, metadata, assets]` (D193), relative to the kit. pdfmd carries the
   literal compound-library input automatically. The kit holds the former sidecar's `latex-keys:` and
   `picture-cache:` blocks (D134). The installer switches the TeX link to `package/` in wave 3.
+- The CHEM212L and CHEM220L scaffold writes `report.md` and `parts/`. It writes the two `.pdfmd/` YAML files in
+  the destination only when the D212 ancestor lookup finds no existing config. The kit supplies the preamble, filter,
+  bibliography and compound library.
 - Hygiene: `test_style_regressions.py` and `test_pack.py` write to a temp folder; `examples/build.sh` and the manual build in a
   temp folder and copy the PDFs back; the smoke test drops the old `~/dev/python-projects/pdfmd.py` fallback; a test asserts
   that nothing under `package/` but the package's own files can be found by `kpsewhich` (no `.aux`, `.tex` leftovers).
@@ -114,6 +117,9 @@ tests/       (from dependencies/: smoke test, fixtures, checks)   vendor/ (fonts
 
 1. Each wave is ordered move (identical output), then rename (identical), then features; never mixed in one commit.
 2. Identical means the smoke test plus a pixel comparison of every example and every irspec standalone figure, before and after.
+   The Wave 2 gate also compares extracted text. D215 permits layout changes for the kit conversions when report content
+   and structure survive. D216 approves the CHEM220L inline header and its cover field and page-count changes. Step 12
+   records the approved forwarder text changes against BASE.
 3. **Each gate build proves which `.sty` TeX loaded**: its own TEXMFHOME or TEXINPUTS pointing at the worktree under test, and
    the loaded paths read from the `.fls` recorder file. Otherwise a v2 build could silently load the author's installed v1
    package and "match". For the folded helper blocks, also check which file pdfmd opened and verify the front matter
@@ -128,6 +134,34 @@ tests/       (from dependencies/: smoke test, fixtures, checks)   vendor/ (fonts
   helpers first, then reads the blocks from a `.kit` or `<package>.kit` that names the package.
 - D135: a kit may name dependencies (a GitHub release, version pinned) that pdfmd fetches at install time, never during a
   build, honouring the stand-aside rule of 3.6.
+- D203/D205 and D212 (step 13): use `nulabreport:orgchem` for CHEM212L and `nulabreport:qca` for CHEM220L.
+  The scaffold checks the destination and its ancestors for `.pdfmd/config.yaml`, through the first folder containing
+  `.git` or through the filesystem root. pdfmd 3.34.483 carries shared instructor metadata into the orgchem cover.
+  CHEM220L's shared metadata also selects the Word scheme and 1 pt table and caption spacing.
+
+### Converting an old report
+
+1. Build a legacy PDF for comparison. Work on a copy with the Markdown, parts, data, figures, TeX fragments and any
+   customised bibliography or compound entries.
+2. In the course or standalone report folder, create `.pdfmd/config.yaml` with `options:` and a two-space-indented
+   `kit: nulabreport:MODE`. Choose `orgchem` for CHEM212L, `qca` for CHEM220L, `genchem` for CHEM101L or `prelab`
+   for the checklist mode.
+3. Put shared `author` and `instructor` in `.pdfmd/metadata.yaml`. Keep per-report fields such as `title`, `experiment`,
+   `date`, `performed`, `group` and `unknown` in the report. For CHEM220L add the two course settings.
+
+   ```yaml
+   header-includes: ['\LabScheme{word}', '\labsetup{tableskip=1pt, captionskip=1pt}']
+   ```
+
+4. Compare the old preamble and defaults with the selected kit. Carry intentional local TeX settings into
+   `header-includes` in their original order. Remove the package load and shared compound-library input that the
+   kit supplies. Keep report-specific inputs, including any `tex/` files.
+5. Remove the package-equivalent `metadata.yaml`, `nulab.bib`, `nulabreport.lua`, `chemicals.tex` and superseded
+   `preamble.tex` from the copy, whether at the root or in `metadata/`. Remove `metadata/` if it is empty.
+6. Run `pdfmd --no-cache --verbose report.md`. Compare cover fields, section order, figures, tables and captions with
+   the legacy PDF. The orgchem kit drops the printed group when replacing the old inline form with its title page.
+   The qca kit drops the instructor, course, section, unknown number and separate submission date from the old title
+   page. Keep using the v1 tag `v1-final` for a report that loses content.
 
 ## 7. Waves
 
@@ -163,3 +197,4 @@ tests/       (from dependencies/: smoke test, fixtures, checks)   vendor/ (fonts
 - step 10: Check the package-only TeX search path for leftover build files before consulting smoke stamps.
 - step 11: Fold the pdfmd sidecar's helper blocks into `nulabreport.kit`.
 - step 12: Replace the tool forwarders with irspec commands and remove their fallback copies. `palleros_figs.py` waits for the irspec step.
+- step 13: Switch the CHEM212L and CHEM220L scaffold to the kit convention with inherited course settings. The CHEM220L dummy scaffold goes from 3 to 2 pages and the empty scaffold from 2 to 1 (D216).

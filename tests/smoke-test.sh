@@ -384,15 +384,18 @@ elif ! have_font "STIX Two Math"; then
   echo "  skip (the templates use the real house fonts, which this machine lacks)"
 else
   TP="$WORK/tpl"; mkdir -p "$TP"
-  for combo in "CHEM212L dummy" "CHEM212L empty" "CHEM220L dummy" "CHEM220L empty"; do
-    set -- $combo
-    D="$TP/$1-$2"
-    if bash "$HERE/templates/new-report.sh" "$1" "$2" "$D" > "$D.log" 2>&1; then
-      ( cd "$D" && "${SPDFMD[@]}" report > build.log 2>&1 )
-      if [ -f "$D/report.pdf" ] && ! pdftotext "$D/report.pdf" - | grep -q "??"; then
-        pass "template $1 $2 builds from new-report.sh"
-      else fail "template $1 $2 did not build cleanly"; sed -n '1,8p' "$D/build.log"; fi
-    else fail "new-report.sh $1 $2 failed"; sed -n '1,5p' "$D.log"; fi
+  local course variant dest
+  for course in CHEM212L CHEM220L; do
+    for variant in dummy empty; do
+      dest="$TP/$course-$variant"
+      if bash "$HERE/templates/new-report.sh" "$course" "$variant" "$dest" > "$dest.log" 2>&1; then
+        if (cd "$dest" && "${SPDFMD[@]}" "${NOCACHE[@]}" --no-stamp --no-backup report.md > build.log 2>&1) &&
+           pdftotext "$dest/report.pdf" "$dest/report.txt" &&
+           ! grep -qF '??' "$dest/report.txt"; then
+          pass "template $course $variant builds from new-report.sh"
+        else fail "template $course $variant did not build cleanly"; sed -n '1,8p' "$dest/build.log"; fi
+      else fail "new-report.sh $course $variant failed"; sed -n '1,5p' "$dest.log"; fi
+    done
   done
   # (v1.28.10: "every snippet builds" is checked once, by the plot cache section, whose reference build is
   # the snippets' report; this section built the same report a second time, 105 s)
