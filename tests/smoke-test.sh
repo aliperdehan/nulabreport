@@ -115,6 +115,10 @@ if command -v kpsewhich >/dev/null &&
     exit "$FAILED"
   fi
 fi
+if ! kpsewhich irspec.sty >/dev/null; then
+  fail "TeX cannot find irspec.sty (see README, Install)"
+  exit "$FAILED"
+fi
 # Nothing changed since the last pass? Then there is nothing to run (see the header).
 SMOKE_HASH="$HERE/tests/smoke-hash.py"
 LEVEL=full; [ "$MODE" = quick ] && LEVEL=quick
@@ -492,21 +496,6 @@ if [ "$MODE" = parallel ]; then
   start_slow "plot cache" section_plotcache plotcache
 fi
 
-# irspec's fallback style file is cut out of nulabreport.sty at the irspec-excerpt markers; a change near a
-# marker that was not followed by regenerating it would leave irspec drawing a different figure than this
-# package does. Seconds, so --quick runs it too. Skipped on a machine without the irspec checkout.
-echo "== irspec excerpt (v1.28.9) =="
-IRSPEC_STY="$HOME/dev/py/irspec/src/irspec/data/irspec-ir.sty"
-if [ ! -f "$IRSPEC_STY" ]; then
-  echo "  skip (no irspec checkout at ~/dev/py/irspec)"
-elif python3 "$HERE/tests/make-irspec-excerpt.py" --check "$IRSPEC_STY" > "$WORK/irspec-excerpt.out" 2>&1; then
-  pass "irspec-ir.sty is what the markers in nulabreport.sty generate"
-else
-  cat "$WORK/irspec-excerpt.out"
-  fail "irspec-ir.sty is out of date or a marker is broken: run tests/make-irspec-excerpt.py and commit the file in irspec"
-fi
-echo
-
 echo "== genchem-metadata.yaml (v1.28.18) =="
 if python3 "$HERE/scripts/make-genchem-metadata.py" --check > "$WORK/genchem-meta.out" 2>&1; then
   pass "genchem-metadata.yaml is what metadata.yaml generates"
@@ -516,18 +505,8 @@ else
 fi
 echo
 
-# Slides: templates/pres/slides.md builds through the kit mode nulabreport:pres -- six pages, the bold face embedded,
-# hazards drawn from the compound library (v1.33.3), a resolved citation and a tabular (a longtable cannot sit in a frame) --
-# and the slide branch defines nuirred with the value section 15 does (two definitions, one value: section 15's sits in
-# irspec's excerpt, which a deck never reads). One lualatex run, so --quick runs it too. The build is skipped without
-# pdfmd or STIX Two Text, which the mode names.
+# Slides use Beamer tabulars and the report citation colour.
 echo "== slides, pres mode (v1.33.0) =="
-NUIRRED="$(grep -o '\\definecolor{nuirred}{HTML}{[0-9A-Fa-f]*}' "$PACKAGE/nulabreport.sty" | sort -u)"
-if [ "$(grep -c 'definecolor{nuirred}' "$PACKAGE/nulabreport.sty")" = 2 ] && [ "$(printf '%s\n' "$NUIRRED" | wc -l | tr -d ' ')" = 1 ]; then
-  pass "nuirred is the same in the slide branch and in section 15: $NUIRRED"
-else
-  fail "nuirred: expected two equal definitions in nulabreport.sty, found: $NUIRRED"
-fi
 if [ ${#SPDFMD[@]} -eq 0 ]; then
   echo "  skip the deck (no pdfmd)"
 elif ! have_font "STIX Two Text"; then

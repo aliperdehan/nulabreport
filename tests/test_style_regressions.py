@@ -11,6 +11,8 @@ import subprocess
 import tempfile
 import unittest
 
+from check_irspec_path import STYLE, check_recorder, recorded_styles
+
 ROOT = Path(__file__).resolve().parents[1]
 
 
@@ -25,6 +27,11 @@ class StyleTests(unittest.TestCase):
         tmp = tempfile.TemporaryDirectory(dir=parent, prefix="nulabreport-style-")
         cls.addClassCleanup(tmp.cleanup)
         cls.work = Path(tmp.name).resolve()
+        lookup = subprocess.run(["kpsewhich", STYLE], capture_output=True, text=True, check=True)
+        cls.irspec = Path(lookup.stdout.strip()).resolve(strict=True)
+        latex = cls.work / "texmf-home/tex/latex/irspec"
+        latex.mkdir(parents=True)
+        (latex / STYLE).symlink_to(cls.irspec)
         for name in ("texmf-var", "texmf-config", "texmf-cache"):
             (cls.work / name).mkdir()
 
@@ -54,7 +61,7 @@ class StyleTests(unittest.TestCase):
                "openout_any": "a",
                "XDG_CACHE_HOME": str(self.work / "cache")}
         for _ in range(passes):
-            result = subprocess.run(["lualatex", "-interaction=nonstopmode",
+            result = subprocess.run(["lualatex", "-recorder", "-interaction=nonstopmode",
                                      *([] if expect_error else ["-halt-on-error"]), "test.tex"],
                                     cwd=folder, env=env, capture_output=True, text=True, timeout=120)
             if expect_error:
@@ -62,6 +69,9 @@ class StyleTests(unittest.TestCase):
                 self.assertTrue((folder / "test.pdf").exists(), (result.stdout + result.stderr)[-6000:])
             else:
                 self.assertEqual(result.returncode, 0, (result.stdout + result.stderr)[-6000:])
+        record = folder / "test.fls"
+        self.assertEqual(recorded_styles(record, "nulabreport.sty"), {folder / "nulabreport.sty"})
+        check_recorder(record, self.irspec)
         return folder
 
     def text(self, folder):
@@ -150,6 +160,21 @@ Refs: \ref{sec:roman}, \ref{sec:arabic}, \ref{sec:latex}, \ref{sec:house}.
         log = (folder / "test.log").read_text(encoding="utf-8")
         self.assertEqual(log.count("REG-AUTO-SPLIT"), 1)
 
+    def test_plot_caption_setup(self):
+        folder = self.build(
+            "plot-caption-setup",
+            r"\irspectrum{trace.csv}{Transmittance \%}{}{Configured caption.}",
+            setup=r"""
+\DeclareCaptionFont{skipprobe}{\typeout{CAPTION-SKIPS \the\abovecaptionskip/\the\belowcaptionskip}}
+\labsetup{captionskip=3pt, caption above skip=10pt, caption below skip=0pt,
+          caption look=plain, caption style={font+=skipprobe}}
+""",
+            files={"trace.csv": "wavenumber,transmittance\n4000,90\n2000,60\n500,90\n"},
+        )
+        log = (folder / "test.log").read_text(encoding="utf-8")
+        self.assertIn("CAPTION-SKIPS 10.0pt/0.0pt", log)
+        self.assertIn("Figure 1: Configured caption.", self.text(folder))
+
     def test_saved_page_bare_captions(self):
         panels = r"\irpanel{trace.csv}{}{}\irpanel{trace.csv}{}{}"
         folder = self.build("saved-page-captions", r"""
@@ -212,7 +237,7 @@ ANCHOR.
                                  ["blue", "green" if own_colours else "nuirred"])
                 if own_colours:
                     self.assertNotIn("overlay-palette-short", log)
-                    self.assertNotIn("Package nulabreport Warning", log)
+                    self.assertNotIn("Package irspec Warning", log)
                 else:
                     self.assertIn("Empty `overlay colors' palette", " ".join(log.split()))
                     self.assertNotIn("Division by zero", log)

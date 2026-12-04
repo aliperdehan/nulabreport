@@ -1,15 +1,13 @@
 # Tests and build dependencies
 
-Everything needed to build a report, and to rebuild it inside a Claude sandbox
-without going out to the web. Read this only if something will not compile.
-
-**On the author's Mac nothing here is needed** — TeX Live and pandoc are already
-installed and `scripts/install.sh` in the folder above does the rest. This directory
-exists so that a *future Claude session*, working in a fresh Linux container,
-can get to a working build in one command.
+These are the fixtures and bundled dependencies for building and checking
+reports. The smoke test also requires TeX to resolve `irspec.sty`. Check
+with `kpsewhich irspec.sty` and see the repository README for installation.
+For an isolated run, expose only the chosen package and irspec styles in
+the scratch TeX tree.
 
 ```
-bash tests/setup-sandbox.sh    # install
+bash tests/setup-sandbox.sh    # install the sandbox prerequisites
 bash tests/smoke-test.sh       # verify (builds and measures the output)
 ```
 

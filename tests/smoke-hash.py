@@ -17,7 +17,7 @@ except `explain`:
 What is hashed (v1.28.10): package/, tests/, vendor/, examples/, templates/, tools/ and scripts/,
 excluding PubChem tooling, built PDF outputs and rebuild caches;
 pdfmd.py (the file behind `pdfmd`, found as the test finds it); irspec's source when
-irspec is importable (spectroscopy and image checks); the fallback excerpt when present;
+irspec is importable (spectroscopy and image checks); the irspec.sty that TeX finds;
 and the versions of pandoc, lualatex and python3. In a .sty/.tex/.cls file a line that is
 only a `%` comment is dropped before hashing: it cannot change what TeX does, so a comment
 edit does not rerun a 10-minute test. Nothing else is normalised (a `#` line in a .py or
@@ -163,9 +163,13 @@ def snapshot(root=HERE):
         for path in sorted(irspec.rglob("*")):
             if path.is_file() and path.suffix in {".py", ".sty", ".R"}:
                 files["<irspec>/" + path.relative_to(irspec).as_posix()] = digest(path, path.suffix == ".sty")
-    excerpt = Path.home() / "dev/py/irspec/src/irspec/data/irspec-ir.sty"
-    if excerpt.is_file():
-        files["<irspec excerpt>"] = digest(excerpt, True)
+    kpsewhich = shutil.which("kpsewhich")
+    style = None
+    if kpsewhich:
+        lookup = subprocess.run([kpsewhich, "irspec.sty"], capture_output=True, text=True)
+        if lookup.returncode == 0 and lookup.stdout.strip():
+            style = Path(lookup.stdout.strip())
+    files["<irspec TeX>"] = digest(style, True) if style and style.is_file() else "absent"
     files["<pandoc>"] = hashlib.sha256(tool_version(["pandoc", "--version"]).encode()).hexdigest()
     files["<lualatex>"] = hashlib.sha256(tool_version(["lualatex", "--version"]).encode()).hexdigest()
     files["<python3>"] = hashlib.sha256(tool_version(["python3", "--version"]).encode()).hexdigest()
