@@ -178,7 +178,7 @@ Refs: \ref{sec:roman}, \ref{sec:arabic}, \ref{sec:latex}, \ref{sec:house}.
     def test_saved_page_bare_captions(self):
         panels = r"\irpanel{trace.csv}{}{}\irpanel{trace.csv}{}{}"
         folder = self.build("saved-page-captions", r"""
-\makeatletter\gdef\Lab@barefootertext{TEXTCAPTION}\makeatother
+\makeatletter\gdef\irspec@barefootertext{TEXTCAPTION}\makeatother
 ANCHOR.
 \irspectrumpage{""" + panels + r"""}{NEXTCAPTION}
 \irspectrumpage[][previous]{""" + panels + r"""}{PREVIOUSCAPTION}
@@ -219,8 +219,8 @@ ANCHOR.
     def test_empty_overlay_palette(self):
         probe = r"""
 \makeatletter
-\let\regpick\Lab@ovpick
-\renewcommand{\Lab@ovpick}[1]{\regpick{#1}\typeout{REGCOLOUR=\Lab@tc}}
+\let\regpick\irspec@ovpick
+\renewcommand{\irspec@ovpick}[1]{\regpick{#1}\typeout{REGCOLOUR=\irspec@tc}}
 \makeatother
 """
         for own_colours in (True, False):

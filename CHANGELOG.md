@@ -17,6 +17,15 @@ check an install is not stale.
 
 ---
 
+## v2.1.1a — 2026-12-05
+
+- Test only, no package change. `tests/test_style_regressions.py` probed irspec's
+  private TeX names from before irspec 0.6.0 (`\Lab@ovpick`, `\Lab@tc`,
+  `\Lab@barefootertext`); it now uses the 0.6.0 names (`\irspec@ovpick`,
+  `\irspec@tc`, `\irspec@barefootertext`). Run against irspec 0.6.0, the old names
+  failed three tests, and the same three fail on v2.0.1. Re-run: both changed tests
+  pass.
+
 ## v2.1.1 — 2026-12-04
 
 - Add an italic per-row `role` to `\chemical` and `\prelabphysicalrow`. Automatic
