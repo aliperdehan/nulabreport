@@ -60,6 +60,18 @@ their page hooks), the common pdfmd picture protocol and the plot capture of sec
 - Before a float: default `\par`; nulabreport: `\LabEndWrap` (ends a side wrap, flushes deferred tables).
 - Side placement of a gel figure: default a plain full-width figure; nulabreport: its `sidefigure`.
 
+### 3.3.1 Calibration curves (D220, D222, D233)
+
+With irspec 0.6.5, `irspec calibrate` fits the standards in Python and
+writes the plotting CSVs and a TeX call. A report's `\labcalibration` forwards
+the options, placement, points CSV and caption to `\irspeccalibration`, which
+uses the shared plot and wrap hooks. An older style without the macro gives
+one update warning on using `\labcalibration`.
+
+The kit also accepts the `calibration_<prefix>.tex` from `irspec session`
+through a raw LaTeX `\input`, with paths relative to the session and report
+root. For the label hook, see the [session example](../examples/tex/calibration-session-demo/report.md).
+
 ### 3.4 Names
 
 Public names stay as they are (`\irspectrum`, `\chromatogram`, `\labplot`, `\labstack`, `\labpanel`, `\labstackpage`, the

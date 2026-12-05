@@ -48,7 +48,7 @@
 
 \title{\textbf{\color{numaroon}nulabreport}\\[2pt]
   \large NU chemistry lab-report house style for pandoc + \LaTeX}
-\author{Version 2.0.1 --- 4 December 2026}
+\author{Version 2.2.0 --- 6 December 2026}
 \date{}
 
 \begin{document}
@@ -199,10 +199,11 @@ Check the reported folder and rerun the installer with the intended
 
 \subsection{Finding the irspec style}
 
-Both direct \LaTeX{} and pdfmd reports require \texttt{irspec.sty} from
-irspec 0.5.0 or later. Run \texttt{irspec tex link} to make the style
-available in \texttt{TEXMFHOME}. Check the active copy with
-\texttt{irspec tex link -{}-status} or \texttt{kpsewhich irspec.sty}.
+Both direct \LaTeX{} and pdfmd reports request an \texttt{irspec.sty} dated
+2026/12/04 or later. Run \texttt{irspec tex link} to expose it in
+\texttt{TEXMFHOME}. To check the active copy, run
+\texttt{irspec tex link -{}-status} or use \texttt{kpsewhich irspec.sty}.
+
 Packed archives carry a copy in
 \texttt{package/irspec/\allowbreak{}irspec.sty}. \texttt{PACKED.txt}
 records its version.
@@ -367,7 +368,7 @@ title page; the real current version is always whatever
 \toprule
 \textbf{Component} & \textbf{Version} & \textbf{Notes} \\
 \midrule \endhead
-\texttt{nulabreport.sty} & 2.0.1 & the version of record; bump it and add a
+\texttt{nulabreport.sty} & 2.2.0 & the version of record; bump it and add a
   \texttt{CHANGELOG.md} entry in the same change \\
 \texttt{nulabreport.lua}, \texttt{update.py} & --- & no version of their own
   (the Lua header's used to be kept in step; nothing read it, so it was
@@ -380,8 +381,8 @@ title page; the real current version is always whatever
   entries (a compound addition, a bib fix, a metadata key) \\
 \texttt{palleros\_figs.py} & --- & figure extraction, documented in its module
   docstring and the Tools section \\
-\texttt{irspec} & 0.5.0 or later & provides \texttt{irspec.sty}, plots,
-  gel figures and the instrument and image tools \\
+\texttt{irspec} & 2026/12/04 & minimum style date for plots and gels.
+  Use irspec 0.6.5 or later for the calibration workflow (\S\ref{sec:calibration}) \\
 vendored chemfig & 1.71 & \texttt{vendor/chemfig/}, newer than
   apt's 1.66; the author's own installed copy \\
 bundled fonts & STIX Two Text + Math, Regular / Bold / Italic / BoldItalic &
@@ -1519,9 +1520,8 @@ end, a lamp or detector change step) does not set the scale:
 
 \texttt{irspec vspd peaks X.vspd -{}-xmin 350 -{}-xmax 700} prints the peak
 list (the picks made in LabSolutions, which the file stores) and the \texttt{ymax}
-that clears the labels for that window. \texttt{.vqud} calibration tables are a
-different shape (concentration against absorbance, a fitted line), see
-\S\ref{sec:trouble} (known limitations).
+that clears the labels for that window. For concentration against absorbance
+from \texttt{.vqud} quantitation files, see \S\ref{sec:calibration}.
 \cs{irspectrum}, \cs{irspectrumstack}, \cs{irspectrumcompare},
 \cs{chromatogram} and \cs{chromatogramstack} are thin wrappers over
 \cs{labplot}/\cs{labstack}; the IR ones render pixel-identically to v1.18.
@@ -1576,6 +1576,72 @@ standalone worked example of defining and using a genuinely new one
 (\texttt{visible}, a variant of the built-in \texttt{uvvis}) for when a real report
 needs a kind the built-in ones don't cover.
 \end{note}
+
+\subsubsection{Calibration curves}\label{sec:calibration}
+
+Use irspec 0.6.5 or later for the calibration workflow. Run
+\texttt{irspec calibrate standards.csv} with \texttt{-{}-model ols} for a
+straight-line fit to a plain standards CSV. The command writes a points CSV
+and prints a ready-to-paste \cs{irspeccalibration} call. In a report,
+\cs{labcalibration} forwards the same arguments to irspec. The figure draws
+the supplied coefficients and uses the usual report caption, numbering and
+plot placement.
+
+\begin{longtable}{@{}p{0.25\textwidth}p{0.70\textwidth}@{}}
+\toprule
+\textbf{Key} & \textbf{Effect} \\
+\midrule \endhead
+\texttt{slope}, \texttt{intercept} &
+  Supply both for a straight line, with absorbance as a function of concentration. \\
+\texttt{coeffs} &
+  For a polynomial, give a braced list from the constant term upwards. \\
+\texttt{equation}, \texttt{r2} &
+  The equation box is on by default. Supply \texttt{r2} to include $R^2$.
+  Set \texttt{equation=false} to hide the box. \\
+\texttt{digits}, \texttt{eqpos} &
+  Four decimal places and the \texttt{north west} corner by default.
+  The other corners are \texttt{north east}, \texttt{south west} and
+  \texttt{south east}. \\
+\texttt{errorbars} &
+  Set to \texttt{true} for symmetric absorbance error bars from the
+  \texttt{spread} column of the points CSV. The default is \texttt{false}. \\
+\texttt{unknowns} &
+  An optional CSV with a \texttt{concentration} column for the solved samples.
+  irspec marks each supplied concentration on the fitted curve with guides. \\
+\texttt{xlabel}, \texttt{ylabel} &
+  Override the points CSV headings. The first two columns give the
+  concentration and absorbance. \\
+\texttt{width}, \texttt{height} &
+  Use the shared plot sizes and dimension syntax from \S\ref{sec:plotkinds}. \\
+\bottomrule
+\end{longtable}
+
+For example, paste this call in a raw \LaTeX{} fence in \texttt{report.md}
+(\S\ref{sec:rawlatex}). The points and unknowns are from the synthetic session
+demo. The second optional argument defaults to \texttt{[H]}.
+
+\begin{code}
+\labcalibration[slope=0.206,intercept=0.104,r2=0.9982,
+  digits=3,eqpos=north west,width=11cm,height=6cm,
+  unknowns={csv/calibration/run_unknowns.csv}]
+  [H]{csv/calibration/run_points.csv}
+  {Calibration from synthetic standards.\label{fig:calibration}}
+\end{code}
+
+For an instrument session, run \texttt{irspec session .} with the
+\texttt{.vqud} file in the report folder. Keep the generated
+\texttt{calibration\_run.tex} and \texttt{csv/calibration/} paths relative to
+that folder. Put the following in \texttt{report.md}, replacing \texttt{run}
+with the generated prefix. The one-shot hook places the label inside the
+generated \texttt{[H]} figure, so \cs{cref\{fig:calibration\}} can refer to it
+after a session rerun.
+
+\begin{code}
+```{=latex}
+\AddToHookNext{env/figure/end}{\label{fig:calibration}}
+\input{calibration_run.tex}
+```
+\end{code}
 
 \subsection{Mass and NMR spectra: \texttt{kind=ms}, \texttt{kind=nmr}}\label{sec:msnmr}
 
@@ -2843,6 +2909,7 @@ omitted --- call the wrapper, not the internals it dispatches to.
 \cs{chromatogram} & one chromatogram (\S\ref{sec:chrom}) \\
 \cs{chromatogramstack}, \cs{chrompanel} & stacked chromatograms (\S\ref{sec:chrom}) \\
 \cs{chromatogrampage} & a chromatogram stack as its own page(s) (\S\ref{sec:stackpages}) \\
+\cs{labcalibration} & a calibration curve from supplied coefficients and CSVs (\S\ref{sec:calibration}) \\
 \cs{labplot} & the kind-generic single-plot macro \cs{irspectrum}/\cs{chromatogram} wrap (\S\ref{sec:plotkinds}) \\
 \cs{labstack}, \cs{labpanel} & the kind-generic stack macro/panel (\S\ref{sec:plotkinds}) \\
 \cs{labstackpage} & the kind-generic stack-page macro (\S\ref{sec:stackpages}) \\
@@ -3277,6 +3344,9 @@ list, or a data/template file's history, stored fit and tables. Format details a
 the one place it disagrees with the previous version (a stale cached cell) are in the
 script's docstring.
 
+For a report figure from these tables or from a session, see
+\S\ref{sec:calibration}.
+
 \subsection{\texttt{irspec vspd} --- UV-Vis \texttt{.vspd} spectra}
 
 \begin{code}
@@ -3645,11 +3715,11 @@ table instead.
 \texttt{sidetable}/\texttt{sidefigure} will not sit correctly if started in
 the last few lines of a page.
 
-The trace plot kinds (\S\ref{sec:plotkinds}) take CSV data and peak labels.
-A separate calibration-curve kind is planned in irspec (D222). The irspec
-Python command will fit the standards, write the data and print a
-ready-to-paste \TeX{} call. \TeX{} will draw the curve, equation, $R^2$ and
-unknown-sample markers from the supplied values. The macro name is undecided.
+Calibration curves are available with irspec 0.6.5 (\S\ref{sec:calibration}).
+\cs{labcalibration} forwards the data and plot options to \cs{irspeccalibration}.
+If the installed style lacks that macro, \cs{labcalibration} skips the figure
+and reports the update once. Update irspec and run \texttt{irspec tex link}
+before using a generated session snippet.
 \end{note}
 
 % ============================================================================

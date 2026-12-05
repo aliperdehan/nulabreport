@@ -39,7 +39,7 @@ It links the package into `TEXMFHOME` and both CSL styles into pandoc's data
 directory. It is safe to run again. You also need pandoc, a TeX Live with `lualatex`, and
 the STIX Two and JetBrains Mono fonts.
 
-The house style loads `irspec.sty` from irspec 0.5.0 or later. Install irspec
+The house style requests `irspec.sty` dated 2026/12/04 or later. Install irspec
 and run `irspec tex link`, then check the active copy with
 `irspec tex link --status` or `kpsewhich irspec.sty`. This applies to both the
 pdfmd kit and direct LaTeX builds. The kit dependency fetch is planned for
@@ -131,6 +131,18 @@ pdfmd --list-parts           # what can be named
 that read `#` as a comment. `pdfmd --help` lists the rest (`-w` to rebuild
 on every save, `-o` for another output file or format, `--check` to find a
 missing image or citation without building).
+
+## Calibration curves
+
+With irspec 0.6.5, use `irspec calibrate` to fit the standards and generate a
+TeX call, or run `irspec session .` in the report folder to generate a snippet
+from a `.vqud` file. With a nulabreport kit selected, put
+`\input{calibration_run.tex}` in a ` ```{=latex} ` fence and keep the generated
+CSV paths relative to `report.md`.
+
+For a call written in the report, use `\labcalibration[keys][H]{points.csv}{caption}`.
+It forwards the supplied coefficients, data and plot options to `\irspeccalibration`.
+For the label and cross-reference, see the [session example](examples/tex/calibration-session-demo/report.md).
 
 ## Where to read more
 

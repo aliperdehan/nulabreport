@@ -17,6 +17,16 @@ check an install is not stale.
 
 ---
 
+## v2.2.0b — 2026-12-06
+
+Pre-edit state: commit `32319a2`.
+
+- Document calibration keys and the pdfmd session workflow. Close the calibration
+  TODO now that irspec 0.6.5 supplies the fit and TeX figure, and nulabreport 2.2.0
+  supplies the report forwarder and a checked session example.
+- The scratch manual builds to 77 pages with no new overfull boxes. The 63 pages
+  of existing examples and fixtures match main in extracted text and 100 dpi rasters.
+
 ## v2.2.0a — 2026-12-06
 
 Pre-edit state: commit `ca9866a`.

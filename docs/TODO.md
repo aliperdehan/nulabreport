@@ -58,10 +58,6 @@ Audited against the v2.1 tree on 2026-12-05. For working rules see
 
 ## Work owned by irspec
 
-- **Calibration curves (D220, D222).** Python fits the standards and prints a
-  ready-to-paste TeX call along with the data. TeX draws the fit, equation,
-  R² and unknown-sample markers from the supplied values. The public macro
-  name is still open.
 - **UV-Vis coverage.** irspec already checks real `.vspd` conversion, peak
   extraction and `.vqud` quantitation. Add coverage for a transmittance
   spectrum, a multi-spectrum file and quantitation from another instrument
