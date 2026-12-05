@@ -17,6 +17,13 @@ check an install is not stale.
 
 ---
 
+## v2.1.4a — 2026-12-05
+
+Pre-edit state: commit `85ffd98`.
+
+- Audit the open work against the v2 code and tests. Record the remaining table,
+  build-route and irspec dependency work, and remove completed or superseded tasks.
+
 ## v2.1.4 — 2026-12-05
 
 Pre-edit state: commit `18139d8`.

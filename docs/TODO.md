@@ -1,174 +1,81 @@
 # To do
 
-The package's open items, in one place. Nothing here is pressing unless it says so.
-`CLAUDE.md` §6 keeps the standing notes (what to know before touching an area);
-this file is the list of things that still need doing, deciding or checking.
-When an item is done, delete it here and put the result in `CHANGELOG.md`.
+Audited against the v2.1 tree on 2026-12-05. For working rules see
+[CLAUDE.md](../CLAUDE.md). For release history see [CHANGELOG.md](../CHANGELOG.md).
 
-Last reorganised 2026-12-04 (after the v2 merge: the plot code lives in irspec now; the full plan is in the maintainer's notes).
+## Authoring and report behaviour
 
----
+- **CHEM341L starter.** The `biochem` kit mode and Word profile exist, and a
+  Markdown report has been built for Lab 4. Decide what to put in a reusable
+  starter because the course issues its own form for each experiment. The
+  existing mode takes `studentid` and optionally `term`.
+- **Biochemistry PDF and DOCX parity.** The Office tests check the form,
+  headings and running head in DOCX XML. Add a smoke fixture that builds both
+  formats from the same `biochem` kit report and checks the shared content and
+  layout fields (pdfmd D59).
+- **Citations in Chemicals captions.** Pandoc's citeproc cannot see a citation
+  inside the caption argument of `\chemicals`. Cite in the introductory
+  sentence for now. Supporting caption citations would require the caption
+  text to reach citeproc before becoming a TeX macro argument.
+- **Unknown compound IDs in direct row calls.** The wrapper commands give a
+  readable warning row. Direct calls such as `\chemical` can silently produce
+  empty cells. Preserve the separation between the ID check and the alignment
+  row, as described in [the prelab-mode lesson](LESSONS.md).
+- **Tables and nearby blocks at page breaks.** The grid-table probe moves a
+  heading with its table. Booktabs still needs a probe that includes its
+  caption, header and the first unbreakable set of rows. Grid captions still
+  follow the longtable and can land on the next page by themselves. Check
+  layout and page-break behaviour before changing where the caption is built.
+- **Oversized tables in `multicols`.** Both table styles use a plain
+  `tabular` there. One must fit within a single column, and cannot split
+  across pages. Keep this as a documented limit until a real report needs
+  a wider or longer table.
 
-## Ideas and features
+## Build routes and dependencies
 
-- **Chemicals and prelab tables: a role line, fewer empty columns, tidier numbers**
-  (added 2026-10-29, from a classmate's hand-typed LaTeX table).
-  What the classmate's table does better than ours:
-  1. An italic line under each compound name saying what it does in this
-     experiment (*pellets; ≈0.12 M aq. (titrant)*). Ours has no such field.
-  2. A column that is empty for every compound in the report is not shown
-     (their ε, PI and Fb were "–" in 4 of 5 rows).
-  3. Numbers are decimal-aligned (siunitx `S` columns, text values like "M" or
-     "slightly sol." in braces), and the Compound column is wide enough that
-     the data, not the name cell, sets the row height.
-  4. Units sit in the header (`MM / g mol⁻¹`), so the caption legend stays short.
+- **Three independent routes (pdfmd 3dw, 3dk, 3du).** Direct LaTeX and
+  the pdfmd kit already build. Plain pandoc still needs a defaults file and
+  a way for the Lua filter to map cover metadata. First check whether pandoc
+  retains filter-generated `header-includes` when `-H` supplies the
+  preamble. The generated commands must follow the package load. Keep
+  pandoc's stock template and avoid emitting the same commands from both
+  kit and filter. Add a plain-pandoc smoke lane beside the direct LaTeX
+  and kit checks. Test the order of the `xcolor` loads here too: the pinned
+  pdfmd LuaLaTeX fixture builds, and the package still requests `[table]`
+  outside slides, which can clash with a template that loads it first.
+- **Report-local copies of shared files.** pdfmd's format-2 kit
+  `kit-resource-hidden` diagnostic covers resource filenames that a local
+  file shadows. Check coverage of a hand-loaded preamble and Lua filter
+  outside kit mode before deciding whether another warning is needed.
+- **irspec dependency resolution (D219, D221, D222).** Packed archives
+  already carry `irspec.sty`. The planned pdfmd integration compares the
+  bundled, supplied and installed copies by package date/version, preferring
+  the installed copy on a tie. Support kit and course pins and fetch from
+  GitHub only on explicit update. Cover the Python tools in the same workflow.
+- **CRC Handbook source.** The extracted text belongs under
+  `package/library/pubchem/crc/`. Restore the local Handbook PDF link only
+  when the source is available. Both files stay out of git.
 
-  The physicochemical / toxicity-hazards-flammability split the classmate
-  describes already exists as `\prelabphysical` and `\prelabhazards` (v1.13.0),
-  so this is smaller than a new table style. Decide between an optional `role`
-  field on `\chemical`/`\prelabphysicalrow`, or a `[compact]` option on
-  `\chemicals`. Before starting: check which columns CHEM212L's template
-  requires, and whether per-row citations (their `[2, 3]`) fit the
-  one-PubChem-citation convention in `CLAUDE.md` §7. A table typed by hand loses
-  the single source of truth in `chemicals.tex`, so build it from the library.
+## Work owned by irspec
 
-- **Collect more reader fixtures for irspec** (plot ownership moved to irspec in v2.0.0): `.vspd` and `.vqud` files,
-  including a `%T` spectrum, a multi-spectrum file and a quantitation file from another instrument. They belong in
-  irspec's tests, not here.
+- **Calibration curves (D220, D222).** Python fits the standards and prints a
+  ready-to-paste TeX call along with the data. TeX draws the fit, equation,
+  R² and unknown-sample markers from the supplied values. The public macro
+  name is still open.
+- **UV-Vis coverage.** irspec already checks real `.vspd` conversion, peak
+  extraction and `.vqud` quantitation. Add coverage for a transmittance
+  spectrum, a multi-spectrum file and quantitation from another instrument
+  when suitable fixtures are available. Check a UV-Vis stack or overlay
+  with an `xmin` or `xmax` set on one panel as well as the single-axis path.
 
-- **UV-Vis follow-ups (v1.31.0; the code is irspec's since v2.0.0).** `irspec vspd` has no smoke-test coverage (needs a real `.vspd` fixture), only
-  Absorbance has been seen, and `\labstack`/overlay with `kind=uvvis` was not exercised, only `\labplot`.
-  The built-in `uvvis` drops data outside `xmin`/`xmax` (see the comment in `nulabreport.sty`); a stack panel that
-  sets `xmin` in its own options goes through the same style, unchecked.
+## Decisions
 
-- **`\flushbottom` opens a gap between a heading and an `[H]` plot** (seen 2026-11-05 while building
-  `examples/tex/plot-kind-demo.tex`). A page whose next block (the next subsection heading plus its plot) does not fit
-  is stretched to the bottom: the first heading stayed at the top, its 9.5 cm plot moved down by about 6 cm, a large
-  white gap between them. The demo now uses `\raggedbottom` (a comment there says why); a real report that runs
-  into it has no such switch, and §7 of `CLAUDE.md` only describes the cascade, not this. Reproduce with the
-  demo minus that line, then decide: a `\vfil`-free fix in the `[H]` placement code (irspec.sty owns it since
-  v2.0.0), or a note in the manual.
+- **CHEM212L `form` or `titlepage`.** Ask the instructor which to standardise
+  on for the course. The Word-style form is the default.
+- **CHEM220L layout.** Revisit the `qca` design when graded output is available.
 
-- **A calibration-curve plot kind** (found 2026-09, CHEM341L). The `irspec vqud`
-  output is concentration against absorbance with a fitted line and its own
-  equation and R², a different shape from the trough/apex traces `\labplot` is
-  built for. In the manual's Known Limitations; not implemented. Decision D220 (2026-12-04): build it, in irspec (it
-  owns plot kinds); a design sketch (inputs, where the equation goes, how R² is shown, how an unknown sample is
-  marked) goes to the author first.
+## Coursework kept as historical evidence
 
-- **`templates/CHEM341L/`.** The `biochem` option is a real layout since v1.30.0
-  and one real nulabreport report exists (Lab 4, a markdown report in
-  `~/Downloads/Lab4`); Labs 1 to 3 are still Word `.docx`. A template would take
-  the front matter (`studentid`, `term`, `pdfmd-options: {kit: nulabreport:biochem}`)
-  and the manual's section list, but CHEM341L issues a different form per report,
-  so decide what is worth fixing in it before writing one.
-
-- **Citations inside a `\chemicals{...}{caption}` caption are not processed**
-  (the argument is a macro argument; pandoc's citeproc never sees it). Known
-  limitation; a fix would have to move the caption out of the macro argument.
-
-- **A typo'd compound id in a long-form `\chemical` call** (bypassing the
-  `\chemicals` wrapper) renders as quietly empty cells instead of the "unknown
-  compound" message. The check has to stay out of the table row, see `CLAUDE.md` §9.
-
-- **Work at three levels: a bare `.sty`, plain pandoc, pdfmd** (added 2026-10-31, the author's idea).
-  Each level has to work without the ones above it, and the README says what each lacks
-  (the plot cache and parts are pdfmd-only). Today the package runs on pandoc's stock
-  `default.latex`, `preamble.tex` as a `-H` file; there is no custom template, and none is
-  wanted (it would have to track pandoc's own). Plan:
-  1. Spike first: does `nulabreport.lua` adding `\renewcommand{\LabExperiment}{...}` (from
-     `experiment:`, `performed:`, `unknowns:`, `group:` ...) to `header-includes` survive?
-     The comment near line 154 of the filter says the `-H` files pdfmd passes replace them;
-     bare pandoc may differ. They must land after `\usepackage{nulabreport}`.
-  2. A pandoc defaults file `nulabreport.yaml` (`pandoc -d nulabreport report.md`: the
-     filter, `nu-labreport.csl`, the preamble, the metadata file).
-  3. pdfmd keeps `latex-keys:` in `nulabreport.kit` for versions of the filter
-     without the mapping; both emitting the lines only duplicates them.
-  4. Smoke test: a bare-pandoc lane and a bare-`.sty` lane, so the claim stays true.
-  Recorded on pdfmd's side as entry 3dw (also 3dk, 3du: a kit may name the defaults file).
-
-## Tooling
-
-- **The plot-cache check fails since v1.31.23 (N2.3, inherited fonts); found 2026-11-13.** (The plot code moved to
-  irspec in v2.0.0: re-run `tests/plot_cache_check.py` against irspec 0.5.0 first; this item may now be irspec's.) Three of its
-  checks fail: the second `--cache-plots` build stores plots again, and its pages differ from the uncached
-  build (86 of 1241 words, picture difference 135/255). The difference is all on the two pages holding
-  the four identical plots inside `\sffamily`/`\bfseries`/`\itshape` groups that N2.3 added to the check
-  (`tests/plot_cache_check.py`, the `975-hidden-state.md` part). The cold cached build matches the
-  reference exactly; the warm one draws those plots at another size. So the font context in the key is
-  probably not the same from one build to the next. It reproduces alone on v1.31.37 (a worktree at
-  `1f835d1`, 1710 s) as well as on v1.31.38, so it is not the gel work. No full pass has been recorded
-  since 2026-11-10. Then the full run of v1.31.39 (2026-11-13, parallel, 1213 s) passed all of it
-  (largest picture difference 43/255): intermittent, not fixed, so this stays open.
-- **Headings and captions that a table leaves behind** (found 2026-11-13/14, v1.31.39-v1.32.0). Two cases,
-  both longtable's own behaviour, not fixed:
-  1. A booktabs table that does not fit under a heading (a kept-whole table, or one whose caption, header
-     and first row do not fit) starts on the next page and the heading stays at the bottom of this one.
-     v1.32.0 fixed it for grid tables only (`\LabTableNeed`, written by the filter before the headings);
-     the booktabs probe would also have to measure the caption row.
-  2. A grid table's caption comes after `\end{longtable}`, which ends with a `\penalty\z@`: when the table
-     just fits, the caption alone goes to the next page (forced with a 6-row table at 0.76-0.78 of the
-     page). Tying it means a caption inside the table (a last row) or patching `\endlongtable`; both change
-     every grid table's look or longtable internals, so decide first.
-- **Warn about report-local copies of shared files.** A report folder that holds
-  its own `chemicals.tex`, `nulab.bib` or `nulabreport.lua` instead of the
-  package's silently ignores later corrections to the master. It cost real time
-  twice (`CLAUDE.md` §6 and §7). A `diff`-and-warn step in the smoke test or in
-  `pdfmd` would close it; or make the three links by `install.sh`.
-
-## From the 2026-12-04 plan (v2.0.x)
-
-- **A fetch mechanism for irspec** (decisions D219, D221). nulabreport 2 needs `irspec.sty` to load, and its plot
-  commands need the irspec Python tools. One resolver, built with pdfmd's kit dependencies (pdfmd D135): candidates are
-  the bundled copy (packed archives carry one since 2.0.1), GitHub, a path given by the user or the kit, and
-  `kpsewhich`; the newest wins by its `\ProvidesPackage` date and version; pinnable in the kit's root and per course
-  (`orgchem:`). Say so in the manual (a section on where irspec comes from and how to pin it).
-- **Manual, page 74 of v2.0.0** (9. When something goes wrong): inline code such as `\labsetup{headings=...}` runs
-  past the right margin (unbreakable `\texttt`; the v1 build had 42 overfull-box warnings). Let inline code break,
-  or rephrase; update the Known Limitations paragraph when the calibration-curve kind exists.
-- **A sample record for the PubChem scripts**: a tiny committed `PUBCHEM-dummy`-style JSON in
-  `package/library/pubchem/` so a fresh clone and the tests can run `build_index.py` without 117 MB of data.
-- **`scripts/install.cmd`**: the lines near its end still print the v1 recipe (`mklink` of metadata, bib and
-  filter into each report); replace them with the `new-report.sh` convention. Not run here (no Windows).
-- **CRC Handbook PDF**: the symlink `package/library/pubchem/CRC_Handbook_of_Chemistry_and_Physics_97.pdf` points at
-  the Drive folder `Lessons/Y2/Fall26/CHEM212L/palleros`; the PDF itself is not on this Mac (only the extracted
-  `crc/crc97.txt`). Put the PDF there to repair it.
-
-## Decisions waiting on someone
-
-- **Which layout to standardise on: `form` (Word convention, the default) or
-  `titlepage`.** Ask the CHEM212L instructor, then use one per course; mixing
-  them inside a course looks careless.
-- **CHEM220L's `qca` option is our own design.** Revise it once a graded report
-  comes back.
-
-## To verify, may already be done
-
-- **Tables inside `multicols` (v1.29.1): limits not handled.** A table is a plain
-  `tabular` there, so it cannot break across pages and must fit one column; a table
-  wider than its column protrudes (no shrink-to-fit). Nothing needs it yet (LR6's
-  three tables each fit a column). If one does: split the table by hand, or scale a
-  too-wide one with `\resizebox` (`graphicx` is loaded), which also shrinks its font.
-
-- **The `xcolor` clash with a newer pandoc.** `nulabreport.sty:197` still says
-  `\RequirePackage[table]{xcolor}`. Pandoc's template loads `xcolor` without
-  options first, which raised "Option clash" with pandoc 3.11. The Mac now has
-  pandoc 3.12 and builds work, so this may no longer happen, or something
-  else is masking it. Check with a bare build of a report under `pdfmd
-  --no-cache`; if it clashes, `\PassOptionsToPackage{table}{xcolor}` has to come
-  before pandoc's template loads it (i.e. from `header-includes`).
-- **The 2026-09-28 manual review.** Of its three findings, the absolute
-  `~/dev/python-projects/pdfmd.py` path is no longer in the manual, the
-  `\procstep` keys table row was rewritten, and manual line 198 now names the
-  three files to delete before sharing. Look at the rendered page for the
-  `\procstep` keys table to confirm no cell still runs off the edge. Minor and
-  open: §4.6 explains `\irspectrum`'s second optional argument (`placement`,
-  default `[H]`) only later, under `\irspectrumstack`.
-
-## Declined (do not do unless the author raises it)
-
-- **`LR1-2/tex/chemicals.tex` and `tex/nulab.bib` are forked copies** of the
-  master, missing about 230 and 1000 lines. Report folders in cloud storage are
-  off limits (author's instruction, 2026-09-28); only files under `~/Downloads`
-  may be touched. The same goes for `LR1-2/metadata.yaml`, an old copy without
-  the `parts: auto` line.
+Finished cloud-storage reports, including the CHEM212L LR1-2 forks of
+`chemicals.tex`, `nulab.bib` and the old `metadata.yaml`, stay as they were.
+Use an authorised scratch copy for migration or comparison.
