@@ -17,6 +17,13 @@ check an install is not stale.
 
 ---
 
+## v2.1.3 — 2026-12-05
+
+Pre-edit state: commit `d762023`.
+
+- Ship a synthetic PubChem record with the index tooling and verify that build_index.py
+  reads it from parsed/ in a fresh copy.
+
 ## v2.1.2 — 2026-12-05
 
 Pre-edit state: commit `08ddbfa`.

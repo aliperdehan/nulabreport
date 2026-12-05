@@ -1,9 +1,10 @@
-# What is tracked here: the scripts, the docs, and the two small indexes.
+# What is tracked here: the scripts, docs, two small indexes and one synthetic record.
 # Everything below is either re-fetchable (fetch.py --restore, the url in each bib
 # entry) or someone else's copyrighted text (CRC Handbook, vendor SDSs).
 
 # PubChem records, filed (parsed/) and freshly dropped (root)
-/parsed/
+/parsed/*
+!/parsed/COMPOUND_CID_-1.json
 /COMPOUND_CID_*.json
 /REFCHEM_RefChemID_*.json
 /*.json.part
