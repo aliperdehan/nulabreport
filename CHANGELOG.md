@@ -17,6 +17,13 @@ check an install is not stale.
 
 ---
 
+## v2.1.4e — 2026-12-05
+
+Pre-edit state: commit `cbe4d36`.
+
+- Rewrite the working guide around the current v2 layout, course kits, isolated builds and
+  irspec ownership. Preserve the historical debugging sessions in docs/LESSONS.md.
+
 ## v2.1.4d — 2026-12-05
 
 Pre-edit state: commit `2eec9e5`.
