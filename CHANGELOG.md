@@ -17,6 +17,13 @@ check an install is not stale.
 
 ---
 
+## v2.1.4b — 2026-12-05
+
+Pre-edit state: commit `e11cf96`.
+
+- Correct the local plotting references, engine checks and physics starter syntax. Clarify
+  how the course settings and irspec style are found.
+
 ## v2.1.4a — 2026-12-05
 
 Pre-edit state: commit `85ffd98`.
