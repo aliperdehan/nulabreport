@@ -17,6 +17,13 @@ check an install is not stale.
 
 ---
 
+## v2.1.4c — 2026-12-05
+
+Pre-edit state: commit `625f31f`.
+
+- Bring the v2 design status up to date with the merged migration and irspec 0.6.x, and
+  record the agreed dependency resolver rules alongside the current lookup routes.
+
 ## v2.1.4b — 2026-12-05
 
 Pre-edit state: commit `e11cf96`.

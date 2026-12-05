@@ -1,8 +1,12 @@
 # nulabreport v2 and irspec.sty: design
 
-Approved by the author, 2026-11-25 (section 8 settled). STATE 2026-12-04: waves 0 to 3 are built and merged (v2.0.0, tag `v2.0.0`; the v1 layout is the tag `v1-final`); waves 4 to 6 are irspec's and the manual's. Implementation progress is in section 9. Decisions are dated; section 8 lists the
-questions that were open, with their answers. The evidence behind it (file inventories with `path:line`, the map of every macro in the plot code) is
-in Claude's notes as `survey-2026-11-25` and `plot-code-map-2026-11-25`; briefs for the executing agents quote what they need.
+Approved on 2026-11-25 (section 8). Status on 2026-12-05: waves 0–3 are
+merged and tagged `v2.0.0`. The v1 layout is preserved at `v1-final`.
+irspec 0.6.x has the private TeX name changes and the book-figure extractor.
+The remaining irspec phases and the manual work are listed in section 7.
+Section 9 records the migration steps. The original file inventory and plot
+macro map are in the maintainer's notes as `survey-2026-11-25` and
+`plot-code-map-2026-11-25`.
 
 ## 1. Goals
 
@@ -25,7 +29,8 @@ in Claude's notes as `survey-2026-11-25` and `plot-code-map-2026-11-25`; briefs 
 - Tests and builds never write into the checkout.
 - D203 and D205: new reports use a course-level `.pdfmd/config.yaml` to select the kit and `.pdfmd/metadata.yaml`
   for shared author and instructor settings. Existing reports keep their v1 links. Steps 13 and 14 implement the chemistry scaffold and templates.
-- TeX finds `irspec.sty` through irspec's link command and through nulabreport's kit fetching it from GitHub; CTAN later.
+- TeX finds `irspec.sty` through irspec's link command or the bundled copy in a packed archive. The kit
+  resolver and CTAN distribution are planned.
 - irspec's GUI follows the Colophon pattern (designed separately).
 - The physics mode landed on v1.x first (section 7, wave 0).
 
@@ -73,10 +78,12 @@ switch it. The pdfmd picture cache needs LuaTeX and pdfmd, as today.
 
 - Source of truth: `irspec/tex/irspec.sty` (hand-maintained, MIT like irspec; CTAN accepts MIT). The wheel carries a copy in
   `src/irspec/data/`; a test checks they are identical.
-- `irspec tex link` puts `tex/` into the user's TEXMFHOME; pdfmd fetches it for nulabreport's kit (pdfmd D135); CTAN later.
-- **Rule:** TEXMFHOME comes before TeX Live in TeX's search order, so a linked or fetched copy shadows a newer one from
-  TeX Live. Both the link command and the kit fetch ask `kpsewhich` which `irspec.sty` (and version) the distribution
-  already has, and stand aside when it is the same or newer; `irspec tex link --status` says which copy TeX uses.
+- `irspec tex link` makes the style visible in TEXMFHOME. It stands aside if TeX has an equally new or newer external copy.
+  `irspec tex link --status` reports which copy TeX uses. A local TeX tree can otherwise shadow the distribution.
+- `scripts/pack.py` bundles the style reported by `kpsewhich` (or a supplied `--irspec FILE`).
+- **Planned resolver (D219, D221, D222; pdfmd D135):** compare bundled, supplied, installed and explicitly fetched
+  copies by their package date/version. The installed copy wins ties. Support a kit pin and a course pin. Fetch from
+  GitHub on explicit update only.
 - **Older copies on Overleaf (side agent's note, 2026-11-25):** Overleaf updates TeX Live about once a year, while irspec's
   Python (and the GUI's "copy the TeX code") changes with every release. So, from the first CTAN upload: public macros and
   keys are only ever added, never changed or removed (a retired one keeps working); exported TeX asks for the version it
@@ -133,8 +140,7 @@ tests/       (from dependencies/: smoke test, fixtures, checks)   vendor/ (fonts
 
 - D134: pdfmd finds package helpers beside the `.sty` or in its `pdfmd/` or `.pdfmd/` subfolder. It checks standalone
   helpers first, then reads the blocks from a `.kit` or `<package>.kit` that names the package.
-- D135: a kit may name dependencies (a GitHub release, version pinned) that pdfmd fetches at install time, never during a
-  build, honouring the stand-aside rule of 3.6.
+- D135: the planned kit dependency mechanism follows the resolver rules in section 3.6.
 - D203/D205 and D212 (step 13): use `nulabreport:orgchem` for CHEM212L and `nulabreport:qca` for CHEM220L.
   The scaffold checks the destination and its ancestors for `.pdfmd/config.yaml`, through the first folder containing
   `.git` or through the filesystem root. pdfmd 3.34.483 carries shared instructor metadata into the orgchem cover.
@@ -173,8 +179,8 @@ tests/       (from dependencies/: smoke test, fixtures, checks)   vendor/ (fonts
 | 1a | irspec | Independent caption skips and appearance keys, with one version for the CLI and style (D218, done) | 0.5.0 |
 | 1' | pdfmd | D134, D135 (parallel with wave 1) | 3.34.x |
 | 2 | nulabreport v2 branch | Layout moves (identical), hygiene, tool migration to irspec, library merge | - |
-| 3 | nulabreport v2 branch | Loads `irspec.sty` and removes duplicate plot code (built). Checkout integration is pending | v2.0.0 |
-| 4 | irspec | Internal renames (identical), CTAN bundle: README, manual PDF, licence | Next minor |
+| 3 | nulabreport | Loads `irspec.sty` and removes duplicate plot code (merged) | v2.0.0 |
+| 4 | irspec | Internal renames shipped in 0.6.x. CTAN bundle remains pending | 0.6.x and later |
 | 5 | irspec | Lua readers and auto peaks in TeX (after the spike) | Following minor |
 | 6 | both | Manual rewrite from the coverage table (331 items, 31 undocumented, 104 without example); irspec GUI design | - |
 
@@ -188,7 +194,7 @@ tests/       (from dependencies/: smoke test, fixtures, checks)   vendor/ (fonts
 5. The Overleaf spike passed: with the LuaLaTeX compiler, Lua's `io.open` read a binary file ("Read: 137 80 78 71"), so the
    Lua readers (wave 5) can promise Overleaf, with LuaLaTeX selected.
 
-## 9. Progress (waves 2 and 3, merged as v2.0.0)
+## 9. Migration history (waves 2 and 3)
 
 - step 4: Moved the shared preamble to `templates/preamble.tex` and updated its consumers.
 - step 5: Moved the package files, assets, Office profiles and library into `package/` and declared the kit resource folders.
@@ -205,4 +211,4 @@ tests/       (from dependencies/: smoke test, fixtures, checks)   vendor/ (fonts
 - step 15: Read the Word profile's own path from pdfmd's writer variable, as pdfmd 3.34.432 and later pass it, so the cover logo comes back.
 - step N4.2: Load irspec for reports and slides, forward plot setup and placement, and disable the retained v1 plot definitions.
 - step N4.3: Remove the old plot, gel, landscape, caption and plot cache implementations and the excerpt generator. Keep the chemistry-scheme replay and report integration fixtures. Book figure extraction moved separately to `irspec palleros`.
-- step N4.4: Build v2.0.0 and document the irspec dependency and v1 migration. The live TeX link switch, merge to main and pushes are pending.
+- step N4.4: Build v2.0.0 and document the irspec dependency and v1 migration. The v2 merge is `1f4244e` and the release tag is `v2.0.0`.
