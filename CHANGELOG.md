@@ -17,6 +17,18 @@ check an install is not stale.
 
 ---
 
+## v2.1.4f — 2026-12-05
+
+Pre-edit state: commit `acd2bad`.
+
+- Correct the working guide after a claim-by-claim check against the tree: a literal
+  backslash-n in the clean-checkout rule, the irspec requirement (the style asks for
+  `irspec.sty` dated 2026/12/04 or later; there is no "0.5.0" rule), the footer gap
+  (0.490 in, matching the header; 0.683 in was the original Word value), an unwrapped
+  line, and a stray word in the lessons file. Add the rule that pushes, tags and releases
+  are the author's. Checked: the pack.py, smoke-test and generator options, the
+  installer paths, `irspec tex link --status` and `pdfmd --kits`.
+
 ## v2.1.4e — 2026-12-05
 
 Pre-edit state: commit `cbe4d36`.

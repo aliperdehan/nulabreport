@@ -10,8 +10,8 @@ Full detail is in `../CHANGELOG.md` v1.8.1/v1.8.2 (per-value provenance, exact
 measurements). This section is only the parts that will bite the *next*
 report too if you don't know to look for them.
 
-- **A report-local copy of a shared file is the same trap twice now.** Open
-  the [working guide](../CLAUDE.md) documents `nulabreport.lua` going stale as a `cp`
+- **A report-local copy of a shared file is the same trap twice now.** The
+  [working guide](../CLAUDE.md) documents `nulabreport.lua` going stale as a `cp`
   instead of a symlink. The exact same failure mode hit `chemicals.tex`:
   `LR1-2/tex/chemicals.tex` was a silently diverged copy of this package's
   `../package/library/chemicals.tex`, so seven PubChem-verified numeric corrections made in the

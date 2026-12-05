@@ -31,8 +31,9 @@ historical debugging sessions. Read those lessons in their v1 context.
   proposing one again.
 - Establish a clean pre-edit Git state and reproduce the problem in this
   checkout before editing. Follow the current run's scope, checkout and
-  permission instructions. Preserve pending edits. Keep temporary copies and backups outside the\n  checkout. Back up an
-  untracked report PDF in temporary storage before an authorised overwrite.
+  permission instructions. Preserve pending edits. Keep temporary copies and backups outside the
+  checkout. Back up an untracked report PDF in temporary storage before an
+  authorised overwrite.
 
 ## Repository map
 
@@ -51,9 +52,10 @@ historical debugging sessions. Read those lessons in their v1 context.
 Only `package/` belongs on the TeX path. pdfmd is a separate executable on
 `PATH`. Use the selected or pinned launcher and record `pdfmd --version`.
 The irspec executable and its source style, `tex/irspec.sty`, belong to
-the irspec project. The house style requires irspec 0.5.0 or later for
-the v2 interfaces. irspec 0.6.x renamed some private macros the tests
-probe. Select the irspec copy specified for the run.
+the irspec project. The house style asks for `irspec.sty` dated 2026/12/04 or later
+(`\RequirePackage{irspec}[2026/12/04]`; irspec 0.6.1 is current). irspec 0.6.x
+renamed some private macros the tests probe. Select the irspec copy
+specified for the run.
 
 For a normal installation, `bash scripts/install.sh` links `package/` under
 `TEXMFHOME/tex/latex/nulabreport` and both CSLs into Pandoc's data directory.
@@ -194,7 +196,7 @@ that run finishes. Use `python3 -m unittest discover -s tests -p 'test_NAME.py'`
 with the actual module filename for a focused Python check.
 
 The harness checks three engines, physical landscape, pagination, the
-footer badge (0.430 in wide, 0.683 in from the bottom) and feature cases.
+footer badge (0.430 in wide, 0.490 in from the bottom, the same as the header) and feature cases.
 `tests/smoke-hash.py` records passes in `TMPDIR` by input hash. A full
 pass covers quick, and each slow section has a separate stamp. Add new
 test inputs to the hash. Whole-line TeX comments are ignored. Use
@@ -284,8 +286,8 @@ Use `v2.x.y` for numbered release tags and keep the package version in
 `\ProvidesPackage` in sync with the numbered changelog entry for the package
 change. The kit reads it from the style. Use a minor bump for a feature,
 a patch bump for a shipped fix and a lettered entry for documentation-only
-cleanup when the run uses those labels. Follow the brief's version rule for scripts-only changes. Library data
-updates use the library's own workflow.
+cleanup when the run uses those labels. Follow the brief's version rule for
+scripts-only changes. Library data updates use the library's own workflow.
 
 Keep one commit per requested item. Use the repository's default identity
 and the exact co-author trailer supplied for the run as the last line.
@@ -294,3 +296,7 @@ the pre-edit hash in backticks and a period. Wrap new entries by hand to
 about 90 columns, with 100 as the maximum. Leave a compact record of what
 was measured, which tests ran, discrepancies between baseline and edit,
 and what is still unverified. Report decisions that need the author's input.
+
+Pushes, tags and releases are the author's. Do not push, tag or publish; a
+reviewed branch is landed locally by fast-forward and the author decides when
+a version leaves this machine.
