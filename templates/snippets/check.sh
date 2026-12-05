@@ -17,7 +17,6 @@ set -euo pipefail
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PKG="$(cd "$HERE/../.." && pwd)"
 if command -v pdfmd >/dev/null; then PDFMD=(pdfmd)
-elif [ -f "$HOME/dev/python-projects/pdfmd.py" ]; then PDFMD=(python3 "$HOME/dev/python-projects/pdfmd.py")
 else echo "pdfmd not found" >&2; exit 2; fi
 
 W="${1:-$(mktemp -d)}"

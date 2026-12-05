@@ -17,6 +17,15 @@ check an install is not stale.
 
 ---
 
+## v2.1.5 — 2026-12-05
+
+Pre-edit state: commit `bd4cc57`.
+
+- Drop the v1 fallback to `~/dev/python-projects/pdfmd.py` from `examples/build.sh` and
+  `templates/snippets/check.sh` (that path no longer exists; pdfmd is on PATH) and fix the
+  comment that pointed at an old CLAUDE.md section. With no pdfmd on PATH the markdown
+  demos are skipped and the snippet check stops with "pdfmd not found", as before.
+
 ## v2.1.4h — 2026-12-05
 
 Pre-edit state: commit `bca3763`.

@@ -14,8 +14,8 @@
 #
 #  Engine: lualatex through latexmk (so cross-references and the table of
 #  contents settle on their own). The markdown demo goes through pdfmd, never
-#  bare pandoc (CLAUDE.md sec. 5): `pdfmd` if it is on PATH, otherwise
-#  python3 ~/dev/python-projects/pdfmd.py. Needs latexmk and lualatex.
+#  bare pandoc (see CLAUDE.md, "Build a report"): `pdfmd` must be on PATH for the
+#  Markdown demos. Needs latexmk and lualatex.
 #
 #  Exit status is 0 only if every requested build succeeded; a failure prints
 #  the end of that build's log and the others still run.
@@ -92,7 +92,6 @@ wanted() {
 command -v latexmk  >/dev/null || { echo "latexmk not found" >&2; exit 1; }
 command -v lualatex >/dev/null || { echo "lualatex not found" >&2; exit 1; }
 if command -v pdfmd >/dev/null; then PDFMD=(pdfmd)
-elif [ -f "$HOME/dev/python-projects/pdfmd.py" ]; then PDFMD=(python3 "$HOME/dev/python-projects/pdfmd.py")
 else PDFMD=(); fi
 
 TEMP_ROOT="$(cd "${TMPDIR:-/tmp}" && pwd -P)" || exit 1
