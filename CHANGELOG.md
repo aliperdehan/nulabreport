@@ -17,6 +17,16 @@ check an install is not stale.
 
 ---
 
+## v2.1.4h — 2026-12-05
+
+Pre-edit state: commit `bca3763`.
+
+- Rebuild the tracked manual PDF and the chromatogram and gel demo PDFs from the sources of
+  2.1.2-2.1.4g (manual 76 pages; the troubleshooting page no longer overflows the margin;
+  the new installation, Palleros and calibration-curve notes are in). The other example and
+  template PDFs were left as they are: their rebuilt text and 100 dpi rasters match.
+  Built with pdfmd 3.34.538 and irspec 0.6.1. No source changed.
+
 ## v2.1.4g — 2026-12-05
 
 Pre-edit state: commit `3fefd9a`.
