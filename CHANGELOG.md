@@ -17,6 +17,14 @@ check an install is not stale.
 
 ---
 
+## v2.1.4d — 2026-12-05
+
+Pre-edit state: commit `2eec9e5`.
+
+- Rephrase the overflowing troubleshooting paragraphs. Document the planned irspec
+  resolver and calibration-curve workflow, and clarify the scaffold options and plot page
+  stretch.
+
 ## v2.1.4c — 2026-12-05
 
 Pre-edit state: commit `625f31f`.

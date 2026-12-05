@@ -203,8 +203,16 @@ Both direct \LaTeX{} and pdfmd reports require \texttt{irspec.sty} from
 irspec 0.5.0 or later. Run \texttt{irspec tex link} to make the style
 available in \texttt{TEXMFHOME}. Check the active copy with
 \texttt{irspec tex link -{}-status} or \texttt{kpsewhich irspec.sty}.
-The pdfmd kit is intended to fetch the style at kit installation once
-dependency fetching is available. CTAN distribution is planned.
+Packed archives carry a copy in
+\texttt{package/irspec/\allowbreak{}irspec.sty}. \texttt{PACKED.txt}
+records its version.
+
+The planned pdfmd dependency workflow covers the style and the Python tools.
+It will compare bundled, supplied and installed copies by package date and
+version. The newest copy wins, and the copy \TeX{} already finds wins ties.
+Users will be able to pin the dependency in the kit or course settings.
+Retrieving a newer copy from GitHub will require an explicit update.
+CTAN distribution is planned.
 
 Rebuild v1 reports from the Git tag \texttt{v1-final}. See
 \texttt{docs/v2-design.md} to migrate a copy to the v2 kit.
@@ -493,7 +501,9 @@ containing \texttt{.git}, or through the filesystem root. If it finds a config,
 the report inherits it. Otherwise it writes \texttt{.pdfmd/config.yaml} and
 \texttt{.pdfmd/metadata.yaml} in the destination. Replace the placeholders in
 the shared metadata or set up one course folder for several reports.
-Build with \texttt{pdfmd report.md} from the report folder.
+Build with \texttt{pdfmd report.md} from the report folder. The
+\texttt{PHYS161} starter creates a single report. Pass only the course
+and destination for that starter.
 
 \textbf{Snippets.} \texttt{templates/snippets/} holds paste-ready markdown for the
 constructs a report needs most (the Chemicals table, equations and reactions, tables,
@@ -3512,16 +3522,14 @@ font and \texttt{xelatex} does not wire up its Bold. Build with \texttt{lualatex
 \texttt{lualatex}). \texttt{pdffonts report.pdf} should list a
 \texttt{STIXTwoText-Bold}.
 
-\textbf{``headings must be house or latex'', or the heading style does not
-change.} \cs{labsetup\{\allowbreak{}headings=\allowbreak{}\ldots\}} takes exactly \texttt{house} or
-\texttt{latex}. A macro that expands to one of them (\cs{HEADINGS}) is fine.
-If numbering looks wrong afterwards, \texttt{headings=} came \emph{after}
-\texttt{secnumbers=}; swap them.
+\textbf{Heading style is rejected.}
+Set \texttt{headings} in \cs{labsetup} to \texttt{house} or \texttt{latex}.
+A macro such as \cs{HEADINGS} may expand to either value. Set
+\texttt{secnumbers} after \texttt{headings} to override the numbering.
 
-\textbf{``Font \ldots{} not found; keeping the current \ldots{} font''.} The
-font named in \cs{labsetup\{\allowbreak{}mainfont=\allowbreak{}\ldots\}} (or a YAML \texttt{mainfont:})
-is not installed under that family name. Check with \texttt{fc-list | grep -i
-name}; nothing else breaks, the previous font simply stays.
+\textbf{TeX keeps the current font.}
+Check the family name given by \texttt{mainfont} in \cs{labsetup} or in YAML.
+Use \texttt{fc-list | grep -i name} to check the installed names.
 
 \textbf{\texttt{update.py} says ``kept yours'' for an entry, and you wanted the
 release's.} It only replaces entries you have not edited since the last
@@ -3566,25 +3574,13 @@ than \texttt{[H]}. See the note in \S\ref{sec:figures}.
 run. pdfmd switches it on automatically; running pandoc by hand needs
 \texttt{-{}-citeproc}.
 
-\textbf{A \LaTeX{} macro in a double-quoted YAML front-matter value loses a
-letter, silently, with no error.} \texttt{date: "\textbackslash today"}
-prints as ``oday''; \texttt{author: "A. Student \textbackslash role\{...\}"}
-prints as ``A. Student ole\{...\}''. Found twice building this manual's own
-\texttt{examples/tex/markdown-authoring-demo.md} and this manual's own front-
-matter example (\S\ref{sec:layouts}) --- a double-quoted YAML scalar processes C-style
-backslash escapes, so \texttt{\textbackslash t} becomes a literal tab
-(swallowing the ``t'') and \texttt{\textbackslash r} becomes a literal
-carriage return (swallowing the ``r''). This is a real risk for any \LaTeX{}
-macro whose name starts with \texttt{t}, \texttt{r}, \texttt{n}, \texttt{b},
-\texttt{f}, \texttt{v} or \texttt{a} (\cs{today}, \cs{role}, \cs{rho},
-\cs{nu}, \cs{beta}, \cs{frac}, \cs{vec}, \cs{alpha}, \ldots) written inside
-double quotes. \textbf{Always single-quote a YAML value that contains a
-backslash \LaTeX{} command}: \texttt{date: '\textbackslash today'},
-\texttt{author: 'A. Student \textbackslash role\{...\}'} --- YAML
-single-quoted scalars have no escape processing at all (the only special
-sequence is \texttt{''} for a literal single quote), so the backslash
-survives untouched. A YAML block literal (\texttt{title: |}, \S\ref{sec:layouts}'s own
-title-splitting example) is also safe, for the same reason.
+\textbf{A \LaTeX{} macro loses a letter in YAML.} Double-quoted YAML
+interprets \texttt{\textbackslash t} as a tab and
+\texttt{\textbackslash r} as a carriage return. For example,
+\texttt{date: "\textbackslash today"} prints as oday.
+Single-quote values containing \LaTeX{} commands,
+as in \texttt{date: '\textbackslash today'}. A YAML block literal
+(\texttt{title: |}, \S\ref{sec:layouts}) also preserves the backslashes.
 
 \textbf{A build fails with a \LaTeX{} error pointing at a line that looks
 completely unrelated} (a prose paragraph, a table row) \textbf{to a
@@ -3628,16 +3624,17 @@ unrelated to pagination.} This package defaults to \cs{flushbottom} (every
 page stretches to fill \cs{textheight} exactly), so any change to vertical
 space --- even a fix with nothing to do with layout on its face --- can
 cascade forward or backward by whole lines, moving a figure onto a
-different page than it used to share. Checking only the final page count is
-not enough: bisect the change against which page every figure/table near it
-actually lands on, not just the total.
+different page than it used to share. Compare which page each nearby figure
+and table lands on as well as the total page count. The same stretch can
+open a gap above an \texttt{[H]} plot. The plot-kind demo uses
+\cs{raggedbottom} to avoid that stretch.
 
 \textbf{An unusual table-row macro raises ``Incomplete
 \textbackslash ifcsname''/``Extra \textbackslash fi''} instead of the error
 its own logic should produce. A macro whose outermost conditional can
 evaluate false, called from inside a \texttt{longtable} row, corrupts
 e-TeX's conditional-nesting tracking --- see the general rule in
-\texttt{CLAUDE.md} \S9 before writing a new table-row macro that tests
+\texttt{docs/LESSONS.md} before writing a new table-row macro that tests
 anything: do the test in the caller, outside the table, never in the row
 macro itself.
 
@@ -3646,12 +3643,13 @@ macro itself.
 caption is not processed (\S\ref{sec:chemicals}) --- cite in the sentence introducing the
 table instead.
 \texttt{sidetable}/\texttt{sidefigure} will not sit correctly if started in
-the last few lines of a page. And: the plot-kind mechanism (\S\ref{sec:plotkinds}) is built
-for a CSV-driven trace with trough/apex peak labels --- a fitted
-regression line with its own equation and $R^2$ (a UV-Vis or colourimetric
-standard/calibration curve, concentration vs.\ absorbance, as CHEM341L's
-real \texttt{irspec vqud} output needs) is a genuinely different shape
-this mechanism doesn't cover yet, and is not implemented here.
+the last few lines of a page.
+
+The trace plot kinds (\S\ref{sec:plotkinds}) take CSV data and peak labels.
+A separate calibration-curve kind is planned in irspec (D222). The irspec
+Python command will fit the standards, write the data and print a
+ready-to-paste \TeX{} call. \TeX{} will draw the curve, equation, $R^2$ and
+unknown-sample markers from the supplied values. The macro name is undecided.
 \end{note}
 
 % ============================================================================
