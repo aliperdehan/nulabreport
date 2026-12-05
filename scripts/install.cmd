@@ -86,6 +86,13 @@ if not defined FOUND echo        Check it with:  kpsewhich -var-value=TEXMFHOME
 if not defined FOUND set "FAILED=1"
 
 set "FOUND="
+for /f "usebackq delims=" %%A in (`kpsewhich irspec.sty 2^>nul`) do set "FOUND=%%A"
+if defined FOUND echo   ok   LaTeX finds irspec.sty  ^(%FOUND%^)
+if not defined FOUND echo   fail LaTeX cannot find irspec.sty, which nulabreport 2 loads for plots
+if not defined FOUND echo        Install it with:  pip install irspec  then  irspec tex link   ^(or copy irspec.sty into TEXMFHOME^)
+if not defined FOUND set "FAILED=1"
+
+set "FOUND="
 for /f "usebackq delims=" %%A in (`kpsewhich nu-logo.png 2^>nul`) do set "FOUND=%%A"
 if defined FOUND echo   ok   LaTeX finds nu-logo.png
 if not defined FOUND echo        nu-logo.png not found by kpsewhich; a course folder's assets copy will still work
@@ -109,17 +116,11 @@ for %%T in (pandoc lualatex) do call :have_tool %%T
 
 echo.
 echo To start a new report folder ^(see the manual, "A new report folder"^):
-echo   copy "%HERE%\templates\preamble.tex" "<report folder>\"      a real file; set the course option in it
-echo   mklink "<report folder>\metadata.yaml"   "%HERE%\package\metadata\metadata.yaml"
-echo   mklink "<report folder>\nulab.bib"       "%HERE%\package\library\nulab.bib"
-echo   mklink "<report folder>\nulabreport.lua" "%HERE%\package\metadata\nulabreport.lua"
-echo   course option: orgchem ^| genchem ^| qca ^| biochem   ^(genchem: link genchem-metadata.yaml^)
-echo.
-echo These three must be LINKS, never copies: a copy goes stale without a word.
-echo mklink on a file needs Windows Developer Mode ^(Settings, System, For developers;
-echo on newer builds Settings, System, Advanced, For developers^) or an administrator
-echo command prompt. Enable it once. If you cannot, copy the file and run the copy
-echo again after every update of this folder: you are then responsible for keeping it fresh.
+echo   In Git Bash, from the nulabreport folder:
+echo     bash templates/new-report.sh CHEM212L dummy "<new folder>"
+echo     cd "<new folder>" ^&^& pdfmd report.md
+echo   CHEM220L and PHYS161 are also supported. Use empty for headings only.
+echo   The course folder's .pdfmd/config.yaml names the kit ^(options: kit: nulabreport:orgchem^).
 echo.
 echo Or start from a template:  %HERE%\templates\
 echo Later, to update without disturbing your own chemicals.tex / nulab.bib:

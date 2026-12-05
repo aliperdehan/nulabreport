@@ -134,9 +134,11 @@ done
 
 echo
 echo "To start a new report folder (see the manual, 'A new report folder'):"
-echo "  bash $HERE/templates/new-report.sh CHEM212L dummy <new folder>   # or CHEM220L, PHYS161"
-echo "  cd <new folder> && pdfmd report.md"
-echo "  # the course folder's .pdfmd/config.yaml names the kit (options: kit: nulabreport:orgchem)"
+echo "  From the nulabreport folder:"
+echo '    bash templates/new-report.sh CHEM212L dummy "<new folder>"'
+echo '    cd "<new folder>" && pdfmd report.md'
+echo "  CHEM220L and PHYS161 are also supported. Use empty for headings only."
+echo "  The course folder's .pdfmd/config.yaml names the kit (options: kit: nulabreport:orgchem)."
 echo
 echo "Or start from a template:  $HERE/templates/"
 echo "Later, to update without disturbing your own chemicals.tex / nulab.bib:"

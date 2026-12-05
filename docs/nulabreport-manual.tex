@@ -177,12 +177,15 @@ cd path/to/nulabreport
 bash scripts/install.sh
 \end{code}
 
-The installer creates the links and verifies that the package and styles resolve.
+On Windows, run \texttt{scripts\textbackslash install.cmd} from Command Prompt.
+It tries a symbolic link, then a junction for the package folder, then marked
+copies. Rerun it after updates if it used copies.
 
-\begin{code}
-kpsewhich nulabreport.sty   ->  .../texmf/tex/latex/nulabreport/...
-pandoc csl                  ->  found
-\end{code}
+Both installers expose \texttt{package/} to \TeX{} and add the two citation
+styles to pandoc's data directory. They check that \TeX{} finds
+\texttt{nulabreport.sty} and \texttt{irspec.sty}. Then start the report with
+\texttt{bash templates/new-report.sh} from the nulabreport folder (in Git Bash
+on Windows), as shown in \S\ref{sec:newfolder}.
 
 If \texttt{kpsewhich} prints nothing, check where your TeX Live actually looks:
 
@@ -190,8 +193,9 @@ If \texttt{kpsewhich} prints nothing, check where your TeX Live actually looks:
 kpsewhich -var-value=TEXMFHOME
 \end{code}
 
-and adjust the path at the top of \texttt{scripts/install.sh}. No \texttt{mktexlsr} or
-\texttt{texhash} step is needed --- that tree is searched directly.
+Check the reported folder and rerun the installer with the intended
+\TeX{} Live on your path. \TeX{} searches that tree directly, without
+\texttt{mktexlsr} or \texttt{texhash}.
 
 \subsection{Finding the irspec style}
 

@@ -17,6 +17,13 @@ check an install is not stale.
 
 ---
 
+## v2.1.4 — 2026-12-05
+
+Pre-edit state: commit `18139d8`.
+
+- Give both installers the course-kit scaffold recipe. The Windows installer now checks
+  for irspec.sty, matching the Unix installer. Describe both routes in the manual.
+
 ## v2.1.3 — 2026-12-05
 
 Pre-edit state: commit `d762023`.
