@@ -23,11 +23,12 @@ comment is invisible in the PDF.
 | `14-landscape-page.md` | a wide figure on a landscape page |
 | `15-tlc-plates.md` | three TLC plate contours in a row (CHEM212L LR4-5) |
 | `16-structure-beside-text.md` | a chemical structure beside the paragraph about it, `sidefigure` (CHEM220L LR2) |
+| `17-calibration-curve.md` | an `irspec session` calibration figure with a cross-reference |
 
 Anything with several arguments (`\irspectrum`, `\chemicals`, a `tikzpicture`)
 must sit in a ` ```{=latex} ` fence: bare in markdown, pandoc cuts the call at
 its first brace group. The snippets name the paths a real report uses
-(`ir/plain/`, `gc/`, `photos/`, `tlc/contour/`, `tex/`), relative to the folder
+(`ir/plain/`, `gc/`, `photos/`, `tlc/contour/`, `tex/`, `csv/calibration/`), relative to the folder
 that holds `report.md`.
 
 `bash check.sh` builds all of them into a throwaway report (using the

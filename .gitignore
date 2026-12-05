@@ -17,3 +17,5 @@ tests/.smoke-stamps
 # Course templates: the built sample PDFs are made on demand (docs/figures/make_figures.py builds what it needs)
 templates/*/report.pdf
 templates/*/report-latex.pdf
+# Calibration example output is built on demand.
+/examples/calibration-session-demo.pdf

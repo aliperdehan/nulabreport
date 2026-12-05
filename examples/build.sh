@@ -49,6 +49,7 @@ done
 #   latex-hdr   the headings=latex variant of latex-quickstart (same source,
 #               \HEADINGS defined as `latex` on the command line)
 #   markdown    pdfmd source.md
+#   markdown-on-demand    pdfmd source.md, only when explicitly requested
 JOBS=(
   "chemicals-demo|latex|.|chemicals-demo.tex|chemicals-demo"
   "chromatogram-demo|latex|.|chromatogram-demo.tex|chromatogram-demo"
@@ -63,6 +64,7 @@ JOBS=(
   "latex-quickstart-latexheadings|latex-hdr|.|latex-quickstart.tex|latex-quickstart-latexheadings"
   "markdown-authoring-demo|markdown|.|markdown-authoring-demo.md|markdown-authoring-demo"
   "split-report-demo|markdown|split-report-demo|report.md|split-report-demo"
+  "calibration-session-demo|markdown-on-demand|calibration-session-demo|report.md|calibration-session-demo"
   "tools-walkthrough|latex|tools-walkthrough|irspectrum-demo.tex|tools-walkthrough"
   "digitize-demo|latex|digitize-demo|digitize-demo.tex|digitize-demo"
   "spectra-demo|latex|spectra-demo|spectra-demo.tex|spectra-demo"
@@ -123,6 +125,7 @@ run() { # run a command quietly, remember the output for a failure report
 
 for j in "${JOBS[@]}"; do
   IFS='|' read -r name kind dir src pdf <<<"$j"
+  if [ "$kind" = markdown-on-demand ] && [ ${#WANT[@]} -eq 0 ]; then continue; fi
   wanted "$name" || continue
   work="$TEX"; [ "$dir" = . ] || work="$TEX/$dir"
   printf '%-34s ' "$name"
@@ -136,7 +139,7 @@ for j in "${JOBS[@]}"; do
       ( cd "$work" && run latexmk -lualatex -interaction=nonstopmode -halt-on-error \
           -jobname="$pdf" -usepretex='\def\HEADINGS{latex}' "$src" ) && ok=1
       built="$work/$pdf.pdf" ;;
-    markdown)
+    markdown|markdown-on-demand)
       if [ ${#PDFMD[@]} -eq 0 ]; then echo "SKIP (pdfmd not found)"; continue; fi
       ( cd "$work" && run "${PDFMD[@]}" --no-backup --no-stamp "$src" ) && ok=1
       built="$work/${src%.md}.pdf" ;;

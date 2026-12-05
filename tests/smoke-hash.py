@@ -62,6 +62,7 @@ SECTIONS = {
         "templates/new-report.sh", "templates/CHEM212L/", "templates/CHEM220L/")},
     "plotcache": {"func": "section_plotcache", "paths": (
         "templates/snippets/",
+        "examples/tex/calibration-session-demo/",
         "tests/plot_cache_check.py", "examples/tex/ch1_plain.csv", "examples/tex/resgent_plain.csv",
         "examples/tex/gc/", "examples/tex/titration_demo.csv")},
 }

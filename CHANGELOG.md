@@ -17,6 +17,14 @@ check an install is not stale.
 
 ---
 
+## v2.2.0a — 2026-12-06
+
+Pre-edit state: commit `ca9866a`.
+
+- Add an on-demand Markdown example and a checked snippet for an irspec session
+  calibration. Label the figure from the report while keeping the generated TeX
+  file available for replacement on a session rerun.
+
 ## v2.2.0 — 2026-12-06
 
 Pre-edit state: commit `c213adc`.
