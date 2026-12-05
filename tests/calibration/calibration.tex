@@ -1,0 +1,38 @@
+\documentclass{article}
+\usepackage{nulabreport}
+\usepackage{cleveref}
+\labsetup{furniture=false}
+\raggedbottom
+\makeatletter
+\AddToHook{cmd/LabEndWrap/before}{\typeout{CALIBRATION FLOAT HOOK}}
+\newdimen\CalibrationWidth
+\newdimen\CalibrationHeight
+\newcommand{\MeasureCalibrationAxis}{%
+  \coordinate (cal-lower) at (rel axis cs:0,0);
+  \coordinate (cal-upper) at (rel axis cs:1,1);
+  \pgfpointdiff{\pgfpointanchor{cal-lower}{center}}%
+               {\pgfpointanchor{cal-upper}{center}}%
+  \pgfgetlastxy\CalibrationX\CalibrationY
+  \CalibrationWidth=\CalibrationX\relax
+  \CalibrationHeight=\CalibrationY\relax
+  \showthe\CalibrationWidth
+  \showthe\CalibrationHeight}
+\makeatother
+\begin{document}
+Before the fixed calibration.
+
+\labcalibration[
+  slope=0.52,intercept=0.12,r2=0.9876,digits=2,eqpos=south east,
+  errorbars=true,unknowns={unknowns.csv},
+  width=10cm,height=5cm,scale only axis,execute at end axis={\pgfplotsextra{\MeasureCalibrationAxis}}
+][H]{points.csv}{Linear calibration.\label{fig:linear}}
+
+Between the fixed and inline calibrations.
+
+\labcalibration[
+  coeffs={0.12,0.52,0.04},equation=false,
+  width=8cm,height=4cm,scale only axis,execute at end axis={\pgfplotsextra{\MeasureCalibrationAxis}}
+][none]{points.csv}{Polynomial calibration.\label{fig:polynomial}}
+
+See \cref{fig:linear} and \cref{fig:polynomial}.
+\end{document}

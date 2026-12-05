@@ -17,6 +17,14 @@ check an install is not stale.
 
 ---
 
+## v2.2.0 — 2026-12-06
+
+Pre-edit state: commit `c213adc`.
+
+- Add `\labcalibration` to forward irspec calibration plots and use the same report
+  captions, placement and wrap hook as other plots. If the calibration macro is absent,
+  skip the figure and warn once with the irspec version and update command.
+
 ## v2.1.5 — 2026-12-05
 
 Pre-edit state: commit `bd4cc57`.
