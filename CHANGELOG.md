@@ -17,6 +17,16 @@ check an install is not stale.
 
 ---
 
+## v2.1.4g — 2026-12-05
+
+Pre-edit state: commit `3fefd9a`.
+
+- Let the package search-path test ignore Git-ignored local data. The live checkout holds
+  the cached PubChem SDS and CRC PDFs (moved under `package/library/pubchem/` in 2.0.1),
+  and the test counted each as an unexpected TeX input, so the smoke test failed 148
+  subtests at its first step on the author's machine while a clean worktree passed. An
+  ignored `.aux`, `.cls`, `.sty` or `.tex` still counts as a candidate. Test only.
+
 ## v2.1.4f — 2026-12-05
 
 Pre-edit state: commit `acd2bad`.
