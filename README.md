@@ -27,7 +27,7 @@ preamble, filter and a working PDF engine by itself. Use `pdfmd`, never a bare
 | `vendor/` | Bundled STIX Two fonts and chemfig |
 | `docs/` | `nulabreport-manual.pdf` (start here) |
 | `CHANGELOG.md` | Release history |
-| `tools/palleros_figs.py`, `scripts/` | Figure extraction, installation, updates and archives. Instrument and image processing lives in [`irspec`](https://github.com/aliperdehan/irspec). |
+| `scripts/` | Installation, updates and archives. [`irspec`](https://github.com/aliperdehan/irspec) handles instrument and image processing, including book figure extraction with `irspec palleros`. |
 
 ## Install
 

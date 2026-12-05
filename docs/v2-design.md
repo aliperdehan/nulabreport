@@ -20,8 +20,7 @@ in Claude's notes as `survey-2026-11-25` and `plot-code-map-2026-11-25`; briefs 
 - `package/` layout; the TeX link points at `package/` only.
 - All plot code moves to irspec, with nothing kept twice (the six owners in 3.2).
 - The library (`chemicals.tex`, `nulab.bib`) merges with the pubchem tooling; pubchem is no longer untouchable.
-- `tools/` goes: the 15 forwarders and `tools/_superseded/` are deleted; `palleros_figs.py` moves to irspec; `tools/CLAUDE.md`
-  merges into the root CLAUDE.md and irspec's.
+- Instrument and image processing lives in irspec. Use `irspec palleros` to extract and crop book figures.
 - `backups/` (moved to the Trash 2026-11-25) and `_superseded/` are deleted; the two `.dotx` are in the author's Drive templates.
 - Tests and builds never write into the checkout.
 - D203 and D205: new reports use a course-level `.pdfmd/config.yaml` to select the kit and `.pdfmd/metadata.yaml`
@@ -173,7 +172,7 @@ tests/       (from dependencies/: smoke test, fixtures, checks)   vendor/ (fonts
 | 1 | irspec | `tex/irspec.sty` from the plot ranges, hooks, `\irspecsetup`, emitters switched, `irspec tex link`; standalone handoff (done) | 0.4.x |
 | 1a | irspec | Independent caption skips and appearance keys, with one version for the CLI and style (D218, done) | 0.5.0 |
 | 1' | pdfmd | D134, D135 (parallel with wave 1) | 3.34.x |
-| 2 | nulabreport v2 branch | Layout moves (identical), hygiene, `tools/` deleted, library merge | - |
+| 2 | nulabreport v2 branch | Layout moves (identical), hygiene, tool migration to irspec, library merge | - |
 | 3 | nulabreport v2 branch | Loads `irspec.sty` and removes duplicate plot code (built). Checkout integration is pending | v2.0.0 |
 | 4 | irspec | Internal renames (identical), CTAN bundle: README, manual PDF, licence | Next minor |
 | 5 | irspec | Lua readers and auto peaks in TeX (after the spike) | Following minor |
@@ -199,11 +198,11 @@ tests/       (from dependencies/: smoke test, fixtures, checks)   vendor/ (fonts
 - step 9: Resolve pdfmd from PATH in the smoke harness and fingerprint.
 - step 10: Check the package-only TeX search path for leftover build files before consulting smoke stamps.
 - step 11: Fold the pdfmd sidecar's helper blocks into `nulabreport.kit`.
-- step 12: Replace the tool forwarders with irspec commands and remove their fallback copies. `palleros_figs.py` waits for the irspec step.
+- step 12: Replace the tool forwarders with irspec commands and remove their fallback copies. Book figure extraction stayed here until `irspec palleros` shipped.
 - step 13: Switch the CHEM212L and CHEM220L scaffold to the kit convention with inherited course settings. The CHEM220L dummy scaffold goes from 3 to 2 pages and the empty scaffold from 2 to 1 (D216).
 - step N4.1: Isolate the gate’s TeX search path and verify the frozen irspec style through lookup and recorder files.
 - step 14: Move the CHEM212L and CHEM220L Markdown templates to course-level kit settings and rebuild the CHEM220L Markdown reference with the inline header (3 to 2 pages, D216). CHEM212L renders identically. The CHEM220L dummy and empty templates follow the scaffold's approved 3 to 2 and 2 to 1 page counts.
 - step 15: Read the Word profile's own path from pdfmd's writer variable, as pdfmd 3.34.432 and later pass it, so the cover logo comes back.
 - step N4.2: Load irspec for reports and slides, forward plot setup and placement, and disable the retained v1 plot definitions.
-- step N4.3: Remove the old plot, gel, landscape, caption and plot cache implementations and the excerpt generator. Keep the chemistry-scheme replay and report integration fixtures. `palleros_figs.py` waits for its separate move.
+- step N4.3: Remove the old plot, gel, landscape, caption and plot cache implementations and the excerpt generator. Keep the chemistry-scheme replay and report integration fixtures. Book figure extraction moved separately to `irspec palleros`.
 - step N4.4: Build v2.0.0 and document the irspec dependency and v1 migration. The live TeX link switch, merge to main and pushes are pending.

@@ -1,7 +1,7 @@
 # spectra-demo -- `irspec spectrum ms` / `nmr`, end to end
 
 Real inputs (not synthetic): five Palleros figures in `img/`, the clean
-black-on-white output of `tools/palleros_figs.py` (copies of the ones in the
+black-on-white output of `irspec palleros` (copies of the ones in the
 CHEM212L reports: MS Fig. 22.12a; 13C Figs. 22.5, 21.10, 21.7; 1H Fig. 22.4).
 
 ```

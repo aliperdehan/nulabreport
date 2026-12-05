@@ -17,6 +17,14 @@ check an install is not stale.
 
 ---
 
+## v2.1.2 — 2026-12-05
+
+Pre-edit state: commit `08ddbfa`.
+
+- Retire the local Palleros extractor now that irspec palleros ships in irspec 0.6.x.
+  Update the figure recipes, examples and archive and smoke-test inventories to use
+  irspec.
+
 ## v2.1.1a — 2026-12-05
 
 - Test only, no package change. `tests/test_style_regressions.py` probed irspec's

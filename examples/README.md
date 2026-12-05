@@ -70,7 +70,7 @@ Sources are named in the table below relative to `tex/`.
 All synthetic data (the GC and titration CSVs, the JCAMP-DX fixture, the gel photos; not `digitize-demo/` or `spectra-demo/`, which are real) is
 clearly marked as such in each file's own header comment — none of it is
 real instrument output, and none of it is presented as if it were. Real
-instrument data is what `tools/` is for; see `docs/nulabreport-manual.tex`'s
+instrument data is processed by `irspec`; see `docs/nulabreport-manual.tex`'s
 Tools section for the real `.SPA`/`.RAW` workflows this folder doesn't
 fabricate fixtures for.
 

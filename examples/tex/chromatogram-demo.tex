@@ -18,8 +18,8 @@
 \section*{Chromatograms --- demo}
 
 One run, full axis. The peak list and \texttt{ymax} below are not hand-guessed
--- they're \texttt{gc\_tool.py integrate}'s own printed output for this CSV
-(\texttt{python3 ../tools/gc\_tool.py integrate gc/group1\_plain.csv
+-- they're \texttt{irspec gc integrate}'s own printed output for this CSV
+(\texttt{irspec gc integrate gc/group1\_plain.csv
 --peaks "2.84=Methanol,3.02=Ethanol" --solvent "6.60=Acetone" --baseline
 2.0,3.3,5.5,7.5,10.0}), which is also how it avoids the label collision a
 naive guess at \texttt{label\_y} produces on two peaks only 0.18\,min apart:
@@ -33,7 +33,7 @@ naive guess at \texttt{label\_y} produces on two peaks only 0.18\,min apart:
 
 \bigskip
 The same run, cropped to the analyte region via the axis options alone (the
-underlying CSV is untouched -- see \texttt{gc\_tool.py crop} in the manual
+underlying CSV is untouched -- see \texttt{irspec gc crop} in the manual
 for cropping the \emph{data}, e.g.\ to drop a saturated solvent peak
 entirely):
 

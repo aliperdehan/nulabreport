@@ -14,7 +14,7 @@ except `explain`:
     smoke-hash.py section-check SNAP NAME        the same for one of the three slow sections
     smoke-hash.py section-record SNAP NAME       (parts, templates, plotcache): it passed
 
-What is hashed (v1.28.10): package/, tests/, vendor/, examples/, templates/, tools/ and scripts/,
+What is hashed (v1.28.10): package/, tests/, vendor/, examples/, templates/ and scripts/,
 excluding PubChem tooling, built PDF outputs and rebuild caches;
 pdfmd.py (the file behind `pdfmd`, found as the test finds it); irspec's source when
 irspec is importable (spectroscopy and image checks); the irspec.sty that TeX finds;
@@ -52,7 +52,7 @@ import time
 from pathlib import Path
 
 HERE = os.environ.get("SMOKE_HASH_ROOT") or os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-TOP_DIRS = ("package", "tests", "vendor", "examples", "scripts", "templates", "tools")
+TOP_DIRS = ("package", "tests", "vendor", "examples", "scripts", "templates")
 CORE = re.compile(r"^(package/(nulabreport\.(sty|kit)|metadata/.*|"
                   r"library/(chemicals\.tex|nulab\.bib)|assets/.*)|templates/preamble\.tex)$")
 # what each slow section reads besides the core files (prefixes of repository-relative paths)

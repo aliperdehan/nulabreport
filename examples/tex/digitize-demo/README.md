@@ -1,7 +1,7 @@
 # digitize-demo -- `irspec digitize convert --palleros` / `--omnic`, end to end
 
 Real inputs (not synthetic): two Palleros figures (`img/Palleros_Fig*.png`, the
-clean black-on-white output of `tools/palleros_figs.py`) and two full-screen
+clean black-on-white output of `irspec palleros`) and two full-screen
 OMNIC screenshots (`img/omnic_*.png`, lossless conversions of the instructor's
 `.bmp` files in `LR1-2/ir/authentic-instructor/`).
 
