@@ -17,6 +17,16 @@ check an install is not stale.
 
 ---
 
+## v2.2.0h — 2026-12-06
+
+Pre-edit state: commit `bf868e2`.
+
+- Build one biochemistry fixture as PDF and DOCX and check its title, student ID,
+  Arabic section numbers and running head. The PDF uses the kit preamble. For DOCX the
+  fixture also supplies the course option in a preamble until pdfmd passes the kit's
+  generated preamble to its Office route (D238). Run with `--biochem-parity` or the full
+  smoke suite. The cold build exceeded a minute on the test machine.
+
 ## v2.2.0g — 2026-12-06
 
 Pre-edit state: commit `79578e6`.

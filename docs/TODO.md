@@ -9,10 +9,6 @@ Audited against the v2.2 tree on 2026-12-06. For working rules see
   Markdown report has been built for Lab 4. Decide what to put in a reusable
   starter because the course issues its own form for each experiment. The
   existing mode takes `studentid` and optionally `term`.
-- **Biochemistry PDF and DOCX parity.** The Office tests check the form,
-  headings and running head in DOCX XML. Add a smoke fixture that builds both
-  formats from the same `biochem` kit report and checks the shared content and
-  layout fields (pdfmd D59).
 - **Citations in Chemicals captions.** Pandoc's citeproc cannot see a citation
   inside the caption argument of `\chemicals`. Cite in the introductory
   sentence for now. Supporting caption citations would require the caption

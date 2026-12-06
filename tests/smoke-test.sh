@@ -8,10 +8,11 @@
 #
 #      bash tests/smoke-test.sh            everything; the slow sections run side by side
 #      bash tests/smoke-test.sh --quick    skip the slow ones (parts mode, templates and
-#                                                 snippets, plot cache): about 8 minutes
+#                                                 snippets, plot cache, biochemistry parity): about 8 minutes
 #      bash tests/smoke-test.sh --serial   everything, one section after another
 #      bash tests/smoke-test.sh --force    run even if nothing changed (see below)
 #      bash tests/smoke-test.sh --table-spans  run only the merged-cell PDF and DOCX checks
+#      bash tests/smoke-test.sh --biochem-parity  run only the biochemistry PDF and DOCX check
 #      bash tests/smoke-test.sh --chemical-options  run only the compound-table options check
 #
 #  Exit status is 0 only if every check passes. --quick is for the edit loop; the full run is the
@@ -34,6 +35,7 @@ for arg in "$@"; do
     --serial) MODE=serial ;;
     --force)  FORCE=1 ;;
     --table-spans) MODE=table-spans ;;
+    --biochem-parity) MODE=biochem-parity ;;
     --chemical-options) MODE=chemical-options ;;
     -h|--help) sed -n '2,25p' "$0"; exit 0 ;;
     *) echo "unknown option: $arg (try --help)" >&2; exit 2 ;;
@@ -229,6 +231,73 @@ PYEOF
     fi
   done
 }
+section_biochem_parity() {
+  echo "== biochemistry PDF and DOCX parity =="
+  if [ "${#SPDFMD[@]}" -eq 0 ] || ! command -v lualatex >/dev/null || ! command -v pdftotext >/dev/null; then
+    echo "  skip (needs pdfmd, LuaLaTeX and Poppler)"
+    return
+  fi
+  local dir="$WORK/biochem-parity"
+  if ! mkdir "$dir" || ! cp "$HERE/tests/biochem-parity.md" "$dir/report.md"; then
+    fail "could not stage the biochemistry fixture"
+    return
+  fi
+  if (
+    cd "$dir" || exit 1
+    "${SPDFMD[@]}" --no-cache --no-backup --no-stamp --no-attach-source -e lualatex report.md &&
+    # pdfmd 3.34.538's Office route omits the generated kit preamble. Supply
+    # the course option explicitly for DOCX until that route passes it through.
+    printf '%s\n' '\usepackage[biochem]{nulabreport}' > preamble.tex &&
+    "${SPDFMD[@]}" --no-cache --no-backup --no-stamp report.md -o report.docx &&
+    pdftotext -layout report.pdf report.txt &&
+    python3 - <<'PYEOF'
+from pathlib import Path
+from xml.etree import ElementTree as ET
+from zipfile import ZipFile
+
+
+def normalise(text):
+    return " ".join(text.split())
+
+
+w = "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}"
+r = "{http://schemas.openxmlformats.org/officeDocument/2006/relationships}"
+
+
+def paragraph_text(paragraph):
+    return normalise("".join(
+        " " if node.tag == w + "tab" else (node.text or "")
+        for node in paragraph.iter() if node.tag in (w + "tab", w + "t")
+    ))
+
+
+with ZipFile("report.docx") as docx:
+    document = ET.fromstring(docx.read("word/document.xml"))
+    word_lines = [paragraph_text(p) for p in document.iter(w + "p")]
+    reference = document.find(f".//{w}headerReference[@{w}type='default']")
+    assert reference is not None, "DOCX has no default running head"
+    relationships = ET.fromstring(docx.read("word/_rels/document.xml.rels"))
+    target = next(rel.get("Target") for rel in relationships if rel.get("Id") == reference.get(r + "id"))
+    header = ET.fromstring(docx.read("word/" + target))
+    word_head = header.find(w + "p")
+    assert word_head.find(f"{w}pPr/{w}jc").get(w + "val") == "right"
+
+pdf_lines = [normalise(line) for line in Path("report.txt").read_text(encoding="utf-8").splitlines() if line.strip()]
+for field in ("Biochemistry parity probe", "Name: Example Student ID: TEST-ID",
+              "1. INTRODUCTION", "1.1 Theory:", "2. METHODS"):
+    assert field in pdf_lines, (field, pdf_lines)
+    assert field in word_lines, (field, word_lines)
+head = "CHEM341L Autumn 2099"
+assert pdf_lines[0] == paragraph_text(word_head) == head, (pdf_lines[0], paragraph_text(word_head))
+PYEOF
+  ) > "$dir/build.log" 2>&1; then
+    pass "biochemistry title, ID, numbered headings and running head agree in PDF and DOCX"
+  else
+    fail "biochemistry PDF and DOCX parity"
+    tail -40 "$dir/build.log"
+  fi
+}
+
 section_chemical_options() {
   echo "== compound table options =="
   if ! command -v lualatex >/dev/null || ! command -v pdftotext >/dev/null; then
@@ -277,9 +346,14 @@ PYEOF
   fi
 }
 
-if [ "$MODE" != chemical-options ]; then section_table_spans; fi
-if [ "$MODE" != table-spans ]; then section_chemical_options; fi
-if [ "$MODE" = table-spans ] || [ "$MODE" = chemical-options ]; then exit "$FAILED"; fi
+case "$MODE" in
+  table-spans) section_table_spans; exit "$FAILED" ;;
+  biochem-parity) section_biochem_parity; exit "$FAILED" ;;
+  chemical-options) section_chemical_options; exit "$FAILED" ;;
+esac
+section_table_spans
+if [ "$MODE" != quick ]; then section_biochem_parity; fi
+section_chemical_options
 
 cd "$WORK" || exit 2
 cp "$PACKAGE/nulabreport.sty" "$META"/{nulabreport.lua,nu-labreport.csl,metadata.yaml} \
