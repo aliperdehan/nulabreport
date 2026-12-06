@@ -78,6 +78,36 @@ class StyleTests(unittest.TestCase):
         return subprocess.run(["pdftotext", "-layout", str(folder / "test.pdf"), "-"],
                               env={**os.environ}, capture_output=True, text=True, check=True).stdout
 
+    def test_direct_compound_rows_warn_about_unknown_ids(self):
+        commands = (
+            ("chemicalstable", "chemical", "chem"),
+            ("prelabphysicaltable", "prelabphysicalrow", "phys"),
+            ("prelabhazardtable", "prelabhazardrow", "haz"),
+        )
+        body = []
+        for environment, command, suffix in commands:
+            body.extend((
+                rf"\begin{{{environment}}}{{Direct rows}}",
+                rf"\{command}{{x_{suffix}}}",
+                rf"\{command}{{sample}}",
+                rf"\{command}[form=Override]{{y-{suffix}}}",
+                rf"\{command}[name=Edited]{{sample}}",
+                rf"\end{{{environment}}}",
+            ))
+        folder = self.build("direct-compound-rows", "\n".join(body), options="prelab",
+                            setup=r"\DeclareChemical{sample}{name=Sample,mm=12,mpbp={42 (dec.)},hazards=Test}")
+        log = (folder / "test.log").read_text(encoding="utf-8")
+        extracted = " ".join(self.text(folder).split())
+        self.assertEqual(extracted.split().count("Edited"), 3)
+        self.assertEqual(extracted.count("(dec.)"), 4)
+        self.assertEqual(extracted.count("unknown chemical"), 6)
+        for _, command, suffix in commands:
+            for compound in (f"x_{suffix}", f"y-{suffix}"):
+                with self.subTest(command=command, compound=compound):
+                    self.assertIn(compound, extracted)
+                    self.assertRegex(log, rf"Package nulabreport Warning: Unknown chemical `{compound}' in\s*"
+                                          rf"\(nulabreport\)\s+\\{command}\b")
+
     def test_multiple_authors(self):
         for options in ("form", "prelab", "titlepage"):
             with self.subTest(options=options):

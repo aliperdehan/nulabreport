@@ -877,6 +877,11 @@ and to mix library rows with one-off rows, use the long form:
 \end{chemicalstable}
 \end{code}
 
+An unknown ID in a direct \cs{chemical}, \cs{prelabphysicalrow} or
+\cs{prelabhazardrow} call prints the same \texttt{?? unknown chemical}
+row as the list commands. The \LaTeX{} warning names the ID and the row
+command. See \S\ref{sec:prelab-compound-tables} for the pre-lab tables.
+
 \cs{chemical} and \cs{prelabphysicalrow} accept a per-row \texttt{role}.
 It appears in italics directly below the compound name. If the row also
 has a \texttt{form}, the form follows on its own line.
@@ -1931,7 +1936,7 @@ macro's own doc comment in \texttt{nulabreport.sty} has the pandoc-fencing
 reasoning.
 \end{note}
 
-\subsection{\cs{prelabphysical}, \cs{prelabhazards}}
+\subsection{\cs{prelabphysical}, \cs{prelabhazards}}\label{sec:prelab-compound-tables}
 
 The ordinary \cs{chemicals} table's columns are sized for a full report; a
 pre-lab sometimes wants the hazard/toxicity text to run much longer than

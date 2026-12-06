@@ -250,3 +250,8 @@ remember so nobody has to re-derive it:
   do that test in the *caller* (the wrapper macro building the row list,
   never inside a `longtable`/`chemicalstable`-family environment), and keep
   the row macro itself either fully unconditional or nesting-only.
+
+In v2.2.1 the direct commands gained a dispatcher. Its leading `\relax`
+starts the first cell before the ID check runs. The check finishes before
+the known or fallback row emits its alignment tabs. The list wrappers still
+check and warn before the table opens.

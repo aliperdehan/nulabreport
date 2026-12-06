@@ -12,7 +12,7 @@
 %  Manual: texdoc nulabreport  (or docs/nulabreport-manual.pdf in this package)
 % ==============================================================================
 \NeedsTeXFormat{LaTeX2e}
-\ProvidesPackage{nulabreport}[2026/12/06 v2.2.0 NU chemistry lab-report house style]
+\ProvidesPackage{nulabreport}[2026/12/06 v2.2.1 NU chemistry lab-report house style]
 
 % ---------------------------------------------------------------------------
 %  Course options. Each one only picks the right-hand half of the footer
@@ -683,11 +683,8 @@
 \ExplSyntaxOn
 \tl_new:N \l__nulab_chemrows_tl
 \tl_new:N \l__nulab_chemid_tl
-% The existence check + \PackageWarning run HERE, one \clist_map_inline
-% pass before the table even opens — not inside \chemical's own row (see the
-% comment on \chemical's unknown-chemical branch above for why a warning
-% fired from inside a longtable row corrupts its multi-pass remeasurement
-% the moment two rows share that shape).
+% The list wrappers check existence and warn in one \clist_map_inline pass
+% before the table opens. They collect unconditional known and fallback rows.
 %
 % Shared by \chemicals, \prelabphysical and \prelabhazards (v1.18.0):
 %   #1 row macro, #2 unknown-id row macro, #3 the key list.
@@ -3027,37 +3024,23 @@
 \makeatletter
 % The compound declarations and lookup live in section 2a (moved there in v1.33.1 so the slides share them).
 
+% Direct row calls share a dispatcher. Its leading unexpandable \relax starts
+% the first alignment cell before TeX can expand the ID check. The test ends
+% before either row macro emits any alignment tabs (see CHANGELOG v1.13.0).
+% The list wrappers can check earlier, before the alignment even opens.
+\newcommand{\Lab@ch@dispatch}[5]{%
+  \relax
+  \@ifundefined{Lab@chem@#5@name}{%
+    \PackageWarning{nulabreport}{Unknown chemical `#5' in\MessageBreak
+      \string#1. Declare it with \string\DeclareChemical\space in chemicals.tex}%
+    #3{\detokenize{#5}}%
+  }{#2[#4]{#5}}}
+
 % One row of the chemicals table. The optional argument overrides any field for
 % this report only:  \chemical[bp={158 (dec.)}]{phosphoric-acid}
-%
-% UNCONDITIONAL on purpose -- no existence check here at all, even though one
-% used to live here (\@ifundefined, then \ifcsname while chasing this same
-% bug). Isolated at length, 2026-09-14, with a long series of MWEs outside
-% pandoc entirely: a macro defined via \newcommand[n][default] (this one, or
-% \prelabphysicalrow/\prelabhazardrow below), called such that the FIRST/
-% OUTERMOST \if-family conditional in its body evaluates FALSE, inside a
-% longtable row, raises "Incomplete \ifcsname"/"Extra \fi" -- regardless of
-% \ifcsname vs \@ifundefined, regardless of \multicolumn (confirmed absent),
-% regardless of \PackageWarning (confirmed absent), regardless of \def-based
-% indirection layers added in between (confirmed present and still broken).
-% The one thing that reliably avoided it: never let that outermost
-% conditional in a \newcommand[n][default] macro's body be the one that
-% skips. A NESTED conditional (the \ifx mpbp merge just below) that skips
-% while the OUTER context is a plain, unconditional macro body -- which is
-% the shape every real report has always used, since no real report has ever
-% passed \chemical an id that turned out not to exist -- has never shown
-% this failure and isn't expected to; only ever demonstrated broken for the
-% "id does not exist" case specifically, which this row macro no longer
-% tries to detect. The existence check now lives in \chemicals below,
-% OUTSIDE any table, where an \ifcsname's false branch is provably safe (see
-% that comment) -- \chemicals dispatches to \Lab@chem@unknown for an id it
-% already knows does not exist, so \chemical itself never needs to ask.
-% Direct "long form" callers bypassing \chemicals (an id typed straight into
-% chemicalstable) get \Lab@ch@load's own csname auto-vivification instead --
-% \relax in every field, rendering as empty-looking cells, not a crash, but
-% also not this nice "?? unknown chemical" message; flagged, not fixed
-% further, for whoever next touches this. See CHANGELOG v1.13.0.
 \newcommand{\chemical}[2][]{%
+  \Lab@ch@dispatch\chemical\Lab@chem@row\Lab@chem@unknown{#1}{#2}}
+\newcommand{\Lab@chem@row}[2][]{%
   % NB: no \begingroup here — the row contains alignment tabs, which must not
   % be wrapped in a group. Every field is reloaded from the store on each
   % call, so an override from the optional argument cannot leak to the next
@@ -3089,10 +3072,7 @@
   \fi
   & \Lab@ch@density & \Lab@ch@solubility & \Lab@ch@flammability
   & \Lab@ch@hazards \\ \hline}
-% Unconditional fallback row, dispatched to by \chemicals (never by
-% \chemical itself) for an id already confirmed not to exist. Deliberately
-% NOT a \newcommand[n][default] and NOT containing any \if -- see the long
-% comment on \chemical above for why that combination is what to avoid.
+% Fallback row for an ID already confirmed missing by the caller.
 \newcommand{\Lab@chem@unknown}[1]{%
   \textbf{?? unknown chemical `\texttt{#1}'} & & & & & & & \\ \hline}
 \makeatother
@@ -3176,7 +3156,7 @@
   \bool_if:nTF { \l__nulab_chem_hide_bool || \l__nulab_chem_decimal_bool || \l__nulab_chem_units_bool }
     { \__nulab_chem_report:nn {#1} {#2} }
     {
-      \__nulab_chem_collect:NNn \chemical \Lab@chem@unknown {#1}
+      \__nulab_chem_collect:NNn \Lab@chem@row \Lab@chem@unknown {#1}
       \begin{chemicalstable}{#2}
         \tl_use:N \l__nulab_chemrows_tl
       \end{chemicalstable}
@@ -3288,19 +3268,10 @@
 % is mp+bp's OWN two fractions here (0.120+0.141), not Q's (this table has
 % no bleed to fold into the arithmetic the way \chemical's version does).
 %
-% UNCONDITIONAL, same as \chemical above and for the same reason -- see its
-% long comment for the full story. Short version: a \newcommand[n][default]
-% macro whose OUTERMOST \if evaluates false, inside a longtable row, breaks
-% ("Incomplete \ifcsname"/"Extra \fi") regardless of \ifcsname vs
-% \@ifundefined, \multicolumn, \PackageWarning, or added indirection layers
-% -- all tried and all still broken, isolated with a long series of MWEs
-% outside pandoc entirely. The nested \ifx mpbp-merge below is fine (a
-% nested conditional skipping while the outer context is unconditional,
-% exactly \chemical's own long-proven-safe shape). \prelabphysical/
-% \prelabhazards below do the existence check and dispatch to
-% \Lab@chem@unknown instead, once per id, OUTSIDE the table entirely, where
-% it's provably safe.
+% The direct commands check the ID through the same dispatcher as \chemical.
 \newcommand{\prelabphysicalrow}[2][]{%
+  \Lab@ch@dispatch\prelabphysicalrow\Lab@prelabphys@row\Lab@prelabphys@unknown{#1}{#2}}
+\newcommand{\Lab@prelabphys@row}[2][]{%
   \Lab@ch@reset
   \Lab@ch@eachfield\Lab@ch@load{#2}%
   \setkeys{labchem}{#1}%
@@ -3313,14 +3284,13 @@
   \fi
   & \Lab@ch@density & \Lab@ch@solubility \\}
 \newcommand{\prelabhazardrow}[2][]{%
+  \Lab@ch@dispatch\prelabhazardrow\Lab@prelabhaz@row\Lab@prelabhaz@unknown{#1}{#2}}
+\newcommand{\Lab@prelabhaz@row}[2][]{%
   \Lab@ch@reset
   \Lab@ch@eachfield\Lab@ch@load{#2}%
   \setkeys{labchem}{#1}%
   \Lab@ch@name\Lab@ch@form & \Lab@ch@flammability & \Lab@ch@hazards \\}
-% Unconditional fallback rows, dispatched to by \prelabphysical/
-% \prelabhazards (never by these row macros themselves) for an id already
-% confirmed not to exist -- same shape as \Lab@chem@unknown above and for
-% the same reason: no \newcommand[n][default], no \if inside.
+% Fallback rows for IDs already confirmed missing by the callers.
 \newcommand{\Lab@prelabphys@unknown}[1]{%
   \textbf{?? unknown chemical `\texttt{#1}'} & & & & & \\}
 \newcommand{\Lab@prelabhaz@unknown}[1]{%
@@ -3377,17 +3347,15 @@
 % above and for the same reason (expl3's mapper inside the alignment reads
 % to longtable as an extra empty row).
 % The key list (with any key[form] values) is parsed by the same
-% \__nulab_chem_collect:NNn as \chemicals, which also runs the existence
-% check + \PackageWarning before either table opens -- not inside the row
-% macros (see the long comment on \prelabphysicalrow above for why a warning
-% fired from inside a longtable row corrupts its multi-pass remeasurement).
+% \__nulab_chem_collect:NNn as \chemicals, which also checks IDs and warns
+% before either table opens.
 \ExplSyntaxOn
 \makeatletter
 \NewDocumentCommand{\prelabphysical}{mm}{
   \bool_if:nTF { \l__nulab_chem_hide_bool || \l__nulab_chem_decimal_bool || \l__nulab_chem_units_bool }
     { \__nulab_chem_physical:nn {#1} {#2} }
     {
-      \__nulab_chem_collect:NNn \prelabphysicalrow \Lab@prelabphys@unknown {#1}
+      \__nulab_chem_collect:NNn \Lab@prelabphys@row \Lab@prelabphys@unknown {#1}
       \begin{prelabphysicaltable}{#2}
         \tl_use:N \l__nulab_chemrows_tl
       \end{prelabphysicaltable}
@@ -3397,7 +3365,7 @@
   \bool_if:NTF \l__nulab_chem_hide_bool
     { \__nulab_chem_hazards:nn {#1} {#2} }
     {
-      \__nulab_chem_collect:NNn \prelabhazardrow \Lab@prelabhaz@unknown {#1}
+      \__nulab_chem_collect:NNn \Lab@prelabhaz@row \Lab@prelabhaz@unknown {#1}
       \begin{prelabhazardtable}{#2}
         \tl_use:N \l__nulab_chemrows_tl
       \end{prelabhazardtable}

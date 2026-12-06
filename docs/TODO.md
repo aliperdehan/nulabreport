@@ -13,10 +13,6 @@ Audited against the v2.2 tree on 2026-12-06. For working rules see
   inside the caption argument of `\chemicals`. Cite in the introductory
   sentence for now. Supporting caption citations would require the caption
   text to reach citeproc before becoming a TeX macro argument.
-- **Unknown compound IDs in direct row calls.** The wrapper commands give a
-  readable warning row. Direct calls such as `\chemical` can silently produce
-  empty cells. Preserve the separation between the ID check and the alignment
-  row, as described in [the prelab-mode lesson](LESSONS.md).
 - **Tables and nearby blocks at page breaks.** The grid-table probe moves a
   heading with its table. Booktabs still needs a probe that includes its
   caption, header and the first unbreakable set of rows. Grid captions still

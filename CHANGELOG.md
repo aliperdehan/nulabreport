@@ -17,6 +17,15 @@ check an install is not stale.
 
 ---
 
+## v2.2.1 — 2026-12-06
+
+Pre-edit state: commit `e7bf2de`.
+
+- Give unknown IDs in direct `\chemical`, `\prelabphysicalrow` and `\prelabhazardrow`
+  calls the same visible fallback as the list commands. The warning names the ID and
+  the command. The dispatcher finishes the check in the first cell before it emits
+  either row, and the list commands still check their IDs before the table opens.
+
 ## v2.2.0h — 2026-12-06
 
 Pre-edit state: commit `bf868e2`.
