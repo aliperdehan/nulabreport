@@ -45,16 +45,6 @@ Audited against the v2.2 tree on 2026-12-06. For working rules see
   `package/library/pubchem/crc/`. Restore the local Handbook PDF link only
   when the source is available. Both files stay out of git.
 
-- **Office unit tests fail.** `tests/test_office_lua.py` fails 10 of its 13 tests (authors
-  joined with a comma, the biochem form and running head, the unknowns alias, standalone table
-  numbering) on this Mac with Pandoc 3.13 and with pdfmd 3.34.538 and 3.34.559 alike. The same
-  10 fail on the tags v2.0.1, v2.1.1a and on v2.1.5, so they are not new; the cause is not
-  diagnosed. The tests build a DOCX through pdfmd and expect nulabreport's form, so check first
-  whether that build finds `package/nulabreport.kit` and the Office profile after the v2 layout
-  change. The smoke test does not cover them. Run one module with
-  `python3 -m unittest discover -s tests -p 'test_office_lua.py'`; the tests that import irspec
-  also need `PYTHONPATH=<irspec>/src`.
-
 ## Decisions
 
 - **CHEM212L `form` or `titlepage`.** Ask the instructor which to standardise

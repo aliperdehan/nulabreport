@@ -17,6 +17,18 @@ check an install is not stale.
 
 ---
 
+## v2.2.3a — 2026-12-07
+
+Pre-edit state: commit `cadd1de`. With pdfmd 3.34.581 and later the Office route passes the preamble
+that a kit generates, so the biochemistry DOCX built from the kit alone now has Arabic
+headings, the student ID line and the running head (the cause was in pdfmd, not here). Drop
+the `preamble.tex` workaround from the PDF and DOCX parity fixture, which now builds both
+formats from the kit alone, and delete the TODO line about the Office unit tests (all 13
+pass since v2.2.0f). Update the two older multicolumn smoke checks, which still expected a
+plain `tabular`, to the `\LabMulticolTable` wrapper that v2.2.2 writes on purpose. Tests and
+docs only; no package file changed. Verified with pdfmd 3.34.588: 81 unit tests OK, the
+biochemistry parity section and the quick smoke (127 checks) all passed.
+
 ## v2.2.3 — 2026-12-07
 
 Pre-edit state: commit `4486dec`.
