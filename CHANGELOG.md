@@ -17,6 +17,14 @@ check an install is not stale.
 
 ---
 
+## v2.2.1a — 2026-12-06
+
+Pre-edit state: commit `fd37bb0`.
+
+- Record the direct-preamble shadowing probe. pdfmd's verbose output identifies the
+  local Lua filter and the TeX recorder identifies both local styles. The build
+  gives no diagnostic comparing them with the installed copies. Defer that to pdfmd.
+
 ## v2.2.1 — 2026-12-06
 
 Pre-edit state: commit `e7bf2de`.
