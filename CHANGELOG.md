@@ -17,6 +17,16 @@ check an install is not stale.
 
 ---
 
+## v2.2.0f — 2026-12-06
+
+Pre-edit state: commit `9c1ae36`.
+
+- Run direct-preamble DOCX tests against the checkout's Office profile through an isolated
+  TeX tree. pdfmd refused the profile when the harness copied it into the report folder.
+  The cover test also checks that the house title page was applied. All 13 tests pass.
+- The separate kit-only DOCX probe still receives an empty preamble from pdfmd 3.34.538.
+  An explicit report preamble exposes the selected mode and restores its Word layout.
+
 ## v2.2.0e — 2026-12-06
 
 Pre-edit state: commit `16c44d5`.

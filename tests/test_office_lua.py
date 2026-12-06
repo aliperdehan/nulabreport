@@ -3,7 +3,7 @@
 Each test writes a small synthetic report into a temporary folder, runs `pdfmd report.md -o report.docx` with pdfmd's
 configuration, cache and data folders pointed at that folder, and reads the Word XML.
 PDFMD_TEST_COMMAND can select a development launcher (e.g. `python3 /path/to/scripts/pdfmd`).
-The package and office files are staged from this checkout, never the installed TeX copy.
+The DOCX builds use the report-local preamble route and find the checkout's Office profile through an isolated TeX tree.
 """
 import os
 import json
@@ -28,20 +28,33 @@ def available():
     return bool(PDFMD) and shutil.which(PDFMD[0]) is not None and shutil.which("pandoc") is not None
 
 
+def docx_available():
+    return available() and shutil.which("kpsewhich") is not None
+
+
 def build_docx(markdown, option="orgchem", extra_preamble="", parts=False):
     """Build using this checkout's package/office files; optionally return every archive part."""
     with tempfile.TemporaryDirectory() as tmp:
         work = Path(tmp) / "work"
         work.mkdir()
-        for name in ("nulabreport.sty", "nulabreport.kit"):
-            shutil.copy(PACKAGE / name, work)
-        shutil.copy(METADATA / "nulabreport.lua", work)
-        shutil.copytree(PACKAGE / "office", work / "office")
+        lookup = subprocess.run(["kpsewhich", "irspec.sty"], cwd=work, capture_output=True, text=True, check=False)
+        if lookup.returncode != 0 or not lookup.stdout.strip():
+            raise unittest.SkipTest("TeX could not find irspec.sty. Set TEXMFHOME to the selected scratch TeX tree.")
+        texmf = Path(tmp) / "texmf"
+        latex = texmf / "tex/latex"
+        latex.mkdir(parents=True)
+        # pdfmd automatically loads Office profiles from the TeX tree. A profile
+        # copied beside the report is treated as a project profile and needs permission.
+        (latex / "nulabreport").symlink_to(PACKAGE, target_is_directory=True)
+        (latex / "irspec").symlink_to(Path(lookup.stdout.strip()).resolve().parent, target_is_directory=True)
         (work / "preamble.tex").write_text(
             "\\usepackage[%s]{nulabreport}\n%s\n" % (option, extra_preamble), encoding="utf-8")
         (work / "report.md").write_text(markdown, encoding="utf-8")
         env = {**os.environ, "PDFMD_CONFIG": "off", "PDFMD_NO_PROMPT": "1",
+               "TEXMFHOME": str(texmf),
                "TEXMFVAR": str(Path(tmp) / "texmfvar"),
+               "TEXMFCONFIG": str(Path(tmp) / "texmf-config"),
+               "TEXMFCACHE": str(Path(tmp) / "texmf-cache"),
                "XDG_CONFIG_HOME": str(Path(tmp) / "cfg"), "XDG_CACHE_HOME": str(Path(tmp) / "cache"),
                "XDG_DATA_HOME": str(Path(tmp) / "data")}
         result = subprocess.run([*PDFMD, "report.md", "-o", "report.docx", "--no-cache"], cwd=work, env=env,
@@ -63,7 +76,7 @@ def text_of(document_xml):
 FRONT = '---\ntitle: "T"\nauthor: "Student"\ndate: "01.09.2026"\nexperiment: 9\n---\n\n'
 
 
-@unittest.skipUnless(available(), "pdfmd and pandoc are needed")
+@unittest.skipUnless(docx_available(), "pdfmd, pandoc and kpsewhich are needed")
 class OfficeCaptionTests(unittest.TestCase):
     def test_standalone_captions_continue_the_table_numbering(self):
         md = FRONT + (
@@ -82,7 +95,7 @@ class OfficeCaptionTests(unittest.TestCase):
                                     "Table 4. Fourth, standalone."])
 
 
-@unittest.skipUnless(available(), "pdfmd and pandoc are needed")
+@unittest.skipUnless(docx_available(), "pdfmd, pandoc and kpsewhich are needed")
 class OfficeBiochemTests(unittest.TestCase):
     MD = ('---\ntitle: "Plasmid DNA"\nauthor: "Student"\nstudentid: "20123456"\ndate: "01.09.2026"\n---\n\n'
           "# Introduction\n\nText.\n\n## Theory\n\nMore.\n\n# 2. Methods\n\nText.\n")
@@ -106,7 +119,7 @@ class OfficeBiochemTests(unittest.TestCase):
 W = {"w": "http://schemas.openxmlformats.org/wordprocessingml/2006/main"}
 
 
-@unittest.skipUnless(available(), "pdfmd and pandoc are needed")
+@unittest.skipUnless(docx_available(), "pdfmd, pandoc and kpsewhich are needed")
 class OfficeRunningHeadTests(unittest.TestCase):
     def test_biochem_header_in_built_word_file(self):
         for extra, expected, font in (
@@ -231,7 +244,7 @@ end
         self.assertEqual(len(values), len(cases))
 
 
-@unittest.skipUnless(available(), "pdfmd and pandoc are needed")
+@unittest.skipUnless(docx_available(), "pdfmd, pandoc and kpsewhich are needed")
 class OfficeAuthorTests(unittest.TestCase):
     MD = '---\ntitle: "T"\nauthor: [Alice, Bob]\ndate: "01.09.2026"\nexperiment: 3\n---\n\n# Intro\n\nText.\n'
 
@@ -241,12 +254,13 @@ class OfficeAuthorTests(unittest.TestCase):
 
     def test_cover_lists_each_author(self):
         lines = text_of(build_docx(self.MD, option="titlepage,orgchem"))
+        self.assertIn("LABORATORY REPORT #3", lines)
         self.assertIn("Alice", lines)
         self.assertIn("Bob", lines)
         self.assertNotIn("AliceBob", lines)
 
 
-@unittest.skipUnless(available(), "pdfmd and pandoc are needed")
+@unittest.skipUnless(docx_available(), "pdfmd, pandoc and kpsewhich are needed")
 class OfficeUnknownsTests(unittest.TestCase):
     HEAD = '---\ntitle: "T"\nauthor: "Student"\ndate: "01.09.2026"\nexperiment: 3\n%s\n---\n\n# Intro\n\nText.\n'
 
