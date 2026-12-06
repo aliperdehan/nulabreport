@@ -17,6 +17,12 @@ check an install is not stale.
 
 ---
 
+## v2.2.3b — 2026-12-07
+
+Pre-edit state: commit `250d2d2`. Rebuild the manual PDF (77 pages) for v2.2.3: the cover now says
+version 2.2.3, and the text of the oversized multicolumn tables (v2.2.2) and of caption
+citations in compound tables (v2.2.3) is in it. Docs only; no package file changed.
+
 ## v2.2.3a — 2026-12-07
 
 Pre-edit state: commit `cadd1de`. With pdfmd 3.34.581 and later the Office route passes the preamble
