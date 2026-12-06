@@ -17,6 +17,13 @@ check an install is not stale.
 
 ---
 
+## v2.2.0d — 2026-12-06
+
+Pre-edit state: commit `e522833`.
+
+- Rebuild the manual PDF (77 pages) with docs/build-manual.sh after the calibration chapter
+  of 2.2.0b. The full smoke test, run beforehand on pdfmd 3.34.559, passed.
+
 ## v2.2.0c — 2026-12-06
 
 Pre-edit state: commit `1bd350c`.
