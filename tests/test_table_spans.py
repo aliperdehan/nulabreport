@@ -25,12 +25,16 @@ class TableSpanTests(unittest.TestCase):
         for target, source, begin, metadata in (
             ("latex", TABLE, "labtabularbt", "tablekeep=0"),
             ("latex", TABLE, "labtabular", "tablestyle=grid"),
-            ("latex", multicols, "tabular", "tablestyle=grid"),
+            ("latex", multicols, "LabMulticolTable", "tablestyle=grid"),
             ("beamer", TABLE, "tabular", "nulab-slides=true"),
         ):
             with self.subTest(writer=(begin, target)):
                 output = self.render(target, source, metadata)
-                table = re.search(r"\\begin\{" + begin + r"\}.*?\\end\{" + begin + r"\}", output, re.S)
+                if begin == "LabMulticolTable":
+                    pattern = r"\\LabMulticolTable\{.*?\\endgroup"
+                else:
+                    pattern = r"\\begin\{" + begin + r"\}.*?\\end\{" + begin + r"\}"
+                table = re.search(pattern, output, re.S)
                 self.assertIsNotNone(table, output)
                 rows = table.group()
                 spec = "c|" if metadata == "tablestyle=grid" else "c"
@@ -46,6 +50,9 @@ class TableSpanTests(unittest.TestCase):
                 if metadata == "tablestyle=grid":
                     self.assertIn(r"Cone \\* \cline{2-4}", rows)
                     self.assertIn(r"Cfour \\* \cline{3-4}", rows)
+                if begin == "LabMulticolTable":
+                    self.assertIn(r"Cone \\* \cline{2-4}" + "\n & Atwo", rows)
+                    self.assertIn(r"Cfour \\* \cline{3-4}" + "\n" + r"\multicolumn", rows)
 
     def test_html_keeps_native_spans(self):
         html = self.render("html")

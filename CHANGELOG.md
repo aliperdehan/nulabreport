@@ -17,6 +17,14 @@ check an install is not stale.
 
 ---
 
+## v2.2.2a — 2026-12-07
+
+Pre-edit state: commit `a2c08a8`.
+
+- Update the merged-cell test to find the measured multicolumn table introduced in
+  v2.2.2. Verify that no column break is inserted between rows joined by a vertical
+  span. Reproduced the stale assertion on v2.2.2 and verified the corrected test there.
+
 ## v2.2.2 — 2026-12-06
 
 Pre-edit state: commit `4e0bd07`.
