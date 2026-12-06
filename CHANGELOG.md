@@ -17,6 +17,16 @@ check an install is not stale.
 
 ---
 
+## v2.2.2 — 2026-12-06
+
+Pre-edit state: commit `4e0bd07`.
+
+- Fit wide Markdown tables to the current column in `multicols`, with a warning when
+  the 80% size floor still leaves an overrun. Split tall tables at row-group boundaries,
+  repeat the header and preserve the natural column widths in every part (D239).
+- The pinned pdfmd probes reproduced horizontal overrun and lost rows in both styles.
+  The new smoke section checks column width and all 140 rows across columns and pages.
+
 ## v2.2.1b — 2026-12-06
 
 Pre-edit state: commit `968a2b1`.

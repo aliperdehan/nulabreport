@@ -12,7 +12,7 @@
 %  Manual: texdoc nulabreport  (or docs/nulabreport-manual.pdf in this package)
 % ==============================================================================
 \NeedsTeXFormat{LaTeX2e}
-\ProvidesPackage{nulabreport}[2026/12/06 v2.2.1 NU chemistry lab-report house style]
+\ProvidesPackage{nulabreport}[2026/12/06 v2.2.2 NU chemistry lab-report house style]
 
 % ---------------------------------------------------------------------------
 %  Course options. Each one only picks the right-hand half of the footer
@@ -2543,6 +2543,122 @@
   \setlength{\LabTblW}{\dimexpr#1-#2\tabcolsep-#2\tabcolsep
                                -\numexpr#2+1\relax\arrayrulewidth\relax}}
 \newcommand{\LabTblSetW}[1]{\LabTblSetWFrom{\textwidth}{#1}}
+
+% The Markdown multicols writer makes one alignment so every fragment uses
+% the same column widths. The cuts have no effect while the tabular is boxed.
+\makeatletter
+\newbox\Lab@mcrows
+\newbox\Lab@mctable
+\newbox\Lab@mchead
+\newbox\Lab@mcpart
+\newbox\Lab@mcrow
+\newbox\Lab@mcabove
+\newbox\Lab@mcbelow
+\newcount\Lab@mcchunks
+\newdimen\Lab@mcwidth
+\newdimen\Lab@mcroom
+\newcommand{\LabMulticolCut}{\noalign{\penalty-\@M}}
+% array's [b] alignment opens a \vbox after \@arrayleft. Save that box and
+% put back the usual centred tabular. Clear the hook before any nested arrays.
+\def\Lab@mccapture{%
+  \let\@arrayleft\@empty
+  \afterassignment\Lab@mcafter
+  \global\setbox\Lab@mcrows=}
+\def\Lab@mcafter{\aftergroup\Lab@mccentre}
+\def\Lab@mccentre{\vcenter{\unvcopy\Lab@mcrows}}
+\def\Lab@mcnext#1{%
+  % The forced cut ends this group. Repack at its natural height.
+  \setbox#1=\vsplit\Lab@mcrows to\maxdimen
+  \setbox#1=\vbox{\unvbox#1}}
+\def\Lab@mcoutput#1{%
+  \noindent
+  \ifdim\Lab@mcwidth<\wd#1
+    \resizebox{\Lab@mcwidth}{!}{\box#1}%
+  \else
+    \box#1%
+  \fi}
+\def\Lab@mcprintpart#1{%
+  \setbox\Lab@mcpart=\vbox{%
+    \unvbox\Lab@mcpart
+    \ifx\relax#1\relax\else
+      % The same spacing and weight as booktabs' \bottomrule.
+      \vskip\aboverulesep\hrule\@height\heavyrulewidth\vskip\belowbottomsep
+    \fi}%
+  \Lab@mcoutput\Lab@mcpart\par}
+\def\Lab@mcsplit#1#2#3{%
+  \vbadness\@M \splittopskip\z@skip \splitmaxdepth\maxdimen
+  \setbox\Lab@mcabove=\vbox{#2\par}%
+  \setbox\Lab@mcbelow=\vbox{#3\par}%
+  \Lab@mcnext\Lab@mchead
+  \Lab@mcnext\Lab@mcrow
+  % multicols collects all columns in one page list. Use the remainder of
+  % the current column for the first part. Explicit column breaks start each
+  % subsequent part with a full column and another copy of the aligned head.
+  \Lab@mcroom=\@colroom
+  \ifdim\@colroom>\z@
+    \@tempdima=\pagetotal
+    \loop\ifdim\@tempdima>\@colroom
+      \advance\@tempdima-\@colroom
+    \repeat
+    \advance\Lab@mcroom-\@tempdima
+  \fi
+  \ifdim\Lab@mcroom<\@colroom
+    \ifdim\dimexpr\ht\Lab@mchead+\dp\Lab@mchead+\ht\Lab@mcrow+\dp\Lab@mcrow
+        +\ht\Lab@mcabove+\dp\Lab@mcabove+\baselineskip\relax>\Lab@mcroom
+      \newcolumn
+      \Lab@mcroom=\@colroom
+    \fi
+  \fi
+  % Reserve a line for the bottom rule, paragraph glue and split rounding.
+  \advance\Lab@mcroom-\dimexpr\baselineskip+\ht\Lab@mcabove+\dp\Lab@mcabove\relax
+  \unvbox\Lab@mcabove\nobreak
+  \setbox\Lab@mcpart=\copy\Lab@mchead
+  \loop
+    \ifdim\dimexpr\ht\Lab@mchead+\dp\Lab@mchead+\ht\Lab@mcrow+\dp\Lab@mcrow\relax>\Lab@mcroom
+      \PackageWarning{nulabreport}{A multicols table row group may exceed a column.\MessageBreak
+        Move the table outside multicols or shorten that row}%
+    \fi
+    \setbox\Lab@mcpart=\vbox{\unvbox\Lab@mcpart\unvbox\Lab@mcrow}%
+    \advance\Lab@mcchunks\m@ne
+    \ifnum\Lab@mcchunks>\z@
+      \Lab@mcnext\Lab@mcrow
+      \@tempdima=\dimexpr\ht\Lab@mcpart+\dp\Lab@mcpart+\ht\Lab@mcrow+\dp\Lab@mcrow\relax
+      \ifnum\Lab@mcchunks=\@ne
+        \advance\@tempdima\dimexpr\ht\Lab@mcbelow+\dp\Lab@mcbelow\relax
+      \fi
+      \ifdim\@tempdima>\Lab@mcroom
+        \Lab@mcprintpart{#1}%
+        \newcolumn
+        \Lab@mcroom=\dimexpr\@colroom-\baselineskip\relax
+        \setbox\Lab@mcpart=\copy\Lab@mchead
+      \fi
+  \repeat
+  \Lab@mcprintpart{#1}\nobreak\unvbox\Lab@mcbelow}
+% #1 column spec, #2 number of body groups (zero keeps the box whole),
+% #3 head, #4 body, #5 bottom rule, #6 caption above, #7 caption below.
+\newcommand{\LabMulticolTable}[7]{%
+  \setbox\Lab@mctable=\hbox{%
+    \let\@arrayleft\Lab@mccapture
+    \begin{tabular}[b]{#1}#3#4#5\end{tabular}}%
+  \Lab@mcwidth=\linewidth
+  % 80% is the readability floor for an already footnote-sized table.
+  \ifdim.8\wd\Lab@mctable>\linewidth
+    \Lab@mcwidth=.8\wd\Lab@mctable
+    \PackageWarning{nulabreport}{Multicols table still wider than a column at 80 percent size.\MessageBreak
+      Shorten its cells or move the table outside multicols}%
+  \fi
+  \Lab@mcchunks=#2\relax
+  \if@boxedmulticols \Lab@mcchunks=\z@ \fi
+  \ifdim\dimexpr\ht\Lab@mctable+\dp\Lab@mctable\relax>\@colroom\else
+    \Lab@mcchunks=\z@
+  \fi
+  \ifnum\Lab@mcchunks>\z@
+    \Lab@mcsplit{#5}{#6}{#7}%
+  \else
+    #6\Lab@mcoutput\Lab@mctable#7%
+  \fi
+  \global\setbox\Lab@mcrows=\box\voidb@x}
+\makeatother
 
 % \begin{labtable}{|L{2in}|c|c|}{Caption text}
 %   \textbf{A} & \textbf{B} & \textbf{C} \\ \hline

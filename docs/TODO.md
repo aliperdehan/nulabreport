@@ -18,10 +18,9 @@ Audited against the v2.2 tree on 2026-12-06. For working rules see
   caption, header and the first unbreakable set of rows. Grid captions still
   follow the longtable and can land on the next page by themselves. Check
   layout and page-break behaviour before changing where the caption is built.
-- **Oversized tables in `multicols`.** Both table styles use a plain
-  `tabular` there. One must fit within a single column, and cannot split
-  across pages. Keep this as a documented limit until a real report needs
-  a wider or longer table.
+- **Tables beyond the `multicols` limits.** A table needing less than
+  80% of its original size to fit, or a single row group taller than a
+  column, still needs editing or a full-width placement.
 
 ## Build routes and dependencies
 

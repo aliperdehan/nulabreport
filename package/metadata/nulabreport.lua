@@ -349,11 +349,12 @@ local function render_head(tbl, grid, fixed)
 end
 
 local function render_body(tbl, grid, fixed)
-  local out, first_chunk = {}, 1
+  local out, first_chunk, ends_group = {}, 1, {}
   local function append(rows, bold, spans)
     for _, row in ipairs(rows) do
       local line, joined = render_row(row, bold, grid, fixed, spans, tbl.colspecs)
       out[#out + 1] = line
+      ends_group[#out] = not joined
       if joined and #out == first_chunk then first_chunk = first_chunk + 1 end
     end
   end
@@ -363,7 +364,7 @@ local function render_body(tbl, grid, fixed)
     append(body.body, false, spans)
   end
   append(tbl.foot.rows, false, {})
-  return out, first_chunk
+  return out, first_chunk, ends_group
 end
 
 --- The booktabs path (orgchem/qca/biochem default): caption ABOVE as the
@@ -527,33 +528,37 @@ local function table_grid(tbl, ncols, caption_latex, keep)
   return latex, probe
 end
 
---- Inside \begin{multicols}: longtable cannot be used there ("longtable not in
---  1-column mode"), so the table is a plain tabular with \captionof, caption
---  above (below, with full rules, under `tablestyle: grid`), as wide as the column.
---  No page breaks inside the table: a column is its own page-like box. Marked by MarkMulticols() below.
-local function table_flat(tbl, ncols, caption_latex)
+--- Inside multicols, use one measured tabular with possible cuts between
+--  body row groups. The style uses the cuts only if it needs to split.
+local function table_flat(tbl, ncols, caption_latex, keep)
   local grid = table_style == 'grid'
   local spec, placement = colspec(tbl.colspecs, grid)
   local latex = {string.format('\\begingroup\\footnotesize\\tabcolsep=%dpt\\relax', grid and 2 or 3),
                  string.format('\\LabTblSetWFrom{\\linewidth}{%d}', ncols)}
-  -- booktabs: caption above; grid (`tablestyle: grid`): caption below, as table_grid()
-  if caption_latex and not grid then
-    latex[#latex + 1] = '\\captionof{table}{' .. caption_latex .. '}'
-  end
-  latex[#latex + 1] = string.format('\\noindent\\begin{tabular}{%s}', spec)
-  latex[#latex + 1] = grid and '\\hline' or '\\toprule'
+  local header = {grid and '\\hline' or '\\toprule'}
   local head = render_head(tbl, grid, placement == 'l')
   if head ~= '' then
-    latex[#latex + 1] = head
-    if not grid then latex[#latex + 1] = '\\midrule' end
+    header[#header + 1] = head
+    if not grid then header[#header + 1] = '\\midrule' end
   end
-  local body_rows = render_body(tbl, grid, placement == 'l')
-  if #body_rows > 0 then latex[#latex + 1] = table.concat(body_rows, '\n') end
-  if not grid then latex[#latex + 1] = '\\bottomrule' end
-  latex[#latex + 1] = '\\end{tabular}'
-  if caption_latex and grid then
-    latex[#latex + 1] = '\\captionof{table}{' .. caption_latex .. '}'
+  local body_rows, _, ends_group = render_body(tbl, grid, placement == 'l')
+  local body = {}
+  local chunks = 0
+  for i, row in ipairs(body_rows) do
+    body[#body + 1] = row
+    -- Rows joined by a vertical span must stay in the same chunk.
+    if ends_group[i] then
+      chunks = chunks + 1
+      body[#body + 1] = '\\LabMulticolCut'
+    end
   end
+  local caption = caption_latex and '\\captionof{table}{' .. caption_latex .. '}' or ''
+  local split = not keep or #body_rows > keep
+  latex[#latex + 1] = string.format('\\LabMulticolTable{%s}{%d}{%s%s}{%s}{%s}{%s}{%s}',
+    spec, split and chunks or 0, table.concat(header, '\n'),
+    #body > 0 and '\n\\LabMulticolCut' or '',
+    table.concat(body, '\n'), grid and '' or '\\bottomrule',
+    grid and '' or caption, grid and caption or '')
   latex[#latex + 1] = '\\endgroup'
   return latex
 end
@@ -693,7 +698,7 @@ function Table(tbl)
 
   local latex, probe
   if at and at.attributes.multicols then
-    latex = table_flat(tbl, ncols, caption_latex)
+    latex = table_flat(tbl, ncols, caption_latex, keep_own)
     return { pandoc.RawBlock('latex', table.concat(latex, '\n')) }
   elseif table_style == 'grid' then
     latex, probe = table_grid(tbl, ncols, caption_latex, keep_own)

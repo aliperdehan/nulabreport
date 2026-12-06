@@ -995,6 +995,20 @@ the merged region. In a pdfmd pipe table, mark a covered cell with
 The merged cell keeps its horizontal alignment. Word exports keep the
 merges as editable table cells.
 
+\paragraph{Tables in multiple columns.}\label{sec:multicoltables}
+Put each \verb|\begin{multicols}| and \verb|\end{multicols}| in its own
+\texttt{\{=latex\}} fence. A Markdown table that fits stays in one piece.
+A table taller than a column flows across columns and pages, repeating its
+header and keeping vertically merged rows together. The caption appears once,
+above a booktabs table or below a ruled grid. Add \texttt{\{.keep\}} to the
+caption to keep the rows together.
+
+A wide table shrinks to the column width, down to 80\% of its original
+size. If the table still overruns the column at that size, or if a single row
+group is taller than a column, the package warns. Shorten the cells or put
+the table between two \texttt{multicols} blocks so it can use the full width.
+A \texttt{multicols} block inside a box cannot continue onto another page.
+
 To put a narrow table (or figure) in the margin with the prose flowing beside
 it, wrap it:
 
@@ -3719,6 +3733,8 @@ caption is not processed (\S\ref{sec:chemicals}) --- cite in the sentence introd
 table instead.
 \texttt{sidetable}/\texttt{sidefigure} will not sit correctly if started in
 the last few lines of a page.
+For multicolumn tables that reach the width or row-height limit, see
+\S\ref{sec:multicoltables}.
 
 Calibration curves are available with irspec 0.6.5 (\S\ref{sec:calibration}).
 \cs{labcalibration} forwards the data and plot options to \cs{irspeccalibration}.

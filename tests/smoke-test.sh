@@ -14,6 +14,7 @@
 #      bash tests/smoke-test.sh --table-spans  run only the merged-cell PDF and DOCX checks
 #      bash tests/smoke-test.sh --biochem-parity  run only the biochemistry PDF and DOCX check
 #      bash tests/smoke-test.sh --chemical-options  run only the compound-table options check
+#      bash tests/smoke-test.sh --multicols-tables  run only the oversized multicolumn table check
 #
 #  Exit status is 0 only if every check passes. --quick is for the edit loop; the full run is the
 #  one that must pass before anything is shown or pushed.
@@ -37,6 +38,7 @@ for arg in "$@"; do
     --table-spans) MODE=table-spans ;;
     --biochem-parity) MODE=biochem-parity ;;
     --chemical-options) MODE=chemical-options ;;
+    --multicols-tables) MODE=multicols-tables ;;
     -h|--help) sed -n '2,25p' "$0"; exit 0 ;;
     *) echo "unknown option: $arg (try --help)" >&2; exit 2 ;;
   esac
@@ -127,7 +129,7 @@ fi
 SMOKE_HASH="$HERE/tests/smoke-hash.py"
 LEVEL=full; [ "$MODE" = quick ] && LEVEL=quick
 HAVE_SNAP=""
-if [ "$MODE" != table-spans ] && [ "$MODE" != chemical-options ] && [ -f "$SMOKE_HASH" ] &&
+if [[ "$MODE" == parallel || "$MODE" == quick || "$MODE" == serial ]] && [ -f "$SMOKE_HASH" ] &&
    python3 "$SMOKE_HASH" snapshot "$WORK/inputs.json" 2>/dev/null; then
   HAVE_SNAP=1
   if [ -z "$FORCE" ] && python3 "$SMOKE_HASH" check "$WORK/inputs.json" "$LEVEL"; then exit 0; fi
@@ -231,6 +233,88 @@ PYEOF
     fi
   done
 }
+section_multicols_tables() {
+  echo "== oversized multicolumn tables =="
+  if [ "${#SPDFMD[@]}" -eq 0 ] || ! command -v lualatex >/dev/null || ! command -v pdftotext >/dev/null; then
+    echo "  skip (needs pdfmd, LuaLaTeX and Poppler)"
+    return
+  fi
+  local dir="$WORK/multicols"
+  mkdir "$dir" || { fail "could not stage the multicolumn fixtures"; return; }
+  local style i
+  for style in booktabs grid; do
+    if (
+      cd "$dir" || exit 1
+      {
+        printf '%s\n' '---' 'title: Multicolumn tables' "tablestyle: $style" \
+          "pdfmd-options: {kit: 'nulabreport:genchem'}" '---' ''
+        cat <<'MDEOF'
+```{=latex}
+\begin{multicols}{2}
+\vspace*{.30\textheight}
+\noindent\makebox[\linewidth][s]{Leftedge\hfill Rightedge}\par
+```
+
+| Wide A | Wide B |
+|--------|--------|
+| `mediumwidth123456789012` | `mediumwidth123456789012` |
+
+Table: Wide table
+
+| Headerrepeat | Value |
+|--------------|-------|
+MDEOF
+        for ((i=1; i<=140; i++)); do printf '| Row%03d | %d |\n' "$i" "$i"; done
+        cat <<'MDEOF'
+
+Table: Tall table
+
+```{=latex}
+\end{multicols}
+```
+MDEOF
+      } > "$style.md" &&
+      "${SPDFMD[@]}" --no-cache --no-stamp --no-backup --no-attach-source -e lualatex "$style.md" &&
+      pdftotext -bbox "$style.pdf" "$style.html" &&
+      python3 - "$style.html" <<'PYEOF'
+from collections import Counter
+import re
+import sys
+from xml.etree import ElementTree as ET
+
+pages = list(ET.parse(sys.argv[1]).iterfind(".//{*}page"))
+words = [list(page.iterfind(".//{*}word")) for page in pages]
+first = {word.text: word for word in words[0]}
+right = float(first["Rightedge"].get("xMax"))
+left = float(first["Leftedge"].get("xMin"))
+wide = [word for page in words for word in page if word.text == "mediumwidth123456789012"]
+assert len(wide) == 2, len(wide)
+assert min(float(word.get("xMin")) for word in wide) >= left - 1
+assert max(float(word.get("xMax")) for word in wide) <= right + 1, right
+rows = Counter()
+columns = set()
+for index, page in enumerate(words):
+    middle = float(pages[index].get("width")) / 2
+    headers = {float(word.get("xMin")) >= middle: float(word.get("yMin"))
+               for word in page if word.text == "Headerrepeat"}
+    for word in page:
+        if word.text and re.fullmatch(r"Row\d{3}", word.text):
+            rows[word.text] += 1
+            column = float(word.get("xMin")) >= middle
+            columns.add((index, column))
+            assert headers[column] < float(word.get("yMin")), (index, word.text, headers)
+assert len({index for index, _ in columns}) >= 2 and len(columns) >= 3, columns
+assert rows == Counter(f"Row{i:03d}" for i in range(1, 141)), rows
+PYEOF
+    ) > "$dir/$style.build.log" 2>&1; then
+      pass "$style: wide table fits and 140 rows flow with repeated headers"
+    else
+      fail "$style: oversized multicolumn tables"
+      tail -30 "$dir/$style.build.log"
+    fi
+  done
+}
+
 section_biochem_parity() {
   echo "== biochemistry PDF and DOCX parity =="
   if [ "${#SPDFMD[@]}" -eq 0 ] || ! command -v lualatex >/dev/null || ! command -v pdftotext >/dev/null; then
@@ -350,9 +434,13 @@ case "$MODE" in
   table-spans) section_table_spans; exit "$FAILED" ;;
   biochem-parity) section_biochem_parity; exit "$FAILED" ;;
   chemical-options) section_chemical_options; exit "$FAILED" ;;
+  multicols-tables) section_multicols_tables; exit "$FAILED" ;;
 esac
 section_table_spans
-if [ "$MODE" != quick ]; then section_biochem_parity; fi
+if [ "$MODE" != quick ]; then
+  section_biochem_parity
+  section_multicols_tables
+fi
 section_chemical_options
 
 cd "$WORK" || exit 2
