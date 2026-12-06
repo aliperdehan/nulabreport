@@ -17,6 +17,13 @@ check an install is not stale.
 
 ---
 
+## v2.2.0e — 2026-12-06
+
+Pre-edit state: commit `16c44d5`.
+
+- Add the open finding that ten Office unit tests fail (also on v2.0.1 and later tags) to the
+  to-do list, and refresh its audit date. No code changed.
+
 ## v2.2.0d — 2026-12-06
 
 Pre-edit state: commit `e522833`.
