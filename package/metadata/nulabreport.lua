@@ -200,6 +200,26 @@ local function blocks_to_latex(blocks)
   return out
 end
 
+-- The pre-citeproc filter stages a raw TeX block as raw segments and
+-- citeable inlines. Reassemble it before the report's layout passes.
+local function restore_cited_tex(div)
+  if not div.classes:includes('nulab-tex-with-citations') or #div.content ~= 1
+      or div.content[1].t ~= 'Plain' then return end
+  local inlines = div.content[1].content
+  if #inlines == 0 or inlines[1].t ~= 'RawInline' then return end
+  local out = {}
+  for _, inline in ipairs(inlines) do
+    if inline.t == 'RawInline' then
+      out[#out + 1] = inline.text
+    elseif inline.t == 'Space' then
+      out[#out + 1] = ' '
+    else
+      out[#out + 1] = blocks_to_latex({pandoc.Plain({inline})})
+    end
+  end
+  return pandoc.RawBlock(inlines[1].format, table.concat(out))
+end
+
 -- Natural-width column letters, for a table whose source gave no widths.
 local NATURAL = {
   AlignLeft = 'l', AlignRight = 'r', AlignCenter = 'c', AlignDefault = 'l',
@@ -1107,6 +1127,7 @@ function DeferBarriers(doc)
 end
 
 return {
+  { Div = restore_cited_tex },
   { Meta = readMeta },
   { Div = SlideSource, RawBlock = SlideDropHtml },
   { Pandoc = NumberReferencesHeading },

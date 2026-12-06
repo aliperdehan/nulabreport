@@ -17,6 +17,18 @@ check an install is not stale.
 
 ---
 
+## v2.2.3 — 2026-12-07
+
+Pre-edit state: commit `4486dec`.
+
+- Pass Pandoc citations in `\chemicals`, `\prelabphysical` and `\prelabhazards`
+  captions through citeproc in document order, then put the rendered citations back in
+  the TeX calls. The surrounding caption stays TeX, including literal punctuation (D240).
+- The pinned pdfmd probe printed a literal citation before the change. The smoke fixture
+  checks shared numbering, reference entries and literal punctuation in the PDF.
+- The unchanged-output gate compared 61 fixture and example pages against main.
+  Extracted text and 100 dpi page rasters matched.
+
 ## v2.2.2a — 2026-12-07
 
 Pre-edit state: commit `a2c08a8`.

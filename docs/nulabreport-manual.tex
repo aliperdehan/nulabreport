@@ -910,13 +910,21 @@ Each defaults to \texttt{false}.
 \end{itemize}
 
 \begin{note}
-\textbf{Citations in the chemicals caption.} The caption is a \LaTeX{} macro
-argument, so pandoc's citation processor never sees a \texttt{[@key]} written
-inside it. Cite the source in the sentence that introduces the table --- ``the
-properties of the reagents used are summarised in Table~1
-\texttt{[@palleros2000]}'' --- which is better practice anyway. Ordinary
-markdown tables (below) do not have this restriction.
+\textbf{Citations in the chemicals caption.}\label{sec:chemical-captions}
+When building a PDF from Markdown with the pdfmd kit, write a bracketed citation
+such as \texttt{[@pubchem]} in the caption argument of a fenced
+\cs{chemicals} call. Pandoc numbers it alongside prose and ordinary table
+citations and adds its source to the references. The rest of the caption
+uses the usual \LaTeX{} syntax. The same applies to the one-line
+\cs{prelabphysical} and \cs{prelabhazards} calls
+(\S\ref{sec:prelab-compound-tables}).
 \end{note}
+
+\begin{code}
+```{=latex}
+\chemicals{water}{Physical properties of the chemicals used [@pubchem].}
+```
+\end{code}
 
 \subsection{Other tables}\label{sec:othertables}
 
@@ -1968,6 +1976,9 @@ library and the same \texttt{key[form]}/override syntax as \cs{chemicals}
 \end{code}
 
 \render[0.9]{prelab-tables}{The two narrower tables: physical properties, and flammability with hazards.}
+
+For a citation in either caption, use the bracketed syntax in
+\S\ref{sec:chemical-captions}.
 
 \cs{prelabphysical} prints Compound/MM/m.p./b.p./density/solubility;
 \cs{prelabhazards} prints Compound/Flammability/Hazards, with 0.548 of the
@@ -3659,9 +3670,11 @@ than \texttt{[H]}. See the note in \S\ref{sec:figures}.
 \textbf{The experiment number prints as N/A.} The front matter has no
 \texttt{experiment:} key, or you ran pandoc directly instead of through pdfmd.
 
-\textbf{Citations print as literal \texttt{[@key]}.} Citation processing did not
-run. pdfmd switches it on automatically; running pandoc by hand needs
-\texttt{-{}-citeproc}.
+\textbf{Citations print as literal \texttt{[@key]}.} For a compound table
+caption, check that the call is fenced in the report and the pdfmd kit is
+selected (\S\ref{sec:chemical-captions}). For prose and ordinary table
+captions, pdfmd switches citation processing on automatically. Running pandoc
+by hand needs \texttt{-{}-citeproc}.
 
 \textbf{A \LaTeX{} macro loses a letter in YAML.} Double-quoted YAML
 interprets \texttt{\textbackslash t} as a tab and
@@ -3728,9 +3741,7 @@ anything: do the test in the caller, outside the table, never in the row
 macro itself.
 
 \begin{note}
-\textbf{Known limitations.} A citation inside a \cs{chemicals\{...\}\{caption\}}
-caption is not processed (\S\ref{sec:chemicals}) --- cite in the sentence introducing the
-table instead.
+\textbf{Known limitations.}
 \texttt{sidetable}/\texttt{sidefigure} will not sit correctly if started in
 the last few lines of a page.
 For multicolumn tables that reach the width or row-height limit, see

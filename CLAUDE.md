@@ -130,8 +130,9 @@ Use the kit library, filter and bibliography. In a direct preamble use
 Check the actual inputs and diff any local copy against the shared file.
 Keep `\usepackage` in the preamble for direct loading. Pandoc's `-H` and
 metadata `header-includes` need an order test if changing how either
-injects TeX. For citations inside `\chemicals`, cite in the introductory
-sentence. The established PubChem convention is one combined source per
+injects TeX. In the pdfmd kit, bracketed Markdown citations work in fenced
+`\chemicals`, `\prelabphysical` and `\prelabhazards` captions.
+The established PubChem convention is one combined source per
 report, with per-compound entries retained as library provenance.
 
 ## Scratch builds and checks

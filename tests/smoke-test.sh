@@ -8,13 +8,15 @@
 #
 #      bash tests/smoke-test.sh            everything; the slow sections run side by side
 #      bash tests/smoke-test.sh --quick    skip the slow ones (parts mode, templates and
-#                                                 snippets, plot cache, biochemistry parity): about 8 minutes
+#                                                 snippets, plot cache, biochemistry parity and the two
+#                                                 focused multicolumn and caption checks): about 8 minutes
 #      bash tests/smoke-test.sh --serial   everything, one section after another
 #      bash tests/smoke-test.sh --force    run even if nothing changed (see below)
 #      bash tests/smoke-test.sh --table-spans  run only the merged-cell PDF and DOCX checks
 #      bash tests/smoke-test.sh --biochem-parity  run only the biochemistry PDF and DOCX check
 #      bash tests/smoke-test.sh --chemical-options  run only the compound-table options check
 #      bash tests/smoke-test.sh --multicols-tables  run only the oversized multicolumn table check
+#      bash tests/smoke-test.sh --caption-citations  run only the compound caption citation check
 #
 #  Exit status is 0 only if every check passes. --quick is for the edit loop; the full run is the
 #  one that must pass before anything is shown or pushed.
@@ -39,6 +41,7 @@ for arg in "$@"; do
     --biochem-parity) MODE=biochem-parity ;;
     --chemical-options) MODE=chemical-options ;;
     --multicols-tables) MODE=multicols-tables ;;
+    --caption-citations) MODE=caption-citations ;;
     -h|--help) sed -n '2,25p' "$0"; exit 0 ;;
     *) echo "unknown option: $arg (try --help)" >&2; exit 2 ;;
   esac
@@ -315,6 +318,76 @@ PYEOF
   done
 }
 
+section_caption_citations() {
+  echo "== compound caption citations =="
+  if [ "${#SPDFMD[@]}" -eq 0 ] || ! command -v lualatex >/dev/null || ! command -v pdftotext >/dev/null; then
+    echo "  skip (needs pdfmd, LuaLaTeX and Poppler)"
+    return
+  fi
+  local dir="$WORK/caption-citations"
+  mkdir "$dir" || { fail "could not stage the caption fixture"; return; }
+  if (
+    cd "$dir" || exit 1
+    cat > report.md <<'MDEOF' &&
+---
+title: Compound caption citations
+pdfmd-options: {kit: 'nulabreport:genchem'}
+---
+
+```{=latex}
+\chemicals{water}{% Neither } nor [@unread-comment] is part of the caption.
+  Caption only [@nist-webbook], with a literal [ and a@b, *tag* and x\_y.}
+```
+
+A source in prose [@pubchem].
+
+```{=latex}
+\prelabphysical{water[distilled]}
+  {\label{tbl:physical}Physical caption [@chemicalbook].}
+\prelabhazards{water}{Hazards caption [@fisher-sds].}
+\chemicals{water}{Literal [ and a@b, *tag* and x\_y.}
+```
+
+| Sample | Value |
+|--------|-------|
+| Water  | 100   |
+
+Table: Pipe table [@chemicalbook].
+
+# References
+MDEOF
+    sed '/^A source in prose/,$d' report.md > caption-only.md &&
+    "${SPDFMD[@]}" --no-cache --stop-at tex -e lualatex caption-only.md -o caption-only.tex &&
+    "${SPDFMD[@]}" --no-cache --no-stamp --no-backup --no-attach-source -e lualatex report.md &&
+    pdftotext -layout report.pdf report.txt &&
+    python3 - <<'PYEOF'
+from pathlib import Path
+import re
+
+tex = Path("caption-only.tex").read_text()
+assert r"Caption only\textsuperscript" in tex
+assert r"\citeproc{ref-nist-webbook}{1}" in tex
+assert r"\CSLRightInline{National Institute of Standards" in tex
+assert "[@unread-comment]" in tex
+assert "[@nist-webbook]" not in tex
+
+text = " ".join(Path("report.txt").read_text().split())
+for caption, number in (("Caption only", 1), ("source in prose", 2),
+                        ("Physical caption", 3), ("Hazards caption", 4), ("Pipe table", 3)):
+    assert re.search(re.escape(caption) + rf"\s*\[{number}\]", text), (caption, number)
+assert text.count("[ and a@b, *tag* and x_y") == 2
+for entry in ("1. National Institute of Standards and Technology", "2. National Center for Biotechnology Information",
+              "3. ChemicalBook", "4. Fisher Scientific"):
+    assert entry in text, entry
+PYEOF
+  ) > "$dir/build.log" 2>&1; then
+    pass "compound captions share numbering and references with prose and pipe tables"
+  else
+    fail "compound caption citations in the pdfmd build"
+    tail -30 "$dir/build.log"
+  fi
+}
+
 section_biochem_parity() {
   echo "== biochemistry PDF and DOCX parity =="
   if [ "${#SPDFMD[@]}" -eq 0 ] || ! command -v lualatex >/dev/null || ! command -v pdftotext >/dev/null; then
@@ -435,11 +508,13 @@ case "$MODE" in
   biochem-parity) section_biochem_parity; exit "$FAILED" ;;
   chemical-options) section_chemical_options; exit "$FAILED" ;;
   multicols-tables) section_multicols_tables; exit "$FAILED" ;;
+  caption-citations) section_caption_citations; exit "$FAILED" ;;
 esac
 section_table_spans
 if [ "$MODE" != quick ]; then
   section_biochem_parity
   section_multicols_tables
+  section_caption_citations
 fi
 section_chemical_options
 

@@ -1,0 +1,3 @@
+# Kit-level metadata so pdfmd can resolve the pre-citeproc filter beside it.
+pdfmd-options:
+  lua-filter-before-citeproc+: nulabreport-citations.lua
