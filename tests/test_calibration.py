@@ -53,7 +53,7 @@ class Calibration(unittest.TestCase):
         recorder = folder / "report.fls"
         self.assertEqual(recorded_styles(recorder, "nulabreport.sty"),
                          {ROOT / "package" / "nulabreport.sty"})
-        self.assertEqual(recorded_styles(recorder, "irspec.sty"), {irspec})
+        self.assertEqual(recorded_styles(recorder, "irspec.sty"), {Path(irspec).resolve()})
         pdf = folder / "report.pdf"
         output = subprocess.check_output(["pdftotext", "-layout", str(pdf), "-"], text=True)
         return log, pdf, output

@@ -17,6 +17,14 @@ check an install is not stale.
 
 ---
 
+## v2.2.0c — 2026-12-06
+
+Pre-edit state: commit `1bd350c`.
+
+- Compare resolved paths in the calibration test. On macOS the temporary folder is a symlink
+  (`/var` points to `/private/var`), TeX records the real path, and the older-style case failed
+  although the right file was loaded. No shipped file changed.
+
 ## v2.2.0b — 2026-12-06
 
 Pre-edit state: commit `32319a2`.
