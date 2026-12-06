@@ -60,14 +60,6 @@ Audited against the v2.2 tree on 2026-12-06. For working rules see
   `python3 -m unittest discover -s tests -p 'test_office_lua.py'`; the tests that import irspec
   also need `PYTHONPATH=<irspec>/src`.
 
-## Work owned by irspec
-
-- **UV-Vis coverage.** irspec already checks real `.vspd` conversion, peak
-  extraction and `.vqud` quantitation. Add coverage for a transmittance
-  spectrum, a multi-spectrum file and quantitation from another instrument
-  when suitable fixtures are available. Check a UV-Vis stack or overlay
-  with an `xmin` or `xmax` set on one panel as well as the single-axis path.
-
 ## Decisions
 
 - **CHEM212L `form` or `titlepage`.** Ask the instructor which to standardise

@@ -17,6 +17,12 @@ check an install is not stale.
 
 ---
 
+## v2.2.1b — 2026-12-06
+
+Pre-edit state: commit `968a2b1`.
+
+- Move the UV-Vis coverage limitation from the to-do list to the irspec handoff (D239).
+
 ## v2.2.1a — 2026-12-06
 
 Pre-edit state: commit `fd37bb0`.
