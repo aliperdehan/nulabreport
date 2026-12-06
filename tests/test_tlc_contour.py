@@ -7,7 +7,9 @@ import unittest
 
 import numpy as np
 
-from irspec import tlc_contour as tlc
+from irspec_import import import_irspec
+
+tlc = import_irspec("tlc_contour")
 
 
 def noise(h, w, seed=0):

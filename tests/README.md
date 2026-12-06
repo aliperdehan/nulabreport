@@ -56,8 +56,19 @@ geometry tabularx longtable xcolor hyperref`, installable with
 ## Python packages
 
 These packages are for checking output. The spectroscopy and image lanes need
-irspec available to the test Python. Use an installed irspec, or set
-`IRSPEC_SRC` to the `src/` directory of a local irspec checkout.
+irspec available to the test Python. From the repository root, run the unit
+tests with the selected irspec checkout on the Python import path:
+
+```sh
+PYTHONPATH=<irspec>/src python3 -m unittest discover -s tests -p 'test_*.py'
+```
+
+Replace `<irspec>` with the checkout directory. For the 2026-12-06 fix run,
+use `irspec-frozen-20261206` beside `nul204-20261206` in the original system
+temporary directory. An installed irspec also works when it is the selected
+copy. Modules that import irspec skip if Python cannot find it. The
+calibration tests exercise `irspec.sty` through TeX. For smoke tests,
+`IRSPEC_SRC` can also name the selected `src/` directory.
 
 | pip package | used for |
 |---|---|

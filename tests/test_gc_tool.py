@@ -4,7 +4,9 @@ from pathlib import Path
 
 import numpy as np
 
-from irspec import gc_tool as gc
+from irspec_import import import_irspec
+
+gc = import_irspec("gc_tool")
 
 
 class MissingSamplesTests(unittest.TestCase):

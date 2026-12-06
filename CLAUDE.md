@@ -192,8 +192,16 @@ in total. `--quick` omits those three sections (about eight minutes measured
 for the rest). Run the full suite for a package change before handing it over,
 unless a current run sets a narrower gate. Run it as a background job you
 can monitor. Bash reads the harness as it runs, so leave it alone until
-that run finishes. Use `python3 -m unittest discover -s tests -p 'test_NAME.py'`
-with the actual module filename for a focused Python check.
+that run finishes. Run the Python unit tests from the repository root:
+
+```sh
+PYTHONPATH=<irspec>/src python3 -m unittest discover -s tests -p 'test_*.py'
+```
+
+Use the selected irspec checkout for `<irspec>`. For the 2026-12-06 fix run,
+it is `irspec-frozen-20261206` beside `nul204-20261206` in the original system
+temporary directory. Use the actual module filename in place of `test_*.py`
+for a focused Python check. See [the test guide](tests/README.md) for dependencies.
 
 The harness checks three engines, physical landscape, pagination, the
 footer badge (0.430 in wide, 0.490 in from the bottom, the same as the header) and feature cases.

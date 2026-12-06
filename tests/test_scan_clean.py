@@ -9,7 +9,9 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 
-from irspec import scan_clean as sc
+from irspec_import import import_irspec
+
+sc = import_irspec("scan_clean")
 
 
 def run(path_in, out_jpg, **kw):

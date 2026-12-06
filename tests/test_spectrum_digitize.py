@@ -11,7 +11,9 @@ from pathlib import Path
 import numpy as np
 from PIL import Image, ImageDraw
 
-from irspec import spectrum_digitize as sd
+from irspec_import import import_irspec
+
+sd = import_irspec("spectrum_digitize")
 
 
 class CalibrationTests(unittest.TestCase):

@@ -17,6 +17,14 @@ check an install is not stale.
 
 ---
 
+## v2.2.0g — 2026-12-06
+
+Pre-edit state: commit `79578e6`.
+
+- Skip the gas chromatography, scan, spectrum and TLC test modules when Python cannot find
+  irspec. Each reports the discovery command with `PYTHONPATH`. The four modules skip
+  without irspec and pass all 23 tests with the frozen checkout. Calibration uses TeX.
+
 ## v2.2.0f — 2026-12-06
 
 Pre-edit state: commit `9c1ae36`.
