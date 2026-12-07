@@ -17,6 +17,11 @@ check an install is not stale.
 
 ---
 
+## v2.2.5b — 2026-12-07
+
+Pre-edit state: commit `72f80dc`. Match the pinned pdfmd's diagnostic, which names
+`irspec.sty` in an unmet-pin warning. Confirmed the wording with a build probe.
+
 ## v2.2.5a — 2026-12-07
 
 Pre-edit state: commit `cb8dbc4`. Document kit dependency selection, root and mode

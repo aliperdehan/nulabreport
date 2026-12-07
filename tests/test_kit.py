@@ -126,7 +126,7 @@ class Kit(unittest.TestCase):
         manifest.write_text(source.replace("  genchem:\n", f"  genchem:\n    irspec: {absent}\n", 1),
                             encoding="utf-8")
         warning = self.build_pdf(manifest, "mode-pin.pdf")
-        self.assertRegex(warning, rf"{diagnostic}: irspec has no copy matching '{re.escape(absent)}'")
+        self.assertIn(f"{diagnostic}: irspec.sty has no copy matching '{absent}'", warning)
         self.assertTrue((self.folder / "mode-pin.pdf").is_file())
 
     def test_local_style_and_filter_shadow_notes_can_be_muted(self):
