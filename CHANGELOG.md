@@ -17,6 +17,11 @@ check an install is not stale.
 
 ---
 
+## v2.2.5d — 2026-12-07
+
+Pre-edit state: commit `95a14cf`. Rebuild the manual PDF for v2.2.5 (kit dependencies,
+pins, the shadow diagnostic and the display calculation default). Only the PDF changes.
+
 ## v2.2.5c — 2026-12-07
 
 Pre-edit state: commit `092864c`. Let the kit tests copy the package when a local-only
