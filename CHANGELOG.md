@@ -17,6 +17,13 @@ check an install is not stale.
 
 ---
 
+## v2.2.4a — 2026-12-07
+
+Pre-edit state: commit `4bc8188`. Add a kit test for D244's root pin and mode override.
+The probe rejected both keys before `irspec` was declared and listed both afterwards.
+The test builds with a satisfied root pin and checks that an unavailable mode pin warns
+and still produces a PDF.
+
 ## v2.2.4 — 2026-12-07
 
 Pre-edit state: commit `e8dd219`. Declare `irspec` as a TeX dependency of the PDF kit

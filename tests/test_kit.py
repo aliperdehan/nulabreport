@@ -47,6 +47,14 @@ class Kit(unittest.TestCase):
             self.skipTest("needs irspec.sty in TeX's search path")
         return Path(lookup.stdout.strip())
 
+    def style_stamp(self, path):
+        declaration = re.search(
+            r"\\ProvidesPackage\s*\{[^}]+\}\s*\[(\d{4}/\d{2}/\d{2})\s+v?(\d+(?:\.\d+)+)",
+            path.read_text(encoding="utf-8"),
+        )
+        self.assertIsNotNone(declaration, f"{path.name} has no dated version")
+        return declaration.groups()
+
     def copy_kit(self):
         destination = self.folder / "kit"
         shutil.copytree(PACKAGE, destination)
@@ -78,3 +86,21 @@ class Kit(unittest.TestCase):
                 for pdf in ("baseline.pdf", "resolved.pdf")
             ]
             self.assertTrue(original == resolved, f"{command[0]} output changed")
+
+    def test_mode_pin_overrides_a_satisfied_root_pin(self):
+        _, installed = self.style_stamp(self.require_pdf_tools())
+        manifest = self.copy_kit()
+        source = manifest.read_text(encoding="utf-8").replace(
+            "dependencies: [irspec]\n", f"dependencies: [irspec]\nirspec: {installed}\n", 1,
+        )
+        manifest.write_text(source, encoding="utf-8")
+        diagnostic = "kit-dependency-pin-missing"
+        self.assertNotIn(diagnostic, self.build_pdf(manifest, "root-pin.pdf"))
+        self.assertTrue((self.folder / "root-pin.pdf").is_file())
+
+        absent = "999.999.999"
+        manifest.write_text(source.replace("  genchem:\n", f"  genchem:\n    irspec: {absent}\n", 1),
+                            encoding="utf-8")
+        warning = self.build_pdf(manifest, "mode-pin.pdf")
+        self.assertRegex(warning, rf"{diagnostic}: irspec has no copy matching '{re.escape(absent)}'")
+        self.assertTrue((self.folder / "mode-pin.pdf").is_file())
