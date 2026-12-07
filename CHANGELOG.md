@@ -17,6 +17,14 @@ check an install is not stale.
 
 ---
 
+## v2.2.3d — 2026-12-07
+
+Pre-edit state: commit `16638c5`. Rebuild the manual PDF with the CHEM341L starter text and tidy docs/TODO.md after the
+author's answers (decisions D243 and D244): delete the CRC Handbook item (the package already holds the
+same text) and the CHEM212L `form` or `titlepage` question (settled: title page for CHEM212L, form for
+CHEM220L, both already how the kit's modes are set), and record the settled irspec pin syntax and the
+shadowing diagnostic, both built in pdfmd first. Docs only; no package file changed.
+
 ## v2.2.3c — 2026-12-07
 
 Pre-edit state: commit `a72491f`. Add a CHEM341L Markdown starter and a small example

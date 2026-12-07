@@ -26,25 +26,16 @@ Audited against the v2.2 tree on 2026-12-06. For working rules see
   and kit checks. Test the order of the `xcolor` loads here too: the pinned
   pdfmd LuaLaTeX fixture builds, and the package still requests `[table]`
   outside slides, which can clash with a template that loads it first.
-- **Report-local copies of shared files.** In pdfmd 3.34.538, a report with a
-  hand-loaded preamble can use local `nulabreport.sty`, `irspec.sty` and
-  `nulabreport.lua` without a shadowing diagnostic. The LaTeX recorder
-  identifies the styles, and `pdfmd --verbose` identifies the Lua filter.
-  Decide in pdfmd whether to extend the kit's `kit-resource-hidden` diagnostic
-  to these resolved inputs so it can name both the local and installed paths.
-- **irspec dependency resolution (D219, D221, D222).** Packed archives
-  already carry `irspec.sty`. The planned pdfmd integration compares the
-  bundled, supplied and installed copies by package date/version, preferring
-  the installed copy on a tie. Support kit and course pins and fetch from
-  GitHub only on explicit update. Cover the Python tools in the same workflow.
-- **CRC Handbook source.** The extracted text belongs under
-  `package/library/pubchem/crc/`. Restore the local Handbook PDF link only
-  when the source is available. Both files stay out of git.
-
+- **Report-local copies of shared files (D244).** Decided: pdfmd emits one mutable diagnostic when a
+  report-local `nulabreport.sty`, `irspec.sty` or Lua filter shadows the installed copy, naming both paths
+  and versions where known. Built in pdfmd (run dr54); nothing to do here until it lands.
+- **irspec dependency resolution (D219, D221, D244).** Packed archives already carry `irspec.sty`. Decided:
+  `irspec: VERSION` in the kit root pins the version for every mode, and the same key inside a mode
+  (`modes: genchem: irspec: VERSION`) overrides it for that mode. The newest copy among bundled, given
+  path and `kpsewhich` wins, the installed copy wins a tie, and GitHub is asked only on an explicit
+  update. pdfmd side first (run dr54), then the kit and manual here (run n208).
 ## Decisions
 
-- **CHEM212L `form` or `titlepage`.** Ask the instructor which to standardise
-  on for the course. The Word-style form is the default.
 - **CHEM220L layout.** Revisit the `qca` design when graded output is available.
 
 ## Coursework kept as historical evidence
