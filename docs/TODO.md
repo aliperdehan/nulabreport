@@ -26,9 +26,6 @@ Audited against the v2.2 tree on 2026-12-06. For working rules see
   and kit checks. Test the order of the `xcolor` loads here too: the pinned
   pdfmd LuaLaTeX fixture builds, and the package still requests `[table]`
   outside slides, which can clash with a template that loads it first.
-- **Report-local copies of shared files (D244).** Decided: pdfmd emits one mutable diagnostic when a
-  report-local `nulabreport.sty`, `irspec.sty` or Lua filter shadows the installed copy, naming both paths
-  and versions where known. Built in pdfmd (run dr54); nothing to do here until it lands.
 - **irspec dependency resolution (D219, D221, D244).** Packed archives already carry `irspec.sty`. Decided:
   `irspec: VERSION` in the kit root pins the version for every mode, and the same key inside a mode
   (`modes: genchem: irspec: VERSION`) overrides it for that mode. The newest copy among bundled, given

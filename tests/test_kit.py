@@ -9,6 +9,9 @@ import unittest
 
 
 PACKAGE = Path(__file__).resolve().parents[1] / "package"
+STYLE_STAMP = re.compile(
+    r"(\\ProvidesPackage\s*\{[^}]+\}\s*\[)(\d{4}/\d{2}/\d{2})\s+v?(\d+(?:\.\d+)+)"
+)
 REPORT = """---
 title: Kit behaviour
 author: Example Student
@@ -41,6 +44,9 @@ class Kit(unittest.TestCase):
         for tool in ("lualatex", *tools):
             if not shutil.which(tool):
                 self.skipTest(f"needs {tool} to check the kit PDF")
+        return self.installed_irspec()
+
+    def installed_irspec(self):
         lookup = subprocess.run(["kpsewhich", "irspec.sty"], cwd=self.folder,
                                 capture_output=True, text=True, check=False)
         if lookup.returncode or not lookup.stdout.strip():
@@ -48,12 +54,30 @@ class Kit(unittest.TestCase):
         return Path(lookup.stdout.strip())
 
     def style_stamp(self, path):
-        declaration = re.search(
-            r"\\ProvidesPackage\s*\{[^}]+\}\s*\[(\d{4}/\d{2}/\d{2})\s+v?(\d+(?:\.\d+)+)",
-            path.read_text(encoding="utf-8"),
-        )
+        declaration = STYLE_STAMP.search(path.read_text(encoding="utf-8"))
         self.assertIsNotNone(declaration, f"{path.name} has no dated version")
-        return declaration.groups()
+        return declaration.group(2, 3)
+
+    def check_shadow(self, shared, *, style=False):
+        local = self.folder / shared.name
+        content = shared.read_text(encoding="utf-8")
+        if style:
+            date, version = self.style_stamp(shared)
+            # A dependency only shadows the installed style when pdfmd selects it.
+            content = STYLE_STAMP.sub(r"\g<1>2099/12/31 v99.0.0", content, count=1)
+        local.write_text(content, encoding="utf-8")
+
+        args = ("--doctor", "report.md", "--kit", str(PACKAGE / "nulabreport.kit"),
+                "--path-style", "full")
+        diagnostic = "kit-resource-hidden"
+        notes = [line for line in self.pdfmd(*args).splitlines()
+                 if line.startswith(f"NOTE  {diagnostic}:") and str(local) in line]
+        self.assertEqual(len(notes), 1, notes)
+        self.assertIn(str(shared), notes[0])
+        if style:
+            self.assertIn(f"{local} (2099/12/31 v99.0.0)", notes[0])
+            self.assertIn(f"{shared} ({date} v{version})", notes[0])
+        self.assertNotIn(diagnostic, self.pdfmd(*args, "--mute", diagnostic))
 
     def copy_kit(self):
         destination = self.folder / "kit"
@@ -104,3 +128,11 @@ class Kit(unittest.TestCase):
         warning = self.build_pdf(manifest, "mode-pin.pdf")
         self.assertRegex(warning, rf"{diagnostic}: irspec has no copy matching '{re.escape(absent)}'")
         self.assertTrue((self.folder / "mode-pin.pdf").is_file())
+
+    def test_local_style_and_filter_shadow_notes_can_be_muted(self):
+        for shared in (PACKAGE / "nulabreport.sty", PACKAGE / "metadata" / "nulabreport.lua"):
+            with self.subTest(name=shared.name):
+                self.check_shadow(shared, style=shared.suffix == ".sty")
+
+    def test_selected_local_irspec_shadow_note_can_be_muted(self):
+        self.check_shadow(self.installed_irspec(), style=True)

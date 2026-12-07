@@ -17,6 +17,13 @@ check an install is not stale.
 
 ---
 
+## v2.2.4b — 2026-12-07
+
+Pre-edit state: commit `f9f330d`. Cover pdfmd's D244 kit shadow diagnostics and
+`--mute kit-resource-hidden` in the kit tests. The baseline already diagnosed local copies
+of the house style and Lua filter. The irspec check gives the local copy a newer date so
+the resolver selects it. Remove the completed diagnostic from the to-do list.
+
 ## v2.2.4a — 2026-12-07
 
 Pre-edit state: commit `4bc8188`. Add a kit test for D244's root pin and mode override.
