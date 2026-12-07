@@ -17,6 +17,13 @@ check an install is not stale.
 
 ---
 
+## v2.2.5 — 2026-12-07
+
+Pre-edit state: commit `0c2f239`. Set the pdfmd calculation typesetting default to
+`display` in every kit mode, including slides (D247). The calculation fixture used to
+print a plain line and now generates a displayed formula with the same result. The test
+checks all seven modes, the plain pdfmd default and a report's explicit override.
+
 ## v2.2.4b — 2026-12-07
 
 Pre-edit state: commit `f9f330d`. Cover pdfmd's D244 kit shadow diagnostics and

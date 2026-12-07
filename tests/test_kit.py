@@ -136,3 +136,29 @@ class Kit(unittest.TestCase):
 
     def test_selected_local_irspec_shadow_note_can_be_muted(self):
         self.check_shadow(self.installed_irspec(), style=True)
+
+    def test_calc_display_in_every_mode_and_report_override(self):
+        source = PACKAGE.parent / "tests" / "kit-calculation.md"
+        report = self.folder / "report.md"
+        shutil.copyfile(source, report)
+        output = self.folder / "report.tex"
+        plain = "Total mass: m = 5 * 2 = 10.00~g"
+        display = r"\[\text{Total mass: } m = 5\cdot 2 = 10.00 \text{ g}\]"
+
+        def convert(*args):
+            self.pdfmd(*args, "--no-cache", "--no-backup",
+                       "--stop-at", "tex", "report.md", "-o", output.name)
+            return output.read_text(encoding="utf-8")
+
+        self.assertIn(plain.replace("~", " "), convert())
+        for mode in ("genchem", "qca", "orgchem", "biochem", "phys", "prelab", "pres"):
+            with self.subTest(mode=mode):
+                self.assertIn(display, convert("--kit", f"nulabreport:{mode}"))
+
+        report.write_text(
+            source.read_text(encoding="utf-8").replace(
+                "studentid: TEST-ID\n", "studentid: TEST-ID\npdfmd-options: {calc: {typeset: false}}\n", 1,
+            ),
+            encoding="utf-8",
+        )
+        self.assertIn(plain, convert("--kit", "nulabreport:genchem"))
