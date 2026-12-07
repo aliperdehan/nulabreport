@@ -81,7 +81,7 @@ class Kit(unittest.TestCase):
 
     def copy_kit(self):
         destination = self.folder / "kit"
-        shutil.copytree(PACKAGE, destination)
+        shutil.copytree(PACKAGE, destination, ignore_dangling_symlinks=True)
         return destination / "nulabreport.kit"
 
     def build_pdf(self, kit, output):

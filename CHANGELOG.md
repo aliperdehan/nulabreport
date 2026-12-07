@@ -17,6 +17,14 @@ check an install is not stale.
 
 ---
 
+## v2.2.5c — 2026-12-07
+
+Pre-edit state: commit `092864c`. Let the kit tests copy the package when a local-only
+handbook symlink points at a missing file. The two new dependency tests failed with a
+copy error in a checkout whose ignored CRC handbook link was dangling; a clean clone and
+CI have no such link, so only the live checkout was affected. The copy now skips dangling
+links. No package or kit change.
+
 ## v2.2.5b — 2026-12-07
 
 Pre-edit state: commit `72f80dc`. Match the pinned pdfmd's diagnostic, which names
