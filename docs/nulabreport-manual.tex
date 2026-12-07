@@ -48,7 +48,7 @@
 
 \title{\textbf{\color{numaroon}nulabreport}\\[2pt]
   \large NU chemistry lab-report house style for pandoc + \LaTeX}
-\author{Version 2.2.3 --- 7 December 2026}
+\author{Version 2.2.5 --- 7 December 2026}
 \date{}
 
 \begin{document}
@@ -197,7 +197,7 @@ Check the reported folder and rerun the installer with the intended
 \TeX{} Live on your path. \TeX{} searches that tree directly, without
 \texttt{mktexlsr} or \texttt{texhash}.
 
-\subsection{Finding the irspec style}
+\subsection{Finding the irspec style}\label{sec:irspec-style}
 
 Both direct \LaTeX{} and pdfmd reports request an \texttt{irspec.sty} dated
 2026/12/04 or later. Run \texttt{irspec tex link} to expose it in
@@ -208,12 +208,8 @@ Packed archives carry a copy in
 \texttt{package/irspec/\allowbreak{}irspec.sty}. \texttt{PACKED.txt}
 records its version.
 
-The planned pdfmd dependency workflow covers the style and the Python tools.
-It will compare bundled, supplied and installed copies by package date and
-version. The newest copy wins, and the copy \TeX{} already finds wins ties.
-Users will be able to pin the dependency in the kit or course settings.
-Retrieving a newer copy from GitHub will require an explicit update.
-CTAN distribution is planned.
+For pdfmd kit builds, see \S\ref{sec:kit-settings} for dependency selection
+and version pins. Direct \LaTeX{} builds use the TeX search path.
 
 Rebuild v1 reports from the Git tag \texttt{v1-final}. See
 \texttt{docs/v2-design.md} to migrate a copy to the v2 kit.
@@ -459,6 +455,43 @@ source, copy the starter in \S\ref{sec:templates}.
 That is the entire per-course configuration. \texttt{metadata.yaml} normally
 needs no editing at all. (Fonts, the heading style and the other things people
 tend to change are collected in \S\ref{sec:settings}.)
+
+\subsection{Kit dependencies and calculation defaults}\label{sec:kit-settings}
+
+The kit declares \texttt{dependencies: [irspec]} for pdfmd 3.34.603 and later.
+pdfmd considers local copies of \texttt{irspec.sty}, including copies supplied
+by the kit, on the TeX search path and in the installation
+(\S\ref{sec:irspec-style}). It compares package dates first and numeric
+versions second. The installed copy wins a tie. The lookup uses local files.
+
+The kit ships unpinned. To choose a version, uncomment and adapt an
+\texttt{irspec} key in the corresponding part of \texttt{nulabreport.kit}.
+A root pin applies to all modes and a pin within a mode overrides it.
+
+\begin{code}
+dependencies: [irspec]
+# irspec: 0.6.5
+modes:
+  genchem:
+    # irspec: 0.6.4
+    options: [genchem]
+\end{code}
+
+If no copy matches the requested version, pdfmd warns with
+\texttt{kit-dependency-pin-missing} and uses the best available copy.
+Run \texttt{pdfmd -{}-kits nulabreport} to see the dependency and any pins.
+
+Run \texttt{pdfmd -{}-doctor report.md} or build with \texttt{-{}-verbose}.
+The \texttt{kit-resource-hidden} note reports when a local
+\texttt{nulabreport.sty}, \texttt{irspec.sty} or \texttt{nulabreport.lua}
+takes precedence. It names both paths and gives package versions where
+available. For \texttt{irspec.sty} the note appears if the resolver selects
+the local copy. Use \texttt{-{}-mute kit-resource-hidden} to silence it.
+
+All kit modes set \texttt{calc.typeset} to \texttt{display}. A result line
+in a \texttt{::: calc} block is set as a displayed equation in PDF output.
+Set \texttt{pdfmd-options: \{calc: \{typeset: false\}\}} in a report's front
+matter to use plain text, or choose \texttt{inline} for inline maths.
 
 \subsection{A new report folder}\label{sec:newfolder}
 

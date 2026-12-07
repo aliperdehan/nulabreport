@@ -17,6 +17,15 @@ check an install is not stale.
 
 ---
 
+## v2.2.5a — 2026-12-07
+
+Pre-edit state: commit `cb8dbc4`. Document kit dependency selection, root and mode
+pins, local shadow diagnostics and the calculation default in the manual. Update the
+README and remove the completed TeX dependency resolver item from the to-do list.
+Built the 78-page manual in scratch. With pdfmd 3.34.603, 15 existing inputs generated
+identical TeX apart from kit-version comments. Report PDF comparisons remain unverified
+because the specified frozen irspec tree was unavailable.
+
 ## v2.2.5 — 2026-12-07
 
 Pre-edit state: commit `0c2f239`. Set the pdfmd calculation typesetting default to

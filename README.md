@@ -41,9 +41,10 @@ the STIX Two and JetBrains Mono fonts.
 
 The house style requests `irspec.sty` dated 2026/12/04 or later. Install irspec
 and run `irspec tex link`, then check the active copy with
-`irspec tex link --status` or `kpsewhich irspec.sty`. This applies to both the
-pdfmd kit and direct LaTeX builds. The kit dependency fetch is planned for
-pdfmd's kit installer. CTAN distribution is planned after that.
+`irspec tex link --status` or `kpsewhich irspec.sty`. Direct LaTeX uses the
+TeX search path. With pdfmd 3.34.603 and later, the kit declares
+`dependencies: [irspec]` and pdfmd selects among available local copies.
+The kit ships unpinned. See the manual for the kit-wide and per-mode pin syntax.
 
 Rebuild v1 reports with the Git tag `v1-final`. See
 [Converting an old report](docs/v2-design.md#converting-an-old-report) to
@@ -112,6 +113,10 @@ The format-2 kit supplies the shared bibliography, citation styles and logos thr
 its resource folders. Its `latex-keys:` and `picture-cache:` blocks also apply when a
 report's preamble loads the package directly. Run `pdfmd --kits nulabreport` to inspect the kit. The v2 layout
 was verified with pdfmd 3.34.483. Use the v1 checkout to rebuild existing v1 reports.
+
+All kit modes default to `calc.typeset: display` for calculations. A report
+can override the default in its `pdfmd-options.calc` mapping. Use
+`pdfmd --doctor report.md` to see local copies that shadow kit files.
 
 **PHYS161.** Start with `bash templates/new-report.sh PHYS161 ./projectile` and build `report.md` through the
 `nulabreport:phys` kit. The default `look: latex` uses Latin Modern and article headings. `look: word` uses

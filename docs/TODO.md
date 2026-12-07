@@ -26,11 +26,7 @@ Audited against the v2.2 tree on 2026-12-06. For working rules see
   and kit checks. Test the order of the `xcolor` loads here too: the pinned
   pdfmd LuaLaTeX fixture builds, and the package still requests `[table]`
   outside slides, which can clash with a template that loads it first.
-- **irspec dependency resolution (D219, D221, D244).** Packed archives already carry `irspec.sty`. Decided:
-  `irspec: VERSION` in the kit root pins the version for every mode, and the same key inside a mode
-  (`modes: genchem: irspec: VERSION`) overrides it for that mode. The newest copy among bundled, given
-  path and `kpsewhich` wins, the installed copy wins a tie, and GitHub is asked only on an explicit
-  update. pdfmd side first (run dr54), then the kit and manual here (run n208).
+
 ## Decisions
 
 - **CHEM220L layout.** Revisit the `qca` design when graded output is available.
