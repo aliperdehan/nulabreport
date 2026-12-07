@@ -21,7 +21,7 @@ preamble, filter and a working PDF engine by itself. Use `pdfmd`, never a bare
 | `package/metadata/` | report defaults, citation styles and Lua filter |
 | `package/assets/`, `package/office/` | logos and Office output templates |
 | `templates/preamble.tex` | the report preamble template |
-| `templates/` | a blank report skeleton per course (CHEM101L, CHEM212L, CHEM220L, PHYS161), `new-report.sh`, and paste-ready `snippets/` |
+| `templates/` | report starters (CHEM101L, CHEM212L, CHEM220L, CHEM341L, PHYS161), `new-report.sh`, and paste-ready `snippets/` |
 | `examples/` | one built demo per feature, with sources in `examples/tex/` |
 | `tests/` | Smoke tests, fixtures and sandbox setup |
 | `vendor/` | Bundled STIX Two fonts and chemfig |
@@ -83,6 +83,12 @@ the course settings. Otherwise the script writes both course YAML files under
 `.pdfmd/` in the destination. The kit supplies the preamble and shared files.
 For a single-file CHEM212L or CHEM220L report, copy `report.md` and the course's
 `.pdfmd/` settings, or place `report.md` below a course with those settings.
+
+**CHEM341L.** Copy both files from [the biochemistry starter](templates/CHEM341L/)
+into a new report folder. Replace the example front matter, prose and bibliography
+with your own. The Markdown selects the `nulabreport:biochem` kit and includes
+section hints, a calculation, a captioned table and a citation. From the report
+folder, run `pdfmd report.md` for PDF or `pdfmd report.md -o report.docx` for Word.
 
 ## Render a report
 

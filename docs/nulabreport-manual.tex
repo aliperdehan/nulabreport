@@ -84,8 +84,8 @@ not pandoc variables, and nothing turns them into the
 \cs{renewcommand}s the title block reads except \texttt{pdfmd} itself (a
 bare \texttt{pandoc} call silently drops them all to their defaults, which
 reads as a build defect --- a missing Performance Date line --- when it is
-really this gap). \texttt{templates/} (\S\ref{sec:templates}) ships a ready-made pure \LaTeX{}
-report per course for anyone who would rather write directly against
+really this gap). \texttt{templates/} (\S\ref{sec:templates}) ships pure \LaTeX{}
+reports for CHEM101L, CHEM212L and CHEM220L for anyone who would rather write directly against
 \texttt{nulabreport.sty} in an editor like VS Code, with no pandoc or
 \texttt{pdfmd} involved at all --- there, the same fields are set with an
 ordinary \cs{renewcommand} in the document itself, right where you'd expect.
@@ -453,6 +453,8 @@ pdfmd-options:
   kit: nulabreport:biochem
 \end{code}
 A \texttt{subtitle:} is printed under the underlined title, not underlined. A missing ID is a package warning.
+For a CHEM341L Markdown report that builds as PDF and Word from the same
+source, copy the starter in \S\ref{sec:templates}.
 
 That is the entire per-course configuration. \texttt{metadata.yaml} normally
 needs no editing at all. (Fonts, the heading style and the other things people
@@ -472,8 +474,7 @@ layout.
 
 \subsection{Starting from a template}\label{sec:templates}
 
-\texttt{templates/} holds a blank skeleton for each course with a real report on
-file (CHEM101L, CHEM212L, CHEM220L), in that course's own convention: standard
+The CHEM101L, CHEM212L and CHEM220L templates follow each course's own convention: standard
 section order, its \cs{labsetup} lines, placeholder prose in brackets. Each is
 offered twice, and you pick the workflow:
 
@@ -506,15 +507,25 @@ Build with \texttt{pdfmd report.md} from the report folder. The
 \texttt{PHYS161} starter creates a single report. Pass only the course
 and destination for that starter.
 
+\textbf{CHEM341L.} Copy \texttt{report.md} and \texttt{references.bib} from
+\texttt{templates/CHEM341L/} into a new folder. The Markdown selects
+\texttt{nulabreport:biochem} in its front matter. Use the section comments to
+guide your writing and adapt the headings to the form for your experiment.
+Replace the example front matter, prose and bibliography. The example results
+reuse values from the hidden calculation block and include a captioned table.
+Use \texttt{pdfmd} 3.34.581 or later for Word. Run these commands from the new
+report folder.
+\begin{code}
+pdfmd report.md
+pdfmd report.md -o report.docx
+\end{code}
+
 \textbf{Snippets.} \texttt{templates/snippets/} holds paste-ready markdown for the
 constructs a report needs most (the Chemicals table, equations and reactions, tables,
 figures, a scheme kept in its own file, every IR macro, chromatograms, the titration
 curve, the normal curve of a set of results with its confidence interval, a moved
 block, citations, a landscape page, TLC plates, a structure beside its text), each with a comment saying what to
 replace; \texttt{check.sh} there builds all of them, and the smoke test runs it.
-
-There is no CHEM341L template: the course issues a different form per report and
-no real report exists yet to draw one from.
 
 \begin{note}
 \textbf{Course settings.}
@@ -538,10 +549,9 @@ header-includes: ['\LabScheme{word}', '\labsetup{tableskip=1pt, captionskip=1pt}
     at all, though setting it explicitly is still harmless.
     \cs{LabScanFigure} (\S\ref{sec:figures}) is this course's own real convention for a
     scanned lab-manual worksheet page, not used anywhere else.
-  \item \textbf{biochem} (CHEM341L): no real report is on file yet to draw a
-    convention from. The course issues a different form per report by
-    design, so \S\ref{sec:samples}'s \cs{sample}/\cs{physical} blocks plus ordinary
-    markdown tables are the whole of what this option assumes.
+  \item \textbf{biochem} (CHEM341L): use the starter above for the shared report
+    structure. For an experiment that calls for a per-sample form, see
+    the \cs{sample}/\cs{physical} blocks in \S\ref{sec:samples}.
 \end{itemize}
 \end{note}
 

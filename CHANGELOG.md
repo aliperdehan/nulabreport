@@ -17,6 +17,17 @@ check an install is not stale.
 
 ---
 
+## v2.2.3c — 2026-12-07
+
+Pre-edit state: commit `a72491f`. Add a CHEM341L Markdown starter and a small example
+bibliography using the shared structure agreed in D240. The starter selects the biochemistry
+kit and includes a hidden calculation, a captioned table and section hints. The smoke test
+builds it as PDF and Word with `--chem341l-starter`.
+
+Verified the Word build with pdfmd 3.34.588, the generated TeX and the scratch manual build.
+The PDF check was blocked by the missing frozen irspec style. The package files are identical
+to the baseline.
+
 ## v2.2.3b — 2026-12-07
 
 Pre-edit state: commit `250d2d2`. Rebuild the manual PDF (77 pages) for v2.2.3: the cover now says

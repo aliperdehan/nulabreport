@@ -5,10 +5,6 @@ Audited against the v2.2 tree on 2026-12-06. For working rules see
 
 ## Authoring and report behaviour
 
-- **CHEM341L starter.** The `biochem` kit mode and Word profile exist, and a
-  Markdown report has been built for Lab 4. Decide what to put in a reusable
-  starter because the course issues its own form for each experiment. The
-  existing mode takes `studentid` and optionally `term`.
 - **Tables and nearby blocks at page breaks.** The grid-table probe moves a
   heading with its table. Booktabs still needs a probe that includes its
   caption, header and the first unbreakable set of rows. Grid captions still
