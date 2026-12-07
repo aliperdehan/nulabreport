@@ -17,6 +17,13 @@ check an install is not stale.
 
 ---
 
+## v2.2.4 — 2026-12-07
+
+Pre-edit state: commit `e8dd219`. Declare `irspec` as a TeX dependency of the PDF kit
+so pdfmd 3.34.603 can select a local copy before invoking TeX (D246). The dependency is
+unpinned. The pre-edit kit listing omitted the dependency. A kit test checks the declaration
+and compares the output of the same report with and without dependency selection.
+
 ## v2.2.3d — 2026-12-07
 
 Pre-edit state: commit `16638c5`. Rebuild the manual PDF with the CHEM341L starter text and tidy docs/TODO.md after the
