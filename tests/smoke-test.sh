@@ -8,12 +8,13 @@
 #
 #      bash tests/smoke-test.sh            everything; the slow sections run side by side
 #      bash tests/smoke-test.sh --quick    skip the slow ones (parts mode, templates and
-#                                                 snippets, plot cache, biochemistry parity and the two
+#                                                 snippets, plot cache, biochemistry reports and the two
 #                                                 focused multicolumn and caption checks): about 8 minutes
 #      bash tests/smoke-test.sh --serial   everything, one section after another
 #      bash tests/smoke-test.sh --force    run even if nothing changed (see below)
 #      bash tests/smoke-test.sh --table-spans  run only the merged-cell PDF and DOCX checks
 #      bash tests/smoke-test.sh --biochem-parity  run only the biochemistry PDF and DOCX check
+#      bash tests/smoke-test.sh --chem341l-starter  build and check the CHEM341L starter in both formats
 #      bash tests/smoke-test.sh --chemical-options  run only the compound-table options check
 #      bash tests/smoke-test.sh --multicols-tables  run only the oversized multicolumn table check
 #      bash tests/smoke-test.sh --caption-citations  run only the compound caption citation check
@@ -39,6 +40,7 @@ for arg in "$@"; do
     --force)  FORCE=1 ;;
     --table-spans) MODE=table-spans ;;
     --biochem-parity) MODE=biochem-parity ;;
+    --chem341l-starter) MODE=chem341l-starter ;;
     --chemical-options) MODE=chemical-options ;;
     --multicols-tables) MODE=multicols-tables ;;
     --caption-citations) MODE=caption-citations ;;
@@ -390,13 +392,29 @@ PYEOF
 
 section_biochem_parity() {
   echo "== biochemistry PDF and DOCX parity =="
+  check_biochem_report biochem-parity "$HERE/tests/biochem-parity.md"
+}
+
+section_chem341l_starter() {
+  echo "== CHEM341L starter PDF and DOCX =="
+  local starter="$HERE/templates/CHEM341L"
+  check_biochem_report chem341l-starter "$starter/report.md" "$starter/references.bib"
+}
+
+check_biochem_report() {
+  local name="$1" source="$2"
+  shift 2
   if [ "${#SPDFMD[@]}" -eq 0 ] || ! command -v lualatex >/dev/null || ! command -v pdftotext >/dev/null; then
     echo "  skip (needs pdfmd, LuaLaTeX and Poppler)"
     return
   fi
-  local dir="$WORK/biochem-parity"
-  if ! mkdir "$dir" || ! cp "$HERE/tests/biochem-parity.md" "$dir/report.md"; then
-    fail "could not stage the biochemistry fixture"
+  local dir="$WORK/$name"
+  if ! mkdir "$dir" || ! cp "$source" "$dir/report.md"; then
+    fail "could not stage the $name report"
+    return
+  fi
+  if [ "$#" -gt 0 ] && ! cp "$@" "$dir/"; then
+    fail "could not stage the $name report inputs"
     return
   fi
   if (
@@ -405,7 +423,8 @@ section_biochem_parity() {
     # the DOCX build uses the kit alone: pdfmd 3.34.581 and later pass the kit's preamble to the Office route
     "${SPDFMD[@]}" --no-cache --no-backup --no-stamp report.md -o report.docx &&
     pdftotext -layout report.pdf report.txt &&
-    python3 - <<'PYEOF'
+    python3 - "$name" <<'PYEOF'
+import sys
 from pathlib import Path
 from xml.etree import ElementTree as ET
 from zipfile import ZipFile
@@ -438,17 +457,33 @@ with ZipFile("report.docx") as docx:
     assert word_head.find(f"{w}pPr/{w}jc").get(w + "val") == "right"
 
 pdf_lines = [normalise(line) for line in Path("report.txt").read_text(encoding="utf-8").splitlines() if line.strip()]
-for field in ("Biochemistry parity probe", "Name: Example Student ID: TEST-ID",
-              "1. INTRODUCTION", "1.1 Theory:", "2. METHODS"):
+starter = sys.argv[1] == "chem341l-starter"
+if starter:
+    fields = ("Lab N — Example experiment", "1.1 Purpose:", "2. METHODOLOGY",
+              "3. OBSERVATIONS AND RESULTS", "3.1 Observations for each step:",
+              "3.2 Example measurements:", "4. DIFFICULTIES AND CHALLENGES",
+              "5. DISCUSSION", "6. CONCLUSION", "7. REFERENCES")
+else:
+    fields = ("Biochemistry parity probe", "1.1 Theory:", "2. METHODS")
+for field in ("Name: Example Student ID: TEST-ID", "1. INTRODUCTION", *fields):
     assert field in pdf_lines, (field, pdf_lines)
     assert field in word_lines, (field, word_lines)
 head = "CHEM341L Autumn 2099"
 assert pdf_lines[0] == paragraph_text(word_head) == head, (pdf_lines[0], paragraph_text(word_head))
+if starter:
+    for lines in (pdf_lines, word_lines):
+        text = " ".join(lines)
+        for fragment in ("The reading rose from 0.320 to 0.475, a change of 0.155.",
+                         "Example observations during the readings.",
+                         "Example Laboratory. (2099)."):
+            assert fragment in text, (fragment, text)
+        for hidden in ("reading_start", "{ans:3dp}", "Give the reader the background"):
+            assert hidden not in text, (hidden, text)
 PYEOF
   ) > "$dir/build.log" 2>&1; then
-    pass "biochemistry title, ID, numbered headings and running head agree in PDF and DOCX"
+    pass "$name content and layout fields agree in PDF and DOCX"
   else
-    fail "biochemistry PDF and DOCX parity"
+    fail "$name PDF and DOCX"
     tail -40 "$dir/build.log"
   fi
 }
@@ -504,6 +539,7 @@ PYEOF
 case "$MODE" in
   table-spans) section_table_spans; exit "$FAILED" ;;
   biochem-parity) section_biochem_parity; exit "$FAILED" ;;
+  chem341l-starter) section_chem341l_starter; exit "$FAILED" ;;
   chemical-options) section_chemical_options; exit "$FAILED" ;;
   multicols-tables) section_multicols_tables; exit "$FAILED" ;;
   caption-citations) section_caption_citations; exit "$FAILED" ;;
@@ -511,6 +547,7 @@ esac
 section_table_spans
 if [ "$MODE" != quick ]; then
   section_biochem_parity
+  section_chem341l_starter
   section_multicols_tables
   section_caption_citations
 fi
