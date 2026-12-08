@@ -3777,9 +3777,8 @@ open a gap above an \texttt{[H]} plot. The plot-kind demo uses
 \textbackslash ifcsname''/``Extra \textbackslash fi''} instead of the error
 its own logic should produce. A macro whose outermost conditional can
 evaluate false, called from inside a \texttt{longtable} row, corrupts
-e-TeX's conditional-nesting tracking --- see the general rule in
-\texttt{docs/LESSONS.md} before writing a new table-row macro that tests
-anything: do the test in the caller, outside the table, never in the row
+e-TeX's conditional-nesting tracking --- so, before writing a new
+table-row macro that tests anything, do the test in the caller, outside the table, never in the row
 macro itself.
 
 \begin{note}

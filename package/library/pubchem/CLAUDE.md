@@ -243,7 +243,7 @@ compound record, both already handled in `build_index.py`:
 
 `chemicals_extracted.md`, which used to live in this folder (a one-off
 extraction of chemical references from an old `oldreports.zip`), was moved to
-`the CHEM211L course folder (`labreports/appendix/`)` on 2026-09-18 — it's
+the CHEM211L course folder (`labreports/appendix/`) on 2026-09-18 — it's
 CHEM211L-appendix material, not CHEM212L/pubchem working state, and everything
 still-relevant in it (the LR1–LR8 per-report reference lists, the compounds
 deliberately left uncited, the petroleum-ether CID mismatch) has been folded

@@ -10,8 +10,7 @@ Read [the PDF manual](docs/nulabreport-manual.pdf) before editing. It explains
 the public commands and records where the layout measurements came from.
 Check the top of [CHANGELOG.md](CHANGELOG.md) for changes since the manual's
 version. [Converting an old report](docs/migrating-from-v1.md) is the migration recipe and
-[TODO.md](docs/TODO.md) tracks open work. [LESSONS.md](docs/LESSONS.md) keeps the
-historical debugging sessions. Read those lessons in their v1 context.
+[TODO.md](docs/TODO.md) tracks open work.
 
 ## Work on the rule
 

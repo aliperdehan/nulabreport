@@ -17,6 +17,14 @@ check an install is not stale.
 
 ---
 
+## v2.2.5f — 2026-12-08
+
+Pre-edit state: commit `018ad53`. Remove `docs/LESSONS.md` (the v1 debugging history; the
+text moves to the maintainer's notes) and its two pointers: `CLAUDE.md` and the manual's
+note on table-row macros, which now states the rule without the pointer. Replace an absolute
+cloud-storage path in `package/library/pubchem/CLAUDE.md` with the course folder's name. Only
+documentation changes; nothing the package loads. Rebuild the manual PDF.
+
 ## v2.2.5e — 2026-12-08
 
 Pre-edit state: commit `b07adad`. Tidy the docs folder (the author, D260). Remove
