@@ -47,7 +47,7 @@ TeX search path. With pdfmd 3.34.603 and later, the kit declares
 The kit ships unpinned. See the manual for the kit-wide and per-mode pin syntax.
 
 Rebuild v1 reports with the Git tag `v1-final`. See
-[Converting an old report](docs/v2-design.md#converting-an-old-report) to
+[Converting an old report](docs/migrating-from-v1.md) to
 move a copy to the v2 kit.
 
 **Windows:** run `scripts\install.cmd` in Command Prompt or PowerShell (not

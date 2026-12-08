@@ -27,6 +27,15 @@ Audited against the v2.2 tree on 2026-12-06. For working rules see
   pdfmd LuaLaTeX fixture builds, and the package still requests `[table]`
   outside slides, which can clash with a template that loads it first.
 
+## Owned elsewhere or by the author
+
+- **Manual rewrite from the coverage table.** 331 items, 31 undocumented, 104 without
+  an example (the manual audit; the author's item).
+- **irspec owns:** the CTAN bundle, Lua readers and auto peaks in TeX, the GUI design, and
+  UV-Vis coverage (no instrument data exists for a transmittance spectrum, a
+  multi-spectrum file or another instrument's quantitation, so those cases stay
+  untested and no synthetic data should be invented).
+
 ## Decisions
 
 - **CHEM220L layout.** Revisit the `qca` design when graded output is available.

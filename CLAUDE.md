@@ -9,9 +9,8 @@ irspec processes instrument data and images and draws the figures.
 Read [the PDF manual](docs/nulabreport-manual.pdf) before editing. It explains
 the public commands and records where the layout measurements came from.
 Check the top of [CHANGELOG.md](CHANGELOG.md) for changes since the manual's
-version. [The v2 design](docs/v2-design.md) records ownership and migration,
-[TODO.md](docs/TODO.md) tracks open work, and [LOCAL-NOTES.md](docs/LOCAL-NOTES.md)
-describes the maintainer's setup. [LESSONS.md](docs/LESSONS.md) keeps the
+version. [Converting an old report](docs/migrating-from-v1.md) is the migration recipe and
+[TODO.md](docs/TODO.md) tracks open work. [LESSONS.md](docs/LESSONS.md) keeps the
 historical debugging sessions. Read those lessons in their v1 context.
 
 ## Work on the rule
@@ -105,7 +104,7 @@ The chemistry starter creates local course settings if it finds no ancestor
 config through the Git root or filesystem root. PHYS161 takes no variant.
 CHEM101L's Markdown template keeps its legacy links. Rebuild v1 reports
 using `v1-final` in a separate checkout and migrate only copies.
-[Migration recipe](docs/v2-design.md).
+[Migration recipe](docs/migrating-from-v1.md).
 
 For a PDF build use pdfmd, including when diagnosing a regression. It
 injects cover fields, discovers build inputs, enables citeproc and may

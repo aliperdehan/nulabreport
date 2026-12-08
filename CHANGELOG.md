@@ -17,6 +17,17 @@ check an install is not stale.
 
 ---
 
+## v2.2.5e — 2026-12-08
+
+Pre-edit state: commit `b07adad`. Tidy the docs folder (the author, D260). Remove
+`docs/LOCAL-NOTES.md` (one machine's paths and course settings), `docs/v2-design.md`
+(waves 0-3 are merged and tagged `v2.0.0`) and `docs/handoff-to-irspec.md` from the
+repository; their text is kept in the maintainer's notes. The only part of the design
+file a reader still needs, the steps for converting an old report, becomes
+`docs/migrating-from-v1.md`, and the README, `CLAUDE.md` and the manual point there.
+What stays open moves into `docs/TODO.md` (the manual rewrite, and what irspec owns).
+Rebuild the manual PDF. No change under `package/`.
+
 ## v2.2.5d — 2026-12-07
 
 Pre-edit state: commit `95a14cf`. Rebuild the manual PDF for v2.2.5 (kit dependencies,
