@@ -17,6 +17,15 @@ check an install is not stale.
 
 ---
 
+## v2.2.5k — 2026-12-09
+
+Pre-edit state: commit `2c6b10b`. Say on the page that the demo pictures are synthetic (the
+author). Both demo PDFs now open with a line stating that every picture in them is
+synthetic, drawn by `make-images.py` from made-up lines, nothing measured or copied; the
+manual says the same in the section on `irspec spectrum`, where its figures come from these
+demos. The five manual crops of `spectra-demo.pdf` and both demo PDFs are rebuilt (page counts
+unchanged), and so is the manual PDF. Only documentation and its pictures change.
+
 ## v2.2.5j — 2026-12-09
 
 Pre-edit state: commit `f0e0591`. Make the digitize demo's four IR pictures look like real
