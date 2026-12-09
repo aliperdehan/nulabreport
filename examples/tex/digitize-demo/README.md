@@ -2,7 +2,8 @@
 
 Synthetic inputs: nothing here is measured or copied. `make-images.py` draws the four
 pictures in `img/` (`synthetic_*.png`) from made-up bands and seeded noise, so the demo can
-be shared freely and rebuilt to the same pixels. Two imitate a printed IR plot (clean
+be shared freely and rebuilt to the same pixels. The curves carry a real scan's
+imperfections (drift, a wandering baseline, fringes, the CO2 blip, vapour jitter). Two imitate a printed IR plot (clean
 black-on-white, what `--palleros` reads); two imitate a full-screen spectrometer window
 (grey axes, red curve, what `--omnic` reads, with no vendor icons or branding).
 

@@ -17,6 +17,18 @@ check an install is not stale.
 
 ---
 
+## v2.2.5j — 2026-12-09
+
+Pre-edit state: commit `f0e0591`. Make the digitize demo's four IR pictures look like real
+scans (the author: the baselines were too ideal). `make-images.py` adds what an instrument
+adds: a slow drift, a baseline that wanders, fringes in the flat region, the CO2 blip near
+2350 cm-1, water-vapour jitter where it absorbs, and correlated noise, all seeded. The
+printed-style labels now hang under their own troughs. `make.sh` still calibrates all four;
+the digitiser finds 11/11 and 7/7 bands on the printed-style plots and 19/20 and 20/21 on the
+windows: one labelled shoulder in each (3161 and 3072 cm-1) has no trough of its own and is
+reported unresolved, as it can be on a real trace. The pasted peak lists, the overlays, the
+CSVs and the demo PDF follow. Only an example changes; nothing under `package/`.
+
 ## v2.2.5i — 2026-12-09
 
 Pre-edit state: commit `9988187`. Rebuild the manual's spectra pictures from the synthetic

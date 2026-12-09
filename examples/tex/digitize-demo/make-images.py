@@ -2,8 +2,10 @@
 """Draw the synthetic input images of digitize-demo (img/synthetic_*.png).
 
 Nothing here is measured or copied: every curve is a sum of made-up bands (a band
-position is a plain fact about a compound, the drawing is ours), plus a little
-seeded noise, so the images are the same on every run.  They imitate the two
+position is a plain fact about a compound, the drawing is ours), plus what a real scan
+adds (a drift, a wandering baseline, fringes in the flat region, the CO2 blip near
+2350 cm-1, water-vapour jitter, correlated noise), all seeded so the images are the
+same on every run.  They imitate the two
 layouts `irspec digitize convert` reads:
 
   * the clean 1-bit plot of a printed IR spectrum (`--palleros`): a left y axis, a
@@ -30,14 +32,32 @@ OUT = os.path.join(HERE, "img")
 PX = 0.72   # points per pixel at dpi 100
 
 
-def spectrum(wn, base, bands, seed, noise=0.18):
-    """%T on the wavenumber array: base minus Gaussian dips (pos, depth, width)."""
+def instrument(wn, rng, scale=1.0, noise=0.18):
+    """What a real scan adds to a clean curve, in %T (scale = 1 for a 0-100 axis):
+    a slow drift, a baseline that wanders, fringes in the flat region, the CO2 blip near
+    2350 cm-1, water-vapour jitter where it absorbs, and correlated noise."""
+    span = wn.max() - wn.min()
+    t = scale * 1.2 * (wn - wn.mean()) / span * rng.choice([-1, 1])             # drift
+    for period in (900.0, 520.0, 310.0):                                        # wander
+        t += scale * rng.uniform(0.25, 0.55) * np.sin(2 * np.pi * wn / period + rng.uniform(0, 6.3))
+    flat = np.clip((wn - 1900) / 200, 0, 1) * np.clip((3000 - wn) / 200, 0, 1)  # fringes
+    t += scale * 0.28 * flat * np.sin(2 * np.pi * wn / 115.0 + rng.uniform(0, 6.3))
+    t += scale * (1.3 * np.exp(-(((wn - 2361) / 5) ** 2)) - 0.9 * np.exp(-(((wn - 2337) / 5) ** 2)))
+    t += scale * 0.45 * np.exp(-(((wn - 667) / 6) ** 2)) * rng.choice([-1, 1])
+    vapour = ((wn > 3500) & (wn < 3950)) | ((wn > 1300) & (wn < 1950))
+    t += scale * np.where(vapour, rng.normal(0, 0.32, wn.size), 0.0)
+    t += scale * np.convolve(rng.normal(0, noise, wn.size), np.ones(3) / 3, mode="same")
+    return t
+
+
+def spectrum(wn, base, bands, seed, noise=0.18, scale=1.0):
+    """%T on the wavenumber array: base minus Gaussian dips (pos, depth, width), plus the
+    imperfections of a real scan."""
     rng = np.random.default_rng(seed)
     t = np.full_like(wn, base, dtype=float)
     for pos, depth, width in bands:
         t -= depth * np.exp(-(((wn - pos) / width) ** 2))
-    t += np.convolve(rng.normal(0, noise, wn.size), np.ones(5) / 5, mode="same")
-    return t
+    return t + instrument(wn, rng, scale, noise)
 
 
 def printed_ir(name, size, x_ticks, x_map, y_top, y_bottom, base, bands, labels, seed,
@@ -73,14 +93,19 @@ def printed_ir(name, size, x_ticks, x_map, y_top, y_bottom, base, bands, labels,
     # the curve
     lo = min(x_ticks) - 0 if wn_end is None else wn_end
     wn = np.linspace(max(x_ticks), lo, (right - left) * 2)
-    t = spectrum(wn, base, bands, seed)
+    t = spectrum(wn, base, bands, seed, scale=(y_top - y_bottom) / 80.0)
     xs = np.array([x_map(v) for v in wn])
     ys = top + (y_top - t) / (y_top - y_bottom) * (bottom - top)
     ax.plot(xs, ys, "k", lw=7 * PX, solid_joinstyle="round")
     # printed band positions: a dash under the band, the number upright below it
-    for pos, level in labels:
+    # (each label hangs under its own trough; a crowded neighbour steps down a rung)
+    last_x, rung = -999.0, 0
+    for pos, _ in sorted(labels, key=lambda lv: -lv[0]):
         x = x_map(pos)
-        y1 = top + (bottom - top) * level
+        trough = ys[np.abs(wn - pos) < 8].max()
+        rung = rung + 1 if x - last_x < 34 else 0
+        last_x = x
+        y1 = min(trough + 55 + 175 * (rung % 2), bottom - 215)
         ax.plot([x, x], [y1 - 30, y1 - 8], "k", lw=lw * 0.7)
         ax.text(x, y1, f"{pos:.1f}", rotation=90, ha="center", va="top",
                 fontsize=34 * PX, family="DejaVu Sans Mono", weight="bold")
@@ -152,7 +177,7 @@ def spectrometer_window(name, sample, bands, labels, base, seed, broad=()):
     t = np.interp(-wn, [-4000, -3700, -2800, -2000, -1800, -500], base)
     for pos, depth, width in list(broad) + list(bands):
         t -= depth * np.exp(-(((wn - pos) / width) ** 2))
-    t += np.convolve(rng.normal(0, 0.35, wn.size), np.ones(4) / 4, mode="same")
+    t += instrument(wn, rng, 1.6, 0.3)
     ax.plot([px_x(v) for v in wn], [px_y(v) for v in t], color="#ff0000", lw=2.0 * PX,
             solid_joinstyle="round")
     # each label hangs just under its own trough; a crowded neighbour steps down one rung
