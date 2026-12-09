@@ -1571,8 +1571,9 @@ if lualatex -interaction=nonstopmode -halt-on-error spec.tex > spec.txt 2>&1; th
   fi
 else fail "ms/nmr kinds probe failed to build"; grep -A3 '^!' spec.txt | head -12; fi
 
-# irspec spectrum on two of the spectra demo's real figures: calibration,
-# the m/z labels printed on the MS figure, the hand read-out of the 13C one
+# irspec spectrum on three of the spectra demo's synthetic figures (drawn by its
+# make-images.py): calibration, the m/z labels printed on the MS figure, the shifts the
+# 13C one was drawn with
 # (exit 0 = every check passed; the arguments are examples/tex/spectra-demo/make.sh's)
 if [ ${#IRSPEC[@]} -eq 0 ]; then
   echo "  skip spectrum digitising (needs irspec)"
@@ -1582,27 +1583,27 @@ if python3 "$HERE/tests/test_spectrum_digitize.py" > "$WORK/sd-regressions.txt" 
 then pass "spectrum_digitize synthetic regressions"
 else fail "spectrum_digitize synthetic regressions"; cat "$WORK/sd-regressions.txt"; fi
 SDI="$HERE/examples/tex/spectra-demo/img"
-if "${IRSPEC[@]}" spectrum ms "$SDI/Palleros_Fig22-12a_MS_methyl-trans-cinnamate.png" --x-ticks 51:1 --y-ticks 0:20 \
+if "${IRSPEC[@]}" spectrum ms "$SDI/synthetic_ms_ester.png" --x-ticks 51:1 --y-ticks 0:20 \
      --check 51,63,77,91,103,131,162 --labels 51,63,77,91,103,131,162 --out sd-ms.csv > sd-ms.txt 2>&1
-then pass "spectrum_digitize ms: Fig. 22.12a calibrates, its 7 printed m/z found"
-else fail "spectrum_digitize ms on Fig. 22.12a (exit $?)"; tail -5 sd-ms.txt; fi
-if "${IRSPEC[@]}" spectrum nmr "$SDI/Palleros_Fig22-5_13C-NMR_methyl-trans-cinnamate.png" --x-ticks 200:-20 --solvent 77.16 \
+then pass "spectrum_digitize ms: the MS figure calibrates, its 7 printed m/z found"
+else fail "spectrum_digitize ms on the MS figure (exit $?)"; tail -5 sd-ms.txt; fi
+if "${IRSPEC[@]}" spectrum nmr "$SDI/synthetic_13c_ester.png" --x-ticks 200:-20 --solvent 77.16 \
      --check "167.5,145.0,134.6,130.6,129.1,128.3,117.9,51.9" --out sd-nmr.csv --list-out sd-nmr.list > sd-nmr.txt 2>&1 \
    && grep -q '/solvent$' sd-nmr.list
-then pass "spectrum_digitize nmr: Fig. 22.5's 8 lines within 3 px of the read-out, solvent marked"
-else fail "spectrum_digitize nmr on Fig. 22.5"; tail -5 sd-nmr.txt; fi
-# 1H and the book's layout (v1.28.2): Fig. 22.4's five integrals as H against
-# LR6's hand read-out (0.96, 2.04, 2.90, 0.99, 3.10), and the \labplot call it
+then pass "spectrum_digitize nmr: the 13C figure's 8 lines within 3 px of the drawn shifts, solvent marked"
+else fail "spectrum_digitize nmr on the 13C figure"; tail -5 sd-nmr.txt; fi
+# 1H and a printed figure's layout (v1.28.2): the five integrals as H against what
+# the picture was drawn with (1, 2, 3, 1, 3), and the \labplot call it
 # writes (--tex-out, insets inside the plot via inset=) must build and print
 # both insets' tick labels.
-if "${IRSPEC[@]}" spectrum nmr "$SDI/Palleros_Fig22-4_1H-NMR_methyl-trans-cinnamate.png" --x-ticks 10:-1 \
+if "${IRSPEC[@]}" spectrum nmr "$SDI/synthetic_1h_ester.png" --x-ticks 10:-1 \
      --inset 7.8:-0.1 --inset 6.5:-0.1 --solvent 7.26 --decimals 2 --mhz 500 --protons 10 \
      --out sd-h1.csv --multiplets-out sd-h1-mult.csv --tex-out sd-h1.tex > sd-h1.txt 2>&1
 then
   got=$(python3 -c 'import csv,sys; print(" ".join(r["integral"] for r in csv.DictReader(open(sys.argv[1]))))' sd-h1-mult.csv)
-  if [ "$got" = "0.96 2.04 2.90 0.99 3.11" ]
-  then pass "spectrum_digitize 1H: Fig. 22.4's integrals $got H (hand 0.96 2.04 2.90 0.99 3.10)"
-  else fail "spectrum_digitize 1H: Fig. 22.4's integrals read '$got'"; fi
+  if [ "$got" = "1.00 2.00 3.00 1.00 3.00" ]
+  then pass "spectrum_digitize 1H: the integrals $got H (drawn with 1 2 3 1 3)"
+  else fail "spectrum_digitize 1H: the integrals read '$got'"; fi
   printf '\\documentclass{article}\\usepackage[orgchem]{nulabreport}\\labsetup{furniture=false}\\begin{document}\\input{sd-h1.tex}\\end{document}\n' > sd-h1-doc.tex
   if lualatex -interaction=nonstopmode -halt-on-error sd-h1-doc.tex > sd-h1-doc.txt 2>&1; then
     t=$(pdftotext -layout sd-h1-doc.pdf - | tr '\n' ' ')
@@ -1622,15 +1623,15 @@ then
 import sys, numpy as np
 from PIL import Image
 # grey or black pixels (a 0.5 pt stroke at 100 dpi is mostly light grey);
-# Fig. 22.4: ~4870 with the curves, ~3800 without
+# the synthetic 1H figure: clearly more black ink with the curves than without
 k = [int((np.abs(np.diff(a.astype(int), axis=2)).max(2) < 30).__and__(a.max(2) < 230).sum())
      for a in (np.array(Image.open(f).convert("RGB")) for f in sys.argv[1:3])]
 sys.exit(0 if k[0] > k[1] + 500 else 1)
 PY
-    then pass "1H integral curves: Fig. 22.4's five written (integrals=) and drawn in black over the trace"
+    then pass "1H integral curves: the five written (integrals=) and drawn in black over the trace"
     else fail "1H integral curves: integrals= drew no extra black ink"; fi
   else fail "1H integral curves: expected 5 curves and integrals= in --tex-out (got '$ncurve')"; fi
-else fail "spectrum_digitize 1H on Fig. 22.4 (exit $?)"; tail -5 sd-h1.txt; fi
+else fail "spectrum_digitize 1H on the 1H figure (exit $?)"; tail -5 sd-h1.txt; fi
 # An integral the finders do not pair is taken out of the trace (v1.28.3:
 # Figs. 15.3 and 21.9 drew one as a solid bar), and nothing of the spectrum
 # goes with it: a synthetic trace with a line, its broken-off tip, a rising

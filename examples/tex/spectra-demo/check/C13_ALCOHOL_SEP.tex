@@ -1,0 +1,9 @@
+% spectrum_digitize.py nmr img/synthetic_13c_alcohol.png --x-ticks 200:-20 --inset 138:-2 --solvent 77.16 --decimals 1 --inset-layout separate --out csv/C13_ALCOHOL_SEP.csv --peaks-out csv/C13_ALCOHOL_SEP_peaks.csv --list-out check/C13_ALCOHOL_SEP.list --overlay check/C13_ALCOHOL_SEP_overlay.png --tex-out check/C13_ALCOHOL_SEP.tex --caption 'Model alcohol, \textsuperscript{13}C, with \texttt{--inset-layout separate}: the main plot \ldots'
+\labplot[kind=nmr, ymax=120]
+  {csv/C13_ALCOHOL_SEP.csv}
+  {137.0/24.0/102.0/141.79/106/,131.0/44.0/102.0/136.04/106/,128.9/100.0/102.0/130.30/106/,127.8/53.3/102.0/124.56/106/,126.8/97.5/102.0/118.81/106/,77.5/11.6/15.6/77.50/15.6/,63.4/53.3/57.3/63.40/57.3/,77.0/11.6//92.12/19.6/solvent}
+  {Model alcohol, \textsuperscript{13}C, with \texttt{--inset-layout separate}: the main plot \ldots}
+\labplot[kind=nmr, height=6cm, ymax=122]
+  {csv/C13_ALCOHOL_SEP_inset1.csv}
+  {137.08/23.2/27.2/137.08/27.2/,131.01/42.8/46.8/131.01/46.8/,129.05/48.5/102.0/129.13/106/,128.86/100.0/102.0/128.78/106/,127.84/52.0/56.0/127.84/56/,126.79/95.8/99.8/126.79/99.8/}
+  {Expansion 1, 138.088--125.988 ppm.}

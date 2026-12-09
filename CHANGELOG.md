@@ -17,6 +17,25 @@ check an install is not stale.
 
 ---
 
+## v2.2.5h — 2026-12-09
+
+Pre-edit state: commit `8dfc663`. Give `examples/tex/spectra-demo` synthetic inputs (the
+author, D263), as `digitize-demo` got in v2.2.5g. The five figures it read (a mass spectrum,
+three 13C spectra, one 1H spectrum) were copies of a textbook's; `make-images.py` now draws
+five pictures from made-up lines in the same clean black-on-white layout: sticks on a
+whole-pixel m/z grid; 13C traces with a ruler, a solvent callout, an expansion inset on its
+own ruler, and lines that run off the top; a 1H trace with two insets and five integral
+curves. `make.sh` draws them first, then runs `irspec spectrum` as before. Every check
+passes: 7/7 printed masses, 8/8 and 7/7 shifts within the tolerance, the solvent marked,
+five integral curves found, and the integrals read 1.00, 2.00, 3.00, 1.00 and 3.00 H, with J
+of the two doublets at 16.2 and 15.9 Hz against the 16 Hz drawn. The demo's text, the table
+of multiplets (now against what the picture was drawn with), its README and the demo PDF
+follow; `tests/smoke-test.sh` reads the new pictures (the three `irspec spectrum` checks,
+the `--tex-out` build and the integral-ink comparison were re-run by hand and pass). The old
+pictures, overlays and CSVs leave the repository (the author keeps his copies on disk, listed
+in `.gitignore`). Only examples, a test and documentation change; nothing under `package/`.
+The manual's figure crops and captions still show the old figures: next.
+
 ## v2.2.5g — 2026-12-09
 
 Pre-edit state: commit `d693e4d`. Give `examples/tex/digitize-demo` synthetic inputs (the

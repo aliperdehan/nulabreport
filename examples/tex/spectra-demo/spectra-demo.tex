@@ -1,8 +1,8 @@
 % spectra-demo.tex
 %
-% irspec spectrum end to end, with the real package: a Palleros
-% mass spectrum, three 13C spectra and a 1H spectrum, each as the ORIGINAL
-% image, what the tool FOUND on it, and the \labplot[kind=ms|nmr] drawing.
+% irspec spectrum end to end, with the real package: a mass spectrum, three 13C
+% spectra and a 1H spectrum (SYNTHETIC pictures drawn by make-images.py: made-up
+% lines, nothing measured or copied), each as the ORIGINAL image, what the tool FOUND on it, and the \labplot[kind=ms|nmr] drawing.
 % `bash make.sh` regenerates the CSVs and, for every NMR figure, the whole
 % \labplot call (check/*.tex, --tex-out), which this file \inputs; only the
 % MS peak list is pasted. Then: lualatex spectra-demo.tex
@@ -14,103 +14,103 @@
 
 \begin{document}
 
-\noindent\textbf{Palleros Fig.~22.12a: EI mass spectrum of methyl \textit{trans}-cinnamate. \texttt{spectrum\_digitize.py ms}; the labels are the $m/z$ printed on the figure.}\par\smallskip
+\noindent\textbf{Synthetic EI mass spectrum of a model ester. \texttt{spectrum\_digitize.py ms}; the labels are the $m/z$ printed on the figure.}\par\smallskip
 \noindent
 \begin{minipage}[t]{0.49\linewidth}\centering
-  \includegraphics[width=\linewidth,height=5.2cm,keepaspectratio]{img/Palleros_Fig22-12a_MS_methyl-trans-cinnamate.png}\\[2pt]
+  \includegraphics[width=\linewidth,height=5.2cm,keepaspectratio]{img/synthetic_ms_ester.png}\\[2pt]
   {\footnotesize Original image}
 \end{minipage}\hfill
 \begin{minipage}[t]{0.49\linewidth}\centering
-  \includegraphics[width=\linewidth,height=5.2cm,keepaspectratio]{check/MS_METHYL_CINNAMATE_overlay.png}\\[2pt]
+  \includegraphics[width=\linewidth,height=5.2cm,keepaspectratio]{check/MS_ESTER_overlay.png}\\[2pt]
   {\footnotesize What the tool found (ticks blue, trace red, peaks green)}
 \end{minipage}
 \par\vspace{6mm}
 
 \labplot[kind=ms]
-  {csv/MS_METHYL_CINNAMATE.csv}
-  {51/74.0/78.0/,63/20.8/24.8/,77/97.1/101.1/,91/14.9/18.9/,103/100.2/104.2/,131/91.5/95.5/,162/36.4/40.4/}
-  {Methyl \textit{trans}-cinnamate, EI-MS; digitized from Palleros Fig.~22.12a (\texttt{kind=ms}).}
+  {csv/MS_ESTER.csv}
+  {51/73.9/77.9/,63/20.9/24.9/,77/96.9/100.9/,91/15.0/19.0/,103/99.9/103.9/,131/91.8/95.8/,162/37.0/41.0/}
+  {Model ester, EI-MS; digitized from the synthetic image (\texttt{kind=ms}).}
 \clearpage
 
-\noindent\textbf{Palleros Fig.~22.5: \textsuperscript{13}C NMR of methyl \textit{trans}-cinnamate (CDCl\textsubscript{3}). \texttt{spectrum\_digitize.py nmr}.}\par\smallskip
+\noindent\textbf{Synthetic \textsuperscript{13}C NMR of a model ester (CDCl\textsubscript{3}). \texttt{spectrum\_digitize.py nmr}.}\par\smallskip
 \noindent
 \begin{minipage}[t]{0.49\linewidth}\centering
-  \includegraphics[width=\linewidth,height=3.2cm,keepaspectratio]{img/Palleros_Fig22-5_13C-NMR_methyl-trans-cinnamate.png}\\[2pt]
+  \includegraphics[width=\linewidth,height=3.2cm,keepaspectratio]{img/synthetic_13c_ester.png}\\[2pt]
   {\footnotesize Original image}
 \end{minipage}\hfill
 \begin{minipage}[t]{0.49\linewidth}\centering
-  \includegraphics[width=\linewidth,height=3.2cm,keepaspectratio]{check/C13_METHYL_CINNAMATE_overlay.png}\\[2pt]
+  \includegraphics[width=\linewidth,height=3.2cm,keepaspectratio]{check/C13_ESTER_overlay.png}\\[2pt]
   {\footnotesize What the tool found (ticks blue, trace red, peaks green)}
 \end{minipage}
 \par\vspace{6mm}
 
-\input{check/C13_METHYL_CINNAMATE.tex}
+\input{check/C13_ESTER.tex}
 
-\input{check/C13_METHYL_CINNAMATE_TOP.tex}
+\input{check/C13_ESTER_TOP.tex}
 \clearpage
 
-\noindent\textbf{Palleros Fig.~21.10: \textsuperscript{13}C NMR of \textit{trans}-cinnamyl alcohol, with an expansion inset (138--126~ppm) on its own ruler.}\par\smallskip
+\noindent\textbf{Synthetic \textsuperscript{13}C NMR of a model alcohol, with an expansion inset (138--126~ppm) on its own ruler.}\par\smallskip
 \noindent
 \begin{minipage}[t]{0.49\linewidth}\centering
-  \includegraphics[width=\linewidth,height=5.6cm,keepaspectratio]{img/Palleros_Fig21-10_13C-NMR_trans-cinnamyl-alcohol.png}\\[2pt]
+  \includegraphics[width=\linewidth,height=5.6cm,keepaspectratio]{img/synthetic_13c_alcohol.png}\\[2pt]
   {\footnotesize Original image}
 \end{minipage}\hfill
 \begin{minipage}[t]{0.49\linewidth}\centering
-  \includegraphics[width=\linewidth,height=5.6cm,keepaspectratio]{check/C13_CINNAMYL_ALCOHOL_overlay.png}\\[2pt]
+  \includegraphics[width=\linewidth,height=5.6cm,keepaspectratio]{check/C13_ALCOHOL_overlay.png}\\[2pt]
   {\footnotesize What the tool found (ticks blue, trace red, peaks green)}
 \end{minipage}
 \par\vspace{6mm}
 
-\input{check/C13_CINNAMYL_ALCOHOL.tex}
+\input{check/C13_ALCOHOL.tex}
 \clearpage
 
 \noindent\textbf{The same figure with \texttt{--inset-layout separate}: the expansion as a plot of its own.}\par\smallskip
-\input{check/C13_CINNAMYL_ALCOHOL_SEP.tex}
+\input{check/C13_ALCOHOL_SEP.tex}
 \clearpage
 
-\noindent\textbf{Palleros Fig.~21.7: \textsuperscript{13}C NMR of benzhydrol. The solvent stands 0.9~ppm from the CH--OH line, so its mark moves aside; the two tallest lines run off the top of the figure and are read just below the cut.}\par\smallskip
+\noindent\textbf{Synthetic \textsuperscript{13}C NMR of a model diaryl carbinol. The solvent stands 0.9~ppm from the CH--OH line, so its mark moves aside; the two tallest lines run off the top of the figure and are read just below the cut.}\par\smallskip
 \noindent
 \begin{minipage}[t]{0.49\linewidth}\centering
-  \includegraphics[width=\linewidth,height=3.6cm,keepaspectratio]{img/Palleros_Fig21-7_13C-NMR_benzhydrol.png}\\[2pt]
+  \includegraphics[width=\linewidth,height=3.6cm,keepaspectratio]{img/synthetic_13c_diaryl.png}\\[2pt]
   {\footnotesize Original image}
 \end{minipage}\hfill
 \begin{minipage}[t]{0.49\linewidth}\centering
-  \includegraphics[width=\linewidth,height=3.6cm,keepaspectratio]{check/C13_BENZHYDROL_overlay.png}\\[2pt]
+  \includegraphics[width=\linewidth,height=3.6cm,keepaspectratio]{check/C13_DIARYL_overlay.png}\\[2pt]
   {\footnotesize What the tool found (ticks blue, trace red, peaks green)}
 \end{minipage}
 \par\vspace{6mm}
 
-\input{check/C13_BENZHYDROL.tex}
+\input{check/C13_DIARYL.tex}
 \clearpage
 
-\noindent\textbf{Palleros Fig.~22.4: \textsuperscript{1}H NMR of methyl \textit{trans}-cinnamate, 500~MHz. Five integral curves are found, measured and taken out of the trace; each multiplet's lines come from the inset that covers it.}\par\smallskip
+\noindent\textbf{Synthetic \textsuperscript{1}H NMR of a model ester, 500~MHz. Five integral curves are found, measured and taken out of the trace; each multiplet's lines come from the inset that covers it.}\par\smallskip
 \noindent
 \begin{minipage}[t]{0.49\linewidth}\centering
-  \includegraphics[width=\linewidth,height=4.8cm,keepaspectratio]{img/Palleros_Fig22-4_1H-NMR_methyl-trans-cinnamate.png}\\[2pt]
+  \includegraphics[width=\linewidth,height=4.8cm,keepaspectratio]{img/synthetic_1h_ester.png}\\[2pt]
   {\footnotesize Original image}
 \end{minipage}\hfill
 \begin{minipage}[t]{0.49\linewidth}\centering
-  \includegraphics[width=\linewidth,height=4.8cm,keepaspectratio]{check/H1_METHYL_CINNAMATE_overlay.png}\\[2pt]
+  \includegraphics[width=\linewidth,height=4.8cm,keepaspectratio]{check/H1_ESTER_overlay.png}\\[2pt]
   {\footnotesize What the tool found (ticks blue, trace red, peaks green)}
 \end{minipage}
 \par\vspace{6mm}
 
-\input{check/H1_METHYL_CINNAMATE.tex}
+\input{check/H1_ESTER.tex}
 
 \begin{center}\small
 \begin{tabular}{lllll}
 \toprule
-$\delta$ / ppm & lines (from) & mult., $J$ & H & LR6 hand read-out \\
+$\delta$ / ppm & lines (from) & mult., $J$ & H & drawn with \\
 \midrule
-7.724--7.693 & 2 (inset1) & d, 15.8~Hz & 0.96 & 7.71 d, 16 Hz, 0.96 \\
-7.534--7.507 & 4 (inset1) & m & 2.04 & 7.53--7.50 m, 2.04 \\
-7.393--7.370 & 3 (inset1) & m & 2.90 & 7.39--7.37 m, 2.90 \\
-6.469--6.437 & 2 (inset2) & d, 16.0~Hz & 0.99 & 6.45 d, 16 Hz, 0.99 \\
-3.81 & 1 (main) & s & 3.11 & 3.82 s, 3.10 \\
+7.724--7.692 & 2 (inset1) & d, 16.2~Hz & 1.00 & 7.71 d, 16 Hz, 1 \\
+7.537--7.509 & 5 (inset1) & m & 2.00 & 7.52 m, 2 \\
+7.391--7.370 & 4 (inset1) & m & 3.00 & 7.38 m, 3 \\
+6.466--6.434 & 2 (inset2) & d, 15.9~Hz & 1.00 & 6.45 d, 16 Hz, 1 \\
+3.82 & 1 (main) & s & 3.00 & 3.81 s, 3 \\
 \bottomrule
 \end{tabular}
 
-\smallskip The multiplets (\texttt{--multiplets-out}) against LR6's hand read-out.
+\smallskip The multiplets (\texttt{--multiplets-out}) against what the picture was drawn with.
 \end{center}
 
 \end{document}

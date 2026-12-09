@@ -1,0 +1,20 @@
+% spectrum_digitize.py nmr img/synthetic_1h_ester.png --x-ticks 10:-1 --inset 7.8:-0.1 --inset 6.5:-0.1 --solvent 7.26 --solvent-style none --decimals 2 --mhz 500 --protons 10 --label-integrals --multiplets-out csv/H1_ESTER_mult.csv --out csv/H1_ESTER.csv --peaks-out csv/H1_ESTER_peaks.csv --list-out check/H1_ESTER.list --overlay check/H1_ESTER_overlay.png --tex-out check/H1_ESTER.tex --caption 'Model ester, \textsuperscript{1}H, 500~MHz, as a printed figure lays it out; one label per multiplet, with its integral (\texttt{--label-integrals}).'
+\labplot[kind=nmr,
+  scale only axis,
+  width=13.5cm,
+  height=9.36cm,
+  ymin=-2,
+  ymax=139,
+  enlarge y limits=false,
+  integrals=csv/H1_ESTER_integrals.csv,
+  inset={csv=csv/H1_ESTER_inset1.csv,
+    box={8.8264,88.02,4.9835,136.14},
+    peaks={7.71/99.0/121.5/7.71/121.5/7.71 (1H),7.52/82.9/105.4/7.52/105.4/7.52 (2H),7.38/100.0/122.5/7.38/122.5/7.38 (3H)},
+    options={xmin=7.2388, xmax=7.8407, ymin=-21.46, ymax=248, xtick={7.8,7.7,7.6,7.5,7.4,7.3}}},
+  inset={csv=csv/H1_ESTER_inset2.csv,
+    box={6.1198,20.17,4.6198,80.10},
+    peaks={6.45/100.0/113.6/6.45/113.6/6.45 (1H)},
+    options={xmin=6.3449, xmax=6.5805, ymin=-12.98, ymax=190, xtick={6.5,6.4}}}]
+  {csv/H1_ESTER.csv}
+  {3.82/100.0/104.0/3.82/104/3.82 (3H)}
+  {Model ester, \textsuperscript{1}H, 500~MHz, as a printed figure lays it out; one label per multiplet, with its integral (\texttt{--label-integrals}).}

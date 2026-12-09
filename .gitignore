@@ -27,3 +27,7 @@ templates/*/report-latex.pdf
 /examples/tex/digitize-demo/*/BENZOPHENONE*
 /examples/tex/digitize-demo/*/METHYL_TRANS_CINNAMATE*
 /examples/tex/digitize-demo/*/PHENACETIN*
+/examples/tex/spectra-demo/img/Palleros_*
+/examples/tex/spectra-demo/*/*METHYL_CINNAMATE*
+/examples/tex/spectra-demo/*/*CINNAMYL_ALCOHOL*
+/examples/tex/spectra-demo/*/*BENZHYDROL*
