@@ -1723,11 +1723,11 @@ peak list, ready to paste.
 \begin{code}
 \labplot[kind=ms]{csv/MS_X.csv}
   {51/74.0/78.0/,77/97.1/101.1/,103/100.2/104.2/}
-  {Mass spectrum of X (Palleros Fig. 22.12a).}
+  {Mass spectrum of X.}
 \labplot[kind=nmr, ymax=120]{csv/C13_X.csv}
   {167.6/11.3/15.3/167.60/15.3/,129.1/100.0/102.0/128.10/106/,
    77.5/14.3//71.58/22.3/solvent}
-  {\textsuperscript{13}C NMR of X (Palleros Fig. 22.5).}
+  {\textsuperscript{13}C NMR of X.}
 \end{code}
 
 \texttt{ms} reads \texttt{mz,intensity} (one row per stick, relative abundance
@@ -1736,7 +1736,7 @@ in \%) and draws each row as a stick from zero; its labels are the
 \texttt{shift,intensity}, runs $\delta$ from right to left and has no $y$ axis:
 only relative heights mean anything in a digitized figure.
 
-\render[0.85]{spectra-ms}{\texttt{kind=ms}: Palleros Fig.~22.12a, digitized.}
+\render[0.85]{spectra-ms}{\texttt{kind=ms}: a synthetic mass spectrum (examples/tex/spectra-demo), digitized.}
 
 NMR lines stand a fraction of a millimetre apart (methyl cinnamate's 130.5,
 129.1 and 128.3\,ppm are 1.6\,mm apart on the axis), so \texttt{nmr} uses the
@@ -1780,7 +1780,7 @@ proportions, and the report \cs{input}s it (in markdown, inside a
 plot of its own instead. \texttt{inset=} is for \cs{labplot}; a \cs{labstack}
 ignores it, with a warning.
 
-\render[0.85]{spectra-inset}{\texttt{kind=nmr} with its expansion inside the plot, where the book has it: Palleros Fig.~21.10.}
+\render[0.85]{spectra-inset}{\texttt{kind=nmr} with its expansion inside the plot, where a printed figure has it (synthetic data, examples/tex/spectra-demo).}
 
 \textsuperscript{1}H spectra (v1.28.2) are read the same way. The integral curves the
 book draws over each multiplet are found, measured and taken out of the trace;
@@ -1804,7 +1804,7 @@ all out, rather than draw broken pieces. \texttt{--no-integral-curves} leaves
 them out anyway. \texttt{integrals=} is for \cs{labplot}; a \cs{labstack}
 ignores it, with a warning.
 
-\render[0.85]{spectra-h1}{\textsuperscript{1}H, Palleros Fig.~22.4, in the book's layout, with its integral curves and \texttt{--label-integrals}.}
+\render[0.85]{spectra-h1}{\textsuperscript{1}H of a synthetic spectrum in a printed figure's layout, with its integral curves and \texttt{--label-integrals}.}
 
 \texttt{examples/spectra-demo.pdf} shows all of this on five real figures.
 

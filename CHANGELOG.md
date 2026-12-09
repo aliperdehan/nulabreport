@@ -17,6 +17,16 @@ check an install is not stale.
 
 ---
 
+## v2.2.5i — 2026-12-09
+
+Pre-edit state: commit `9988187`. Rebuild the manual's spectra pictures from the synthetic
+`spectra-demo` (the author, D263). Its five figures (`docs/figures/spectra-*.pdf`) are crops
+of that demo's PDF, so they still showed drawings of the old textbook figures; they are
+regenerated from the new one (the 1H crop is shortened to the plot). The captions that named
+the book's figure numbers now say what the picture is, and the two example `\labplot`
+captions in the manual lose the figure numbers. Rebuild the manual PDF. Only documentation
+and its pictures change; nothing under `package/`.
+
 ## v2.2.5h — 2026-12-09
 
 Pre-edit state: commit `8dfc663`. Give `examples/tex/spectra-demo` synthetic inputs (the

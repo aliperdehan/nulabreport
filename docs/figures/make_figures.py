@@ -60,7 +60,7 @@ CROPS = {
     "spectra-nmr-follow": (EX / "spectra-demo.pdf", 2, (0.55, 7.75), ("above", "Figure 2.", 4.22, 0.17)),
     "spectra-nmr-top":    (EX / "spectra-demo.pdf", 2, (0.55, 7.75), ("above", "Figure 3.", 4.1)),
     "spectra-inset":      (EX / "spectra-demo.pdf", 3, (0.55, 7.75), ("above", "Figure 4.", 5.3, 0.17)),
-    "spectra-h1":         (EX / "spectra-demo.pdf", 6, (0.55, 7.75), ("above", "Figure 8.", 5.15, 0.17)),
+    "spectra-h1":         (EX / "spectra-demo.pdf", 6, (0.55, 7.75), ("above", "Figure 8.", 4.5, 0.17)),
     "stackpage":          (EX / "stack-page-demo.pdf", 3, (0.7, 7.75), ("above", "Figure 1.", 9.25)),
     "peer-share":         (EX / "peer-share-demo.pdf", 1, (0.5, 11.2), ("above", "Unknown 1", 6.6)),
     "prelab-tables":      (EX / "prelab-demo.pdf", 1, (0.85, 7.6), ("between", "compound", "table 2.", 1)),
