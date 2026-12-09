@@ -164,3 +164,11 @@ For the label and cross-reference, see the [session example](examples/tex/calibr
 
 Not in the repository: `package/library/pubchem/` data (copyright and size), the reference
 PDFs and the departmental `.dotx` the measurements were taken from.
+
+## Licence
+
+`package/nulabreport.sty` is under the LaTeX Project Public License 1.3c or later
+(`LICENSE-LPPL-1.3c.txt`); everything else the author wrote (scripts, Lua filters, kit,
+templates, examples, tests, documentation) is under the MIT licence (`LICENSE`). Bundled
+parts keep their own licences, and the university's name and logo are not licensed here:
+see `NOTICE.md`.

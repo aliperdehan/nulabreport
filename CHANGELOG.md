@@ -17,6 +17,18 @@ check an install is not stale.
 
 ---
 
+## v2.2.6 — 2026-12-09
+
+Pre-edit state: commit `ba94639`. License the repository by component (the author, D266):
+`package/nulabreport.sty` under the LaTeX Project Public License 1.3c or later, with the
+notice, the maintenance status (`maintained`) and the current maintainer in its header;
+everything else the author wrote under the MIT licence. New files: `LICENSE` (MIT),
+`LICENSE-LPPL-1.3c.txt` and `NOTICE.md`, which says which files fall under which licence,
+lists the bundled parts that keep their own (STIX Two, chemfig and simplekv, the two CSL
+styles) and states that the university's name and logo are not licensed here. The README has
+a short Licence section. The package's behaviour does not change; the version moves because
+the file's header does. The manual's title page says 2.2.6 and the manual PDF is rebuilt.
+
 ## v2.2.5k — 2026-12-09
 
 Pre-edit state: commit `2c6b10b`. Say on the page that the demo pictures are synthetic (the
