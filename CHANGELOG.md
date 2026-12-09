@@ -17,6 +17,20 @@ check an install is not stale.
 
 ---
 
+## v2.2.7 — 2026-12-09
+
+Pre-edit state: commit `ea90d72`. The repository history was rewritten before this commit
+(the author, D264 and D267): the old textbook and instructor figures, their overlays and
+CSVs, every built manual PDF and the machine-notes file are gone from every commit, one
+personal path is replaced in an old note, and the hashes below this line are new (the
+`Pre-edit state` hashes in this file were mapped to the new commits, so each still names the
+commit it named). The manual PDF is no longer tracked: `.gitignore` lists it and
+`bash docs/build-manual.sh` builds it. The README, `CLAUDE.md`, the two install scripts, the
+style's header and the manual's file list now say the manual is built, not shipped, and
+`scripts/pack.py` packs a locally built `docs/nulabreport-manual.pdf` for `--with manual`
+although git ignores it (test added: it failed before). The version moves because the
+style's header does.
+
 ## v2.2.6 — 2026-12-09
 
 Pre-edit state: commit `ba94639`. License the repository by component (the author, D266):

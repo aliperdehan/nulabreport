@@ -91,6 +91,21 @@ class PackTests(unittest.TestCase):
                     self.assertFalse(any("ignored.txt" in p or ".private" in p or "/backups/" in p
                                          for p in archive.namelist()))
 
+    def test_a_built_manual_pdf_is_packed_although_git_ignores_it(self):
+        # The manual PDF is a build output (docs/build-manual.sh makes it), ignored by git;
+        # `--with manual` must still pack it when it exists, and not invent it when it does not.
+        self.write(".gitignore", "/docs/nulabreport-manual.pdf\n")
+        _, result = self.pack("--with", "manual", success=False)      # not built yet: no such group
+        self.assertIn("unknown group", result.stdout + result.stderr)
+        self.write("docs/nulabreport-manual.pdf", "%PDF-1.5 built locally\n")
+        out, _ = self.pack("--with", "manual")
+        with zipfile.ZipFile(out) as archive:
+            self.assertEqual(archive.read("nulabreport/docs/nulabreport-manual.pdf"),
+                             b"%PDF-1.5 built locally\n")
+        out, _ = self.pack()
+        with zipfile.ZipFile(out) as archive:
+            self.assertNotIn("nulabreport/docs/nulabreport-manual.pdf", archive.namelist())
+
     def test_keep_symlinks_preserves_links_and_includes_their_dependencies(self):
         self.example_links()
         out, _ = self.pack("--with", "examples", "--keep-symlinks")

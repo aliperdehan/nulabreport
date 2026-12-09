@@ -17,6 +17,8 @@ tests/.smoke-stamps
 # Course templates: the built sample PDFs are made on demand (docs/figures/make_figures.py builds what it needs)
 templates/*/report.pdf
 templates/*/report-latex.pdf
+# The manual PDF is built by docs/build-manual.sh (and published as a release asset), not tracked.
+/docs/nulabreport-manual.pdf
 # Calibration example output is built on demand.
 /examples/calibration-session-demo.pdf
 # Local-only copies of third-party figures that were once demo inputs (kept on the author's disk,

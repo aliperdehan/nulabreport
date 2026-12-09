@@ -6,7 +6,7 @@ University Department of Chemistry house style. The LaTeX style supplies
 the layout and the Pandoc Lua filter translates constructs such as tables.
 irspec processes instrument data and images and draws the figures.
 
-Read [the PDF manual](docs/nulabreport-manual.pdf) before editing. It explains
+Read [the manual](docs/nulabreport-manual.tex) (build the PDF with `bash docs/build-manual.sh`) before editing. It explains
 the public commands and records where the layout measurements came from.
 Check the top of [CHANGELOG.md](CHANGELOG.md) for changes since the manual's
 version. [Converting an old report](docs/migrating-from-v1.md) is the migration recipe and

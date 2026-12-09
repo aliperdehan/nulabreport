@@ -78,7 +78,12 @@ def tracked_files():
     out = subprocess.run(
         ["git", "ls-files", "-z", "--cached", "--others", "--exclude-standard"],
         cwd=HERE, check=True, capture_output=True, text=True).stdout
-    return sorted({p for p in out.split("\0") if p})
+    files = {p for p in out.split("\0") if p}
+    # The manual PDF is a build output (docs/build-manual.sh makes it) and git ignores it;
+    # pack it when it exists.
+    if (HERE / "docs" / "nulabreport-manual.pdf").is_file():
+        files.add("docs/nulabreport-manual.pdf")
+    return sorted(files)
 
 
 def classify(rel: str):

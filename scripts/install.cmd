@@ -126,7 +126,7 @@ echo Or start from a template:  %HERE%\templates\
 echo Later, to update without disturbing your own chemicals.tex / nulab.bib:
 echo   python "%HERE%\scripts\update.py" status
 echo.
-echo The manual is docs\nulabreport-manual.pdf in this folder.
+echo The manual is docs\nulabreport-manual.tex in this folder; build the PDF with docs\build-manual.sh.
 echo.
 if "%FAILED%"=="1" exit /b 1
 exit /b 0
