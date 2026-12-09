@@ -19,3 +19,11 @@ templates/*/report.pdf
 templates/*/report-latex.pdf
 # Calibration example output is built on demand.
 /examples/calibration-session-demo.pdf
+# Local-only copies of third-party figures that were once demo inputs (kept on the author's disk,
+# never committed: the demos draw their own synthetic pictures now)
+/examples/tex/digitize-demo/img/Palleros_*
+/examples/tex/digitize-demo/img/omnic_*
+/examples/tex/digitize-demo/*/ACETAMINOPHEN*
+/examples/tex/digitize-demo/*/BENZOPHENONE*
+/examples/tex/digitize-demo/*/METHYL_TRANS_CINNAMATE*
+/examples/tex/digitize-demo/*/PHENACETIN*

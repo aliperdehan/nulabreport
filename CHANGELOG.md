@@ -17,6 +17,20 @@ check an install is not stale.
 
 ---
 
+## v2.2.5g — 2026-12-09
+
+Pre-edit state: commit `d693e4d`. Give `examples/tex/digitize-demo` synthetic inputs (the
+author, D263). The four pictures it digitised were copies of a textbook's figures and of
+screenshots of the instructor's files; they are replaced by pictures that
+`examples/tex/digitize-demo/make-images.py` draws from made-up bands and seeded noise (two
+printed-style IR plots, one with the 2:1 scale change and the 0.18 degree tilt, and two
+generic spectrometer windows without vendor icons). `make.sh` draws them first, then runs
+`irspec digitize convert` as before: all four calibrate and every printed band is found
+(11/11, 7/7, 20/20 and 21/21 within 2 cm-1). The demo's text, peak lists, zoom regions and
+README follow, the demo PDF is rebuilt, and the old pictures, overlays and CSVs leave the
+repository (the author keeps his copies on disk, listed in `.gitignore`). Only examples and
+documentation change; nothing under `package/`. `spectra-demo` is next.
+
 ## v2.2.5f — 2026-12-08
 
 Pre-edit state: commit `018ad53`. Remove `docs/LESSONS.md` (the v1 debugging history; the
