@@ -40,6 +40,9 @@
 }
 
 \DeclareChemical{water}{
+  % PubChem CID 962 (2026-09-05), GHS. The 1876-report block has 1866
+  % unclassified reports. A separate 39-report block lists H315, H319
+  % and H335. Health Hazards distinguishes water from dissolved substances.
   name         = Water (DI),
   mm           = 18.02,
   mp           = 0,
@@ -47,7 +50,7 @@
   density      = 1.000,
   solubility   = ---,
   flammability = non-flammable,
-  hazards      = ---,
+  hazards      = {Water itself is described as nontoxic (PubChem). Most reports find no hazard classification. A separate group reports skin, eye and respiratory irritation (PubChem GHS)},
   source       = pubchem-water,
 }
 
@@ -248,6 +251,9 @@
 }
 
 \DeclareChemical{sodium-chloride}{
+  % PubChem CID 5234 (2026-09-05), GHS. Of 2063 reports, 1840 find no
+  % classification and the rest list H319. A separate block lists H318
+  % and H412. Hazards Summary (CAMEO) warns about large doses.
   % name dropped its "(sat. aq.)" qualifier -- see the NaOH entry above for
   % why: the tabulated values are for solid NaCl, not the saturated wash
   % solution (the author, LR1-2, 2026-09-09).
@@ -258,7 +264,7 @@
   density      = 2.17,
   solubility   = {36\,\si{\gram}/100\,\si{\milli\litre}},
   flammability = non-flammable,
-  hazards      = ---,
+  hazards      = {Most reports find no hazard classification. Others indicate eye irritation or serious eye damage and lasting harm to aquatic life (PubChem GHS). Large doses can be toxic if swallowed (CAMEO via PubChem)},
   source       = pubchem-sodium-chloride,
 }
 
@@ -573,6 +579,8 @@
 }
 
 \DeclareChemical{sulfuric-acid}{
+  % PubChem CID 1118 (2026-09-05), GHS H314. Additional classifications
+  % include H290 and H330. Health Hazards notes heat release with water.
   name         = \ce{H2SO4},
   mm           = 98.08,
   mp           = 10.3,
@@ -580,7 +588,7 @@
   density      = 1.841,
   solubility   = {miscible (exothermic)},
   flammability = non-flammable,
-  hazards      = {Severe skin burns and eye damage},
+  hazards      = {Causes severe skin burns and eye damage. May corrode metals. Inhalation can be fatal. Mixing with water can release intense heat (PubChem GHS and Health Hazards)},
   source       = pubchem-sulfuric-acid,
 }
 
@@ -1400,6 +1408,9 @@
 % ==============================================================================
 
 \DeclareChemical{sodium-carbonate}{
+  % PubChem CID 10340 (2026-09-26), H319 agrees with Section 2 of
+  % SODIUM-CRB-ANHYD-CERT-ACS-500G.pdf. Retain the additional GHS
+  % warnings H318, H332 and H335 as well.
   % Anhydrous, CAS 497-19-8. No citing report confirmed as of 2026-10-08
   % (nothing in labreports/LR1-2, LR3, LR4-5 or ~/Downloads/LR6 mentions it)
   % -- ready if needed; fill in the report here once known. Three sources,
@@ -1434,7 +1445,7 @@
   density      = 2.54,
   solubility   = {30.7\,\si{\gram}/100\,\si{\gram} (25\,\si{\celsius})},
   flammability = non-flammable,
-  hazards      = {Causes serious eye irritation},
+  hazards      = {Causes serious eye irritation (Fisher SDS and PubChem GHS). Some classifications also indicate serious eye damage, respiratory irritation and harm if inhaled (PubChem GHS)},
   source       = {pubchem-sodium-carbonate, crc97, sds-sodium-carbonate},
 }
 
@@ -1618,10 +1629,12 @@
 }
 
 \DeclareChemical{sodium-bitartrate}{
+  % PubChem CID 23684900 (2026-09-26), GHS and Hazards Summary. The Alfa Aesar
+  % MSDS warns of irritation despite the two unclassified reports.
   % Anhydrous, CID 23684900, CAS 526-94-3 (sodium hydrogen tartrate). The
   % PubChem record has mm and hazards only: no Experimental Properties
   % section. crc97 was searched by CAS and by name ("hydrogen tartrate"); it
-  % has the potassium and ammonium salts but not the sodium salt. Left as ---.
+  % has the potassium and ammonium salts but not the sodium salt.
   %   - mm: 172.07 (computed).
   %   - hazards: PubChem GHS: not classified, 2 of 2 reports. Hazards Summary
   %     (Alfa Aesar MSDS): "may cause irritation".
@@ -1631,23 +1644,25 @@
   bp           = ---,
   density      = ---,
   solubility   = ---,
-  flammability = ---,
-  hazards      = {Not classified (PubChem GHS); may cause irritation (MSDS)},
+  flammability = {No flash point reported (PubChem)},
+  hazards      = {Neither of the two reports classifies the anhydrous salt as hazardous (PubChem GHS). May cause irritation (Alfa Aesar MSDS via PubChem)},
   source       = pubchem-sodium-bitartrate,
 }
 
 \DeclareChemical{sodium-bitartrate-monohydrate}{
+  % PubChem CID 76965350 (2026-09-26) has no GHS or flash point data.
+  % No matching SDS on file. CID 23684900 covers the anhydrous salt.
   % CID 76965350, CAS 6131-98-2. The PubChem record has identity and computed
   % properties only; crc97 has no entry (searched by CAS and name). Only mm is
-  % available, 190.08 (computed); everything else is ---.
+  % available, 190.08 (computed).
   name         = \ce{NaHC4H4O6.H2O},
   mm           = 190.08,
   mp           = ---,
   bp           = ---,
   density      = ---,
   solubility   = ---,
-  flammability = ---,
-  hazards      = ---,
+  flammability = {No flash point reported (PubChem)},
+  hazards      = {Hazards unknown for the monohydrate. PubChem CID 76965350 gives no GHS classification and no matching SDS is on file},
   source       = pubchem-sodium-bitartrate-monohydrate,
 }
 
@@ -1707,6 +1722,8 @@
 }
 
 \DeclareChemical{sodium-dihydrogen-phosphate-dihydrate}{
+  % PubChem CID 23673460 (2026-09-26), GHS and Hazards Summary. Retain the
+  % Acros Organics eye warning alongside the 52 unclassified reports.
   % CID 23673460, CAS 13472-35-0. Two sources, field by field:
   %   - mm: pubchem-sodium-dihydrogen-phosphate-dihydrate 156.01 (computed);
   %     crc97 156.008.
@@ -1714,7 +1731,7 @@
   %   - density: PubChem none; crc97 1.91 g/cm3.
   %   - solubility: crc97 94.9 g/100 g H2O at 25 degC, in g of NaH2PO4
   %     excluding water of hydration (Section 4 intro); insoluble in ethanol.
-  %   - flammability: no flash point in either source. Left as ---.
+  %   - flammability: no flash point in either source.
   %   - hazards: PubChem GHS: not classified, 52 of 52 reports. Hazards
   %     Summary (Acros MSDS): eye irritant.
   name         = \ce{NaH2PO4.2H2O},
@@ -1722,8 +1739,8 @@
   mpbp         = {60 (dec.)},
   density      = 1.91,
   solubility   = {94.9\,\si{\gram} (anhydrous)/100\,\si{\gram} (25\,\si{\celsius})},
-  flammability = ---,
-  hazards      = {Not classified (PubChem GHS); eye irritant (MSDS)},
+  flammability = {No flash point reported (PubChem)},
+  hazards      = {None of the 52 reports classifies the dihydrate as hazardous (PubChem GHS). May irritate the eyes (Acros Organics MSDS via PubChem)},
   source       = {pubchem-sodium-dihydrogen-phosphate-dihydrate, crc97},
 }
 
@@ -2730,6 +2747,8 @@
 }
 
 \DeclareChemical{sulfur-dioxide}{
+  % PubChem CID 1119 (2026-11-21), GHS H280, H314 and H331. Hazards
+  % Summary cites NIOSH on frostbite from liquid contact.
   % Step 2 by-product (SOCl2 chlorination, off-gas; not named in the paper: it
   % follows from the reaction, and PubChem lists it as a hydrolysis product of
   % thionyl chloride). CID 1119, CAS 7446-09-5; PubChem record only, no SDS.
@@ -2746,7 +2765,7 @@
   density      = {1.434 (liq., 0\,\si{\celsius})},
   solubility   = {107\,\si{\gram\per\litre} (21\,\si{\celsius})},
   flammability = non-flammable,
-  hazards      = {Toxic if inhaled; causes severe skin burns and eye damage},
+  hazards      = {Toxic if inhaled. Causes severe skin burns and eye damage. Pressurised containers may explode if heated (PubChem GHS). Contact with liquid may cause frostbite (NIOSH via PubChem)},
   source       = pubchem-sulfur-dioxide,
 }
 
