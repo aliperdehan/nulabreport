@@ -52,6 +52,8 @@
 }
 
 \DeclareChemical{methylcyclohexanol-1}{
+  % PubChem CID 11550 (2026-09-05), GHS H228, H302, H312, H315, H319,
+  % H332 and H335. H228 refers to the solid.
   name         = 1-Methylcyclo\-hexanol,
   mm           = 114.19,
   mp           = 24--26,
@@ -59,7 +61,7 @@
   density      = 0.92,
   solubility   = slightly soluble,
   flammability = {67\,\si{\celsius} flash point},
-  hazards      = {Irritant; harmful if swallowed},
+  hazards      = {Flammable solid. Harmful if swallowed, in contact with skin or inhaled. Irritates skin and causes serious eye irritation. May irritate the respiratory tract (PubChem GHS)},
   source       = pubchem-methylcyclohexanol,
 }
 
@@ -144,6 +146,8 @@
 }
 
 \DeclareChemical{ethyl-iodide}{
+  % PubChem CID 6340 (2026-09-05), GHS H226, H302, H315, H317, H319, H332,
+  % H334, H335 and H341 (10% for suspected mutagenicity).
   name         = Ethyl iodide,
   mm           = 155.97,
   % mp corrected from -111 to -108: the downloaded PubChem record (CID 6340)
@@ -153,7 +157,7 @@
   density      = 1.94,
   solubility   = {4\,\si{\gram\per\litre}},
   flammability = {Flammable; light-sensitive},
-  hazards      = {Severe irritant; lachrymator; suspected mutagen},
+  hazards      = {Flammable liquid. Harmful if swallowed or inhaled. Irritates skin, eyes and airways. May cause skin allergy or asthma symptoms if inhaled. Some reports suspect genetic damage (PubChem GHS)},
   source       = pubchem-iodoethane,
 }
 
@@ -252,6 +256,8 @@
 }
 
 \DeclareChemical{magnesium-sulphate}{
+  % PubChem CID 24083 (2026-09-05), GHS H302, H312 and H332. The GHS
+  % aggregate includes 1034 of 2499 reports with no classification.
   name         = \ce{MgSO4} (anhyd.),
   mm           = 120.37,
   mpbp         = {$\sim$1124 (dec.)},
@@ -261,11 +267,13 @@
   % 35 matched neither (verified, LR1-2, 2026-09-09).
   solubility   = {71\,\si{\gram}/100\,\si{\milli\litre}},
   flammability = non-flammable,
-  hazards      = Mild irritant,
+  hazards      = {Harmful if swallowed, inhaled or in contact with skin according to some notifiers. Other reports find no hazard classification (PubChem GHS)},
   source       = pubchem-magnesium-sulphate,
 }
 
 \DeclareChemical{ferric-chloride}{
+  % PubChem CID 24380 (2026-09-05), GHS H302, H314, H318 and H412.
+  % Additional classifications include H335.
   % name dropped its "(0.1% aq.)" qualifier -- see the NaOH entry above for
   % why: the tabulated values are for solid FeCl3, not the 0.1% test
   % solution (the author, LR1-2, 2026-09-09).
@@ -278,7 +286,7 @@
   density      = 2.90,
   solubility   = very soluble,
   flammability = non-flammable,
-  hazards      = {Corrosive; harmful if swallowed},
+  hazards      = {Harmful if swallowed. Causes severe skin burns and eye damage. May irritate the respiratory tract. Harmful to aquatic life with long-lasting effects (PubChem GHS)},
   source       = pubchem-ferric-chloride,
 }
 
@@ -332,6 +340,8 @@
 % figures are already quoted in the report itself.
 
 \DeclareChemical{heptanal}{
+  % PubChem CID 8130 (2026-09-05), GHS H226, H315 and H319. An additional
+  % classification lists H335.
   name         = Heptanal,
   mm           = 114.19,
   mp           = $-43.3$,
@@ -339,7 +349,7 @@
   density      = 0.822,          % 0.82162 at 25 degC; Table 20.1 gives 0.822
   solubility   = {0.125\,\si{\gram}/100\,\si{\milli\litre}},
   flammability = {48\,\si{\celsius} flash point},
-  hazards      = {Flammable; skin and eye irritant},
+  hazards      = {Flammable liquid and vapour. Causes skin irritation and serious eye irritation. May also irritate the respiratory tract (PubChem GHS)},
   source       = pubchem-heptanal,
 }
 
@@ -812,6 +822,7 @@
 }
 
 \DeclareChemical{methylcyclohexanol-2}{
+  % PubChem CID 11418 (2026-09-05), GHS H226, H318 and H332.
   % LR7 (Dehydration of Methylcyclohexanols).
   name         = 2-Methylcyclo\-hexanol,
   mm           = 114.19,
@@ -820,7 +831,7 @@
   density      = 0.93,
   solubility   = poor,
   flammability = {58\,\si{\celsius} flash point},
-  hazards      = {Flammable; causes serious eye damage; harmful if inhaled},
+  hazards      = {Flammable liquid and vapour. Causes serious eye damage and is harmful if inhaled (PubChem GHS H226, H318 and H332)},
   source       = pubchem-methylcyclohexanol-2,
 }
 
@@ -1878,6 +1889,8 @@
 }
 
 \DeclareChemical{magnesium-chloride-hexahydrate}{
+  % PubChem CID 24644 (2026-10-19), GHS. M33500.pdf, Sections 2, 5 and 9,
+  % covers classification, decomposition fumes and the flash point gap.
   % CHEM220L LR4 -- weighed into the EDTA solution (0.0426 g per litre). CID
   % 24644, CAS 7791-18-6. Field by field:
   %   - mm: 203.30 (PubChem), crc97 203.302, Fisher SDS
@@ -1894,7 +1907,7 @@
   %     none). The SDS says 2350 g/L at 20 degC, which does not agree with
   %     crc97 and is not used.
   %   - flammability: none of the three sources states one (SDS: flash point
-  %     "No information available") -- left as ---.
+  %     "No information available").
   %   - hazards: PubChem GHS -- not classified (204 of 210 reports meet no
   %     hazard criteria); the SDS (OSHA HazCom 2024) -- not hazardous. They
   %     agree.
@@ -1903,8 +1916,8 @@
   mpbp         = {$\sim$100 (dec.)},
   density      = 1.56,
   solubility   = {56.0\,\si{\gram}/100\,\si{\gram}},
-  flammability = ---,
-  hazards      = {Not classified},
+  flammability = {No flash point reported (SDS)},
+  hazards      = {Not classified as hazardous under OSHA HazCom 2024. Thermal decomposition can release irritating gases and vapours (Fisher SDS)},
   source       = {pubchem-magnesium-chloride-hexahydrate, crc97, sds-magnesium-chloride-hexahydrate},
 }
 
@@ -2412,6 +2425,8 @@
 }
 
 \DeclareChemical{hydroxyethylpiperazine-1}{
+  % PubChem CID 7677 (2026-11-21), GHS H315 and H318 agree with
+  % AAA1721509.pdf, Section 2. GHS also lists H335.
   % Step 3 amine, N-(2-hydroxyethyl)piperazine (compound 11, 200 kg, 3 equiv.).
   % CID 7677, CAS 103-76-4. The PubChem record has NO mp, bp, density,
   % solubility or flash point (only a physical description), so those come
@@ -2431,7 +2446,7 @@
   density      = 1.060,
   solubility   = miscible,
   flammability = {135\,\si{\celsius} flash point},
-  hazards      = {Causes serious eye damage; causes skin irritation},
+  hazards      = {Causes serious eye damage and irritates skin (Thermo Fisher SDS and PubChem GHS). May also cause respiratory irritation (PubChem GHS)},
   source       = {pubchem-hydroxyethylpiperazine-1, sds-hydroxyethylpiperazine-1},
 }
 
@@ -2701,6 +2716,8 @@
 }
 
 \DeclareChemical{hydrogen}{
+  % PubChem CID 783 (2026-11-21), GHS H220, H280 and H281. Pressure and
+  % cold hazards depend on the form supplied.
   % Step 1 by-product (NaBH4 with water in the toluene--water mixture; H2 is not
   % named in the paper: it follows from the reaction, and the library's
   % sodium-borohydride entry already flags it). CID 783, CAS 1333-74-0; PubChem
@@ -2720,6 +2737,6 @@
   density      = {0.0899 (g/L, gas, 0\,\si{\celsius})},
   solubility   = {1.62\,\si{\milli\gram\per\litre} (21\,\si{\celsius})},
   flammability = {extremely flammable gas},
-  hazards      = {Extremely flammable gas; gas under pressure},
+  hazards      = {Extremely flammable gas. Pressurised containers may explode if heated. Refrigerated hydrogen can cause cryogenic burns (PubChem GHS)},
   source       = pubchem-hydrogen,
 }
