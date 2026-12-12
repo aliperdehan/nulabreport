@@ -27,7 +27,7 @@
 %  under the MIT licence; see NOTICE.md.
 %
 \NeedsTeXFormat{LaTeX2e}
-\ProvidesPackage{nulabreport}[2026/12/09 v2.2.7 NU chemistry lab-report house style]
+\ProvidesPackage{nulabreport}[2026/12/13 v2.3.0 NU chemistry lab-report house style]
 
 % ---------------------------------------------------------------------------
 %  Course options. Each one only picks the right-hand half of the footer
@@ -261,6 +261,13 @@
 \definecolor{LabWordLink}{HTML}{0000FF}
 \newcommand{\LabPageNumColour}{white}
 \newcommand{\LabLogoFile}{nu-logo-black}
+% The kit can override the file without changing the scheme or the mode's fallback.
+\newcommand{\LabLogoOverride}{}
+\newcommand{\Lab@logoFile}[1]{%
+  \ifx\LabLogoOverride\@empty#1\else\LabLogoOverride\fi}
+\newcommand{\LabUniversity}{Nazarbayev University}
+\newcommand{\LabSchool}{School of Sciences and Humanities}
+\newcommand{\LabDepartment}{Department of Chemistry}
 % Hyperlink/citation colour — see \S12's \hypersetup, which reads this rather
 % than a literal colour name so it can follow the scheme. Default (black/gold
 % schemes) is nuirred, defined in \S12; word/genchem overrides it below to the
@@ -384,6 +391,7 @@
 %     \textwidth is derived from it at use time.
 % ---------------------------------------------------------------------------
 \newlength{\LabLogoH}      \setlength{\LabLogoH}{0.377in}    % wp:extent cy=344802 EMU; PDF ink 0.4900-0.8633 in
+\newcommand{\LabLogoHeight}{\LabLogoH}
 \newlength{\LabHeaderTop}  \setlength{\LabHeaderTop}{0.49in} % w:header=709 twip=0.4924 in; PDF ink top 0.4900 in
 % Badge width: footer1.xml gridCol 621 twip = 0.4313 in; the PDFs measure
 % 0.4300 in on every portrait AND landscape page of LR1/LR4/LR7. Height is NOT
@@ -801,7 +809,7 @@
   \setbeamersize{text margin left=0.7cm,text margin right=0.7cm}% design choice, not measured
   %
   % The logo: \LabSlideLogo full | shield | none, \LabSlideLogoPos bottom-left | top-left | top-right | bottom-right
-  % (front matter slidelogo:/slidelogopos:, or \labsetup). The file is the report's \LabLogoFile. The shield is
+  % (front matter slidelogo:/slidelogopos:, or \labsetup). The shield is
   % the part left of the wordmark: in nu-logo-black.pdf (507.9 x 116.6 bp) the wordmark starts at 117 bp and the
   % cut is at 96 bp, so 412/507.9 = 0.8112 of the width is trimmed off (measured 2026-11-23). A fraction, so any
   % logo file of the same artwork crops the same way.
@@ -814,11 +822,11 @@
   \newlength{\Lab@sl@logoH}\newlength{\Lab@sl@logoW}\newlength{\Lab@sl@badgeW}\newlength{\Lab@sl@trim}
   \newlength{\Lab@sl@x}\newlength{\Lab@sl@y}\newlength{\Lab@sl@w}\newlength{\Lab@sl@rowH}\newlength{\Lab@sl@capH}
   \newsavebox{\Lab@sl@tbox}\newsavebox{\Lab@sl@srcbox}\newsavebox{\Lab@sl@fitbox}
-  \newcommand{\Lab@sl@fullpic}[1]{\includegraphics[height=#1]{\LabLogoFile}}
+  \newcommand{\Lab@sl@fullpic}[1]{\includegraphics[height=#1]{\Lab@logoFile{\LabLogoFile}}}
   \newcommand{\Lab@sl@shieldpic}[1]{%
-    \settowidth{\Lab@sl@trim}{\includegraphics{\LabLogoFile}}%
+    \settowidth{\Lab@sl@trim}{\includegraphics{\Lab@logoFile{\LabLogoFile}}}%
     \setlength{\Lab@sl@trim}{0.8112\Lab@sl@trim}%
-    \edef\Lab@tmp{\noexpand\includegraphics[trim=0 0 \the\Lab@sl@trim\space 0,clip,height=#1]{\LabLogoFile}}%
+    \edef\Lab@tmp{\noexpand\includegraphics[trim=0 0 \the\Lab@sl@trim\space 0,clip,height=#1]{\Lab@logoFile{\LabLogoFile}}}%
     \Lab@tmp}
   \newcommand{\Lab@sl@pic}{\ifnum\Lab@sl@form=2 \Lab@sl@shieldpic{\Lab@sl@logoH}\else\Lab@sl@fullpic{\Lab@sl@logoH}\fi}
   % \Lab@sl@resolve{<what to do with a complaint>} sets \Lab@sl@form (0 none, 1 full, 2 shield), \Lab@sl@pos
@@ -1307,7 +1315,7 @@
 % nu-logo.png (the .dotx's original brown raster, kept because that is what
 % eight submitted reports used). Pick one with \labsetup{scheme=...}
 % or point \labsetup{logo=...} at any other file.
-\newcommand{\LabLogo}{\includegraphics[height=\LabLogoH]{\LabLogoFile}}
+\newcommand{\LabLogo}{\includegraphics[height=\LabLogoHeight]{\Lab@logoFile{\LabLogoFile}}}
 
 \newsavebox{\LabFootTextBox}
 \newsavebox{\LabFootWhole}
@@ -1328,8 +1336,7 @@
   % since v1.20.0, the break is explicit and both lines are flush right.)
   \sbox{\LabFootTextBox}{%
     \begin{minipage}{\LabFootTextW}%
-      \raggedleft\strut Department of Chemistry, School of Sciences and
-      Humanities\LabFootSep\LabReportKicker\strut
+      \raggedleft\strut \LabDepartment, \LabSchool\LabFootSep\LabReportKicker\strut
     \end{minipage}}%
   \setlength{\LabBadgeH}{\dimexpr\ht\LabFootTextBox+\dp\LabFootTextBox
                                  +2\LabFootPad\relax}%
@@ -2251,8 +2258,6 @@
 %
 %  \role{...} is optional too — it just sets a parenthetical after a name.
 % ---------------------------------------------------------------------------
-\newcommand{\LabUniversity}{Nazarbayev University}
-\newcommand{\LabSchool}{School of Sciences and Humanities}
 \newcommand{\LabCourse}{}
 \newcommand{\LabSection}{}
 \newcommand{\LabInstructor}{}
@@ -2352,7 +2357,7 @@
 \newcommand{\Lab@physcover}{%
   \ifLab@physword
     \vspace*{\fill}
-    \includegraphics[height=\LabTitleLogoH]{nu-logo-black.pdf}\par\bigskip
+    \includegraphics[height=\LabTitleLogoH]{\Lab@logoFile{nu-logo-black.pdf}}\par\bigskip
     {\LARGE\bfseries Laboratory Report \LabExperiment\par}\medskip
     {\Large\bfseries\@title\par}\bigskip
     \LabIfSet{\LabSection}{Section \LabSection\par\medskip}%
@@ -2369,7 +2374,7 @@
     \vspace*{\stretch{0.31}}
     {\Large\bfseries\LabUniversity\par}\medskip
     {\large\bfseries\LabSchool\par}\bigskip
-    \includegraphics[height=\LabTitleLogoH]{nu-logo-black.pdf}\par\bigskip
+    \includegraphics[height=\LabTitleLogoH]{\Lab@logoFile{nu-logo-black.pdf}}\par\bigskip
     \LabIfSet{\LabCourse}{\LabCourse\LabIfSet{\LabSection}{;\ \LabSection}\par}%
     \LabIfSetOnlySection
     \bigskip
@@ -2396,7 +2401,7 @@
   \vspace{0.28in}
   {\large\bfseries\LabSchool\par}
   \vspace{0.62in}
-  \includegraphics[height=\LabTitleLogoH]{\LabLogoFile}\par
+  \includegraphics[height=\LabTitleLogoH]{\Lab@logoFile{\LabLogoFile}}\par
   \vspace{0.58in}
   \LabIfSet{\LabCourse}{%
     {\large\bfseries\LabCourse\LabIfSet{\LabSection}{;\ \LabSection}\par}}

@@ -17,6 +17,22 @@ check an install is not stale.
 
 ---
 
+## v2.3.0 — 2026-12-13
+
+Pre-edit state: commit `b2e5d3a`. The pdfmd kit accepts `logo`, `logoheight`, `university`,
+`school` and `department`. Use a report-relative logo path for the running header, title
+page and slides. Both PHYS161 covers accept the logo. The chemistry title page and
+PHYS161 LaTeX cover use the university and school names. The chemistry footer uses the
+school and the new `\LabDepartment` field. Slides use the kit's logo placement alone.
+The bundled NU artwork stays the default. Header and cover heights remain 0.377 in and
+0.88 in, with `logoheight` setting the header height.
+
+The branding regressions fail before and pass after with pdfmd 3.34.643. A bare PDF
+logo renders in the cover and header. At 300 dpi a custom PNG measures 0.24 in in the
+header with `logoheight: 0.24in`, and 0.88 in on the cover. The CHEM212L dummy and
+PHYS161 templates match the baseline byte for byte in `pdftotext -layout` and in all
+five 100 dpi page renders. The focused kit and title-page furniture tests pass.
+
 ## v2.2.7 — 2026-12-09
 
 Pre-edit state: commit `ea90d72`. The repository history was rewritten before this commit

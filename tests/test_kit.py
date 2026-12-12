@@ -137,6 +137,60 @@ class Kit(unittest.TestCase):
     def test_selected_local_irspec_shadow_note_can_be_muted(self):
         self.check_shadow(self.installed_irspec(), style=True)
 
+    def test_report_branding_from_front_matter(self):
+        self.require_pdf_tools("pdftotext")
+        kit = "nulabreport:orgchem"
+        fields = {"logo": "my-logo.pdf", "university": "Custom University",
+                  "school": "Custom School", "department": "Custom Department"}
+        report = self.folder / "report.md"
+        report.write_text(REPORT.replace("\n---\n", "\n" + "".join(
+            f"{key}: {value}\n" for key, value in fields.items()) + "---\n", 1), encoding="utf-8")
+
+        self.pdfmd("--kit", kit, "--no-cache", "--stop-at", "tex", "report.md", "-o", "report.tex")
+        tex = (self.folder / "report.tex").read_text(encoding="utf-8")
+        for value in fields.values():
+            self.assertIn(f"{{{value}}}", tex)
+
+        (self.folder / "my-logo.tex").write_text(r"""\documentclass{article}
+\usepackage[paperwidth=100bp,paperheight=30bp,margin=2bp]{geometry}
+\pagestyle{empty}
+\begin{document}
+\noindent TEST LOGO
+\end{document}
+""", encoding="utf-8")
+        self.pdfmd("--no-cache", "-e", "lualatex", "my-logo.tex", "-o", "my-logo.pdf")
+        self.build_pdf(kit, "custom.pdf")
+
+        def pages(pdf):
+            text = subprocess.check_output(["pdftotext", "-layout", pdf, "-"],
+                                           cwd=self.folder, encoding="utf-8")
+            return [" ".join(page.split()) for page in text.rstrip("\f").split("\f")]
+
+        cover, body = pages("custom.pdf")
+        for text in ("TEST LOGO", fields["university"], fields["school"]):
+            self.assertIn(text, cover)
+        self.assertIn("TEST LOGO", body)
+        self.assertIn("Custom Department, Custom School", body)
+        for text in ("Nazarbayev University", "Department of Chemistry", "School of Sciences and Humanities"):
+            self.assertNotIn(text, cover + body)
+
+        report.write_text(REPORT, encoding="utf-8")
+        self.build_pdf(kit, "default.pdf")
+        cover, body = pages("default.pdf")
+        self.assertIn("Nazarbayev University", cover)
+        self.assertIn("School of Sciences and Humanities", cover)
+        self.assertIn("Department of Chemistry, School of Sciences and Humanities", body)
+        self.assertNotIn("TEST LOGO", cover + body)
+
+    def test_slide_branding_uses_only_the_kit_logo(self):
+        report = self.folder / "report.md"
+        report.write_text(REPORT.replace("author: Example Student", "author: Example Student\nlogo: my-logo.pdf"),
+                          encoding="utf-8")
+        self.pdfmd("--kit", "nulabreport:pres", "--no-cache", "--stop-at", "tex", "report.md", "-o", "slides.tex")
+        tex = (self.folder / "slides.tex").read_text(encoding="utf-8")
+        self.assertNotIn(r"\logo{\includegraphics", tex)
+        self.assertIn(r"\renewcommand{\LabLogoOverride}{my-logo.pdf}", tex)
+
     def test_calc_display_in_every_mode_and_report_override(self):
         source = PACKAGE.parent / "tests" / "kit-calculation.md"
         report = self.folder / "report.md"

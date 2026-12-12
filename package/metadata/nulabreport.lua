@@ -146,6 +146,10 @@ local table_style = 'booktabs'
 local SLIDES = false
 local function readMeta(meta)
   if meta['nulab-slides'] and pandoc.utils.stringify(meta['nulab-slides']) == 'true' then SLIDES = true end
+  if SLIDES and FORMAT == 'beamer' then
+    -- pdfmd has already read the kit's logo key. Suppress Beamer's second logo.
+    meta.logo = nil
+  end
   if meta.tablestyle then
     table_style = pandoc.utils.stringify(meta.tablestyle)
   end
