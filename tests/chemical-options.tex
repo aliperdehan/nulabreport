@@ -9,6 +9,12 @@
   density={\qty{1.11}{\gram\per\milli\litre}}, solubility={M},
 }
 
+% Keep the empty-column checks independent of the library's hazard text.
+\DeclareChemical{empty-example}{
+  name={Example}, mm=18, mp=0, bp=100, density=1,
+  solubility=---, flammability=non-flammable, hazards=---,
+}
+
 \begin{document}
 \chemicals{water}{Default chemicals}
 \prelabphysical{water}{Default physical properties}
@@ -25,10 +31,10 @@
 
 \clearpage
 {\labsetup{hideemptycols=true}
-\chemicals{water}{Empty solubility and hazards}
-\prelabphysical{water}{Empty solubility}
-\prelabhazards{water}{Empty hazards}
-\chemicals{water, phosphoric-acid, acetanilide}{Populated columns and merged temperatures}}
+\chemicals{empty-example}{Empty solubility and hazards}
+\prelabphysical{empty-example}{Empty solubility}
+\prelabhazards{empty-example}{Empty hazards}
+\chemicals{empty-example, phosphoric-acid}{Populated columns and merged temperatures}}
 
 \clearpage
 {\labsetup{chemdecimals=true}

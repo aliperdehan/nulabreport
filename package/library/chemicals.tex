@@ -66,6 +66,7 @@
 }
 
 \DeclareChemical{methylcyclohexene-1}{
+  % PubChem CID 11574 (2026-09-05), GHS H225, H304, H315, H319 and H335.
   name         = 1-Methylcyclo\-hexene,
   mm           = 96.17,
   mp           = $-121$,
@@ -73,18 +74,20 @@
   density      = 0.81,
   solubility   = insoluble,
   flammability = {$-4$\,\si{\celsius} flash point},
-  hazards      = {Highly flammable; irritant},
+  hazards      = {Highly flammable liquid and vapour. May be fatal if swallowed and aspirated into the airways. Irritates skin and eyes and may irritate the respiratory tract (PubChem GHS)},
   source       = pubchem-methylcyclohexene,
 }
 
 \DeclareChemical{phosphoric-acid}{
+  % PubChem CID 1004 (2026-09-05), GHS H290, H302, H314 and H318.
+  % Inhalation classifications include H331 and H332.
   name         = Phosphoric acid,
   mm           = 98.00,
   mpbp         = {42 / 158 (dec.)},
   density      = 1.685,
   solubility   = miscible,
   flammability = non-flammable,
-  hazards      = {Corrosive; causes severe burns},
+  hazards      = {Causes severe skin burns and eye damage. May corrode metals. Harmful if swallowed. Some classifications also indicate toxicity by inhalation (PubChem GHS)},
   source       = pubchem-phosphoric-acid,
 }
 
@@ -125,6 +128,8 @@
 }
 
 \DeclareChemical{phenacetin}{
+  % PubChem CID 4754 (2026-09-05), GHS H302, H350 and H372.
+  % Record Description notes concerns about nephropathy.
   name         = Phenacetin,
   mm           = 179.22,
   % mpbp: the bare "dec." had no number; the downloaded PubChem record
@@ -141,7 +146,7 @@
   density      = 1.24,
   solubility   = {0.76\,\si{\gram\per\litre}},
   flammability = combustible solid,
-  hazards      = {IARC group 2A carcinogen; nephrotoxic},
+  hazards      = {Harmful if swallowed. May cause cancer. Prolonged or repeated exposure may damage organs. Kidney damage has been reported (PubChem GHS and Record Description)},
   source       = pubchem-phenacetin,
 }
 
@@ -384,6 +389,8 @@
 }
 
 \DeclareChemical{pentanone-3}{
+  % PubChem CID 7288 (2026-09-05), GHS H225, H335 and H336. Additional
+  % classifications include H319.
   name         = 3-Pentanone,
   mm           = 86.13,
   mp           = $-39$,
@@ -391,7 +398,7 @@
   density      = 0.814,          % Table 20.1; PubChem gives 0.8098 at 25 degC
   solubility   = {3.9\,\si{\gram}/100\,\si{\milli\litre}},
   flammability = {13\,\si{\celsius} flash point},
-  hazards      = {Highly flammable; respiratory irritation; drowsiness},
+  hazards      = {Highly flammable liquid and vapour. May irritate the respiratory tract and cause drowsiness or dizziness. Some reports also indicate serious eye irritation (PubChem GHS)},
   source       = pubchem-pentanone-3,
 }
 
@@ -594,6 +601,8 @@
 }
 
 \DeclareChemical{nitric-acid}{
+  % PubChem CID 944 (2026-09-12), GHS H272, H290 and H314. Inhalation
+  % classifications include H331 and H330. Retain the more severe warning.
   % the tabulated m.p., b.p. and density are those of concentrated (approx.
   % 68%, approx. 15 M) nitric acid; the reagent actually used in this
   % experiment was 6 M, both for crucible cleaning (Session 1) and as the
@@ -605,7 +614,7 @@
   density      = 1.51,
   solubility   = miscible,
   flammability = {non-flammable; oxidiser},
-  hazards      = {Oxidiser; severe skin burns and eye damage},
+  hazards      = {Oxidiser that may intensify fire. May corrode metals. Causes severe skin burns and eye damage. Inhalation can be fatal (PubChem GHS)},
   source       = pubchem-nitric-acid,
 }
 
@@ -851,6 +860,8 @@
 }
 
 \DeclareChemical{methylenecyclohexane}{
+  % PubChem CID 14502 (2026-09-05), GHS H225 and H304. The aspiration hazard
+  % applies when swallowed liquid enters the airways.
   % LR7 (Dehydration of Methylcyclohexanols), also has a separate ChemicalBook
   % IR reference (see chemicals_extracted.md, superseded). No mp/bp/density/
   % solubility on the PubChem record -- see the source comment.
@@ -861,7 +872,7 @@
   density      = ---,
   solubility   = ---,
   flammability = {Highly flammable (no flash point on record)},
-  hazards      = {Aspiration hazard},
+  hazards      = {Highly flammable liquid and vapour. May be fatal if swallowed and the liquid enters the airways (PubChem GHS H225 and H304)},
   source       = pubchem-methylenecyclohexane,
 }
 
@@ -1462,11 +1473,13 @@
 }
 
 \DeclareChemical{nitrophenacetin-2}{
+  % PubChem CID 70170 (2026-09-26) has no Safety and Hazards section.
+  % No matching SDS on file. The 3-nitro isomer has a separate record.
   % CID 70170, CAS 885-81-4: 2'-nitro-p-acetophenetidide, i.e. phenacetin
   % nitrated ortho to the acetamido group. The PubChem record holds identity
   % and computed properties only: no Experimental Properties section, no
   % Safety and Hazards section. crc97 has no entry (searched by CAS and by
-  % name). Only mm is available, 224.21 (computed); everything else is ---.
+  % name). PubChem gives mm 224.21 (computed).
   % upd: palleros holds record of its melting point at page 350, §E16B.1
   name         = {N-(4-Ethoxy-2-nitro\-phenyl)\-acetamide},
   mm           = 224.21,
@@ -1474,8 +1487,8 @@
   bp           = ---,
   density      = ---,
   solubility   = ---,
-  flammability = ---,
-  hazards      = ---,
+  flammability = {No flash point reported (PubChem)},
+  hazards      = {Hazards unknown for the 2-nitro isomer. PubChem CID 70170 gives no GHS classification and no matching SDS is on file},
   source       = {pubchem-nitrophenacetin-2, palleros2000}
 }
 
@@ -1759,6 +1772,8 @@
 % ==============================================================================
 
 \DeclareChemical{phencyclone}{
+  % PubChem CID 97140 (2026-09-26) has no GHS data. PHENCYCLONE.pdf,
+  % Sections 2, 5 and 9, covers classification, fire products and flash point.
   % LR8 (Reaction of Phencyclone with Norbornadiene, Unit 19).
   % CAS 5660-91-3, CID 97140 (PubChem's title is the IUPAC name, 1,3-diphenyl-
   % 2H-cyclopenta[l]phenanthren-2-one). The PubChem record carries only
@@ -1775,7 +1790,7 @@
   %     printed.
   %   - flammability: SDS flash point "No information available". NFPA 0/1/0
   %     (flammability 1) is on the SDS but is not a flash point, so no
-  %     flammability class is claimed -- left blank.
+  %     flammability class is claimed.
   %   - hazards: sds-phencyclone (OSHA HazCom 2024, Section 2): "not
   %     considered hazardous", label elements none required. PubChem has no
   %     GHS data for this CID, so there is nothing to disagree with.
@@ -1785,8 +1800,8 @@
   bp           = ---,
   density      = ---,
   solubility   = insoluble,
-  flammability = ---,
-  hazards      = {Not classified hazardous under OSHA HazCom 2024 (SDS)},
+  flammability = {No flash point reported (SDS)},
+  hazards      = {Not classified as hazardous under OSHA HazCom 2024. Combustion can release carbon monoxide and carbon dioxide (Thermo Fisher SDS)},
   source       = {pubchem-phencyclone, sds-phencyclone},
 }
 
@@ -1826,6 +1841,8 @@
 }
 
 \DeclareChemical{phencyclone-norbornadiene-adduct}{
+  % The decomposition warning follows the existing palleros2000 note below.
+  % No adduct record or matching SDS in the local indexes.
   % LR8 (Reaction of Phencyclone with Norbornadiene, Unit 19). The [4+2]
   % adduct, C36H26O (Fig. 19.2 of the manual); no CID or CAS on file here and
   % PubChem was not searched for it. Field by field:
@@ -1834,7 +1851,7 @@
   %   - mp: palleros2000, Expt E19A.2, 230--232 degC with decomposition on
   %     heating (loss of CO, then a retro-Diels--Alder). Nothing else has a
   %     value; crc97 was not searched.
-  %   - bp, density, solubility, flammability, hazards: no source -- left as
+  %   - bp, density, solubility: no source -- left as
   %     ---, not inferred from the reactants.
   name         = {Phencyclone--norbornadiene adduct},
   mm           = 474.60,
@@ -1842,8 +1859,8 @@
   bp           = ---,
   density      = ---,
   solubility   = ---,
-  flammability = ---,
-  hazards      = ---,
+  flammability = {No flash point on file},
+  hazards      = {Decomposes on heating with release of carbon monoxide (Palleros, Expt E19A.2). No GHS classification is on file for the adduct},
   source       = palleros2000,
 }
 
