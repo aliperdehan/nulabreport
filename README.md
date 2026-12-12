@@ -143,6 +143,34 @@ that read `#` as a comment. `pdfmd --help` lists the rest (`-w` to rebuild
 on every save, `-o` for another output file or format, `--check` to find a
 missing image or citation without building).
 
+## Using your own logo and institution name
+
+Put your logo next to `report.md` and add these fields to its front matter.
+
+```yaml
+---
+title: Laboratory report
+logo: my-logo.pdf
+logoheight: 0.35in
+university: Your University
+school: Your School
+department: Your Department
+---
+```
+
+`logo` is relative to the report folder. Use PDF for vector artwork or PNG
+for a raster image. `logoheight` sets the running-header logo height. The
+cover uses `university` and `school` where the layout has those lines. The
+chemistry footer uses `department` and `school`.
+
+These fields follow the selected layout. Chemistry form layouts have no
+separate cover, biochemistry has no logo, and slides use their own logo
+sizing and NU-specific shield crop. Course-specific footer wording and
+Word/Office branding are outside these settings.
+
+The bundled NU logo is the default. Nazarbayev University's name and logo
+are not licensed by this repository. See [NOTICE.md](NOTICE.md).
+
 ## Calibration curves
 
 With irspec 0.6.5, use `irspec calibrate` to fit the standards and generate a

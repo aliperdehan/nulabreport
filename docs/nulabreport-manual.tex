@@ -48,7 +48,7 @@
 
 \title{\textbf{\color{numaroon}nulabreport}\\[2pt]
   \large NU chemistry lab-report house style for pandoc + \LaTeX}
-\author{Version 2.2.7 --- 9 December 2026}
+\author{Version 2.3.0 --- 13 December 2026}
 \date{}
 
 \begin{document}
@@ -675,6 +675,9 @@ literal block (\texttt{title: |}) and end each line but the last with
 \emph{two trailing spaces} --- that is markdown's hard line break, and it is
 what pandoc turns into a real break.
 
+Set the cover's institution names and logo as described in
+Section~\ref{sec:branding}.
+
 \subsection{Fonts, headings and other settings}\label{sec:settings}
 
 The things people most often want to change, and where each lives. The markdown
@@ -764,6 +767,42 @@ them from the front matter and translates them into \cs{renewcommand} lines for
 the preamble, using \texttt{latex-keys:} in \texttt{nulabreport.kit} beside the \texttt{.sty}.
 If you run pandoc by hand instead of through pdfmd, pass them as a second header file.
 \end{note}
+
+\subsection{Using your own logo and institution name}\label{sec:branding}
+
+Add these fields to the YAML front matter of \texttt{report.md}.
+
+\begin{code}
+---
+title: Laboratory report
+logo: my-logo.pdf
+logoheight: 0.35in
+university: Your University
+school: Your School
+department: Your Department
+---
+\end{code}
+
+\texttt{logo} is relative to the report folder, so \texttt{my-logo.pdf}
+can sit next to \texttt{report.md}. Use PDF for vector artwork or PNG for a
+raster image. \texttt{logoheight} sets the running-header logo height
+(default 0.377\,in). The report cover uses its own height of 0.88\,in.
+
+On the chemistry title page (Section~\ref{sec:layouts}) and the PHYS161
+\texttt{latex} cover (Section~\ref{sec:physics}), \texttt{university} and
+\texttt{school} replace the printed names. Both PHYS161 looks use the
+custom logo. In the chemistry footer, \texttt{department} and
+\texttt{school} set the names, and the selected course mode supplies the
+report type. The chemistry letterhead form puts the logo in the header and
+the department and school in the footer. Biochemistry keeps its course and
+term running head.
+Slides (Section~\ref{sec:slides}) use their own sizing. Use
+\texttt{slidelogo: full} for custom artwork, since the shield crop follows
+the NU logo. The Word and OpenDocument layouts (Section~\ref{sec:word})
+use their own branding.
+
+The bundled NU logo is the default. The university's name and logo are
+not licensed by this repository. See \texttt{NOTICE.md}.
 
 \subsection{Dates}\label{sec:dates}
 
@@ -2963,6 +3002,9 @@ omitted --- call the wrapper, not the internals it dispatches to.
 \cs{LabExperiment}, \cs{LabGroup}, \cs{LabCourse}, \cs{LabSection},
   \cs{LabInstructor}, \cs{LabPerformed}, \cs{LabUnknown} & front-matter value
   macros pdfmd's \texttt{DOCUMENT\_LATEX\_KEYS} writes into \\
+\cs{LabUniversity}, \cs{LabSchool}, \cs{LabDepartment} &
+  institution names used on the cover and in the chemistry footer
+  (Section~\ref{sec:branding}) \\
 \cs{role\{...\}} & parenthetical after an author name \\
 \cs{LabUnknownLabel} & ``Unknown''/``Unknowns'', singular/plural by count \\
 \multicolumn{2}{@{}l}{\textbf{Chemicals \& prelab tables}} \\
