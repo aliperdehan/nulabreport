@@ -26,6 +26,8 @@
 % ==============================================================================
 
 \DeclareChemical{acetanilide}{
+  % PubChem CID 904 (2026-09-05), GHS H302, H315, H319, H335.
+  % Hazards Summary links heavy or repeated exposure to blood and CNS effects.
   name         = Acetanilide,
   mm           = 135.16,
   mp           = 114.3,
@@ -33,7 +35,7 @@
   density      = 1.219,
   solubility   = 6.39,
   flammability = {169\,\si{\celsius} flash point},
-  hazards      = {Nephrotoxin; methaemoglobinaemia; skin sensitiser},
+  hazards      = {Harmful if swallowed. May irritate skin, eyes and airways. Heavy or repeated exposure may cause methaemoglobinaemia and depress the central nervous system (PubChem)},
   source       = pubchem-acetanilide,
 }
 
@@ -101,6 +103,8 @@
 % requests. Check each row against its source before submission.
 
 \DeclareChemical{acetaminophen}{
+  % PubChem CID 1983 (2026-09-05), GHS H302, H315, H319, H412.
+  % Health Hazards describes liver injury after overexposure.
   name         = Acetaminophen,
   mm           = 151.16,
   % mpbp was "168--172 / ~387 (dec.)"; the decomposition figure had no
@@ -112,7 +116,7 @@
   density      = 1.293,
   solubility   = {14\,\si{\gram\per\litre}},
   flammability = combustible solid,
-  hazards      = {Hepatotoxic in overdose; low acute toxicity},
+  hazards      = {Harmful if swallowed. Overdose can damage the liver. Some reports also identify skin and serious eye irritation and long-term harm to aquatic life (PubChem GHS and Health Hazards)},
   source       = pubchem-acetaminophen,
 }
 
@@ -284,6 +288,7 @@
 }
 
 \DeclareChemical{acetone}{
+  % PubChem CID 180 (2026-09-05), GHS H225, H319, H336.
   name         = Acetone,
   mm           = 58.08,
   mp           = $-94.7$,
@@ -291,7 +296,7 @@
   density      = 0.791,
   solubility   = miscible,
   flammability = {$-20$\,\si{\celsius} flash point},
-  hazards      = {Irritant; CNS depressant},
+  hazards      = {Highly flammable liquid and vapour. Causes serious eye irritation and may cause drowsiness or dizziness (PubChem GHS)},
   source       = pubchem-acetone,
 }
 
@@ -331,6 +336,8 @@
 }
 
 \DeclareChemical{acetophenone}{
+  % PubChem CID 7410 (2026-09-05), GHS H302, H319. Other classifications
+  % include H318 (eye damage) and H227 (combustible liquid).
   name         = Acetophenone,
   mm           = 120.15,
   mp           = 19--20,
@@ -338,11 +345,13 @@
   density      = 1.028,
   solubility   = {0.6\,\si{\gram}/100\,\si{\milli\litre}},
   flammability = {77\,\si{\celsius} flash point},
-  hazards      = {Harmful if swallowed; serious eye irritation},
+  hazards      = {Combustible liquid. Harmful if swallowed. Causes serious eye irritation, with some classifications indicating serious eye damage (PubChem GHS)},
   source       = pubchem-acetophenone,
 }
 
 \DeclareChemical{benzaldehyde}{
+  % PubChem CID 240 (2026-09-05), GHS H302, H319, H332, H336.
+  % Additional GHS classifications include H227 and H317.
   name         = Benzaldehyde,
   mm           = 106.12,
   % the record also carries -57.12 degC, which is the supercooled/second value
@@ -352,7 +361,7 @@
   density      = 1.046,
   solubility   = {0.695\,\si{\gram}/100\,\si{\milli\litre}},
   flammability = {63\,\si{\celsius} flash point},
-  hazards      = {Harmful if swallowed; oxidises in air},
+  hazards      = {Combustible liquid. Harmful if swallowed or inhaled. Causes serious eye irritation and may cause drowsiness, dizziness or an allergic skin reaction (PubChem GHS)},
   source       = pubchem-benzaldehyde,
 }
 
@@ -598,6 +607,8 @@
 % ==============================================================================
 
 \DeclareChemical{ammonia}{
+  % PubChem CID 222 (2026-09-05), GHS H221, H280, H314, H331, H400, H411.
+  % H220 also appears for the gas. H280 applies to pressurised containers.
   % LR/session not identified -- record downloaded but no citing report found
   % as of 2026-09-18. Values are for anhydrous NH3 (gas at RT); density is the
   % liquefied gas at its own boiling point, not a room-temperature liquid.
@@ -608,7 +619,7 @@
   density      = {0.682 (liq., at b.p.)},
   solubility   = {34\% w/w (20\,\si{\celsius})},
   flammability = {Flammable gas},
-  hazards      = {Corrosive; toxic if inhaled; very toxic to aquatic life},
+  hazards      = {Extremely flammable gas. May explode if heated under pressure. Toxic if inhaled. Causes severe skin burns and eye damage. Very toxic to aquatic life, with long-lasting effects reported (PubChem GHS)},
   source       = pubchem-ammonia,
 }
 
@@ -1030,6 +1041,8 @@
 % ==============================================================================
 
 \DeclareChemical{benzhydrol}{
+  % PubChem CID 7037 (2026-09-19), GHS H315, H319, H335.
+  % No flash point on the record or matching vendor SDS on file.
   % LR4-5 prelab, E21.2 -- starting material, CAS 91-01-0. PubChem (CID 7037)
   % has no mp/bp/density/solubility at all (only a qualitative physical
   % description); crc97 entry 4502 does: mp/bp below, qualitative solubility.
@@ -1040,8 +1053,8 @@
   bp           = {302 $\pm$ 6},
   density      = ---,
   solubility   = {slight (H$_2$O); very soluble (EtOH, ether, CCl$_4$, CHCl$_3$)},
-  flammability = ---,
-  hazards      = {Skin and eye irritant; may cause respiratory irritation},
+  flammability = {No flash point reported (PubChem)},
+  hazards      = {Causes skin irritation and serious eye irritation. May also cause irritation of the respiratory tract (PubChem GHS)},
   source       = {pubchem-benzhydrol, crc97},
 }
 
@@ -1883,6 +1896,8 @@
 }
 
 \DeclareChemical{ammonium-chloride}{
+  % PubChem CID 25517 (2026-10-19), GHS H302, H319. Additional GHS
+  % classifications include H335 and H372.
   % CHEM220L LR4 -- the NH3/NH4Cl pH 10 buffer. CID 25517, CAS 12125-02-9.
   % Field by field:
   %   - mm: 53.49 (PubChem), crc97 53.492.
@@ -1899,7 +1914,7 @@
   density      = 1.519,
   solubility   = {39.5\,\si{\gram}/100\,\si{\gram}},
   flammability = non-flammable,
-  hazards      = {Harmful if swallowed; causes serious eye irritation},
+  hazards      = {Harmful if swallowed. Causes serious eye irritation. Some classifications also report respiratory irritation and organ damage from prolonged or repeated exposure (PubChem GHS)},
   source       = {pubchem-ammonium-chloride, crc97},
 }
 
@@ -2475,6 +2490,8 @@
 }
 
 \DeclareChemical{argon}{
+  % PubChem CID 23968 (2026-11-21), GHS H280 and H281 by physical form.
+  % Physical Description identifies air displacement as an asphyxiation risk.
   % Step 4 inert atmosphere ("under argon atmosphere"). CID 23968, CAS
   % 7440-37-1. A gas, so the values are for the gas:
   %   - mm 39.9 (computed). mp -189.2 (two entries; -189.4 and a triple point of
@@ -2493,7 +2510,7 @@
   density      = {1.633 (g/L, gas)},
   solubility   = {3.4\,\si{\milli\litre}/100\,\si{\milli\litre} (20\,\si{\celsius})},
   flammability = non-flammable,
-  hazards      = {Gas under pressure; asphyxiant by displacement of air},
+  hazards      = {May displace air and cause asphyxiation. Gas under pressure may explode if heated. Refrigerated liquid can cause frostbite (PubChem GHS and Physical Description)},
   source       = pubchem-argon,
 }
 
