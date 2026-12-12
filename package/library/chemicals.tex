@@ -167,6 +167,8 @@
 }
 
 \DeclareChemical{potassium-carbonate}{
+  % PubChem CID 11430 (2026-09-05), GHS H302, H315, H319 and H335.
+  % Some classifications report H318 rather than H319.
   name         = \ce{K2CO3},
   mm           = 138.21,
   mpbp         = {891 / dec.},
@@ -176,7 +178,7 @@
   density      = 2.29,
   solubility   = {110\,\si{\gram}/100\,\si{\milli\litre}},
   flammability = non-flammable,
-  hazards      = {Irritant; hygroscopic},
+  hazards      = {Causes serious eye irritation, with some reports of serious eye damage. Irritates skin and may irritate airways. Harmful if swallowed (PubChem GHS)},
   source       = pubchem-potassium-carbonate,
 }
 
@@ -296,13 +298,15 @@
 }
 
 \DeclareChemical{salicylic-acid}{
+  % PubChem CID 338 (2026-09-05), GHS H302, H312, H318 and H361d.
+  % Retain serious eye damage where reports differ on severity.
   name         = Salicylic acid,
   mm           = 138.12,
   mpbp         = {158--161 / 211 (dec.)},
   density      = 1.44,
   solubility   = {2.2\,\si{\gram\per\litre}},
   flammability = combustible solid,
-  hazards      = {Irritant; harmful if swallowed},
+  hazards      = {Harmful if swallowed or in contact with skin. Causes serious eye damage. Suspected of damaging the unborn child (PubChem GHS)},
   source       = pubchem-salicylic-acid,
 }
 
@@ -403,6 +407,8 @@
 }
 
 \DeclareChemical{propanol-2}{
+  % PubChem CID 3776 (2026-09-05), GHS H225, H319 and H336.
+  % Additional classifications include H335.
   name         = 2-Propanol,
   mm           = 60.10,
   mp           = $-89.5$,
@@ -410,7 +416,7 @@
   density      = 0.785,
   solubility   = miscible,
   flammability = {12\,\si{\celsius} flash point},
-  hazards      = {Highly flammable; serious eye irritation; drowsiness},
+  hazards      = {Highly flammable liquid and vapour. Causes serious eye irritation. May irritate airways and cause drowsiness or dizziness (PubChem GHS)},
   source       = pubchem-propanol-2,
 }
 
@@ -428,6 +434,8 @@
 }
 
 \DeclareChemical{propiophenone}{
+  % PubChem CID 7148 (2026-09-05), GHS H319 in 38 of 130 reports.
+  % A separate classification lists H227 and H370 (urinary bladder).
   name         = Propiophenone,
   mm           = 134.17,         % Table 20.1 gives 134.18
   mp           = 19--21,
@@ -435,8 +443,8 @@
   density      = 1.011,          % 1.0105 at 20 degC
   solubility   = {0.2\,\si{\gram}/100\,\si{\milli\litre}},
   % no flash point on the record; left undetermined rather than guessed
-  flammability = ---,
-  hazards      = {Serious eye irritation},
+  flammability = {Combustible liquid (PubChem GHS H227)},
+  hazards      = {Most reports find no hazard classification. Others indicate serious eye irritation or organ damage affecting the urinary bladder (PubChem GHS)},
   source       = pubchem-propiophenone,
 }
 
@@ -522,6 +530,8 @@
 }
 
 \DeclareChemical{rochelle-salt}{
+  % PubChem CID 9357 (2026-09-05), GHS. The largest group has one
+  % exception, while all 42 and all 3 reports in the other groups agree.
   % MM is that of the anhydrous salt, as the record gives; the reagent is
   % ordinarily supplied as the tetrahydrate (282.22). The record's two melting
   % figures (70-80 and 90-100 degC) are both dehydration ranges rather than a
@@ -532,7 +542,7 @@
   density      = 1.77,
   solubility   = {100\,\si{\gram}/100\,\si{\milli\litre}},
   flammability = non-flammable,
-  hazards      = {Not classified},
+  hazards      = {Does not meet GHS hazard criteria in 234 of 235 reports in the largest group and all reports in two smaller groups (PubChem GHS)},
   source       = pubchem-rochelle-salt,
 }
 
@@ -589,6 +599,8 @@
 }
 
 \DeclareChemical{potassium-chloride}{
+  % PubChem CID 4873 (2026-09-12), GHS (825 of 875 unclassified).
+  % Hazards Summary and Health Hazards describe eye and cardiac effects.
   name         = \ce{KCl},
   mm           = 74.55,
   mp           = 770,
@@ -596,7 +608,7 @@
   density      = 1.98,
   solubility   = {35.5\,\si{\gram}/100\,\si{\gram}},
   flammability = non-flammable,
-  hazards      = ---,
+  hazards      = {Most reports find no hazard classification (PubChem GHS). May irritate eyes. Large oral doses can cause vomiting and poisoning can disturb heart rhythm (PubChem)},
   source       = pubchem-potassium-chloride,
 }
 
@@ -990,6 +1002,8 @@
 % ==============================================================================
 
 \DeclareChemical{sodium-bicarbonate}{
+  % PubChem CID 516892 (2026-09-12), GHS (6796 of 6838 unclassified).
+  % Hazards Summary (CAMEO) describes irritation and alkalosis.
   % LR8 (Synthesis of 2-Chloro-2-Methylbutane), CAS 144-55-8.
   name         = \ce{NaHCO3},
   mpbp         = {$\sim$50 (dec.)},
@@ -997,7 +1011,7 @@
   density      = 2.20,
   solubility   = {10.3\,\si{\gram}/100\,\si{\gram}},
   flammability = non-flammable,
-  hazards      = {Not classified},
+  hazards      = {Most reports find no hazard classification (PubChem GHS). May irritate skin and eyes. Ingesting large amounts may cause alkalosis (CAMEO via PubChem)},
   source       = pubchem-sodium-bicarbonate,
 }
 
@@ -1577,6 +1591,8 @@
 }
 
 \DeclareChemical{sodium-bisulfate-monohydrate}{
+  % PubChem CID 23673662 (2026-09-26), GHS H318. Hazards Summary cites
+  % the Alfa Aesar MSDS for burns and corrosive inhalation injury.
   % CID 23673662, CAS 10034-88-5. Two sources, field by field:
   %   - mm: pubchem-sodium-bisulfate-monohydrate 138.08 (computed); crc97
   %     138.076.
@@ -1587,7 +1603,7 @@
   %     anhydrous row. crc97 expresses solubility as grams of the compound
   %     "excluding any water of hydration" per 100 g water (Section 4 intro), so
   %     this is g NaHSO4, not g of hydrate. Reacts with ethanol (crc97).
-  %   - flammability: no flash point in PubChem or crc97. Left as ---.
+  %   - flammability: no flash point in PubChem or crc97.
   %   - hazards: PubChem GHS: Danger; H318 serious eye damage, 99.7%.
   %     Hazards Summary (Alfa Aesar MSDS): may cause burns.
   name         = \ce{NaHSO4.H2O},
@@ -1596,8 +1612,8 @@
   bp           = ---,
   density      = 2.10,
   solubility   = {28.5\,\si{\gram} (anhydrous)/100\,\si{\gram} (25\,\si{\celsius})},
-  flammability = ---,
-  hazards      = {Causes serious eye damage; may cause burns},
+  flammability = {No flash point reported (PubChem)},
+  hazards      = {Causes serious eye damage (PubChem GHS). May cause burns. Inhalation may injure the upper respiratory tract and lungs (Alfa Aesar MSDS via PubChem)},
   source       = {pubchem-sodium-bisulfate-monohydrate, crc97},
 }
 
@@ -2515,6 +2531,8 @@
 }
 
 \DeclareChemical{piperazinylethanol-dihydrochloride-hydrate}{
+  % PubChem CID 22391914 (2026-11-21) has no GHS or flash point data.
+  % No matching SDS on file for the isolated hydrate.
   % Step 3 product (compound 5 of the paper), 2-{4-[(4-chlorophenyl)(phenyl)-
   % methyl]piperazin-1-yl}ethanol dihydrochloride HYDRATE (5.2HCl.H2O), the
   % crystalline form the paper isolates (170--210 kg, 60--68 %); compound 5
@@ -2531,8 +2549,8 @@
   mpbp         = {190--194 (dec.)},
   density      = ---,
   solubility   = ---,
-  flammability = ---,
-  hazards      = {No GHS classification on the PubChem record},
+  flammability = {No flash point reported (PubChem)},
+  hazards      = {Hazards unknown for the dihydrochloride hydrate. PubChem CID 22391914 gives no GHS classification and no matching SDS is on file},
   source       = {pubchem-piperazinylethanol-dihydrochloride-hydrate, reiter2012},
 }
 
