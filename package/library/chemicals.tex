@@ -87,13 +87,15 @@
 }
 
 \DeclareChemical{calcium-carbonate}{
+  % PubChem CID 10112 (2026-09-05), GHS (12 of 12 unclassified).
+  % Health Hazards (NIOSH) still reports irritation and coughing.
   name         = \ce{CaCO3},
   mm           = 100.09,
   mpbp         = {$\sim$825 (dec.)},
   density      = 2.71,
   solubility   = insoluble,
   flammability = non-flammable,
-  hazards      = Respiratory irritant,
+  hazards      = {Does not meet hazard criteria in all 12 reports (PubChem GHS). Exposure may irritate the eyes, skin and respiratory tract and cause coughing (NIOSH via PubChem)},
   source       = pubchem-calcium-carbonate,
 }
 
@@ -170,6 +172,8 @@
 }
 
 \DeclareChemical{butanone}{
+  % PubChem CID 6569 (2026-09-05), GHS H225, H319, H336. Additional
+  % classifications include H315 and H335.
   name         = Butanone,
   mm           = 72.11,
   mp           = $-86$,
@@ -180,11 +184,13 @@
   % 27.5 matched none of its cited values (verified, LR1-2, 2026-09-09).
   solubility   = {22.3\,\si{\gram}/100\,\si{\milli\litre}},
   flammability = {$-9$\,\si{\celsius} flash point},
-  hazards      = {Irritant; CNS depressant},
+  hazards      = {Highly flammable liquid and vapour. Causes serious eye irritation. May irritate skin and airways and cause drowsiness or dizziness (PubChem GHS)},
   source       = pubchem-butanone,
 }
 
 \DeclareChemical{bme}{
+  % PubChem CID 15413 (2026-09-05), GHS H225 and H315. Additional GHS
+  % classifications include H320, H335, H336 and H304.
   name         = \textit{tert}-Butyl methyl ether,
   mm           = 88.15,
   mp           = $-109$,
@@ -195,7 +201,7 @@
   % 26 g/L matched neither (verified, LR1-2, 2026-09-09).
   solubility   = {51\,\si{\gram\per\litre}},
   flammability = {$-28$\,\si{\celsius} flash point},
-  hazards      = {Irritant; narcotic at high vapour concentration},
+  hazards      = {Highly flammable liquid and vapour. Irritates skin and may irritate eyes and airways. May cause drowsiness or dizziness. Aspiration after swallowing may be fatal (PubChem GHS)},
   source       = pubchem-mtbe,
 }
 
@@ -301,6 +307,8 @@
 }
 
 \DeclareChemical{ethyl-acetate}{
+  % PubChem CID 8857 (2026-09-05), GHS H225, H319 and H336. Additional
+  % classifications include H332 and H335.
   name         = Ethyl acetate,
   mm           = 88.11,
   mp           = $-83.6$,
@@ -308,7 +316,7 @@
   density      = 0.902,
   solubility   = {8.3\,\si{\gram}/100\,\si{\milli\litre}},
   flammability = {$-4$\,\si{\celsius} flash point},
-  hazards      = {Irritant; CNS depressant},
+  hazards      = {Highly flammable liquid and vapour. Causes serious eye irritation. May cause drowsiness or dizziness. Some reports also indicate harm by inhalation and respiratory irritation (PubChem GHS)},
   source       = pubchem-ethyl-acetate,
 }
 
@@ -416,6 +424,8 @@
 }
 
 \DeclareChemical{cinnamaldehyde}{
+  % PubChem CID 637511 (2026-09-05), GHS H312, H315, H317 and H319.
+  % The 161-report block also lists H335 and H412.
   name         = \textit{trans}-Cinnam\-aldehyde,
   mm           = 132.16,
   mp           = $-7.5$,
@@ -424,7 +434,7 @@
   density      = 1.050,
   solubility   = {0.142\,\si{\gram}/100\,\si{\milli\litre}},
   flammability = {120\,\si{\celsius} flash point},
-  hazards      = {Skin sensitiser},
+  hazards      = {Harmful in contact with skin. Irritates skin, causes serious eye irritation and may cause an allergic skin reaction. May irritate airways. Harmful to aquatic life with long-lasting effects (PubChem GHS)},
   source       = pubchem-cinnamaldehyde,
 }
 
@@ -548,6 +558,8 @@
 }
 
 \DeclareChemical{ethanol}{
+  % PubChem CID 702 (2026-09-05), GHS H225 and H319. Additional GHS
+  % classifications include H335 and H336.
   name         = Ethanol (95\%),
   mm           = 46.07,
   mp           = $-114.1$,
@@ -555,7 +567,7 @@
   density      = 0.789,
   solubility   = miscible,
   flammability = {14\,\si{\celsius} flash point},
-  hazards      = {Highly flammable},
+  hazards      = {Highly flammable liquid and vapour. Can cause serious eye irritation. Some classifications also report respiratory irritation, drowsiness or dizziness (PubChem GHS)},
   source       = pubchem-ethanol,
 }
 
@@ -903,6 +915,7 @@
 }
 
 \DeclareChemical{carvone}{
+  % PubChem CID 439570 (2026-09-05), GHS H227, H302 and H317 for the R isomer.
   % LR6 (Column Chromatography of Carvone and Limonene), listed as
   % (R)-(-)-carvone. No flash point figure on the record; GHS lists it only
   % as a combustible liquid.
@@ -913,7 +926,7 @@
   density      = 0.958,
   solubility   = {0.131\,\si{\gram}/100\,\si{\milli\litre}},
   flammability = combustible liquid,
-  hazards      = {Harmful if swallowed; may cause an allergic skin reaction},
+  hazards      = {Combustible liquid. Harmful if swallowed. Skin contact may trigger an allergic reaction (PubChem GHS H302, H317 and H227)},
   source       = pubchem-carvone,
 }
 
@@ -1919,6 +1932,8 @@
 }
 
 \DeclareChemical{eriochrome-black-t}{
+  % PubChem CID 135465089 (2026-10-19) has no GHS classification.
+  % ERIOCHROME-BLACK-T-25G.pdf, Section 2, lists both hazards.
   % CHEM220L LR4 -- the metal indicator. CID 135465089 (PubChem's title is
   % "C.I. Mordant Black 11, monosodium salt"), CAS 1787-61-7. The record has no
   % experimental properties and no GHS section, so the gaps are filled from
@@ -1942,7 +1957,7 @@
   density      = ---,
   solubility   = {slightly soluble},
   flammability = {combustible dust},
-  hazards      = {Causes serious eye irritation (OSHA HazCom 2024, SDS)},
+  hazards      = {Causes serious eye irritation. Airborne dust may reach combustible concentrations (OSHA HazCom 2024, Fisher SDS)},
   source       = {pubchem-eriochrome-black-t, crc97, sds-eriochrome-black-t},
 }
 
@@ -2568,6 +2583,8 @@
 }
 
 \DeclareChemical{cetirizine-dimethylamide-dihydrochloride}{
+  % PubChem CID 22391908 (2026-11-21) has no GHS or flash point data.
+  % The SDS for cetirizine dihydrochloride covers a different compound.
   % Step 4 product (compound 15 of the paper), 2-(2-{4-[(4-chlorophenyl)(phenyl)-
   % methyl]piperazin-1-yl}ethoxy)-N,N-dimethylacetamide DIHYDROCHLORIDE, the form
   % the paper isolates (190--210 kg, 82--90 %). CID 22391908, C23H32Cl3N3O2,
@@ -2581,8 +2598,8 @@
   mpbp         = {185--190 (dec.)},
   density      = ---,
   solubility   = ---,
-  flammability = ---,
-  hazards      = {No GHS classification on the PubChem record},
+  flammability = {No flash point reported (PubChem)},
+  hazards      = {Hazards unknown for this dimethylamide salt. PubChem CID 22391908 gives no GHS classification and no matching SDS is on file},
   source       = {pubchem-cetirizine-dimethylamide-dihydrochloride, reiter2012},
 }
 
