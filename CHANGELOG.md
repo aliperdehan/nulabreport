@@ -17,6 +17,12 @@ check an install is not stale.
 
 ---
 
+## v2.3.8 — 2026-12-13
+
+Pre-edit state: commit `084dbe4`. Skip the sandbox setup test when Bash is absent. With
+Bash hidden the test now skips instead of raising FileNotFoundError. With Bash available
+the stubbed setup passed.
+
 ## v2.3.7 — 2026-12-13
 
 Pre-edit state: commit `1c5d6a4`. Request UTF-8 and Unix line endings from Poppler in the

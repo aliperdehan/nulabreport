@@ -1,6 +1,7 @@
 """Exercise sandbox setup with package managers and system writes stubbed."""
 import os
 from pathlib import Path
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -8,6 +9,7 @@ import unittest
 
 
 class SetupTests(unittest.TestCase):
+    @unittest.skipUnless(shutil.which("bash"), "sandbox setup needs Bash")
     def test_numpy_is_installed_and_checked(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
