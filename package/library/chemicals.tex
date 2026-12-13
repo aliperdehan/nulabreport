@@ -61,12 +61,16 @@
   name         = 1-Methylcyclo\-hexanol,
   mm           = 114.19,
   mp           = 24--26,
-  bp           = 168--173,
+  % bp: crc97 (Physical Constants of Organic Compounds, No. 7149, p. 3-366) gives 155
+  % degC; the ICSC card and TCI agree (author, 2026-12-13). The 168--173 degC that stood
+  % here came from the shared pubchem-methylcyclohexanol record and is not used.
+  % mp: crc97 26.2(0.1), inside the range given.
+  bp           = 155,
   density      = 0.92,
   solubility   = slightly soluble,
   flammability = {67\,\si{\celsius} flash point},
   hazards      = {Flammable solid. Harmful if swallowed, in contact with skin or inhaled. Irritates skin and causes serious eye irritation. May irritate the respiratory tract (PubChem GHS)},
-  source       = pubchem-methylcyclohexanol,
+  source       = {pubchem-methylcyclohexanol, crc97},
 }
 
 \DeclareChemical{methylcyclohexene-1}{
@@ -159,15 +163,17 @@
   % H334, H335 and H341 (10% for suspected mutagenicity).
   name         = Ethyl iodide,
   mm           = 155.97,
-  % mp corrected from -111 to -108: the downloaded PubChem record (CID 6340)
-  % gives -108 exactly; -111 did not match it (verified, LR1-2, 2026-09-09).
-  mp           = $-108$,
+  % mp: crc97 (Physical Constants of Organic Compounds, No. 6297, p. 3-322) gives
+  % -111.0(0.4) degC, and NIST gives 162.05 K and 162.3 K (-111.1 and -110.85 degC);
+  % the author took -111.1 (2026-12-13). Until then the entry carried the PubChem
+  % record's -108 (CID 6340; 2026-09-09 had replaced an earlier -111 with it).
+  mp           = $-111.1$,
   bp           = 72,
   density      = 1.94,
   solubility   = {4\,\si{\gram\per\litre}},
   flammability = {Flammable; light-sensitive},
   hazards      = {Flammable liquid. Harmful if swallowed or inhaled. Irritates skin, eyes and airways. May cause skin allergy or asthma symptoms if inhaled. Some reports suspect genetic damage (PubChem GHS)},
-  source       = pubchem-iodoethane,
+  source       = {pubchem-iodoethane, crc97},
 }
 
 \DeclareChemical{potassium-carbonate}{
@@ -388,15 +394,17 @@
   % Additional GHS classifications include H227 and H317.
   name         = Benzaldehyde,
   mm           = 106.12,
-  % the record also carries -57.12 degC, which is the supercooled/second value
-  % reported there; -26 degC is the conventional melting point and is used here
-  mp           = $-26$,
+  % mp: crc97 (Physical Constants of Organic Compounds, No. 585, p. 3-34) gives
+  % -57.12(0.05) degC, and the PubChem record carries the same figure; the author took
+  % it (2026-12-13). -26 degC, the figure many vendor sheets print and the entry's
+  % earlier value, is kept in this comment only.
+  mp           = $-57.12$,
   bp           = 179,
   density      = 1.046,
   solubility   = {0.695\,\si{\gram}/100\,\si{\milli\litre}},
   flammability = {63\,\si{\celsius} flash point},
   hazards      = {Combustible liquid. Harmful if swallowed or inhaled. Causes serious eye irritation and may cause drowsiness, dizziness or an allergic skin reaction (PubChem GHS)},
-  source       = pubchem-benzaldehyde,
+  source       = {pubchem-benzaldehyde, crc97},
 }
 
 \DeclareChemical{pentanone-3}{
@@ -964,13 +972,16 @@
   % as a combustible liquid.
   name         = (R)-($-$)-Carvone,
   mm           = 150.22,
-  mp           = {$<$15},
+  % mp: crc97 (Physical Constants of Organic Compounds, No. 1787, p. 3-94) gives 25.2
+  % degC for (R)-carvone; the author took it (2026-12-13). The compound is sold as a
+  % liquid, which does not contradict this (author). The PubChem "<15" is not used.
+  mp           = 25.2,
   bp           = 228,
   density      = 0.958,
   solubility   = {0.131\,\si{\gram}/100\,\si{\milli\litre}},
   flammability = combustible liquid,
   hazards      = {Combustible liquid. Harmful if swallowed. Skin contact may trigger an allergic reaction (PubChem GHS H302, H317 and H227)},
-  source       = pubchem-carvone,
+  source       = {pubchem-carvone, crc97},
 }
 
 \DeclareChemical{sodium-borohydride}{
