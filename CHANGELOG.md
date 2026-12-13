@@ -17,6 +17,14 @@ check an install is not stale.
 
 ---
 
+## v2.3.9f — 2026-12-13
+
+Pre-edit state: commit `a3aa3c7`. GNU cp refused the recursive copy into mono. Copy to a
+sibling, remove the parts and move the copy into place. Report staging errors. GNU cp
+preserved the inputs and the failure probe exposed stderr. ShellCheck passed with local
+notes for intentional patterns. All 16 isolated parts and cache checks passed with pdfmd
+3.35.37, including identical extracted text. Git Bash remains unchecked.
+
 ## v2.3.9e — 2026-12-13
 
 Pre-edit state: commit `b3d141e`. Font builds differ in how small capitals extract.

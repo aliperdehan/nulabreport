@@ -92,7 +92,11 @@ mkdir -p "$TEXMFVAR" "$TEXMFCONFIG" "$TEXMFCACHE" || exit 2
 # the second does nothing)
 use_cache_home() {
   export XDG_CACHE_HOME="$1"
-  case "$(uname -s)" in MSYS*|MINGW*|CYGWIN*) export LOCALAPPDATA="$(cygpath -w "$1")" ;; esac
+  case "$(uname -s)" in
+    MSYS*|MINGW*|CYGWIN*)
+      LOCALAPPDATA="$(cygpath -w "$1")" || return 1
+      export LOCALAPPDATA ;;
+  esac
 }
 use_cache_home "$WORK/xdg-cache"
 # TEXINPUTS for a native TeX: on Windows (Git Bash) it needs a drive path and ';'; the MSYS /d/... form is not converted
@@ -619,6 +623,16 @@ if [ ${#SPDFMD[@]} -gt 0 ] && grep -q -- "--no-cache" <<< "$PDFMD_HELP"; then NO
 # printed where the section belongs. --serial runs them one after another in place (the old
 # behaviour, for debugging); --quick leaves them out (about 3 minutes: the loop for editing
 # nulabreport.sty / nulabreport.lua; run the full test before showing anything).
+# GNU cp refuses to copy a directory into itself. Stage beside split first.
+# shellcheck disable=SC2329  # Used by the indirectly invoked section_parts.
+stage_mono() {
+  cp -RL "$SP" "$WORK/mono" &&
+    rm -rf "$WORK/mono/parts" "$WORK/mono/backup" &&
+    mv "$WORK/mono" "$SP/mono"
+}
+
+# Called by name from start_slow and finish_slow. Report failure if the check or its output fails.
+# shellcheck disable=SC2329,SC2015
 section_parts() {
 echo
 echo "== split-file reports (v1.25.2) =="
@@ -632,18 +646,24 @@ elif ! grep -q -- "--list-parts" <<< "$PDFMD_HELP"; then
   echo "  skip (this pdfmd predates parts mode; needs >= 3.16.0)"
 else
   SP="$WORK/split"; mkdir -p "$SP"
-  cp -RL "$HERE"/examples/tex/split-report-demo/. "$SP"/
-  cp "$LIBRARY/chemicals.tex" "$META/nu-labreport.csl" "$SP"/ 2>/dev/null
+  if ! cp -RL "$HERE"/examples/tex/split-report-demo/. "$SP"/ ||
+     ! cp "$LIBRARY/chemicals.tex" "$META/nu-labreport.csl" "$SP"/; then
+    fail "parts mode: could not copy the split report inputs"
+    return 1
+  fi
   rm -rf "$SP"/backup "$SP"/parts/backup
   if ! have_font "STIX Two Math"; then
     sed -i.bak 's/^mainfont:.*/mainfont: "TeX Gyre Termes"/' "$SP/metadata.yaml" && rm -f "$SP/metadata.yaml.bak"
     printf '\\labsetup{mathfont=TeX Gyre Termes Math}\n' >> "$SP/preamble.tex"
   fi
-  ( cd "$SP"
-    "${SPDFMD[@]}" report "${NOCACHE[@]}" > full.log 2>&1 && [ -f report.pdf ] && cp report.pdf full.pdf
-    # the same text as one file: scaffold, then every part in order, in a copy
-    # of the folder with no parts/ (beside one, mono.md would be a scaffold too)
-    rm -rf mono && mkdir mono && cp -RL . mono/ 2>/dev/null; rm -rf mono/mono mono/parts mono/backup
+  ( cd "$SP" &&
+    "${SPDFMD[@]}" report "${NOCACHE[@]}" > full.log 2>&1 && [ -f report.pdf ] && cp report.pdf full.pdf )
+  # The same text as one file, with no parts/ beside the scaffold.
+  if ! stage_mono; then
+    fail "parts mode: could not stage the single-file comparison"
+    return 1
+  fi
+  ( cd "$SP" || exit 1
     { cat report.md; find parts -name "*.md" | sort | while read -r f; do cat "$f"; echo; done; } > mono/report.md
     ( cd mono && "${SPDFMD[@]}" report "${NOCACHE[@]}" > ../mono.log 2>&1 && cp report.pdf ../mono.pdf ) )
   if [ -f "$SP/full.pdf" ]; then
@@ -739,6 +759,7 @@ else
 fi
 }
 
+# shellcheck disable=SC2329  # Called by name from start_slow and finish_slow.
 section_templates() {
 echo
 echo "== templates and snippets (v1.25.3) =="
@@ -791,6 +812,7 @@ else
 fi
 }
 
+# shellcheck disable=SC2329  # Called by name from start_slow and finish_slow.
 section_plotcache() {
 echo
 echo "== plot cache (v1.26.0) =="
@@ -1739,6 +1761,7 @@ keep_doc k-keep4.md "tablekeep: 2\n" "{keep=4}"
 keep_doc k-doc0.md "tablekeep: 0\n" ""
 keep_doc k-doc2.md "tablekeep: 2\n" ""
 for spec in "k-default.md 3" "k-nokeep.md 0" "k-keep.md 3" "k-keep4.md 3" "k-doc0.md 0" "k-doc2.md 0"; do
+  # shellcheck disable=SC2086  # Split the fixed pair into two arguments.
   set -- $spec
   got="$(keep_stars "$1")"
   if [ "$got" = "$2" ]; then pass "$1: $got rows end with the no-break \\\\*"
@@ -1747,6 +1770,7 @@ done
 if grep -q -- "--table-keep" <<< "$PDFMD_HELP"; then
   keep_doc k-pdfmd.md "" ""
   for spec in "0 0" "10 3"; do
+    # shellcheck disable=SC2086  # Split the fixed pair into two arguments.
     set -- $spec
     if "${SPDFMD[@]}" "${NOCACHE[@]}" --no-stamp --no-backup k-pdfmd.md --to latex --table-keep "$1" -o k-pdfmd.tex >/dev/null 2>&1 \
        && [ "$(grep -c '\\\\\*$' k-pdfmd.tex)" = "$2" ]
@@ -1763,6 +1787,7 @@ echo "== tables inside multicols (v1.29.1, tablestyle v1.29.2) =="
 # \begin{multicols} and \end{multicols} is written through \LabMulticolTable (v2.2.2: it fits the column, or
 # splits across columns and pages, and carries \captionof); one after it stays a labtabularbt (longtable).
 # Read off the LaTeX the filter writes, then one real build.
+# shellcheck disable=SC2016  # The backticks are Markdown fences.
 printf -- '---\ntitle: T\n---\n\n```{=latex}\n\\begin{multicols}{2}\n```\n\n| Run | Mass |\n|---|---:|\n| 1 | 1.01 |\n\nTable: Inside. {#tbl:mc}\n\n```{=latex}\n\\end{multicols}\n```\n\n| Run | Mass |\n|---|---:|\n| 1 | 1.01 |\n\nTable: Outside. {#tbl:out}\n' > mcol.md
 pandoc mcol.md -t latex --lua-filter=nulabreport.lua -o mcol.tex 2> mcol.txt
 if [ "$(grep -c '^\\LabMulticolTable{' mcol.tex)" = 1 ] && [ "$(grep -c '^\\begin{labtabularbt}' mcol.tex)" = 1 ] \
@@ -1831,6 +1856,7 @@ mine = re.sub(r"(mm\s*=\s*)[0-9.]+", r"\g<1>999.99", mine, count=1)
 PYEOF
 if python3 "$HERE/scripts/update.py" sync "$UPD" --apply --brief > "$UPD/out.txt" 2>&1
 then
+  # shellcheck disable=SC2015  # Report failure if the check or its output fails.
   python3 - "$HERE" "$UPD" << 'PYEOF' && pass "sync merges the release into a private library without losing anything" || fail "sync lost or mangled the private library (see $UPD/out.txt)"
 import re, sys
 from pathlib import Path
@@ -1845,6 +1871,7 @@ assert pkg <= after, "a package compound is missing after sync"
 assert "999.99" in (upd / "chemicals.tex").read_text(), "her edit was overwritten"
 assert list((upd / "nulab-backups").glob("chemicals.tex.*")), "no backup made"
 PYEOF
+  # shellcheck disable=SC2015  # Report failure if the check or its output fails.
   python3 "$HERE/scripts/update.py" sync "$UPD" --brief 2>&1 | grep -q "new in release: 0" \
     && pass "a second sync finds nothing new (idempotent)" \
     || fail "second sync still wants to add entries"
@@ -2137,6 +2164,7 @@ for d in ir-overlay-demo ir-spectrum-demo; do
   if ! have_font "STIX Two Math"; then
     sed -i.bak 's/^\\usepackage\[orgchem\]{nulabreport}$/&\n\\labsetup{mathfont=TeX Gyre Termes Math}/' "$d.tex" && rm -f "$d.tex.bak"
   fi
+  # shellcheck disable=SC2015  # Report failure if the check or its output fails.
   lualatex -interaction=nonstopmode -halt-on-error "$d.tex" > "$d.txt" 2>&1 \
     && pass "$d builds" || { fail "$d builds"; grep -m3 '^!' "$d.txt"; }
 done

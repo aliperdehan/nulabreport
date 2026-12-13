@@ -2,6 +2,7 @@
 from pathlib import Path
 import shutil
 import subprocess
+import tempfile
 import unittest
 
 SCRIPT = Path(__file__).with_name("smoke-test.sh").read_text(encoding="utf-8")
@@ -46,3 +47,25 @@ texinputs_for '/d/two words'
             compare(head, head.upper())
         with self.assertRaises(AssertionError):
             compare("CHEM341L Autumn 2098", head)
+
+    @unittest.skipUnless(shutil.which("bash"), "needs Bash")
+    def test_mono_copy_is_complete_and_reports_errors(self):
+        start = SCRIPT.index("stage_mono() {")
+        helper = SCRIPT[start:SCRIPT.index("\n}", start) + 2]
+        with tempfile.TemporaryDirectory() as tmp:
+            split = Path(tmp) / "split"
+            (split / "parts").mkdir(parents=True)
+            (split / ".pdfmd").mkdir()
+            for name in ("metadata.yaml", "preamble.tex", ".pdfmd/config.yaml"):
+                (split / name).write_bytes(b"input")
+            command = ["bash", "-c", helper + '\nWORK=$PWD; SP=$WORK/split; stage_mono']
+            subprocess.run(command, cwd=tmp, check=True)
+            mono = split / "mono"
+            for name in ("metadata.yaml", "preamble.tex", ".pdfmd/config.yaml"):
+                self.assertEqual((mono / name).read_bytes(), b"input")
+            self.assertFalse((mono / "parts").exists())
+            self.assertTrue((split / "parts").is_dir())
+            result = subprocess.run(["bash", "-c", "cp() { echo failed >&2; return 1; }\n" + command[-1]],
+                                    cwd=tmp, capture_output=True)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn(b"failed", result.stderr)
