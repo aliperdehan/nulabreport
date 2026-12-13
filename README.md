@@ -48,7 +48,9 @@ Slides use the same look in a 16:9 deck (`kit: nulabreport:pres`):
 Each report picks its style from one line of front matter, for example
 `pdfmd-options: {kit: 'nulabreport:orgchem'}`. The other kits are `qca`, `genchem`,
 `biochem`, `phys` and `pres`. [`examples/`](examples/README.md) has one demo per
-feature (spectra, chromatograms, gels, plot kinds, prelabs, split reports).
+feature (spectra, chromatograms, gels, plot kinds, prelabs, split reports). The figures
+themselves are drawn by [irspec](https://github.com/aliperdehan/irspec); its
+[gallery](https://github.com/aliperdehan/irspec#gallery) shows each figure kind on its own.
 
 ## What is in the folder
 
