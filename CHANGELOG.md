@@ -17,6 +17,12 @@ check an install is not stale.
 
 ---
 
+## v2.3.9e — 2026-12-13
+
+Pre-edit state: commit `b3d141e`. Font builds differ in how small capitals extract.
+Uppercase PDF text failed before and passes now. The string test still rejects a wrong
+year or a change of case in the Word header. The Windows font build remains unchecked.
+
 ## v2.3.9d — 2026-12-13
 
 Pre-edit state: commit `552af53`. Exercise pdfmd_files directly and launch the fixture

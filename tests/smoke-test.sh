@@ -476,7 +476,9 @@ for field in ("Name: Example Student ID: TEST-ID", "1. INTRODUCTION", *fields):
     assert field in pdf_lines, (field, pdf_lines)
     assert field in word_lines, (field, word_lines)
 head = "CHEM341L Autumn 2099"
-assert pdf_lines[0] == paragraph_text(word_head) == head, (pdf_lines[0], paragraph_text(word_head))
+# Small-capital text extraction depends on the installed font build.
+assert pdf_lines[0].casefold() == head.casefold(), pdf_lines[0]
+assert paragraph_text(word_head) == head, paragraph_text(word_head)
 if starter:
     for lines in (pdf_lines, word_lines):
         text = " ".join(lines)

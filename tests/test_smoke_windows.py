@@ -31,3 +31,18 @@ texinputs_for '/d/two words'
             self.assertIn('encoding="utf-8"', args)
         for name in ("chemical-options.txt", "report.txt"):
             self.assertNotIn(f'Path("{name}").read_text()', SCRIPT)
+
+    def test_small_capitals_only_affect_pdf_head(self):
+        start = SCRIPT.index('head = "CHEM341L Autumn 2099"')
+        check = SCRIPT[start:SCRIPT.index("if starter:", start)]
+
+        def compare(pdf, word):
+            exec(check, {"pdf_lines": [pdf], "paragraph_text": str, "word_head": word})
+
+        head = "CHEM341L Autumn 2099"
+        compare(head, head)
+        compare(head.upper(), head)
+        with self.assertRaises(AssertionError):
+            compare(head, head.upper())
+        with self.assertRaises(AssertionError):
+            compare("CHEM341L Autumn 2098", head)
