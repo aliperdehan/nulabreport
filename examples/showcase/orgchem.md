@@ -55,11 +55,15 @@ TLC plates, Pasteur pipettes, filter paper.
 
 # Chemicals
 
-Physical and hazard data for the chemicals used are summarised in \cref{tbl:chemicals} [@pubchem].
+Physical and hazard data for the chemicals used are summarised in
+\cref{tbl:chem-physical} and \cref{tbl:chem-hazards} [@pubchem].
 
 ```{=latex}
-\chemicals{cinnamaldehyde, sodium-borohydride, ethanol, cinnamyl-alcohol, hydrochloric-acid}
-  {\label{tbl:chemicals}Properties of the chemicals used}
+\prelabphysical{cinnamaldehyde, sodium-borohydride, ethanol, cinnamyl-alcohol, hydrochloric-acid}%
+{Physical properties of the chemicals used\label{tbl:chem-physical}}
+
+\prelabhazards{cinnamaldehyde, sodium-borohydride, ethanol, cinnamyl-alcohol, hydrochloric-acid}%
+{Safety, flammability and toxicity of the chemicals used\label{tbl:chem-hazards}}
 ```
 
 # Procedure
@@ -94,6 +98,7 @@ about 965 cm$^{-1}$ in both spectra shows that the *trans* double bond survived.
 
 ```{=latex}
 \irspectrumcompare
+  [height=2.4in]
   {ir/plain/aldehyde_plain.csv}
   {ir/plain/alcohol_plain.csv}
   {ylabel={Transmittance \%}, ymin=5}
