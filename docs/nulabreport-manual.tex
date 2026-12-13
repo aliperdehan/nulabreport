@@ -47,7 +47,7 @@
 \newcommand{\cs}[1]{\texttt{\textbackslash #1}}
 
 \title{\textbf{\color{numaroon}nulabreport}\\[2pt]
-  \large NU chemistry lab-report house style for pandoc + \LaTeX}
+  \large Unofficial lab-report package for NU chemistry, for Pandoc and \LaTeX}
 \author{Version 2.3.8 --- 13 December 2026}
 \date{}
 
@@ -134,7 +134,7 @@ available to both programs.
 \begin{code}
 nulabreport/                   the real files, yours to edit and share
   package/
-    nulabreport.sty            the house style
+    nulabreport.sty            the layout package
     nulabreport.kit            the pdfmd template kit and package settings
     metadata/
       metadata.yaml            shared report defaults
@@ -717,9 +717,9 @@ with a Roman numeral, the second bold italic with a colon added for you.
 \texttt{headings=latex} gives ordinary \LaTeX{} headings instead: larger sizes,
 arabic numbers (\texttt{1}, \texttt{1.1}), no capitals or colon. Only the
 \emph{headings} change --- body text, the footer and everything else stay the
-house style. Underneath, both are the same real sectioning commands
+same. Underneath, both are the same real sectioning commands
 (\cs{section}, \cs{subsection}, \cs{subsubsection}; \texttt{\#}, \texttt{\#\#},
-\texttt{\#\#\#} in markdown), styled with \texttt{titlesec}; the house look is
+\texttt{\#\#\#} in markdown), styled with \texttt{titlesec}; the default look is
 a style, not manual bold and italic, so \cs{label}, \cs{cref}, hyperlinks and a
 table of contents work in either.
 
@@ -736,7 +736,7 @@ Put \texttt{headings=} \emph{before} \texttt{secnumbers=} in the same
 \cs{labsetup}: switching the style resets the numbering to that style's own.
 In the \texttt{latex} style \texttt{secnumbers=none} switches numbers off and
 \texttt{secnumbers=arabic} adds a third level (\texttt{1.1.1}); \texttt{roman}
-is a house-heading convention and is ignored there with a warning.
+is a convention of the default headings and is ignored there with a warning.
 
 \textbf{Colour scheme.} \texttt{scheme=black} (the default for orgchem/qca), \texttt{gold}
 or \texttt{word} (the genchem default) set the logo and the page badge together:
@@ -1010,7 +1010,7 @@ uses the usual \LaTeX{} syntax. The same applies to the one-line
 
 \subsection{Other tables}\label{sec:othertables}
 
-Write an ordinary markdown table. The filter renders it in house style: fully
+Write an ordinary markdown table. The filter renders it in the report's own table style: fully
 ruled grid, bold header row that repeats across a page break, centred italic
 caption below.
 
@@ -1898,7 +1898,7 @@ like any other page.
 \texttt{captions=bare}}
 
 Not every use of \texttt{\textbackslash irspectrum} is inside a lab report.
-Sharing a set of raw IR spectra with classmates wants none of the house
+Sharing a set of raw IR spectra with classmates wants none of the usual
 report apparatus --- no logo, no footer badge (and therefore no page
 numbers, since the badge is the only place \texttt{\textbackslash thepage}
 is ever drawn), no title block, just the spectra:
@@ -2204,7 +2204,7 @@ which one a report uses is a matter of taste, not correctness:
 \end{code}
 
 \render[0.62]{markdown-page}{What the markdown authoring demo builds: an ordinary markdown table, a fenced \cs{chemicals} call, a scheme pulled in
-  with \cs{input}, and citations --- one page, house style throughout.}
+  with \cs{input}, and citations --- one page, in the report's own look.}
     A real orgchem report (CHEM212L) uses this for every scheme, figure and
     table it hand-writes --- sixteen separate \texttt{tex/*.tex} files,
     \cs{input} one per call site. Worth reaching for when a raw-LaTeX block
@@ -2265,7 +2265,7 @@ Things to know:
   \item Labels, \cs{cref}s and \cs{inlab}s inside the Div are kept, but numbering
     is by position: a figure or table that moves is renumbered, so check every
     ``Figure~N'' typed literally in the prose.
-  \item Citeproc runs \emph{before} the filter, and the house style numbers
+  \item Citeproc runs \emph{before} the filter, and the citation style numbers
     citations by first appearance. A source cited for the first time inside a
     moved Div keeps its early number while appearing late in the document;
     check the citations of moved text.
@@ -2471,7 +2471,7 @@ parts/10-introduction/40-procedure.md         ## Procedure
 \end{code}
 \texttt{pdfmd report\#introduction} then builds all four, \texttt{report\#procedure}
 only the last. A subsection built without its parent comes out under its own heading
-at its own level (the house style does not number subsections, so nothing reads
+at its own level (the default heading style does not number subsections, so nothing reads
 ``0.A''); the parent's opening text is not added. \texttt{-{}-split-depth 2}
 (or 3) does this cut for you.
 
@@ -2635,7 +2635,7 @@ preamble, metadata and filter. For a linked report, pdfmd finds
 \texttt{preamble.tex}, \texttt{metadata.yaml} and \texttt{nulabreport.lua}
 beside the document. It switches on citation processing when it sees a
 \texttt{[@key]}. The shipped report defaults pin \texttt{lualatex}.
-The engines differ with the house font: under \texttt{xelatex} the variable STIX Two Text
+The engines differ with the package font: under \texttt{xelatex} the variable STIX Two Text
 that macOS ships has no Bold face, so headings and \cs{textbf} silently come out
 in the regular weight, and \texttt{pdflatex} cannot load the font at all. A
 pinned engine also means a genuine \texttt{lualatex} failure shows as an error
@@ -2659,7 +2659,7 @@ This needs \texttt{pdfmd} 3.24 or later, \texttt{pandoc}, and for the pictures \
 \cs{usepackage}\texttt{\{nulabreport\}}.
 
 \paragraph{What you get.} The department's Word template (CHEM211L: logo header, page-number footer, its heading and caption
-styles) with the course's wording in the footer; the form or, with the \texttt{titlepage} option, the cover page; the house
+styles) with the course's wording in the footer; the form or, with the \texttt{titlepage} option, the cover page; the default
 headings (``I.\ INTRODUCTION'', ``Purpose:'') and the \texttt{[pre-lab N]} / \texttt{[in-lab N]} tags. The colour scheme follows the
 PDF's: the course's default, overridden by \cs{LabScheme}\texttt{\{word\}}, \texttt{\{black\}} or \texttt{\{gold\}} (or
 \texttt{scheme=} in \cs{labsetup}) --- so a QCA report set to \texttt{word} keeps the maroon page-number box and the brown logo,
@@ -2691,7 +2691,7 @@ can be edited in Word itself.
 
 \paragraph{Where it lives, and changing it.} \texttt{office/nulabreport-office.yaml} (which template styles the headings, text and
 captions take; the course wording by option; the colour variants) and \texttt{office/nulabreport-office.lua} (the cover, form,
-house headings, tags and the \cs{chemicals} recipe) are the package's own and ship with it. The \texttt{latex-keys:} block
+default headings, tags and the \cs{chemicals} recipe) are the package's own and ship with it. The \texttt{latex-keys:} block
 in \texttt{nulabreport.kit} holds the front-matter keys pdfmd turns into \cs{renewcommand} lines. A report can override any of the yaml's keys under
 \texttt{pdfmd-options: \{office: ...\}} in its \texttt{metadata.yaml}.
 
@@ -2792,7 +2792,7 @@ italics above it, unnumbered, shrunk to the slide when it is wider; dash lengths
 proportions, as in a report. \cs{labfit}\texttt{\{...\}} shrinks a scheme the same way, only when it is wider than the
 line. \texttt{:::: columns} with \texttt{::: column} inside sets two columns. \texttt{::: notes} holds speaker notes,
 printed on pages of their own with \texttt{pdfmd-options: \{slide-notes: show\}}. The references go on a slide of their
-own, \texttt{::: \{\#refs\}}, in the house citation style.
+own, \texttt{::: \{\#refs\}}, in the nulabreport citation style.
 
 \paragraph{Compound hazards.} Put \cs{prelabhazards}\texttt{\{keys\}\{caption\}} in a raw \texttt{\{=latex\}}
 block. The \texttt{pres} kit loads \texttt{chemicals.tex} for the Compound, Flammability and Hazards columns.
@@ -2826,7 +2826,7 @@ VS~Code, TeXShop or Overleaf and has no use for pandoc or \texttt{pdfmd} at all.
   \item \textbf{Compile with \texttt{lualatex}}, twice (the second pass
     settles cross-references). \texttt{xelatex} also works, but on macOS the
     system STIX Two Text has no Bold face under it, so headings lose their weight.
-    \texttt{pdflatex} loads the package but cannot load the house typeface, so
+    \texttt{pdflatex} loads the package but cannot load the package typeface, so
     a report meant to match the departmental look needs one of the other two.
   \item Start from the \texttt{report-latex.tex} in your course's folder under
     \texttt{templates/}, or from \texttt{examples/tex/latex-quickstart.tex}, which
@@ -2850,7 +2850,7 @@ compiled both ways was identical page for page, pixel for pixel. The layer only
 applies when pandoc is \emph{not} the source (the package detects pandoc's
 template) and is switched off by the package option \texttt{nostandalone}; a
 \texttt{babel} or \texttt{microtype} you load yourself first is respected. The
-house fonts (STIX Two Text, JetBrains Mono) are the defaults; you need a font
+package fonts (STIX Two Text, JetBrains Mono) are the defaults; you need a font
 line only to \emph{change} one.
 
 What is inherently different, all of it in the \emph{markup you write}, not in
@@ -2863,7 +2863,7 @@ the page it makes:
     \cs{tightlist} after \cs{begin\{itemize\}} for the same spacing.
   \item \textbf{Numbers and units.} The filter inserts a non-breaking space
     between a number and its unit; in \LaTeX{} write \cs{qty\{5\}\{\textbackslash mL\}} or \texttt{5\~{}mL}.
-  \item \textbf{Citations} have no plain-\LaTeX{} form of the house style (see below).
+  \item \textbf{Citations} have no plain-\LaTeX{} form of the nulabreport citation style (see below).
 \end{itemize}
 
 \subsection{The skeleton}
@@ -2875,7 +2875,7 @@ the page it makes:
 
 \usepackage[orgchem,titlepage]{nulabreport}   % course option, layout
 \input{chemicals}                              % the compound library (bare name)
-\labsetup{headings=house}      % optional; fonts are already the house ones
+\labsetup{headings=house}      % optional; fonts are already the package's own
 
 \title{Lab \#1: Experiment Title}
 \author{A. Student \role{reporting, conducting} \and B. Student \role{conducting}}
@@ -2927,7 +2927,7 @@ a \texttt{\{=latex\}} fence & nothing: it \emph{is} \LaTeX{} \\
 
 Use \cs{section}, \cs{subsection}, \cs{subsubsection}, and \cs{section*} for an
 unnumbered one. They are real sectioning commands in both heading styles
-(\S\ref{sec:settings}); the house style merely sets them at body size to match
+(\S\ref{sec:settings}); the default heading style merely sets them at body size to match
 the Word template, with the Roman numeral, capitals and colon added
 automatically, so write \cs{subsection\{Theory\}}, not \cs{subsection\{Theory:\}}.
 If that Word look is not wanted, \cs{labsetup\{\allowbreak{}headings=\allowbreak{}latex\}} (or the package
@@ -2938,7 +2938,7 @@ option \texttt{latexheadings}) switches to ordinary \LaTeX{} headings.
 \begin{itemize}
   \item \textbf{Tables.} An ordinary \texttt{booktabs} table, caption above, is
     what the markdown route produces too. The package sets the caption in
-    the house style. For a table that must break across pages, use
+    the report's own style. For a table that must break across pages, use
     \texttt{labtabularbt} (the environment the Lua filter emits; its caption is
     the first row: \cs{caption\{\ldots\}}\texttt{\textbackslash\textbackslash}).
     For the full ruled grid, \texttt{labtable\{cols\}\{caption\}}. The chemicals
@@ -2957,14 +2957,14 @@ option \texttt{latexheadings}) switches to ordinary \LaTeX{} headings.
 
 \subsection{Citations and the reference list}
 
-The house citation \emph{style} --- superscript numbers in brackets over an APA~7
+The nulabreport citation \emph{style} --- superscript numbers in brackets over an APA~7
 list --- is a pandoc-citeproc construct (\texttt{nu-labreport.csl}) with no
 plain-\LaTeX{} equivalent, so a pure-\LaTeX{} report writes an ordinary numbered
 \texttt{thebibliography} by hand and cites with \cs{cite}, as the templates do.
 \texttt{nulab.bib} is an ordinary \texttt{.bib} file, so it can also feed
 \texttt{biblatex} or \texttt{natbib} if you add and configure one yourself; that is
 not set up or tested in this package, so it is your own configuration.
-If matching the house citation style matters, write the report in markdown.
+If matching the nulabreport citation style matters, write the report in markdown.
 
 \subsection{What pdfmd did for you, and you now do by hand}
 
@@ -3164,7 +3164,7 @@ irspec spa plot sample.SPA --png out.png --svg out.svg
 irspec spa batch --manifest batch.json --out-dir DIR --md OUT.md
 \end{code}
 
-\texttt{convert} writes the house two-CSV pair (archival, full range; plain,
+\texttt{convert} writes irspec's two-CSV pair (archival, full range; plain,
 clipped $\geq$650\,cm\textsuperscript{-1}) plus a peak list already
 formatted as \cs{irspectrum}'s own \texttt{wavenumber/label\_y} argument, and
 a suggested \texttt{ymin}. \texttt{plot} is the legacy matplotlib PNG/SVG
@@ -3188,7 +3188,7 @@ written into a generated \texttt{.md}} --- an unescaped \texttt{\%} in
 
 \subsection{\texttt{irspec peaks} --- the cross-format peak-picker}
 
-Peak-picks \emph{any} of \texttt{.SPA}, \texttt{.jdx}, or either house CSV
+Peak-picks \emph{any} of \texttt{.SPA}, \texttt{.jdx}, or either irspec CSV
 convention off one CLI, auto-detected from the extension:
 
 \begin{code}
@@ -3222,7 +3222,7 @@ irspec jdx batch jdx/ --out-dir csv/ --plain-dir plain/ --name-map cas_names.jso
 
 The plain CSV rescales WebBook's fractional (0--1) Transmittance to percent
 (0--100) so it plots correctly alongside this lab's own OMNIC curves;
-Absorbance sources are never rescaled (no analogous house convention exists
+Absorbance sources are never rescaled (no analogous convention exists
 for Absorbance). The archival CSV is always the untouched, as-decoded value.
 Report-agnostic by design: a \texttt{.jdx}'s own \texttt{\#\#TITLE} is often
 IUPAC-ish and its filename is typically a bare CAS number, so a report
@@ -3592,7 +3592,7 @@ says which scale it's actually showing.
 \subsection{\texttt{irspec absorptivity}}
 
 NIST QUANT-IR gas-phase \texttt{.jdx} files give $\alpha=A/(cL)$, not $A$.
-The script multiplies by $cL$ and writes both house CSVs in true Absorbance:
+The script multiplies by $cL$ and writes both irspec CSVs in true Absorbance:
 
 \begin{code}
 irspec absorptivity jdx/X.jdx --name X_GAS \
