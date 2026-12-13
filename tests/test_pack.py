@@ -113,7 +113,9 @@ class PackTests(unittest.TestCase):
         self.write(".gitignore", "/docs/nulabreport-manual.pdf\n")
         _, result = self.pack("--with", "manual", success=False)      # not built yet: no such group
         self.assertIn("unknown group", result.stdout + result.stderr)
-        self.write("docs/nulabreport-manual.pdf", "%PDF-1.5 built locally\n")
+        manual = self.repo / "docs/nulabreport-manual.pdf"
+        manual.parent.mkdir(exist_ok=True)
+        manual.write_bytes(b"%PDF-1.5 built locally\n")
         out, _ = self.pack("--with", "manual")
         with zipfile.ZipFile(out) as archive:
             self.assertEqual(archive.read("nulabreport/docs/nulabreport-manual.pdf"),

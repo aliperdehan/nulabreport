@@ -17,6 +17,11 @@ check an install is not stale.
 
 ---
 
+## v2.3.6 — 2026-12-13
+
+Pre-edit state: commit `2b41953`. Write the sample manual as bytes. Simulated Windows
+newline conversion previously changed the PDF fixture and now leaves its contents intact.
+
 ## v2.3.5 — 2026-12-13
 
 Pre-edit state: commit `505fdf8`. Pack internal Windows links with extended drive or UNC
