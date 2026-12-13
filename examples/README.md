@@ -45,6 +45,12 @@ bash build.sh --no-move --no-cleanup tables-schemes-demo
   `\input{tex/scheme-demo.tex}`: the nested `tex/` is that convention, not a
   mistake.
 
+`showcase/` is separate from the demos below. It holds one dummy report per style
+(`orgchem`, `qca`, `genchem`, `biochem`, `phys` and the `slides` deck), each a Markdown
+file built with `pdfmd`, and the page images in the top-level README come from it.
+`bash showcase/build.sh` rebuilds the PDFs in a temporary folder. The prose and numbers
+are invented. The two IR spectra in `ir/plain/` are the author's own scans.
+
 Sources are named in the table below relative to `tex/`.
 
 | File | Demonstrates |

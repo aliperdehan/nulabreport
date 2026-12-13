@@ -12,6 +12,44 @@ preamble, filter and a working PDF engine by itself. Use `pdfmd`, never a bare
 `pandoc` command: the title-page fields and the rest of the setup are added by
 `pdfmd`, and a bare run silently leaves them out.
 
+## Gallery
+
+One dummy report per style, written in Markdown and built with `pdfmd`. Click a page for
+the whole PDF. The text and the numbers are made up; the only real data are the two IR
+spectra (trans-cinnamaldehyde and cinnamyl alcohol, the author's own scans). The sources
+are in [`examples/showcase/`](examples/showcase/), and `bash examples/showcase/build.sh`
+rebuilds them.
+
+<table>
+<tr>
+<td align="center"><a href="examples/showcase/orgchem.pdf"><img src="docs/img/orgchem-cover.png" width="200" alt="Organic chemistry report: title page"></a><br>Organic chemistry<br><sub>title page</sub></td>
+<td align="center"><a href="examples/showcase/orgchem.pdf"><img src="docs/img/orgchem-method.png" width="200" alt="Organic chemistry report: scheme, equation and chemicals table"></a><br>Organic chemistry<br><sub>scheme, equation, chemicals table</sub></td>
+<td align="center"><a href="examples/showcase/orgchem.pdf"><img src="docs/img/orgchem-ir.png" width="200" alt="Organic chemistry report: two IR spectra compared"></a><br>Organic chemistry<br><sub>IR comparison</sub></td>
+<td align="center"><a href="examples/showcase/qca.pdf"><img src="docs/img/qca-calibration.png" width="200" alt="Quantitative analysis report: calibration line"></a><br>Quantitative analysis<br><sub>table, calibration line</sub></td>
+</tr>
+<tr>
+<td align="center"><a href="examples/showcase/genchem.pdf"><img src="docs/img/genchem-page.png" width="200" alt="General chemistry report"></a><br>General chemistry<br><sub>ruled grid tables</sub></td>
+<td align="center"><a href="examples/showcase/biochem.pdf"><img src="docs/img/biochem-page.png" width="200" alt="Biochemistry report"></a><br>Biochemistry<br><sub>Word-form layout</sub></td>
+<td align="center"><a href="examples/showcase/phys.pdf"><img src="docs/img/phys-cover.png" width="200" alt="Physics report: title page"></a><br>Physics<br><sub>title page</sub></td>
+<td align="center"><a href="examples/showcase/phys.pdf"><img src="docs/img/phys-page.png" width="200" alt="Physics report: equations, table and fit"></a><br>Physics<br><sub>equations, table, fit, IEEE references</sub></td>
+</tr>
+</table>
+
+Slides use the same look in a 16:9 deck (`kit: nulabreport:pres`):
+
+<table>
+<tr>
+<td align="center"><a href="examples/showcase/slides.pdf"><img src="docs/img/slides-title.png" width="260" alt="Slide deck: title slide"></a></td>
+<td align="center"><a href="examples/showcase/slides.pdf"><img src="docs/img/slides-scheme.png" width="260" alt="Slide deck: a scheme beside a list"></a></td>
+<td align="center"><a href="examples/showcase/slides.pdf"><img src="docs/img/slides-ir.png" width="260" alt="Slide deck: an IR comparison"></a></td>
+</tr>
+</table>
+
+Each report picks its style from one line of front matter, for example
+`pdfmd-options: {kit: 'nulabreport:orgchem'}`. The other kits are `qca`, `genchem`,
+`biochem`, `phys` and `pres`. [`examples/`](examples/README.md) has one demo per
+feature (spectra, chromatograms, gels, plot kinds, prelabs, split reports).
+
 ## What is in the folder
 
 | | |
@@ -22,7 +60,7 @@ preamble, filter and a working PDF engine by itself. Use `pdfmd`, never a bare
 | `package/assets/`, `package/office/` | logos and Office output templates |
 | `templates/preamble.tex` | the report preamble template |
 | `templates/` | report starters (CHEM101L, CHEM212L, CHEM220L, CHEM341L, PHYS161), `new-report.sh`, and paste-ready `snippets/` |
-| `examples/` | one built demo per feature, with sources in `examples/tex/` |
+| `examples/` | one built demo per feature, with sources in `examples/tex/`; `examples/showcase/` has one dummy report per style |
 | `tests/` | Smoke tests, fixtures and sandbox setup |
 | `vendor/` | Bundled STIX Two fonts and chemfig |
 | `docs/` | the manual: `nulabreport-manual.tex` (start here; build the PDF with `bash docs/build-manual.sh`) |
