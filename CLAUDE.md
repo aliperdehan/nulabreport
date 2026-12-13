@@ -291,10 +291,12 @@ pages and log. Publish generated PDFs only when the run asks for them.
 
 Use `v2.x.y` for numbered release tags and keep the package version in
 `\ProvidesPackage` in sync with the numbered changelog entry for the package
-change. The kit reads it from the style. Use a minor bump for a feature,
-a patch bump for a shipped fix and a lettered entry for documentation-only
-cleanup when the run uses those labels. Follow the brief's version rule for
-scripts-only changes. Library data updates use the library's own workflow.
+change. The kit reads it from the style. Use a minor bump for a feature
+and a patch bump for a shipped fix. A commit that changes only documentation, only
+the chemicals library or only the bibliography gets no bump, no changelog entry and
+no lettered entry (the author, 2026-12-13); its subject ends `(docs only, no version
+bump)` or `(user data, no version bump)`. Follow the brief's version rule for
+scripts-only and tests-only changes. Library data updates use the library's own workflow.
 
 Keep one commit per requested item. Use the repository's default identity
 and the exact co-author trailer supplied for the run as the last line.
