@@ -1,6 +1,7 @@
 """Archive regressions, including a real pdfmd build from the unpacked examples."""
 import os
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
+import runpy
 import shutil
 import stat
 import subprocess
@@ -10,6 +11,21 @@ import unittest
 import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
+
+
+class WindowsPathTests(unittest.TestCase):
+    def test_extended_link_targets(self):
+        relative = runpy.run_path(str(ROOT / "scripts/pack.py"))["internal_relative"]
+        root = PureWindowsPath(r"D:\repo")
+        target = PureWindowsPath(r"\\?\D:\repo\data")
+        self.assertEqual(relative(target, root), PureWindowsPath("data"))
+        self.assertEqual(relative(root / "data", target.parent), PureWindowsPath("data"))
+        share = PureWindowsPath(r"\\server\share\repo")
+        self.assertEqual(relative(PureWindowsPath(r"\\?\UNC\server\share\repo\data"), share),
+                         PureWindowsPath("data"))
+        for path in (r"\\?\D:\repo-other\data", r"\\?\E:\repo\data"):
+            with self.assertRaises(ValueError):
+                relative(PureWindowsPath(path), root)
 
 
 class PackTests(unittest.TestCase):
@@ -119,6 +135,13 @@ class PackTests(unittest.TestCase):
                 self.assertEqual(archive.read(info).decode(), target)
             self.assertIn("nulabreport/sources/nested/scheme.tex", archive.namelist())
             self.assertNotIn("nulabreport/examples/tex/nested/scheme.tex", archive.namelist())
+
+    def test_absolute_link_cannot_escape_and_return(self):
+        outside = self.work / "outside"
+        outside.symlink_to(self.repo, target_is_directory=True)
+        self.link("examples/unsafe", outside / "metadata.yaml")
+        _, result = self.pack("--with", "examples", success=False)
+        self.assertIn("outside", result.stderr)
 
     def test_internal_chain_and_absolute_links(self):
         self.link("examples/chain", "../sources/next")

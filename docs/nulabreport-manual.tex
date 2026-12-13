@@ -48,7 +48,7 @@
 
 \title{\textbf{\color{numaroon}nulabreport}\\[2pt]
   \large NU chemistry lab-report house style for pandoc + \LaTeX}
-\author{Version 2.3.4 --- 13 December 2026}
+\author{Version 2.3.5 --- 13 December 2026}
 \date{}
 
 \begin{document}
@@ -241,6 +241,7 @@ including the examples' metadata, bibliography, filter and linked source
 directories. Use \texttt{--keep-symlinks} for a smaller archive that stores
 relative symbolic links instead; their targets are included even if they belong
 to a group you did not select, and absolute internal links are made relative.
+On Windows this includes links with an extended drive or network path.
 Extract that archive with a tool that restores symbolic links. In both modes,
 a link that leaves the repository is refused with a message naming it, before
 the archive is written; broken links and excluded targets are refused too.

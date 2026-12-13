@@ -48,7 +48,7 @@ import subprocess
 import sys
 import zipfile
 from collections import defaultdict
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
 
 HERE = Path(__file__).resolve().parent.parent      # the package folder, one above scripts/
 ALWAYS = "core"
@@ -135,6 +135,19 @@ def human(n: int) -> str:
     return f"{n / 1e6:.1f} MB" if n >= 1e6 else f"{max(n // 1000, 1)} KB"
 
 
+def internal_relative(candidate, root):
+    """Compare drive and UNC paths in the same namespace as os.readlink."""
+    def ordinary(path):
+        if isinstance(path, PureWindowsPath) and path.drive.startswith("\\\\?\\"):
+            name = str(path)[4:]
+            if name[:4].upper() == "UNC\\":
+                name = "\\\\" + name[4:]
+            return PureWindowsPath(name)
+        return path
+
+    return ordinary(candidate).relative_to(ordinary(root))
+
+
 def resolve_internal(rel):
     """Resolve each link hop inside HERE; never inspect a target outside it.
 
@@ -159,10 +172,15 @@ def resolve_internal(rel):
                 target = Path(os.readlink(current))
                 candidate = target if target.is_absolute() else current.parent / target
                 try:
-                    relative = candidate.relative_to(HERE)
+                    relative = internal_relative(candidate, HERE)
                 except ValueError:
                     raise ValueError(f"{rel}: symlink points outside the repository") from None
                 resolved = walk(relative.parts, active | {current})
+                # Only resolve after checking each hop, including any .. components.
+                try:
+                    internal_relative(resolved.resolve(), HERE.resolve())
+                except ValueError:
+                    raise ValueError(f"{rel}: symlink points outside the repository") from None
                 links[current] = resolved
                 current = resolved
         return current
@@ -197,7 +215,7 @@ def archive_entries(files, chosen, keep_symlinks):
         if keep_symlinks and source.is_symlink():
             text = os.readlink(source)
             if Path(text).is_absolute():
-                text = os.path.relpath(target, source.parent)
+                text = Path(os.path.relpath(target, source.parent)).as_posix()
             entries[arc] = (source, text)
             for link, resolved in links.items():
                 link_rel = link.relative_to(HERE).as_posix()

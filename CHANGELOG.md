@@ -17,6 +17,13 @@ check an install is not stale.
 
 ---
 
+## v2.3.5 — 2026-12-13
+
+Pre-edit state: commit `505fdf8`. Pack internal Windows links with extended drive or UNC
+paths. Check each hop before comparing resolved paths so links cannot leave the tree and
+return. Windows path strings and 11 focused archive tests passed here. Native links await
+Windows.
+
 ## v2.3.4 — 2026-12-13
 
 Pre-edit state: commit `6f83a93`. Read Poppler output as UTF-8 in the smoke checks. Python
