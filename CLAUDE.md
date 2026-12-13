@@ -295,8 +295,11 @@ change. The kit reads it from the style. Use a minor bump for a feature
 and a patch bump for a shipped fix. A commit that changes only documentation, only
 the chemicals library or only the bibliography gets no bump, no changelog entry and
 no lettered entry (the author, 2026-12-13); its subject ends `(docs only, no version
-bump)` or `(user data, no version bump)`. Follow the brief's version rule for
-scripts-only and tests-only changes. Library data updates use the library's own workflow.
+bump)` or `(user data, no version bump)`. A commit that changes only tests or scripts
+under `tests/` keeps the package version (`\ProvidesPackage`, the manual's author line)
+and gets a LETTERED changelog entry under the current version (`## v2.3.9a`, then `b`,
+`c`), with its `Pre-edit state` line (the author, 2026-12-14: the same rule in pdfmd,
+nulabreport and irspec); only a shipped package change bumps the patch. Library data updates use the library's own workflow.
 
 Keep one commit per requested item. Use the repository's default identity
 and the exact co-author trailer supplied for the run as the last line.
