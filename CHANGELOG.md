@@ -17,6 +17,12 @@ check an install is not stale.
 
 ---
 
+## v2.3.7 — 2026-12-13
+
+Pre-edit state: commit `1c5d6a4`. Request UTF-8 and Unix line endings from Poppler in the
+style tests and decode as UTF-8. The subprocess argument check passed. Native cp1251
+remains to be tested.
+
 ## v2.3.6 — 2026-12-13
 
 Pre-edit state: commit `2b41953`. Write the sample manual as bytes. Simulated Windows
