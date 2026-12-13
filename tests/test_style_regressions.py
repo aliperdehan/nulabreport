@@ -50,7 +50,7 @@ class StyleTests(unittest.TestCase):
                   rf"\usepackage[{options}]{{nulabreport}}" + "\n" +
                   setup + "\n" + r"\begin{document}" + "\n" + body + "\n" + r"\end{document}")
         (folder / "test.tex").write_text(source, encoding="utf-8")
-        env = {**os.environ, "TEXINPUTS": ":".join((".", str(ROOT / "package/library"), str(ROOT / "package/assets"),
+        env = {**os.environ, "TEXINPUTS": os.pathsep.join((".", str(ROOT / "package/library"), str(ROOT / "package/assets"),
                                       str(ROOT / "vendor/chemfig"),
                                       os.environ.get("TEXINPUTS", ""))),
                # The checkout may be installed through a recursive TEXMFHOME

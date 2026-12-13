@@ -17,6 +17,12 @@ check an install is not stale.
 
 ---
 
+## v2.3.2 — 2026-12-13
+
+Pre-edit state: commit `8910b77`. Use the host path separator in the house style tests. A
+simulated Windows search path now preserves the drive and inherited TEXINPUTS. Native
+lookup awaits Windows.
+
 ## v2.3.1 — 2026-12-13
 
 Pre-edit state: commit `86fb89a`. Centre tables in multiple columns in text mode when
