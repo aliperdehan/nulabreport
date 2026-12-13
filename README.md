@@ -1,10 +1,12 @@
 # nulabreport
 
-A LaTeX package and a pandoc filter that turn a plain `report.md` into a lab
-report in the Nazarbayev University Department of Chemistry house style: title
-block, header and footer, headings, ruled and booktabs tables, chemicals
-table, schemes, IR spectra and chromatograms plotted straight from CSV, and
-citations. The PHYS161 kit also provides two physics report looks with IEEE citations.
+An unofficial LaTeX package and pdfmd kit for writing Nazarbayev University
+chemistry lab reports in Markdown. It turns a plain `report.md` into a report laid
+out as the Department of Chemistry's forms and templates ask: title block, header
+and footer, headings, ruled and booktabs tables, a chemicals table, schemes, IR
+spectra and chromatograms plotted straight from CSV, and citations. The same kits
+build pre-lab sheets, slide decks and PHYS161 reports (two looks, IEEE citations).
+It is not affiliated with or endorsed by the university; see [NOTICE.md](NOTICE.md).
 
 The reports are built with [`pdfmd`](https://github.com/aliperdehan/pdfmd)
 (`pip install pdfmd-cli`), a wrapper around pandoc that finds the metadata,
@@ -23,19 +25,21 @@ rebuilds them.
 <table>
 <tr>
 <td align="center"><a href="examples/showcase/orgchem.pdf"><img src="docs/img/orgchem-cover.png" width="200" alt="Organic chemistry report: title page"></a><br>Organic chemistry<br><sub>title page</sub></td>
-<td align="center"><a href="examples/showcase/orgchem.pdf"><img src="docs/img/orgchem-method.png" width="200" alt="Organic chemistry report: scheme, equation and chemicals table"></a><br>Organic chemistry<br><sub>scheme, equation, chemicals tables</sub></td>
-<td align="center"><a href="examples/showcase/orgchem.pdf"><img src="docs/img/orgchem-ir.png" width="200" alt="Organic chemistry report: two IR spectra compared"></a><br>Organic chemistry<br><sub>IR comparison</sub></td>
-<td align="center"><a href="examples/showcase/qca.pdf"><img src="docs/img/qca-calibration.png" width="200" alt="Quantitative analysis report: calibration line"></a><br>Quantitative analysis<br><sub>fancy look: booktabs, calibration line</sub></td>
+<td align="center"><a href="examples/showcase/orgchem.pdf"><img src="docs/img/orgchem-method.png" width="200" alt="Organic chemistry report: scheme, equation and chemicals tables"></a><br>Organic chemistry<br><sub>scheme, equation, chemicals tables</sub></td>
+<td align="center"><a href="examples/showcase/orgchem.pdf"><img src="docs/img/orgchem-results.png" width="200" alt="Organic chemistry report: calculations and results"></a><br>Organic chemistry<br><sub>calculations, results</sub></td>
+<td align="center"><a href="examples/showcase/orgchem.pdf"><img src="docs/img/orgchem-ir.png" width="200" alt="Organic chemistry report: two IR spectra compared"></a><br>Organic chemistry<br><sub>IR comparison, band table</sub></td>
 </tr>
 <tr>
-<td align="center"><a href="examples/showcase/genchem.pdf"><img src="docs/img/genchem-page.png" width="200" alt="General chemistry report"></a><br>General chemistry<br><sub>ruled grid tables</sub></td>
+<td align="center"><a href="examples/showcase/qca.pdf"><img src="docs/img/qca-calibration.png" width="200" alt="Quantitative analysis report: calibration line"></a><br>Quantitative analysis<br><sub>fancy look: booktabs, calibration line</sub></td>
+<td align="center"><a href="examples/showcase/qca-plain.pdf"><img src="docs/img/qca-plain-page.png" width="200" alt="Quantitative analysis report, plain look with a ruled grid table"></a><br>Quantitative analysis<br><sub>plain look: Word colours, grid tables</sub></td>
+<td align="center"><a href="examples/showcase/genchem.pdf"><img src="docs/img/genchem-page.png" width="200" alt="General chemistry report"></a><br>General chemistry<br><sub>the department's outline, ruled grid tables</sub></td>
 <td align="center"><a href="examples/showcase/biochem.pdf"><img src="docs/img/biochem-page.png" width="200" alt="Biochemistry report"></a><br>Biochemistry<br><sub>Word-form layout, SDS-PAGE gel</sub></td>
+</tr>
+<tr>
 <td align="center"><a href="examples/showcase/phys.pdf"><img src="docs/img/phys-cover.png" width="200" alt="Physics report: title page"></a><br>Physics<br><sub>title page, <code>look: latex</code></sub></td>
 <td align="center"><a href="examples/showcase/phys.pdf"><img src="docs/img/phys-page.png" width="200" alt="Physics report: equations, table and fit"></a><br>Physics<br><sub>equations, table, fit, IEEE references</sub></td>
-</tr>
-<tr>
-<td align="center"><a href="examples/showcase/qca-plain.pdf"><img src="docs/img/qca-plain-page.png" width="200" alt="Quantitative analysis report, plain look with a ruled grid table"></a><br>Quantitative analysis<br><sub>plain look: Word colours, grid tables</sub></td>
 <td align="center"><a href="examples/showcase/phys-word.pdf"><img src="docs/img/phys-word-cover.png" width="200" alt="Physics report: the Word-look title page"></a><br>Physics<br><sub>title page, <code>look: word</code></sub></td>
+<td align="center"><a href="examples/showcase/prelab.pdf"><img src="docs/img/prelab-page.png" width="200" alt="Pre-lab sheet with a checklist"></a><br>Pre-lab sheet<br><sub>bench checklist with fields to fill in</sub></td>
 </tr>
 </table>
 
@@ -51,7 +55,7 @@ Slides use the same look in a 16:9 deck (`kit: nulabreport:pres`):
 
 Each report picks its style from one line of front matter, for example
 `pdfmd-options: {kit: 'nulabreport:orgchem'}`. The other kits are `qca`, `genchem`,
-`biochem`, `phys` and `pres`. [`examples/`](examples/README.md) has one demo per
+`biochem`, `prelab`, `phys` and `pres`. [`examples/`](examples/README.md) has one demo per
 feature (spectra, chromatograms, gels, plot kinds, prelabs, split reports). The figures
 themselves are drawn by [irspec](https://github.com/aliperdehan/irspec); its
 [gallery](https://github.com/aliperdehan/irspec#gallery) shows each figure kind on its own.
@@ -60,7 +64,7 @@ themselves are drawn by [irspec](https://github.com/aliperdehan/irspec); its
 
 | | |
 |---|---|
-| `package/nulabreport.sty`, `package/nulabreport.kit` | the house style and pdfmd kit |
+| `package/nulabreport.sty`, `package/nulabreport.kit` | the LaTeX package and the pdfmd kit |
 | `package/library/` | the shared compound library, bibliography and PubChem tooling |
 | `package/metadata/` | report defaults, citation styles and Lua filter |
 | `package/assets/`, `package/office/` | logos and Office output templates |
@@ -83,7 +87,7 @@ It links the package into `TEXMFHOME` and both CSL styles into pandoc's data
 directory. It is safe to run again. You also need pandoc, a TeX Live with `lualatex`, and
 the STIX Two and JetBrains Mono fonts.
 
-The house style requests `irspec.sty` dated 2026/12/04 or later. Install irspec
+The package requests `irspec.sty` dated 2026/12/04 or later. Install irspec
 and run `irspec tex link`, then check the active copy with
 `irspec tex link --status` or `kpsewhich irspec.sty`. Direct LaTeX uses the
 TeX search path. With pdfmd 3.34.603 and later, the kit declares
@@ -155,8 +159,8 @@ Each report below it can consist of its own `report.md`. `package/nulabreport.ki
 the filter and defaults for `genchem`, `qca`, `orgchem`, `biochem`, `prelab`, `phys` and `pres`.
 The format-2 kit supplies the shared bibliography, citation styles and logos through
 its resource folders. Its `latex-keys:` and `picture-cache:` blocks also apply when a
-report's preamble loads the package directly. Run `pdfmd --kits nulabreport` to inspect the kit. The v2 layout
-was verified with pdfmd 3.34.483. Use the v1 checkout to rebuild existing v1 reports.
+report's preamble loads the package directly. Run `pdfmd --kits nulabreport` to inspect the kit. The gallery above was
+built with pdfmd 3.35.38. Use the v1 checkout to rebuild existing v1 reports.
 
 All kit modes default to `calc.typeset: display` for calculations. A report
 can override the default in its `pdfmd-options.calc` mapping. Use

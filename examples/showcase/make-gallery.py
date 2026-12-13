@@ -23,6 +23,7 @@ OUT = HERE.parent.parent / "docs" / "img"
 IMAGES = [
     ("orgchem-cover", "orgchem", 1, 400),
     ("orgchem-method", "orgchem", 2, 400),
+    ("orgchem-results", "orgchem", 3, 400),
     ("orgchem-ir", "orgchem", 4, 400),
     ("qca-calibration", "qca", 2, 400),
     ("qca-plain-page", "qca-plain", 1, 400),
@@ -31,6 +32,7 @@ IMAGES = [
     ("phys-cover", "phys", 1, 400),
     ("phys-page", "phys", 2, 400),
     ("phys-word-cover", "phys-word", 1, 400),
+    ("prelab-page", "prelab", 1, 400),
     ("slides-title", "slides", 1, 520),
     ("slides-scheme", "slides", 3, 520),
     ("slides-ir", "slides", 5, 520),
