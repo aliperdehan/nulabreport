@@ -17,6 +17,13 @@ check an install is not stale.
 
 ---
 
+## v2.3.1 — 2026-12-13
+
+Pre-edit state: commit `86fb89a`. Centre tables in multiple columns in text mode when
+array no longer supplies a maths context. A text-mode probe reproduced the missing dollar
+error and now builds. On LaTeX 2025-11-01 the table matched the original text and 100 dpi
+render. The native LaTeX 2026-11-01 test awaits that kernel.
+
 ## v2.3.0 — 2026-12-13
 
 Pre-edit state: commit `b2e5d3a`. The pdfmd kit accepts `logo`, `logoheight`, `university`,

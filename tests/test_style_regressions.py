@@ -78,6 +78,26 @@ class StyleTests(unittest.TestCase):
         return subprocess.run(["pdftotext", "-layout", str(folder / "test.pdf"), "-"],
                               env={**os.environ}, capture_output=True, text=True, check=True).stdout
 
+    def test_multicol_table_text_centring(self):
+        # Exercise the text branch even on kernels whose array still uses maths.
+        folder = self.build("text-centring", r"""
+\makeatletter
+\def\vcenter@text#1{\vbox{#1}}
+\setbox\Lab@mcrows=\vbox{\hbox{Text probe}}
+\hbox{\Lab@mccentre}
+\makeatother""")
+        self.assertIn("Text probe", self.text(folder))
+
+    def test_multicol_table_new_array(self):
+        folder = self.build("multicol-table", r"""
+\begin{multicols}{2}
+\LabMulticolTable{ll}{0}{}{Alpha & Beta\\}{}{}{}
+\end{multicols}""")
+        log = (folder / "test.log").read_text(encoding="utf-8")
+        if re.search(r"LaTeX2e <([\d-]+)>", log)[1] < "2026-11-01":
+            self.skipTest("needs LaTeX 2026-11-01 or newer for text-mode tabular")
+        self.assertIn("Alpha Beta", " ".join(self.text(folder).split()))
+
     def test_direct_compound_rows_warn_about_unknown_ids(self):
         commands = (
             ("chemicalstable", "chemical", "chem"),

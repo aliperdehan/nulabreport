@@ -48,7 +48,7 @@
 
 \title{\textbf{\color{numaroon}nulabreport}\\[2pt]
   \large NU chemistry lab-report house style for pandoc + \LaTeX}
-\author{Version 2.3.0 --- 13 December 2026}
+\author{Version 2.3.1 --- 13 December 2026}
 \date{}
 
 \begin{document}
@@ -3825,6 +3825,13 @@ evaluate false, called from inside a \texttt{longtable} row, corrupts
 e-TeX's conditional-nesting tracking --- so, before writing a new
 table-row macro that tests anything, do the test in the caller, outside the table, never in the row
 macro itself.
+
+\begin{note}
+\textbf{Missing \$ inserted at the end of a table in multiple columns.}
+With \LaTeX{} dated 1 November 2026 or later, use nulabreport 2.3.1 or
+later. The new \texttt{array} centres tables in text mode. The Markdown
+syntax in \S\ref{sec:multicoltables} stays the same.
+\end{note}
 
 \begin{note}
 \textbf{Known limitations.}

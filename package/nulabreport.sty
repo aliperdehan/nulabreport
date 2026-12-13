@@ -27,7 +27,7 @@
 %  under the MIT licence; see NOTICE.md.
 %
 \NeedsTeXFormat{LaTeX2e}
-\ProvidesPackage{nulabreport}[2026/12/13 v2.3.0 NU chemistry lab-report house style]
+\ProvidesPackage{nulabreport}[2026/12/13 v2.3.1 NU chemistry lab-report house style]
 
 % ---------------------------------------------------------------------------
 %  Course options. Each one only picks the right-hand half of the footer
@@ -2585,7 +2585,18 @@
   \afterassignment\Lab@mcafter
   \global\setbox\Lab@mcrows=}
 \def\Lab@mcafter{\aftergroup\Lab@mccentre}
-\def\Lab@mccentre{\vcenter{\unvcopy\Lab@mcrows}}
+% Newer array releases position a tabular in text mode. Older kernels
+% have no \vcenter@text and array supplies the maths context itself.
+\def\Lab@mccentre{%
+  \ifmmode
+    \vcenter{\unvcopy\Lab@mcrows}%
+  \else
+    \ifdefined\vcenter@text
+      \vcenter@text{\unvcopy\Lab@mcrows}%
+    \else
+      \vcenter{\unvcopy\Lab@mcrows}%
+    \fi
+  \fi}
 \def\Lab@mcnext#1{%
   % The forced cut ends this group. Repack at its natural height.
   \setbox#1=\vsplit\Lab@mcrows to\maxdimen
