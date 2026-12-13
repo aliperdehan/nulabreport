@@ -25,7 +25,7 @@ rebuilds them.
 <td align="center"><a href="examples/showcase/orgchem.pdf"><img src="docs/img/orgchem-cover.png" width="200" alt="Organic chemistry report: title page"></a><br>Organic chemistry<br><sub>title page</sub></td>
 <td align="center"><a href="examples/showcase/orgchem.pdf"><img src="docs/img/orgchem-method.png" width="200" alt="Organic chemistry report: scheme, equation and chemicals table"></a><br>Organic chemistry<br><sub>scheme, equation, chemicals tables</sub></td>
 <td align="center"><a href="examples/showcase/orgchem.pdf"><img src="docs/img/orgchem-ir.png" width="200" alt="Organic chemistry report: two IR spectra compared"></a><br>Organic chemistry<br><sub>IR comparison</sub></td>
-<td align="center"><a href="examples/showcase/qca.pdf"><img src="docs/img/qca-calibration.png" width="200" alt="Quantitative analysis report: calibration line"></a><br>Quantitative analysis<br><sub>table, calibration line</sub></td>
+<td align="center"><a href="examples/showcase/qca.pdf"><img src="docs/img/qca-calibration.png" width="200" alt="Quantitative analysis report: calibration line"></a><br>Quantitative analysis<br><sub>fancy look: booktabs, calibration line</sub></td>
 </tr>
 <tr>
 <td align="center"><a href="examples/showcase/genchem.pdf"><img src="docs/img/genchem-page.png" width="200" alt="General chemistry report"></a><br>General chemistry<br><sub>ruled grid tables</sub></td>
@@ -34,6 +34,7 @@ rebuilds them.
 <td align="center"><a href="examples/showcase/phys.pdf"><img src="docs/img/phys-page.png" width="200" alt="Physics report: equations, table and fit"></a><br>Physics<br><sub>equations, table, fit, IEEE references</sub></td>
 </tr>
 <tr>
+<td align="center"><a href="examples/showcase/qca-plain.pdf"><img src="docs/img/qca-plain-page.png" width="200" alt="Quantitative analysis report, plain look with a ruled grid table"></a><br>Quantitative analysis<br><sub>plain look: Word colours, grid tables</sub></td>
 <td align="center"><a href="examples/showcase/phys-word.pdf"><img src="docs/img/phys-word-cover.png" width="200" alt="Physics report: the Word-look title page"></a><br>Physics<br><sub>title page, <code>look: word</code></sub></td>
 </tr>
 </table>

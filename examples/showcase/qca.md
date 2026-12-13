@@ -17,7 +17,7 @@ pdfmd-options: {kit: 'nulabreport:qca'}
 # Introduction
 
 _Showcase report. The prose and the numbers are placeholders that show what the qca
-style does._
+style does in its fancy look: the black scheme and booktabs tables._
 
 Sodium hydroxide absorbs carbon dioxide from the air, so its concentration is fixed
 by titration against a primary standard, potassium hydrogen phthalate [@harris2010].

@@ -3,13 +3,13 @@
 # pdfmd or TeX auxiliary file is written into the checkout (a stray .aux, .sty
 # or .tex under the checkout shadows real files for every LaTeX build).
 #
-#   bash build.sh            build all seven
+#   bash build.sh            build all eight
 #   bash build.sh qca slides build the named ones (names without .md)
 set -euo pipefail
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
 names=("$@")
-[ "${#names[@]}" -gt 0 ] || names=(orgchem qca genchem biochem phys phys-word slides)
+[ "${#names[@]}" -gt 0 ] || names=(orgchem qca qca-plain genchem biochem phys phys-word slides)
 
 temp_parent="$(cd "${TMPDIR:-/tmp}" && pwd -P)"
 stage="$(mktemp -d "$temp_parent/nulabreport-showcase.XXXXXXXX")"
