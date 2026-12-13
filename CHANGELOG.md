@@ -17,6 +17,13 @@ check an install is not stale.
 
 ---
 
+## v2.3.9b — 2026-12-13
+
+Pre-edit state: commit `61b3620`. The packer copies working files verbatim. Write the
+expected LF bytes directly in the test fixtures. Simulated CRLF translation caused three
+failures before the change and none afterwards. Both link tests also passed on macOS.
+Native Windows remains unchecked.
+
 ## v2.3.9a — 2026-12-13
 
 Pre-edit state: commit `e0aafa9`. Keep the test definition of \vcenter@text local so the

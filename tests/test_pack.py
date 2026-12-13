@@ -59,7 +59,7 @@ class PackTests(unittest.TestCase):
     def write(self, rel, text):
         path = self.repo / rel
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(text, encoding="utf-8")
+        path.write_bytes(text.encode("utf-8"))
 
     def link(self, rel, target):
         path = self.repo / rel
