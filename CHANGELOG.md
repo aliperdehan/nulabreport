@@ -17,6 +17,12 @@ check an install is not stale.
 
 ---
 
+## v2.3.3 — 2026-12-13
+
+Pre-edit state: commit `dd3ce3e`. Give native TeX a drive path and semicolon in four Git
+Bash smoke builds. Stubbed MSYS, MinGW, Cygwin and Unix checks passed. ShellCheck reported
+existing findings only. Native TeX awaits Windows.
+
 ## v2.3.2 — 2026-12-13
 
 Pre-edit state: commit `8910b77`. Use the host path separator in the house style tests. A

@@ -95,6 +95,13 @@ use_cache_home() {
   case "$(uname -s)" in MSYS*|MINGW*|CYGWIN*) export LOCALAPPDATA="$(cygpath -w "$1")" ;; esac
 }
 use_cache_home "$WORK/xdg-cache"
+# TEXINPUTS for a native TeX: on Windows (Git Bash) it needs a drive path and ';'; the MSYS /d/... form is not converted
+texinputs_for() {
+  case "$(uname -s)" in
+    MSYS*|MINGW*|CYGWIN*) printf '%s;' "$(cygpath -m "$1")" ;;
+    *) printf '%s:' "$1" ;;
+  esac
+}
 # One date for the whole run (v1.27.10): reports print \today, and a run that crossed midnight compared a build
 # dated the 10th with one dated the 11th. TeX reads SOURCE_DATE_EPOCH for \today only with FORCE_SOURCE_DATE=1.
 export SOURCE_DATE_EPOCH="${SOURCE_DATE_EPOCH:-$(date +%s)}" FORCE_SOURCE_DATE=1
@@ -1103,7 +1110,7 @@ PY
     printf '\n\n%s\n%s\n%s\n' '\gelfigure[place=full,width=0.5\linewidth]{left/gel.png}{CAPC}' \
       '\gelfigure[place=full,labels=none.csv]{left/gel.png}{CAPD}' '\end{document}'
   } > "$WORK/gf/gf.tex"
-  if (cd "$WORK/gf" && TEXINPUTS="$WORK:" lualatex -interaction=nonstopmode -halt-on-error gf.tex > gf.txt 2>&1); then
+  if (cd "$WORK/gf" && TEXINPUTS="$(texinputs_for "$WORK")" lualatex -interaction=nonstopmode -halt-on-error gf.tex > gf.txt 2>&1); then
     nimg=$(pdfimages -list "$WORK/gf/gf.pdf" | awk 'NR > 2' | wc -l | tr -d ' ')
     # numbers on the page: every lane and mark label of three labelled figures (15 rows each), nothing else;
     # a caption is centred under its figure, so the right one starts past the middle of the page (306 pt on
@@ -1142,7 +1149,7 @@ wtext="Prose after the table runs across the full width of the text again, past 
   printf '%s\n\n' 'Two short lines of prose beside the second figure, which is again much taller than they are.'
   printf '%s\n%s\n' '\LabScanFigure{example-image}[CAPH]' '\end{document}'
 } > "$WORK/wrap/wrap.tex"
-if (cd "$WORK/wrap" && TEXINPUTS="$WORK:" lualatex -interaction=nonstopmode -halt-on-error wrap.tex > wrap.txt 2>&1); then
+if (cd "$WORK/wrap" && TEXINPUTS="$(texinputs_for "$WORK")" lualatex -interaction=nonstopmode -halt-on-error wrap.tex > wrap.txt 2>&1); then
   pdftotext -bbox "$WORK/wrap/wrap.pdf" "$WORK/wrap/wrap.html"
   if python3 - "$WORK/wrap/wrap.html" > "$WORK/wrap/check.out" 2>&1 <<'PY'
 import re, sys
@@ -1173,7 +1180,7 @@ else fail "side-figure test document did not build"; sed -n '/^!/,+6p' "$WORK/wr
 { printf -- '---\ntitle: T\n---\n\n| HEADA | HEADB |\n|---|---|\n'
   for i in $(seq 1 70); do printf '| row %d | x |\n' "$i"; done
   printf '\nTable: Long. {#tbl:long}\n'; } > "$WORK/wrap/split.md"
-if (cd "$WORK" && TEXINPUTS="$WORK:" pandoc wrap/split.md -M tablestyle=grid --lua-filter=nulabreport.lua --metadata-file=metadata.yaml \
+if (cd "$WORK" && TEXINPUTS="$(texinputs_for "$WORK")" pandoc wrap/split.md -M tablestyle=grid --lua-filter=nulabreport.lua --metadata-file=metadata.yaml \
      --include-in-header=preamble.tex --include-in-header=hdr.tex --pdf-engine=lualatex \
      -o wrap/split.pdf > wrap/split.txt 2>&1); then
   if python3 - "$WORK/wrap" > "$WORK/wrap/split.out" 2>&1 <<'PY'
@@ -1220,7 +1227,7 @@ v132_md() { # md NAME: build $WORK/v132/NAME.md to NAME.tex (standalone) with th
      --include-in-header=preamble.tex --include-in-header=hdr.tex -o "v132/$1.tex" 2> "v132/$1.pandoc.txt")
 }
 v132_tex() { # tex NAME: lualatex it in $WORK/v132, reading the package copy in $WORK
-  (cd "$WORK/v132" && TEXINPUTS="$WORK:" lualatex -interaction=nonstopmode -halt-on-error "$1.tex" > "$1.out" 2>&1)
+  (cd "$WORK/v132" && TEXINPUTS="$(texinputs_for "$WORK")" lualatex -interaction=nonstopmode -halt-on-error "$1.tex" > "$1.out" 2>&1)
 }
 filler="Words beside the figure that wrap around it and run on, again and again, line after line."
 
