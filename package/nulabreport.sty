@@ -27,7 +27,7 @@
 %  under the MIT licence; see NOTICE.md.
 %
 \NeedsTeXFormat{LaTeX2e}
-\ProvidesPackage{nulabreport}[2026/12/13 v2.3.8 NU chemistry lab-report house style]
+\ProvidesPackage{nulabreport}[2026/12/13 v2.3.9 NU chemistry lab-report house style]
 
 % ---------------------------------------------------------------------------
 %  Course options. Each one only picks the right-hand half of the footer
@@ -433,7 +433,15 @@
 % slack absorbed as extra breathing room between paragraphs instead. The author's
 % own reading of LR1-2 p3 (2026-09-08): the footnote reads right when its own
 % gap opens up before it, not after.
-\flushbottom
+%
+% biochem keeps \raggedbottom instead. Its pages are the Word forms, which never
+% stretch a page: a short page just ends. With \flushbottom a page that ends early
+% (a figure too tall for the space left moves to the next page) is stretched at its
+% few stretchable places, which on a biochem page are the glue above a grid table
+% and the glue between the table and its caption, so the caption ended up about
+% 1.5 in from its table (the showcase's Table 1, 2026-12-13, reported by the author).
+% \LabBiochemTitleBlock, the running head and the table rules are unaffected.
+\ifLab@biochem \raggedbottom \else \flushbottom \fi
 
 % ---------------------------------------------------------------------------
 %  \labsetup{...} — the supported way to tweak the house style from a report

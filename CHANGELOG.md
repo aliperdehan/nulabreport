@@ -17,6 +17,20 @@ check an install is not stale.
 
 ---
 
+## v2.3.9 — 2026-12-13
+
+Pre-edit state: commit `09e5c6c`. biochem pages end where their content ends. With
+`\flushbottom` a biochem page that ends early (a figure too tall for the room left moves
+to the next page) was stretched at the few places that can stretch, so the caption of a
+Word-form grid table sat about 1.5 in below its table (the author, showcase Table 1).
+biochem now keeps `\raggedbottom`, as the Word forms do and as phys already does; the
+other modes stay flush. Found and fixed by the handbook session; checked on the
+showcase's biochem report by compiling pdfmd's TeX with the old and the new package and
+through the Markdown route with an isolated cache and TEXMFHOME (page 1 pixel-identical
+to the fixed direct compile); its full smoke run passed (163 ok). tests/test_biochem_bottom.py
+fails before and passes after. Not verified: other kits' layouts (unchanged by
+construction: `\ifLab@biochem` only).
+
 ## v2.3.8 — 2026-12-13
 
 Pre-edit state: commit `084dbe4`. Skip the sandbox setup test when Bash is absent. With
@@ -248,11 +262,12 @@ and compares the output of the same report with and without dependency selection
 
 ## v2.2.3d — 2026-12-07
 
-Pre-edit state: commit `16638c5`. Rebuild the manual PDF with the CHEM341L starter text and tidy docs/TODO.md after the
-author's answers (decisions D243 and D244): delete the CRC Handbook item (the package already holds the
-same text) and the CHEM212L `form` or `titlepage` question (settled: title page for CHEM212L, form for
-CHEM220L, both already how the kit's modes are set), and record the settled irspec pin syntax and the
-shadowing diagnostic, both built in pdfmd first. Docs only; no package file changed.
+Pre-edit state: commit `16638c5`. Rebuild the manual PDF with the CHEM341L starter text
+and tidy docs/TODO.md after the author's answers (decisions D243 and D244): delete the CRC
+Handbook item (the package already holds the same text) and the CHEM212L `form` or
+`titlepage` question (settled: title page for CHEM212L, form for CHEM220L, both already
+how the kit's modes are set), and record the settled irspec pin syntax and the shadowing
+diagnostic, both built in pdfmd first. Docs only; no package file changed.
 
 ## v2.2.3c — 2026-12-07
 
