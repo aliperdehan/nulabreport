@@ -3,75 +3,52 @@ title: "Experiment Title Goes Here"
 author: "Student Name"
 date: "01.09.2026"
 experiment: 1
-group: 1
 ---
 
 # Introduction
 
-_[Placeholder: state the purpose of the experiment and the chemical
-principle it demonstrates. One to two paragraphs.]_
+_[Placeholder: answer "what is the experimental context?" Put the experiment into
+context and give the reader what they need to follow it: the aim, why the
+experiment matters and the background of the technique. Whether the aim was
+reached is judged in the conclusions. Cite sources by number, as in
+[@pubchem], and list them under References.]_
 
-## Theory
+_[Placeholder: key equations. Use `\begin{equation}\label{eq:...}` for anything
+you refer back to by number, `$$...$$` for a display no prose refers to.]_
 
-_[Placeholder: the relevant theory/background, with any key equations. Use
-`\begin{equation}\label{eq:...}` for anything you refer back to by number,
-`$$...$$` for a display no prose refers to.]_
+# Results, Discussions and Conclusions
 
-# Materials
+## Results
 
-### Glassware
+_[Placeholder: answer "what did you get?" Give the final data in the form that
+is most useful for interpreting it, as tables, graphs or charts with a title
+and a legend, then the calculations.]_
 
-_[List glassware used, e.g. 250 mL Erlenmeyer flask, 50 mL graduated
-cylinder.]_
+| Quantity    | Value |
+|:------------|:-----:|
+| _Quantity A_ | _0.00_ |
+| _Quantity B_ | _0.00_ |
 
-### Equipment
+: Data obtained
 
-_[List equipment used, e.g. analytical balance, hot plate.]_
+## Discussion
 
-### Consumables
+_[Placeholder: answer "what do the results mean?" Interpret them instead of
+repeating them, compare with the literature value if there is one, and note
+the problems met and how they could be solved.]_
 
-_[List consumables used, e.g. filter paper, litmus paper.]_
+## Conclusions
 
-# Chemicals
+_[Placeholder: answer "what have you learned?" Sum up what happened, whether
+the aims were met and what that means. Do not repeat the introduction.]_
 
-_[Placeholder sentence citing your chemical data source, e.g. "Physical and
-hazard data for the chemicals used are summarised in Table 1
-[@pubchem]."]_
+# Appendix
 
-| Reagent    | Amount used |
-|:-----------|:-----------:|
-| _Reagent A_ | _0.00 g_   |
-| _Reagent B_ | _0.00 mL_  |
-
-: Chemicals used
-
-# Calculations
-
-_[Placeholder: worked calculations, with numbered equations for anything
-referenced in the Discussion.]_
-
-# Discussion
-
-_[Placeholder: what was observed, whether it matched expectation, and why
---- the error analysis belongs here, honestly.]_
-
-# Conclusion
-
-_[Placeholder: one or two sentences summarising whether the aim of the
-experiment was achieved.]_
-
-# Questions
-
-1. _[Placeholder: post-lab question 1.]_
-2. _[Placeholder: post-lab question 2.]_
-
-# References
-
-::: {#refs}
-:::
+_[Placeholder: a copy or photograph of the raw laboratory data, and the answers
+to the prelab questions.]_
 
 <!--
-Appendix: a scanned/completed lab-manual worksheet page, the real CHEM101L
+A scanned or completed lab-manual worksheet page is the real CHEM101L
 convention (docs/nulabreport-manual.tex \S4.5) -- uncomment and point at
 your own scan once you have one:
 
@@ -79,6 +56,11 @@ your own scan once you have one:
 \LabScanFigure{img/pages/page-1.jpg}
 ```
 -->
+
+# References
+
+::: {#refs}
+:::
 
 <!-- ============================================================
      BUILD NOTES
