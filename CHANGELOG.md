@@ -17,6 +17,13 @@ check an install is not stale.
 
 ---
 
+## v2.3.9c — 2026-12-13
+
+Pre-edit state: commit `71e824b`. The setup script creates font directories under
+/usr/local. With Bash present a simulated Windows import previously enabled the test and
+now skips it. The stubbed macOS run passed before and after. Native Windows remains
+unchecked.
+
 ## v2.3.9b — 2026-12-13
 
 Pre-edit state: commit `61b3620`. The packer copies working files verbatim. Write the

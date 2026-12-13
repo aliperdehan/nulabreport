@@ -9,6 +9,7 @@ import unittest
 
 
 class SetupTests(unittest.TestCase):
+    @unittest.skipIf(sys.platform == "win32", "Linux sandbox setup creates directories under /usr/local")
     @unittest.skipUnless(shutil.which("bash"), "sandbox setup needs Bash")
     def test_numpy_is_installed_and_checked(self):
         with tempfile.TemporaryDirectory() as tmp:
