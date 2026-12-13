@@ -2,7 +2,6 @@
 title: "Lab 3 --- Protein Concentration by the Bradford Assay"
 author: "A. Student"
 studentid: "202600000"
-term: "Autumn 2026"
 performed: "29 September 2026"
 pdfmd-options: {kit: 'nulabreport:biochem'}
 ---
@@ -54,6 +53,15 @@ The absorbance of the standards is in \cref{tbl:std} and the fitted line is in
 
 The unknown gave $A_{595} = 0.364$, so its concentration is
 $(0.364 - 0.0531)/0.6337 = 0.49$ mg/mL.
+
+## Purity of the sample
+
+The same samples were run on an SDS-PAGE gel to check that the unknown contained one
+main protein (\cref{fig:gel}). The ladder in lane 1 gives the masses of the bands.
+
+```{=latex}
+\gelfigure[width=0.38\linewidth]{data/gel/gel.png}{SDS-PAGE of the standards and the unknown. Lane 1, prestained ladder; lanes 2, 4 and 5, protein samples (synthetic gel, not real data).\label{fig:gel}}
+```
 
 # Difficulties and challenges
 
