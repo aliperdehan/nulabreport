@@ -52,10 +52,10 @@ Table: Masses recorded (illustrative data)
 
 ```{=latex}
 \irspectrumcompare
-  [height=1.3in][none]
+  [height=1.5in][none]
   {ir/plain/aldehyde_plain.csv}
   {ir/plain/alcohol_plain.csv}
-  {ylabel={T \%}, ymin=5, ytick={25,50,75,100}}
+  {ylabel={T \%}, ymin=-25, ytick={0,25,50,75,100}}
   {ylabel={T \%}, ymin=15, ytick={25,50,75,100}}
   {1668.1/18.6,2741.3/89.0}
   {3308.3/83.5,1069.3/69.4}

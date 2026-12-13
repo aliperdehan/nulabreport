@@ -96,9 +96,21 @@ doublet near 2741 and 2813 cm$^{-1}$ are absent from the product. A broad O–H 
 appears at 3308 cm$^{-1}$ and a C–O stretch at 1069 cm$^{-1}$. The band at
 about 965 cm$^{-1}$ in both spectra shows that the *trans* double bond survived.
 
+The assignments are collected in \cref{tbl:ir}.
+
+| Band, cm$^{-1}$ | Aldehyde | Alcohol | Assignment                          |
+|:----------------|:--------:|:-------:|:------------------------------------|
+| 3308            | absent   | present | O–H stretch                         |
+| 2813, 2741      | present  | absent  | aldehyde C–H (Fermi doublet)        |
+| 1668            | present  | absent  | C=O stretch, conjugated             |
+| 1069            | absent   | present | C–O stretch of a primary alcohol    |
+| 965             | present  | present | =C–H out of plane, *trans* alkene   |
+
+: Infrared bands of the reagent and the product {#tbl:ir}
+
 ```{=latex}
 \irspectrumcompare
-  [height=2.4in]
+  [height=2.6in]
   {ir/plain/aldehyde_plain.csv}
   {ir/plain/alcohol_plain.csv}
   {ylabel={Transmittance \%}, ymin=5}
