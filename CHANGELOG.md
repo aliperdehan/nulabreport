@@ -17,6 +17,13 @@ check an install is not stale.
 
 ---
 
+## v2.3.9d — 2026-12-13
+
+Pre-edit state: commit `552af53`. Exercise pdfmd_files directly and launch the fixture
+with sys.executable. This keeps the real import trace and avoids unrelated PATH probes. A
+simulated executable format error broke the old test. The probe and all three fingerprint
+tests passed afterwards. Native Windows remains unchecked.
+
 ## v2.3.9c — 2026-12-13
 
 Pre-edit state: commit `71e824b`. The setup script creates font directories under

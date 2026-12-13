@@ -20,13 +20,20 @@ class PdfmdFingerprintTests(unittest.TestCase):
             module = root / "pdfmd.py"
             module.write_text("def main():\n    print('pdfmd 1')\n", encoding="utf-8")
             launcher = root / "pdfmd"
-            launcher.write_text(f"#!{sys.executable}\nimport pdfmd\npdfmd.main()\n", encoding="utf-8")
-            launcher.chmod(0o755)
-            with patch.dict(os.environ, {**os.environ, "PATH": str(root) + os.pathsep + os.environ.get("PATH", "")}), \
-                    patch.object(h.os.path, "expanduser", side_effect=lambda _: str(root / "absent")):
-                first = h.snapshot(root)["files"]
+            launcher.write_text("import pdfmd\npdfmd.main()\n", encoding="utf-8")
+            # Windows cannot execute a shebang script directly. Keep the real
+            # verbose import trace without probing unrelated tools on PATH.
+            run = subprocess.run
+
+            def run_launcher(command, **kwargs):
+                self.assertEqual(command, [str(launcher.resolve()), "--version"])
+                return run([sys.executable, *command], **kwargs)
+
+            with patch.dict(os.environ, {"SMOKE_PDFMD": str(launcher)}), \
+                    patch.object(h.subprocess, "run", side_effect=run_launcher):
+                first = h.pdfmd_files()
                 module.write_text("def main():\n    print('pdfmd 2')\n", encoding="utf-8")
-                second = h.snapshot(root)["files"]
+                second = h.pdfmd_files()
             self.assertNotEqual(first.get("<pdfmd source>/" + str(module.resolve())),
                                 second.get("<pdfmd source>/" + str(module.resolve())))
 
