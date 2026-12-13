@@ -10,6 +10,7 @@ author:
   - 'A. Student \role{reporting}'
   - 'B. Student'
 instructor: "O. Instructor"
+tablestyle: booktabs
 pdfmd-options: {kit: 'nulabreport:qca'}
 ---
 
@@ -33,9 +34,14 @@ The concentration follows from \cref{eq:conc}.
 
 # Chemicals
 
+Physical and hazard data are in \cref{tbl:chem-physical} and \cref{tbl:chem-hazards} [@pubchem].
+
 ```{=latex}
-\chemicals{khp, sodium-hydroxide[0.1000~M], phenolphthalein, water}
-  {\label{tbl:chemicals}Properties of the chemicals used}
+\prelabphysical{khp, sodium-hydroxide[0.1000~M], phenolphthalein, water}%
+{Physical properties of the chemicals used\label{tbl:chem-physical}}
+
+\prelabhazards{khp, sodium-hydroxide[0.1000~M], phenolphthalein, water}%
+{Safety, flammability and toxicity of the chemicals used\label{tbl:chem-hazards}}
 ```
 
 # Procedure
