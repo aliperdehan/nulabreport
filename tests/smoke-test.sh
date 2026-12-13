@@ -380,7 +380,7 @@ assert r"\CSLRightInline{National Institute of Standards" in tex
 assert "[@unread-comment]" in tex
 assert "[@nist-webbook]" not in tex
 
-text = " ".join(Path("report.txt").read_text().split())
+text = " ".join(Path("report.txt").read_text(encoding="utf-8").split())
 for caption, number in (("Caption only", 1), ("source in prose", 2),
                         ("Physical caption", 3), ("Hazards caption", 4), ("Pipe table", 3)):
     assert re.search(re.escape(caption) + rf"\s*\[{number}\]", text), (caption, number)
@@ -516,7 +516,7 @@ from pathlib import Path
 from xml.etree import ElementTree as ET
 
 default, roles, empty, decimals, units, combined = (
-    page for page in Path("chemical-options.txt").read_text().split("\f") if page.strip()
+    page for page in Path("chemical-options.txt").read_text(encoding="utf-8").split("\f") if page.strip()
 )
 assert default.count("Solubility") == 2 and "Hazards" in default, default
 assert roles.count("Titrant role") == roles.count("Solvent role") == 1, roles
@@ -1217,7 +1217,7 @@ mkdir -p "$WORK/v132"
 # words: python3 words.py PDF -> "TEXT page x0 top x1 bottom" per word
 cat > "$WORK/v132/words.py" <<'PY'
 import re, subprocess, sys
-html = subprocess.run(["pdftotext", "-bbox", sys.argv[1], "-"], capture_output=True, text=True).stdout
+html = subprocess.run(["pdftotext", "-enc", "UTF-8", "-eol", "unix", "-bbox", sys.argv[1], "-"], capture_output=True, encoding="utf-8").stdout
 for n, page in enumerate(html.split("<page ")[1:], 1):
     for a, b, c, d, t in re.findall(r'xMin="([\d.]+)" yMin="([\d.]+)" xMax="([\d.]+)" yMax="([\d.]+)">([^<]*)<', page):
         print(t.rstrip(':'), n, a, b, c, d)
@@ -1967,8 +1967,8 @@ for e in ("xelatex", "pdflatex"):
     except Exception as ex:
         fail_(f"{e} unreadable: {ex}")
 
-text = subprocess.run(["pdftotext", "-layout", "out-lualatex.pdf", "-"],
-                      capture_output=True, text=True).stdout
+text = subprocess.run(["pdftotext", "-enc", "UTF-8", "-eol", "unix", "-layout", "out-lualatex.pdf", "-"],
+                      capture_output=True, encoding="utf-8").stdout
 
 checks = [
     ("title block reads the experiment number", "Experiment No." in text and "N/A" not in text.split("Title of Experiment")[0]),
@@ -2049,8 +2049,8 @@ def pass_(m): print(f"  ok   {m}")
 def fail_(m): print(f"  FAIL {m}"); bad.append(m)
 
 def text_of(pdf):
-    return subprocess.run(["pdftotext", "-layout", pdf, "-"],
-                          capture_output=True, text=True).stdout
+    return subprocess.run(["pdftotext", "-enc", "UTF-8", "-eol", "unix", "-layout", pdf, "-"],
+                          capture_output=True, encoding="utf-8").stdout
 
 # --- plots.pdf: sidefigure/chemfig, IR single/compare/stack/page, ---
 # --- chromatogram/stack, a custom \labdefineplotkind kind.        ---

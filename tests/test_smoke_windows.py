@@ -22,3 +22,12 @@ texinputs_for '/d/two words'
             with self.subTest(platform=platform):
                 result = subprocess.check_output(["bash", "-c", helper + probe, "bash", platform])
                 self.assertEqual(result, b"/d/two words:" if platform == "Darwin" else b"D:/two words;")
+
+    def test_poppler_text_is_utf8(self):
+        # Python subprocesses bypass the shell function.
+        for call in SCRIPT.split('subprocess.run(["pdftotext",')[1:]:
+            args = call.split(").stdout", 1)[0]
+            self.assertIn('"-enc", "UTF-8", "-eol", "unix"', args)
+            self.assertIn('encoding="utf-8"', args)
+        for name in ("chemical-options.txt", "report.txt"):
+            self.assertNotIn(f'Path("{name}").read_text()', SCRIPT)

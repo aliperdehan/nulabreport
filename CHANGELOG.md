@@ -17,6 +17,12 @@ check an install is not stale.
 
 ---
 
+## v2.3.4 — 2026-12-13
+
+Pre-edit state: commit `6f83a93`. Read Poppler output as UTF-8 in the smoke checks. Python
+calls now request the same encoding and line endings as the shell wrapper. The argument
+and file checks passed. Confirm compound units on a Windows code page.
+
 ## v2.3.3 — 2026-12-13
 
 Pre-edit state: commit `dd3ce3e`. Give native TeX a drive path and semicolon in four Git
