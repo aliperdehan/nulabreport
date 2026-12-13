@@ -17,6 +17,13 @@ check an install is not stale.
 
 ---
 
+## v2.3.9a — 2026-12-13
+
+Pre-edit state: commit `e0aafa9`. Keep the test definition of \vcenter@text local so the
+footer retains the kernel definition. A protected stand-in leaked before and survived
+afterwards. The centring test passed both times on LaTeX 2025-11-01. The newer Windows
+kernel still needs a rerun.
+
 ## v2.3.9 — 2026-12-13
 
 Pre-edit state: commit `09e5c6c`. biochem pages end where their content ends. With

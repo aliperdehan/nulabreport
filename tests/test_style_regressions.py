@@ -82,9 +82,11 @@ class StyleTests(unittest.TestCase):
         # Exercise the text branch even on kernels whose array still uses maths.
         folder = self.build("text-centring", r"""
 \makeatletter
+\begingroup
 \def\vcenter@text#1{\vbox{#1}}
 \setbox\Lab@mcrows=\vbox{\hbox{Text probe}}
 \hbox{\Lab@mccentre}
+\endgroup
 \makeatother""")
         self.assertIn("Text probe", self.text(folder))
 
