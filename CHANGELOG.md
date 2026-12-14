@@ -17,6 +17,49 @@ check an install is not stale.
 
 ---
 
+## v2.3.15 — 2026-12-23
+
+Pre-edit state: commit `a1a78198`. New: `{.wide}` on a table caption
+(`Table: Caption. {.wide}`) draws that table at the full text width inside a `multicols`
+block. The filter already marked every table between a raw `\begin{multicols}` and
+`\end{multicols}` so it was written through `\LabMulticolTable` and shrank to the column
+(down to 80%, with no warning for a table that only just fitted, and a package warning in
+the raw log only for one that did not). A `{.wide}` table is now written as it would be
+outside the block (a `labtabularbt` or `labtabular`, repeating its header across pages),
+preceded by the block's `\end{multicols}` and followed by the same `\begin{multicols}{N}`.
+`MarkMulticols` keeps the begin text, `Table()` builds the three parts, and a new pass
+after `Table` merges neighbours: two wide tables in a row share one break, and a wide
+table straight after the begin or straight before the end leaves no empty `multicols`
+block (an empty one adds space and an empty box). The reopening repeats `{N}` and the
+second optional argument but not the first (the preface is typeset text, usually a
+heading, which would print twice); a starred `multicols*` closes and reopens as starred.
+Only the `\begin{multicols}{N}` call is repeated: settings typed after it in the begin
+fence (`\columnseprule`, `\raggedcolumns`) are local to the block that was closed. The
+class is read only inside a block: without `multicols` the output is byte-for-byte the
+output without the class, and every table without `.wide` is unchanged (every Markdown
+file under tests/, templates/ and examples/, with `{.wide}` stripped out of the sources,
+run through the old and the new filter in booktabs and grid, as LaTeX and HTML: identical
+output). A begin whose `{N}` the filter cannot read, or a table inside a div with a `lang`
+or `dir` attribute (Pandoc wraps those in an environment, which an `\end{multicols}` would
+cross), keeps the table in its column and warns on stderr. The class stays in the table's
+attributes only for `{.wide}` tables, and is removed again for non-LaTeX writers. Manual:
+"A full-width table inside columns" under tables in multiple columns. Tests:
+`tests/test_table_wide.py` (18 string-level checks on any OS with Pandoc: both styles, no
+multicols, after the block, two in a row, first, last, only wide tables, long caption with
+a label, preface, extra content in the begin block, starred, an unreadable begin, Divs
+with and without a wrapping attribute, HTML; 14 fail with the old filter), a LuaLaTeX
+build in `tests/test_style_regressions.py` (fails with the old filter: the cells hyphenate
+in the column), and `bash tests/smoke-test.sh --wide-tables` (booktabs and grid through
+pdfmd 3.35.56, LuaLaTeX: two wide tables, a narrow one in its column, a wide one outside
+any block; positions read with `pdftotext -bbox`). Tried by hand: LuaLaTeX and XeLaTeX
+builds, a 120-row wide table that runs over pages, a wide table in a document without
+multicols. Not verified: Windows, a multicols block nested in a box, and a wide table
+inside a div that sits first or last in the block (the merge pass only joins neighbours in
+the same block list, so an empty block can remain there; a pdfmd `.csv` block with
+`{.wide}` inside multicols was built through pdfmd 3.35.56 and works).
+
+Built on 14 December as a local 2.3.11 and renumbered when it was put on top of 2.3.14.
+
 ## v2.3.14 — 2026-12-23
 
 Pre-edit state: commit `05266c3`. On TeX Live 2023 both title covers sat higher than on

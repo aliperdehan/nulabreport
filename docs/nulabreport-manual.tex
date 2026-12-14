@@ -48,7 +48,7 @@
 
 \title{\textbf{\color{numaroon}nulabreport}\\[2pt]
   \large Unofficial lab-report package for NU chemistry, for Pandoc and \LaTeX}
-\author{Version 2.3.14 --- 23 December 2026}
+\author{Version 2.3.15 --- 23 December 2026}
 \date{}
 
 \begin{document}
@@ -1095,9 +1095,28 @@ caption to keep the rows together.
 
 A wide table shrinks to the column width, down to 80\% of its original
 size. If the table still overruns the column at that size, or if a single row
-group is taller than a column, the package warns. Shorten the cells or put
-the table between two \texttt{multicols} blocks so it can use the full width.
+group is taller than a column, the package warns. Shorten the cells or give the
+table the full width, as described next.
 A \texttt{multicols} block inside a box cannot continue onto another page.
+
+\paragraph{A full-width table inside columns.}\label{sec:widetable}
+Add \texttt{\{.wide\}} to the caption of a table that must not be squeezed
+into a column:
+\texttt{Table: Caption. \{.wide\}}. The filter closes the columns before the
+table, writes it as it would be written outside the block (a booktabs or grid
+table at the text width, repeating its header across pages), and opens the
+columns again with the same \verb|\begin{multicols}{N}|. The columns before
+the table are balanced as at any \verb|\end{multicols}|, so the text after the
+table starts at the top of a fresh pair of columns. Two wide tables in a row
+share one break, and a wide table straight after \verb|\begin{multicols}| or
+straight before \verb|\end{multicols}| leaves no empty block. The optional
+preface of \verb|\begin{multicols}{N}[preface]| is typeset text (usually a
+heading) and is not repeated when the columns reopen; the second optional
+argument is kept. Outside a \texttt{multicols} block the class changes nothing.
+The begin and end must still be in their own \texttt{\{=latex\}} fences, with
+the number of columns written as \verb|{N}|; if the filter cannot read it, or the
+table sits inside a div with a \texttt{lang} or \texttt{dir} attribute, it warns
+and leaves the table in its column.
 
 To put a narrow table (or figure) in the margin with the prose flowing beside
 it, wrap it:

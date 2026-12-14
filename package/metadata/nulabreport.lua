@@ -123,6 +123,7 @@ local DEFER_OPEN = '\\LabDefer{'
 -- A grid table's first piece (header and first row) by the table's LaTeX, for
 -- \LabTableNeed before headings directly above it (DeferBarriers, v1.32.0).
 local PROBE_FOR = {}
+local WIDE_FOR = {}          -- RawBlock text of a `{.wide}` table in multicols -> its code and reopening text
 
 -- 'booktabs' (default, orgchem's house style) or 'grid' (genchem's), read
 -- from the document/course metadata.yaml's `tablestyle` key.
@@ -587,18 +588,43 @@ local function table_flat(tbl, ncols, caption_latex, keep)
   return latex
 end
 
+--- What a `{.wide}` table reopens its columns with: the `\begin{multicols}{N}` of a raw block, nil when
+--  the block has none. The optional [preface] is typeset text (often a heading), so it is not repeated
+--  (the empty `[]` keeps the place of the second optional argument, [premulticols], which is kept).
+local function multicols_open(text)
+  local s, e = text:find('\\begin%s*{multicols%*?}')
+  if not s then return nil end
+  local arg_s, arg_e = text:find('^%s*%b{}', e + 1)
+  if not arg_s then return nil end
+  local open = text:sub(s, arg_e)
+  local _, first_e = text:find('^%s*%b[]', arg_e + 1)
+  if first_e then
+    local second_s, second_e = text:find('^%s*%b[]', first_e + 1)
+    if second_s then open = open .. '[]' .. text:sub(second_s, second_e):gsub('^%s+', '') end
+  end
+  return open
+end
+
 --- Marks every table between a raw \begin{multicols} and its \end{multicols}
 --  (the begin/end each in their own ```{=latex} block) so Table() writes it
 --  with table_flat. Runs before Table; descends into Divs (a pdfmd `.csv` block).
-local function mark_multicols(blocks, inside)
+--  `inside` is false, or the text that opened the block (for a table with `{.wide}`). `grouped`:
+--  the blocks sit in a Div the LaTeX writer wraps in an environment (`lang` -> otherlanguage, `dir`
+--  -> RTL), where an \end{multicols} would end the wrong group.
+local function mark_multicols(blocks, inside, grouped)
   for _, b in ipairs(blocks) do
     if b.t == 'RawBlock' and b.format:match('latex') then
-      if b.text:match('\\begin%s*{multicols%*?}') then inside = true
+      if b.text:match('\\begin%s*{multicols%*?}') then inside = multicols_open(b.text) or true
       elseif b.text:match('\\end%s*{multicols%*?}') then inside = false end
     elseif b.t == 'Table' and inside then
       b.attr.attributes.multicols = 'true'
+      -- Only a `{.wide}` table needs it; other tables keep exactly the attributes they had.
+      if inside ~= true and b.attr.classes:includes('wide') then
+        b.attr.attributes.multicols_open = grouped and '' or inside
+      end
     elseif b.t == 'Div' then
-      inside = mark_multicols(b.content, inside)
+      local wrapped = grouped or b.attr.attributes.lang ~= nil or b.attr.attributes.dir ~= nil
+      inside = mark_multicols(b.content, inside, wrapped)
     end
   end
   return inside
@@ -672,7 +698,14 @@ function Table(tbl)
   if FORMAT == 'beamer' and SLIDES then return table_slide(tbl) end
   -- LaTeX only: the rewrite below is raw LaTeX, which Word/HTML/Typst writers drop (the table with it).
   -- For those the table stays a Pandoc table: pdfmd turns it into a native, editable one (nulabreport-office.lua)
-  if not (FORMAT and FORMAT:match('latex')) then return nil end
+  if not (FORMAT and FORMAT:match('latex')) then
+    -- the begin text MarkMulticols kept for a `{.wide}` table is not for another writer's attributes
+    if tbl.attr and tbl.attr.attributes.multicols_open then
+      tbl.attr.attributes.multicols_open = nil
+      return tbl
+    end
+    return nil
+  end
   local ncols = #tbl.colspecs
   if ncols == 0 then return nil end
 
@@ -709,19 +742,31 @@ function Table(tbl)
   local keep_rows = KEEP_WHOLE_ROWS
   local keep_own            -- the table's own attribute only (grid tables)
   local here = false
+  local wide = false        -- `{.wide}`: full page width inside multicols
   local at = tbl.attr
   if at then
     for _, c in ipairs(at.classes) do
       if c == 'keep' then keep_rows = math.huge; keep_own = math.huge
       elseif c == 'nokeep' then keep_rows = 0; keep_own = 0
-      elseif c == 'here' then here = true end
+      elseif c == 'here' then here = true
+      elseif c == 'wide' then wide = true end
     end
     local n = tonumber(at.attributes.keep or '')
     if n then keep_rows = n; keep_own = n end
   end
 
+  -- `{.wide}` inside multicols (v2.3.15): the columns close, the table is written as it would be
+  -- outside the block (full text width), and the same \begin{multicols} opens them again. Without
+  -- multicols (or with a begin the filter cannot read) the class changes nothing.
+  local reopen = wide and at.attributes.multicols and at.attributes.multicols_open
+  if reopen == '' then reopen = nil end
+  if wide and at.attributes.multicols and not reopen then
+    io.stderr:write('nulabreport.lua: a {.wide} table stays in its column: its multicols block has no '
+      .. 'readable \\begin{multicols}{N}, or the table sits in a div with a lang or dir attribute\n')
+  end
+
   local latex, probe
-  if at and at.attributes.multicols then
+  if at and at.attributes.multicols and not reopen then
     latex = table_flat(tbl, ncols, caption_latex, keep_own)
     return { pandoc.RawBlock('latex', table.concat(latex, '\n')) }
   elseif table_style == 'grid' then
@@ -735,9 +780,65 @@ function Table(tbl)
   -- figure (nulabreport.sty, above \LabDefer). With no side figure it is
   -- placed at once, exactly as before. `{.here}` on the caption: never wait.
   local code = table.concat(latex, '\n')
+  if reopen then
+    -- No \LabDefer (no side figure hangs in a closed block) and no heading probe.
+    local close = '\\end{' .. reopen:match('{(multicols%*?)}') .. '}'
+    local text = close .. '\n' .. code .. '\n' .. reopen
+    WIDE_FOR[text] = { code = code, open = reopen, close = close }
+    return { pandoc.RawBlock('latex', text) }
+  end
   if not here then code = DEFER_OPEN .. code .. '}' end
   if probe then PROBE_FOR[code] = probe end
   return { pandoc.RawBlock('latex', code) }
+end
+
+-- A `{.wide}` table next to the begin or end of its block would leave an empty multicols (a
+-- `\begin{multicols}{2}` straight before the `\end{multicols}` the table wrote, extra space and
+-- an empty box). Where the neighbour is such a bare begin or end, or another wide table, both
+-- are dropped together. Runs after Table, on each block list.
+local function trim(text) return (text:gsub('^%s+', ''):gsub('%s+$', '')) end
+
+local function merge_wide(blocks)
+  local out = pandoc.List()
+  local pending = {}                    -- out index -> {code=, open=, close=bool, reopen=bool}
+  for _, b in ipairs(blocks) do
+    local rec = b.t == 'RawBlock' and WIDE_FOR[b.text]
+    local last = out[#out]
+    if rec then
+      local info = pending[#out]
+      if info and info.reopen then
+        info.reopen = false
+        rec = { code = rec.code, open = rec.open, shut = rec.close, close = false, reopen = true }
+      elseif last and last.t == 'RawBlock' and trim(last.text) == rec.open and not pending[#out] then
+        out[#out] = nil
+        rec = { code = rec.code, open = rec.open, shut = rec.close, close = false, reopen = true }
+      else
+        rec = { code = rec.code, open = rec.open, shut = rec.close, close = true, reopen = true }
+      end
+      out:insert(b)
+      pending[#out] = rec
+    elseif b.t == 'RawBlock' and b.format:match('latex') and trim(b.text):match('^\\end%s*{multicols%*?}$')
+        and pending[#out] and pending[#out].reopen then
+      pending[#out].reopen = false      -- the user's \end{multicols} takes the place of ours
+    else
+      if b.t == 'Div' then b.content = merge_wide(b.content) end
+      out:insert(b)
+    end
+  end
+  for i, info in pairs(pending) do
+    local parts = {}
+    if info.close then parts[#parts + 1] = info.shut end
+    parts[#parts + 1] = info.code
+    if info.reopen then parts[#parts + 1] = info.open end
+    out[i] = pandoc.RawBlock('latex', table.concat(parts, '\n'))
+  end
+  return out
+end
+
+function MergeWideTables(doc)
+  if not (FORMAT and FORMAT:match('latex')) or next(WIDE_FOR) == nil then return nil end
+  doc.blocks = merge_wide(doc.blocks)
+  return doc
 end
 
 -- Above/below asymmetry around a display equation (`\begin{equation}` or a
@@ -1139,6 +1240,7 @@ return {
   { Inlines = NumberUnitSpace },
   { Pandoc = MarkMulticols },
   { Table = Table },
+  { Pandoc = MergeWideTables },
   { Para = FixDisplaySpacing },
   { Pandoc = DeferBarriers },
 }

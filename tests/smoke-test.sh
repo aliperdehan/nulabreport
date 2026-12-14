@@ -9,7 +9,7 @@
 #      bash tests/smoke-test.sh            everything; the slow sections run side by side
 #      bash tests/smoke-test.sh --quick    skip the slow ones (parts mode, templates and
 #                                                 snippets, plot cache, biochemistry reports and the two
-#                                                 focused multicolumn and caption checks): about 8 minutes
+#                                                 focused multicolumn, wide-table and caption checks): about 8 minutes
 #      bash tests/smoke-test.sh --serial   everything, one section after another
 #      bash tests/smoke-test.sh --force    run even if nothing changed (see below)
 #      bash tests/smoke-test.sh --table-spans  run only the merged-cell PDF and DOCX checks
@@ -18,6 +18,7 @@
 #      bash tests/smoke-test.sh --chemical-options  run only the compound-table options check
 #      bash tests/smoke-test.sh --multicols-tables  run only the oversized multicolumn table check
 #      bash tests/smoke-test.sh --caption-citations  run only the compound caption citation check
+#      bash tests/smoke-test.sh --wide-tables  run only the wide table in multicolumn text check
 #
 #  Exit status is 0 only if every check passes. --quick is for the edit loop; the full run is the
 #  one that must pass before anything is shown or pushed.
@@ -44,6 +45,7 @@ for arg in "$@"; do
     --chemical-options) MODE=chemical-options ;;
     --multicols-tables) MODE=multicols-tables ;;
     --caption-citations) MODE=caption-citations ;;
+    --wide-tables) MODE=wide-tables ;;
     -h|--help) sed -n '2,25p' "$0"; exit 0 ;;
     *) echo "unknown option: $arg (try --help)" >&2; exit 2 ;;
   esac
@@ -331,6 +333,99 @@ PYEOF
   done
 }
 
+section_wide_tables() {
+  echo "== wide tables in multicolumn text =="
+  if [ "${#SPDFMD[@]}" -eq 0 ] || ! command -v lualatex >/dev/null || ! command -v pdftotext >/dev/null; then
+    echo "  skip (needs pdfmd, LuaLaTeX and Poppler)"
+    return
+  fi
+  local dir="$WORK/wide-tables"
+  mkdir "$dir" || { fail "could not stage the wide table fixtures"; return; }
+  local style
+  for style in booktabs grid; do
+    if (
+      cd "$dir" || exit 1
+      {
+        printf '%s\n' '---' 'title: Wide tables' "tablestyle: $style" \
+          "pdfmd-options: {kit: 'nulabreport:genchem'}" '---' ''
+        cat <<'MDEOF'
+```{=latex}
+\begin{multicols}{2}
+\noindent\makebox[\linewidth][s]{Leftedge\hfill Rightedge}\par
+```
+
+BeforeWide text in the first column, which the table below must not shrink to.
+
+| Colone | Coltwo | Colthree | Colfour | Colfive | Colsix | Colseven | Coleight |
+|--------|--------|----------|---------|---------|--------|----------|----------|
+| wcellA1 | wcellA2 | wcellA3 | wcellA4 | wcellA5 | wcellA6 | wcellA7 | wcellA8 |
+
+Table: First wide table, with a caption long enough to run on across the whole text width and wrap. {.wide}
+
+| Coleone | Coletwo | Colethree | Colefour | Colefive | Colesix | Coleseven | Coleeight |
+|---------|---------|-----------|----------|----------|---------|-----------|-----------|
+| wcellB1 | wcellB2 | wcellB3 | wcellB4 | wcellB5 | wcellB6 | wcellB7 | wcellB8 |
+
+Table: Second wide table, directly after the first. {.wide}
+
+AfterWide text goes back into the columns.
+
+| Narrow | Value |
+|--------|-------|
+| narrowcell | 1 |
+
+Table: Narrow table in its column
+
+```{=latex}
+\end{multicols}
+```
+
+| Colone | Coltwo | Colthree | Colfour | Colfive | Colsix | Colseven | Coleight |
+|--------|--------|----------|---------|---------|--------|----------|----------|
+| wcellC1 | wcellC2 | wcellC3 | wcellC4 | wcellC5 | wcellC6 | wcellC7 | wcellC8 |
+
+Table: A wide table with no multicolumn block around it. {.wide}
+MDEOF
+      } > "wide-$style.md" &&
+      "${SPDFMD[@]}" --no-cache --no-stamp --no-backup --no-attach-source -e lualatex "wide-$style.md" &&
+      pdftotext -bbox "wide-$style.pdf" "wide-$style.html" &&
+      python3 - "wide-$style.html" <<'PYEOF'
+import re
+import sys
+from xml.etree import ElementTree as ET
+
+words = {}
+for page in ET.parse(sys.argv[1]).iterfind(".//{*}page"):
+    for word in page.iterfind(".//{*}word"):
+        words.setdefault(word.text, []).append(
+            tuple(float(word.get(key)) for key in ("xMin", "yMin", "xMax", "yMax")))
+left, right = words["Leftedge"][0][0], words["Rightedge"][0][2]
+column = right - left
+for tag in "ABC":
+    cells = [words[f"wcell{tag}{i}"][0] for i in range(1, 9)]
+    span = max(c[2] for c in cells) - min(c[0] for c in cells)
+    assert span > 1.5 * column, (tag, span, column)
+    if tag != "C":
+        assert max(c[2] for c in cells) > right + column / 2, (tag, right)
+before, after = words["BeforeWide"][0], words["AfterWide"][0]
+first, second = words["wcellA1"][0], words["wcellB1"][0]
+assert before[1] < first[1] < second[1] < after[1], (before, first, second, after)
+assert left <= after[0] < left + 40, (after, left, right)   # the first column again, past its indent
+narrow = words["narrowcell"][0]
+assert narrow[0] >= left - 1 and narrow[2] - narrow[0] < column, (narrow, left, right)   # a column of its own
+assert words["wcellC1"][0][1] > narrow[1]
+text = open(sys.argv[1], encoding="utf-8").read()
+assert len(re.findall(r">Table<", text)) == 4, "four tables should be numbered"
+PYEOF
+    ) > "$dir/$style.build.log" 2>&1; then
+      pass "$style: wide tables close the columns, take the full width and the columns reopen"
+    else
+      fail "$style: wide tables in multicolumn text"
+      tail -30 "$dir/$style.build.log"
+    fi
+  done
+}
+
 section_caption_citations() {
   echo "== compound caption citations =="
   if [ "${#SPDFMD[@]}" -eq 0 ] || ! command -v lualatex >/dev/null || ! command -v pdftotext >/dev/null; then
@@ -556,12 +651,14 @@ case "$MODE" in
   chemical-options) section_chemical_options; exit "$FAILED" ;;
   multicols-tables) section_multicols_tables; exit "$FAILED" ;;
   caption-citations) section_caption_citations; exit "$FAILED" ;;
+  wide-tables) section_wide_tables; exit "$FAILED" ;;
 esac
 section_table_spans
 if [ "$MODE" != quick ]; then
   section_biochem_parity
   section_chem341l_starter
   section_multicols_tables
+  section_wide_tables
   section_caption_citations
 fi
 section_chemical_options

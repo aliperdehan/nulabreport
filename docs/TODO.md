@@ -12,7 +12,7 @@ Audited against the v2.2 tree on 2026-12-06. For working rules see
   layout and page-break behaviour before changing where the caption is built.
 - **Tables beyond the `multicols` limits.** A table needing less than
   80% of its original size to fit, or a single row group taller than a
-  column, still needs editing or a full-width placement.
+  column, still needs editing or `{.wide}` (full width, since v2.3.15).
 
 ## Build routes and dependencies
 

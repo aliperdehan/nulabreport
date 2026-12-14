@@ -100,6 +100,39 @@ class StyleTests(unittest.TestCase):
             self.skipTest("needs LaTeX 2026-11-01 or newer for text-mode tabular")
         self.assertIn("Alpha Beta", " ".join(self.text(folder).split()))
 
+    def test_wide_table_in_multicols_uses_the_full_width(self):
+        # A `{.wide}` caption closes the columns, draws the table at the text width and reopens them.
+        if not shutil.which("pandoc"):
+            self.skipTest("needs Pandoc")
+        columns = 8
+        source = "\n".join((
+            "```{=latex}", r"\begin{multicols}{2}",
+            r"\noindent\makebox[\linewidth][s]{Leftedge\hfill Rightedge}\par", "```", "",
+            "BeforeWide " + "text " * 20, "",
+            "| " + " | ".join(f"Col{i}" for i in range(columns)) + " |",
+            "|" + "---|" * columns,
+            "| " + " | ".join(f"wcell{i}" for i in range(columns)) + " |", "",
+            "Table: Wide table. {.wide}", "",
+            "AfterWide " + "text " * 20, "",
+            "```{=latex}", r"\end{multicols}", "```", ""))
+        converted = subprocess.run(["pandoc", "-f", "markdown", "-t", "latex", "--lua-filter",
+                                    str(ROOT / "package/metadata/nulabreport.lua")],
+                                   input=source, capture_output=True, encoding="utf-8", check=True)
+        folder = self.build("wide-table", converted.stdout)
+        boxes = subprocess.run(["pdftotext", "-bbox", str(folder / "test.pdf"), "-"], capture_output=True,
+                               encoding="utf-8", check=True).stdout
+        words = {}
+        for x0, y0, x1, y1, word in re.findall(
+                r'<word xMin="([\d.]+)" yMin="([\d.]+)" xMax="([\d.]+)" yMax="([\d.]+)">([^<]*)</word>', boxes):
+            words.setdefault(word, tuple(float(v) for v in (x0, y0, x1, y1)))
+        column = words["Rightedge"][2] - words["Leftedge"][0]
+        table = [words[f"wcell{i}"] for i in range(columns)]
+        self.assertGreater(max(w[2] for w in table) - min(w[0] for w in table), 1.5 * column, (table, column))
+        self.assertGreater(max(w[2] for w in table), words["Rightedge"][2] + column / 2)
+        self.assertLess(words["Leftedge"][1], words["Col0"][1])
+        self.assertLess(words["Col0"][1], words["AfterWide"][1])
+        self.assertEqual(self.text(folder).count("Table 1"), 1)
+
     def test_direct_compound_rows_warn_about_unknown_ids(self):
         commands = (
             ("chemicalstable", "chemical", "chem"),
