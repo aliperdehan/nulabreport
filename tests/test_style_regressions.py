@@ -142,6 +142,22 @@ class StyleTests(unittest.TestCase):
                             r"\title{Test}\author{}\date{12 November 2026}", "prelab")
         self.assertNotIn("November", self.text(folder))
 
+    def test_prelab_byline_without_date(self):
+        # pdfmd writes \date{} when the document has no `date:`: no dangling separator.
+        folder = self.build("prelab-no-date", r"\maketitle Body.",
+                            r"\title{Test}\author{A. Student}\date{}", "prelab")
+        lines = [line.strip() for line in self.text(folder).splitlines()]
+        self.assertIn("A. Student", lines)
+        self.assertFalse([line for line in lines if "–" in line or "--" in line], lines)
+        # the date is still printed after the author when there is one
+        folder = self.build("prelab-with-date", r"\maketitle Body.",
+                            r"\title{Test}\author{A. Student}\date{12 November 2026}", "prelab")
+        self.assertRegex(self.text(folder), r"A\. Student\s+–\s+12")
+        # neither field: only the title
+        folder = self.build("prelab-no-byline", r"\maketitle Body.",
+                            r"\title{Test}\author{}\date{}", "prelab")
+        self.assertNotIn("–", self.text(folder))
+
     def test_titlepage_furniture(self):
         for setting in ("false", "true"):
             with self.subTest(setting=setting):

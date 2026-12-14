@@ -17,6 +17,24 @@ check an install is not stale.
 
 ---
 
+## v2.3.10 — 2026-12-14
+
+Pre-edit state: commit `546fcb6`. The `prelab` byline printed "A. Student –" with nothing
+after the dash when the document had an author but no `date:`. Cause: Pandoc's LaTeX
+template (so pdfmd) writes `\date{}` when there is no `date:`, so `\@date` is set but
+empty, and `\LabPrelabTitleBlock` printed the separator unconditionally after the
+author. The separator and the date are now printed only when `\@date` is not blank (the
+same blank test as the author); with an author and a date the line is unchanged
+("A. Student – 15.09.2026"), and with no author nothing prints, as before. A direct
+LaTeX document that never sets `\date` still gets `\today`, as the comment in the macro
+says. Reproduced through the pinned pdfmd 3.35.51 (`kit: nulabreport:prelab`, author
+only: "A. Student –"; after the fix "A. Student"; author and date and neither field
+checked too). New test `test_prelab_byline_without_date` in
+tests/test_style_regressions.py (direct LuaLaTeX build with `\date{}`, a dated build
+and an empty author; skipped without LuaLaTeX and Poppler) fails with the old style and
+passes with the new one; `test_multiple_authors` still passes. Not verified: Windows and
+other LaTeX distributions (the change is plain `\LabIfSet` use, no engine-specific code).
+
 ## v2.3.9f — 2026-12-13
 
 Pre-edit state: commit `a3aa3c7`. GNU cp refused the recursive copy into mono. Copy to a

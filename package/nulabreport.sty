@@ -27,7 +27,7 @@
 %  under the MIT licence; see NOTICE.md.
 %
 \NeedsTeXFormat{LaTeX2e}
-\ProvidesPackage{nulabreport}[2026/12/13 v2.3.9 NU chemistry lab-report house style]
+\ProvidesPackage{nulabreport}[2026/12/14 v2.3.10 NU chemistry lab-report house style]
 
 % ---------------------------------------------------------------------------
 %  Course options. Each one only picks the right-hand half of the footer
@@ -2235,9 +2235,13 @@
   % gates whether a byline prints at all: most prelabs set neither (see
   % LR4/prelab/prelab4.md), and a bare "-- 14 September 2026" with no name
   % would read as broken, not as "today."
+  %
+  % pdfmd (Pandoc's LaTeX template) writes \date{} when the document has no `date:`,
+  % so \@date is then set but empty: the separator is printed only when a date follows
+  % it, or a lone author would end "A. Student --" (v2.3.10).
   \LabIfSet{\@author}{%
     \vspace{2pt}\noindent{\renewcommand{\and}{\unskip, }%
-      \@author\ --\ \Lab@dateprint{num}{\@date}\par}}
+      \@author\LabIfSet{\@date}{\ --\ \Lab@dateprint{num}{\@date}}\par}}
   \endgroup
   \vspace{\LabPrelabTitleSkip}%
 }
