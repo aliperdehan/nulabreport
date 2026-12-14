@@ -51,15 +51,12 @@ Table: Masses recorded (illustrative data)
 # The infrared evidence
 
 ```{=latex}
-\irspectrumcompare
-  [height=1.5in][none]
+\irspectrum
+  [height=2.2in,width=0.75\linewidth,ymin=-25,ytick={0,25,50,75,100}]
   {ir/plain/aldehyde_plain.csv}
-  {ir/plain/alcohol_plain.csv}
-  {ylabel={T \%}, ymin=-25, ytick={0,25,50,75,100}}
-  {ylabel={T \%}, ymin=15, ytick={25,50,75,100}}
+  {T \%}
   {1668.1/18.6,2741.3/89.0}
-  {3308.3/83.5,1069.3/69.4}
-  {Aldehyde (top) and alcohol (bottom): the C=O band is gone and an O--H band appears.}
+  {Aldehyde IR spectrum: the strong C=O band near 1668 cm$^{-1}$.}
 ```
 
 # Compound hazards

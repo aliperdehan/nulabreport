@@ -49,7 +49,7 @@ Slides use the same look in a 16:9 deck (`kit: nulabreport:pres`):
 <tr>
 <td align="center"><a href="examples/showcase/slides.pdf"><img src="docs/img/slides-title.png" width="260" alt="Slide deck: title slide"></a></td>
 <td align="center"><a href="examples/showcase/slides.pdf"><img src="docs/img/slides-scheme.png" width="260" alt="Slide deck: a scheme beside a list"></a></td>
-<td align="center"><a href="examples/showcase/slides.pdf"><img src="docs/img/slides-ir.png" width="260" alt="Slide deck: an IR comparison"></a></td>
+<td align="center"><a href="examples/showcase/slides.pdf"><img src="docs/img/slides-ir.png" width="260" alt="Slide deck: an IR spectrum"></a></td>
 </tr>
 </table>
 
