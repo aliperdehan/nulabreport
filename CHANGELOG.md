@@ -17,6 +17,31 @@ check an install is not stale.
 
 ---
 
+## v2.3.11 — 2026-12-21
+
+Pre-edit state: commit `8fe8f94`. Two settings that compared a `\newcommand` macro with
+`\ifx` or `\tl_if_eq` failed in the 2023-11-01 LaTeX kernel (TeX Live 2023, Ubuntu 24.04):
+`\newcommand` makes the macro `\long`, and that kernel does not count it as equal to the
+non-`\long` `\@empty` or to a token list; the 2026-11-01 kernel does. (1) `\Lab@logoFile`
+tested `\ifx\LabLogoOverride\@empty`, so the override looked set, its value was empty,
+and the page header's `\includegraphics{}` stopped every build at `\end{document}` with
+"File `' not found". It now uses `\ifdefempty`. (2) `\__lab_date_prepare:nN` read
+`\Lab@datenorm` with `\tl_if_eq:NnTF`, so `datenorm=false`, `long` and `numeric` were all
+ignored and every date came out numeric; it now uses `\str_if_eq:onTF`. Found by a full
+run on Ubuntu 24.04 (TeX Live 2023, LuaHBTeX 1.17.0, Pandoc 3.15, pdfmd 3.35.87), where
+the unit tests failed 21 of 102 and the smoke test failed 8 builds. After the fix the unit
+tests fail 1 of 102 and the smoke test 154 ok, 6 failed. A title-page probe with
+`datenorm=auto|false|long|numeric`: before the second fix all four print 17.09.2026; after
+it `false` prints 17 September 2026 and `long` the long form. New tests `test_default_logo_file_name_is_not_empty` and
+`test_datenorm_settings_are_read` in tests/test_style_regressions.py. Not fixed, and not
+caused by this package: (a) `\irspectrumpage` and `\labstackpage` (irspec 0.7.4) put no
+extra pages out in the 2023-11-01 kernel, with irspec alone too (`test_saved_page_bare_captions`,
+the plots fixture and the house-style regressions fail on it; three pages on TeX Live
+2026); (b) the CHEM341L starter names `mainfont: "Times New Roman"`, which Ubuntu does not
+have and LuaTeX does not take from fontconfig; (c) on TeX Live 2023 the CHEM212L and PHYS161
+covers sit 10.3 pt higher than on 2026 (balance 0.583 against 0.530, expected 0.62 within
+0.03; Windows with TeX Live 2026: 0.618 and 0.623), cause not found. Not verified: macOS.
+
 ## v2.3.10 — 2026-12-14
 
 Pre-edit state: commit `546fcb6`. The `prelab` byline printed "A. Student –" with nothing

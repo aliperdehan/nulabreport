@@ -261,6 +261,27 @@ ANCHOR.
                     self.assertNotIn(other, page)
         self.assertIn("ANCHOR", pages[1])
 
+    def test_default_logo_file_name_is_not_empty(self):
+        # v2.3.11: \ifx\LabLogoOverride\@empty is false for a \newcommand (\long) macro in the 2023-11-01 kernel, so the page
+        # header's \includegraphics got an empty file name and every default build stopped at \end{document}.
+        folder = self.build("default-logo", "Body.")
+        self.assertTrue((folder / "test.pdf").exists())
+        self.build("logo-override", "Body.", setup=r"\renewcommand{\LabLogoOverride}{nu-logo-gold}")
+
+    def test_datenorm_settings_are_read(self):
+        # v2.3.11: \tl_if_eq:NnTF on the \newcommand/\renewcommand macro \Lab@datenorm is false for a \long macro in the
+        # 2023-11-01 kernel, so every setting but auto printed the numeric date.
+        shown = {}
+        for mode in ("auto", "false", "long", "numeric"):
+            folder = self.build("datenorm-" + mode, r"\maketitle Body.", r"\author{A. Student}\title{T}\date{17 September 2026}",
+                                options="qca", setup=r"\labsetup{datenorm=" + mode + "}")
+            shown[mode] = " ".join(self.text(folder).split())
+        self.assertIn("17 September 2026", shown["false"])
+        self.assertNotIn("17.09.2026", shown["false"])
+        for mode in ("auto", "numeric"):
+            self.assertIn("17.09.2026", shown[mode])
+        self.assertNotIn("17.09.2026", shown["long"])
+
     def test_plot_cache_font_context(self):
         font_probe = r"""
 \makeatletter

@@ -27,7 +27,7 @@
 %  under the MIT licence; see NOTICE.md.
 %
 \NeedsTeXFormat{LaTeX2e}
-\ProvidesPackage{nulabreport}[2026/12/14 v2.3.10 NU chemistry lab-report house style]
+\ProvidesPackage{nulabreport}[2026/12/21 v2.3.11 NU chemistry lab-report house style]
 
 % ---------------------------------------------------------------------------
 %  Course options. Each one only picks the right-hand half of the footer
@@ -262,9 +262,11 @@
 \newcommand{\LabPageNumColour}{white}
 \newcommand{\LabLogoFile}{nu-logo-black}
 % The kit can override the file without changing the scheme or the mode's fallback.
+% \ifdefempty, not \ifx\LabLogoOverride\@empty: \newcommand makes a \long macro, and in the 2023-11-01 kernel \ifx does
+% not take it as equal to the non-long \@empty (it does in 2026-11-01), so the logo's file name came out empty (v2.3.11).
 \newcommand{\LabLogoOverride}{}
 \newcommand{\Lab@logoFile}[1]{%
-  \ifx\LabLogoOverride\@empty#1\else\LabLogoOverride\fi}
+  \ifdefempty{\LabLogoOverride}{#1}{\LabLogoOverride}}
 \newcommand{\LabUniversity}{Nazarbayev University}
 \newcommand{\LabSchool}{School of Sciences and Humanities}
 \newcommand{\LabDepartment}{Department of Chemistry}
@@ -2069,17 +2071,19 @@
   \seq_set_split:NnV \l__lab_words_seq { ~ } \l__lab_out_tl
  }
 \tl_new:N \l__lab_style_tl
+% \str_if_eq, not \tl_if_eq:NnTF: \Lab@datenorm comes from \newcommand and \renewcommand, so it is \long, and the 2023-11-01
+% kernel's \tl_if_eq does not take a \long macro as equal to the text, so every datenorm setting but auto was ignored (v2.3.11).
 \cs_new_protected:Npn \__lab_date_prepare:nN #1#2
  {
   \tl_set:No \l__lab_b_tl {#2}
-  \tl_if_eq:NnTF \Lab@datenorm { false }
+  \str_if_eq:onTF \Lab@datenorm { false }
    { \bool_set_false:N \l__lab_ok_bool }
    { \__lab_date_parse:N #2 }
   \bool_if:NTF \l__lab_ok_bool
    {
     \tl_set:Nn \l__lab_style_tl {#1}
-    \tl_if_eq:NnT \Lab@datenorm { long } { \tl_set:Nn \l__lab_style_tl { long } }
-    \tl_if_eq:NnT \Lab@datenorm { numeric } { \tl_set:Nn \l__lab_style_tl { num } }
+    \str_if_eq:onT \Lab@datenorm { long } { \tl_set:Nn \l__lab_style_tl { long } }
+    \str_if_eq:onT \Lab@datenorm { numeric } { \tl_set:Nn \l__lab_style_tl { num } }
     \exp_args:NV \__lab_date_build:n \l__lab_style_tl
    }
    {
