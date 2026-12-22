@@ -27,7 +27,7 @@
 %  under the MIT licence; see NOTICE.md.
 %
 \NeedsTeXFormat{LaTeX2e}
-\ProvidesPackage{nulabreport}[2026/12/23 v2.3.12 NU chemistry lab-report house style]
+\ProvidesPackage{nulabreport}[2026/12/23 v2.3.13 NU chemistry lab-report house style]
 
 % ---------------------------------------------------------------------------
 %  Course options. Each one only picks the right-hand half of the footer
@@ -225,6 +225,53 @@
   % markdown route's tight list.
   \providecommand{\tightlist}{\setlength{\itemsep}{0pt}\setlength{\parskip}{0pt}}
 \fi
+
+% babel's bidi=basic (the branch above, or pandoc's template) and boxes packed twice (v2.3.13).  \makebox[..] unpacks what
+% it has already packed, so the bidi pass meets shaped text again, where a break point at a hyphen may start with the
+% font's kern.  babel 24.1 (TeX Live 2023) reads the first node of that list as a letter and dies.  The kern is set aside
+% while babel runs and put back after.  A babel of 2026/11/10 builds the same input and is left alone; releases between
+% the two were not tried.  A break point with no letter at all skips the pass.  Installed here, not in the branch
+% above, to cover both ways babel is loaded.
+\AtBeginDocument{%
+  \ifLuaTeX
+    \@ifpackagelater{babel}{2026/11/10}{}{%
+      \directlua{
+        local bidi = Babel and Babel.bidi
+        if bidi then
+          local glyph, disc = node.id("glyph"), node.id("disc")
+          function Babel.bidi(head, ...)
+            local aside = {}
+            local skip = false
+            for n in node.traverse_id(disc, head) do
+              if n.subtype == 2 then
+                local first = n.replace
+                local g = first
+                while g and not (g.id == glyph) do g = g.next end
+                if not g then
+                  skip = true
+                elseif not (g == first) then
+                  g.prev.next = nil
+                  g.prev = nil
+                  n.replace = g
+                  table.insert(aside, {n, first})
+                end
+              end
+            end
+            local result = head
+            if not skip then result = bidi(head, ...) end
+            for _, pair in ipairs(aside) do
+              local n, first = pair[1], pair[2]
+              local last = node.tail(first)
+              local rest = n.replace
+              last.next = rest
+              rest.prev = last
+              n.replace = first
+            end
+            return result
+          end
+        end
+      }}%
+  \fi}
 
 % ---------------------------------------------------------------------------
 %  1. Colour

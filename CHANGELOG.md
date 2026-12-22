@@ -17,6 +17,16 @@ check an install is not stale.
 
 ---
 
+## v2.3.13 — 2026-12-23
+
+Pre-edit state: commit `38de6f2`. On TeX Live 2023 (`babel` 24.1) LuaLaTeX stopped at
+`babel-bidi-basic.lua:157` whenever `\makebox[..]`, or any repacked box, held a word with a
+kern at a hyphen; "side-by-side" in TeX Gyre Termes is one. The bidi pass met shaped text a
+second time and read the kern as a letter. This is why the smoke test's plots fixture did not
+build there (v2.3.11 item (a) put it down to irspec). The package now sets that kern aside
+while `babel` runs, for `babel` older than 2026/11/10. New test
+`test_repacked_box_with_kern_at_a_hyphen`, failing before and passing after on Ubuntu 24.04.
+
 ## v2.3.12 — 2026-12-23
 
 Pre-edit state: commit `7744d2c`. Two faults in the scheme cache (`--cache-plots`), found by

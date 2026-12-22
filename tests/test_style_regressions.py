@@ -282,6 +282,17 @@ ANCHOR.
             self.assertIn("17.09.2026", shown[mode])
         self.assertNotIn("17.09.2026", shown["long"])
 
+    def test_repacked_box_with_kern_at_a_hyphen(self):
+        # v2.3.13: \makebox unpacks its content, so babel 24.1's bidi pass met break points already holding a kern (TeX Gyre
+        # Termes kerns before the second hyphen) and died at babel-bidi-basic.lua:157. Both ways babel gets loaded: by the
+        # package itself, and before it as pandoc's template does.
+        for name, preamble in (("own", ""), ("pandoc", r"\usepackage{fontspec}\usepackage[bidi=basic,shorthands=off]{babel}" + "\n" +
+                                                       r"\providecommand{\tightlist}{}")):
+            with self.subTest(babel=name):
+                folder = self.build("repacked-" + name, r"\makebox[4in][l]{side-by-side}", preamble, options="qca",
+                                    setup=r"\setmainfont{TeX Gyre Termes}")
+                self.assertIn("side-by-side", self.text(folder))
+
     def test_plot_cache_font_context(self):
         font_probe = r"""
 \makeatletter
