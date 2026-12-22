@@ -27,7 +27,7 @@
 %  under the MIT licence; see NOTICE.md.
 %
 \NeedsTeXFormat{LaTeX2e}
-\ProvidesPackage{nulabreport}[2026/12/21 v2.3.11 NU chemistry lab-report house style]
+\ProvidesPackage{nulabreport}[2026/12/23 v2.3.12 NU chemistry lab-report house style]
 
 % ---------------------------------------------------------------------------
 %  Course options. Each one only picks the right-hand half of the footer
@@ -4285,11 +4285,14 @@
   % simplekv's own storage so a key a newer chemfig adds is in the key too, and the font; pdfmd reads them back with
   % ordinary catcodes (@@plain@@: a key's name has a space, which expl3 drops). NOT cached, typeset as ever: a scheme
   % with a ~ (chemfig reads it with a catcode a macro argument no longer has), a % or # in it, or in a colour (a
-  % \color or \textcolor around it: the standalone job is black).
+  % \color or \textcolor around it: the standalone job is black), or, from v2.3.12, any scheme where simplekv keeps no
+  % list of chemfig's keys (TeX Live 2023's), as the settings cannot then be handed to the standalone job.
+  % The two markers below are \def, not \newcommand: \ifx tells a \long macro from an \edef one.
   \ifdefined\pdfmdCacheVersion\ifnum\pdfmdCacheVersion>2
   \let\Lab@schemestart@raw\schemestart
   \newcommand{\Lab@scheme@raw}[2]{\begingroup\let\schemestart\Lab@schemestart@raw\Lab@schemestart@raw #1\schemestop #2\endgroup}
-  \newcommand{\Lab@sc@black}{0 g 0 G}
+  \def\Lab@sc@black{0 g 0 G}
+  \def\Lab@sc@skip{skip}
   \newcommand{\Lab@sc@look}[2]{%
     \edef\Lab@sc@text{\detokenize{#1#2}}%
     \edef\Lab@sc@color{\current@color}%
@@ -4299,6 +4302,7 @@
          or s:find(string.char(37), 1, true) or s:find(string.char(35), 1, true)
       then tex.sprint('skip') else tex.sprint('ok') end}}%
     \ifx\Lab@sc@color\Lab@sc@black\else\def\Lab@sc@verdict{skip}\fi%
+    \ifcsname skv_list_of_default_keys_[chemfig]\endcsname\else\def\Lab@sc@verdict{skip}\fi%
     \edef\Lab@sc@runs{\directlua{
       local s = token.get_macro('Lab@sc@text')
       if s:find(string.char(64, 123), 1, true) then tex.sprint('@@runs=2@@') end}}}
@@ -4323,7 +4327,7 @@
   \newcommand{\Lab@sc@cached}[2]{%
     \begingroup
       \Lab@sc@look{#1}{#2}%
-      \ifx\Lab@sc@verdict\Lab@pc@skip
+      \ifx\Lab@sc@verdict\Lab@sc@skip
         \endgroup\Lab@scheme@raw{#1}{#2}%
       \else
         \edef\Lab@pc@extra{\unexpanded{@@plain@@@@margin=56pt@@}\Lab@sc@runs%

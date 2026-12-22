@@ -17,6 +17,16 @@ check an install is not stale.
 
 ---
 
+## v2.3.12 — 2026-12-23
+
+Pre-edit state: commit `7744d2c`. Two faults in the scheme cache (`--cache-plots`), found by
+the smoke test's plot cache check on TeX Live 2023. (1) No scheme was ever left out of the
+cache: the verdict `skip` was compared by `\ifx` with a `\newcommand` macro, which is `\long`,
+so a scheme in a colour came out black. The black it is tested against was made the same way,
+so both are now `\def`. (2) TeX Live 2023's `simplekv` keeps no list of a group's keys, so the
+standalone job got empty `\setKV` calls and drew with default spacing. Schemes are now typeset
+as ever there, and only cached where the list exists.
+
 ## v2.3.11 — 2026-12-21
 
 Pre-edit state: commit `8fe8f94`. Two settings that compared a `\newcommand` macro with
