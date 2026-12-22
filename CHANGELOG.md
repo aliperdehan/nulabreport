@@ -17,6 +17,15 @@ check an install is not stale.
 
 ---
 
+## v2.3.14 — 2026-12-23
+
+Pre-edit state: commit `05266c3`. On TeX Live 2023 both title covers sat higher than on
+2026 (CHEM212L by 10.3 pt, PHYS161 by 6.1 pt), so the PHYS161 cover balance check failed
+(v2.3.11 item (c)). That kernel left out the line spacing between `\vspace*` at the head of
+the page and the first line. The covers now set `\prevdepth` to zero there. First lines then
+agree with 2026 (114.72 and 169.11 pt), balance 0.614 against 0.618; positions on 2026 are
+unchanged. Still different on 2023: the CHEM212L date lines sit 2.6 pt lower.
+
 ## v2.3.13 — 2026-12-23
 
 Pre-edit state: commit `38de6f2`. On TeX Live 2023 (`babel` 24.1) LuaLaTeX stopped at

@@ -27,7 +27,7 @@
 %  under the MIT licence; see NOTICE.md.
 %
 \NeedsTeXFormat{LaTeX2e}
-\ProvidesPackage{nulabreport}[2026/12/23 v2.3.13 NU chemistry lab-report house style]
+\ProvidesPackage{nulabreport}[2026/12/23 v2.3.14 NU chemistry lab-report house style]
 
 % ---------------------------------------------------------------------------
 %  Course options. Each one only picks the right-hand half of the footer
@@ -2435,6 +2435,7 @@
     % and the dates, as on the CHEM212L title page, and the block moves with
     % its length (more students) instead of leaving the gap below to grow.
     \vspace*{\stretch{0.31}}
+    \prevdepth\z@
     {\Large\bfseries\LabUniversity\par}\medskip
     {\large\bfseries\LabSchool\par}\bigskip
     \includegraphics[height=\LabTitleLogoH]{\Lab@logoFile{nu-logo-black.pdf}}\par\bigskip
@@ -2460,6 +2461,9 @@
   \setlength{\parindent}{0pt}\centering
   \ifLab@phys\Lab@physcover\else
   \vspace*{\Lab@TitleTopSpace}
+  % v2.3.14: the line spacing above the first line, explicitly.  The 2023-11-01 kernel left it out after \vspace* at the
+  % head of the page, so both covers sat higher there than the measured layout; newer kernels put it in.
+  \prevdepth\z@
   {\LARGE\bfseries\LabUniversity\par}
   \vspace{0.28in}
   {\large\bfseries\LabSchool\par}
