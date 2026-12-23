@@ -299,6 +299,10 @@ and gets a LETTERED changelog entry under the current version (`## v2.3.9a`, the
 `c`), with its `Pre-edit state` line (the author, 2026-12-14: the same rule in pdfmd,
 nulabreport and irspec); only a shipped package change bumps the patch. Library data updates use the library's own workflow.
 
+The subject of a commit with a version, lettered ones included, starts with it:
+`v2.3.15: what changed`, `v2.3.15a: ...` (the author, 2026-12-23, the same in every
+repository).
+
 Keep one commit per requested item. Use the repository's default identity
 and the exact co-author trailer supplied for the run as the last line.
 Start each new changelog entry with `Pre-edit state: commit ` followed by
