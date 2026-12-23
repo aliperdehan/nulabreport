@@ -60,6 +60,10 @@ Audited against the v2.2 tree on 2026-12-06. For working rules see
 - **SMILES cache.** When pdfmd can cache drawings made with chemfig, add
   `smiles: true` to the `cache:` line of the three metadata files (approved).
 
+- **Without the lab rules (wanted, not now).** `\usepackage[nolab]{nulabreport}`,
+  or simply no lab option, loads the building blocks and does not force the house
+  layout. Plots alone already work with `irspec.sty`.
+
 ## Ideas, not agreed
 
 - Wording for universities that do not write in English, which also bears on
