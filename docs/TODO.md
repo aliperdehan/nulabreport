@@ -13,6 +13,10 @@ Audited against the v2.2 tree on 2026-12-06. For working rules see
 - **Tables beyond the `multicols` limits.** A table needing less than
   80% of its original size to fit, or a single row group taller than a
   column, still needs editing or `{.wide}` (full width, since v2.3.15).
+- **Two authors on the biochemistry form.** `\author{A \and B}` with
+  `[biochem,form]` stops LaTeX with "Extra }, or forgotten \endgroup": the
+  "Name:" box prints `\@author` as it is, and `\and` ends a table that is not
+  there. The chemistry and prelab forms print "A, B" (tried 2026-12-23).
 
 ## Build routes and dependencies
 
