@@ -51,7 +51,7 @@ Only `package/` belongs on the TeX path. pdfmd is a separate executable on
 `PATH`. Use the selected or pinned launcher and record `pdfmd --version`.
 The irspec executable and its source style, `tex/irspec.sty`, belong to
 the irspec project. The house style asks for `irspec.sty` dated 2026/12/04 or later
-(`\RequirePackage{irspec}[2026/12/04]`; irspec 0.6.1 is current). irspec 0.6.x
+(`\RequirePackage{irspec}[2026/12/04]`). irspec 0.6.x
 renamed some private macros the tests probe. Select the irspec copy
 specified for the run.
 
@@ -197,9 +197,7 @@ that run finishes. Run the Python unit tests from the repository root:
 PYTHONPATH=<irspec>/src python3 -m unittest discover -s tests -p 'test_*.py'
 ```
 
-Use the selected irspec checkout for `<irspec>`. For the 2026-12-06 fix run,
-it is `irspec-frozen-20261206` beside `nul204-20261206` in the original system
-temporary directory. Use the actual module filename in place of `test_*.py`
+Use the selected irspec checkout for `<irspec>`. Use the actual module filename in place of `test_*.py`
 for a focused Python check. See [the test guide](tests/README.md) for dependencies.
 
 The harness checks three engines, physical landscape, pagination, the
