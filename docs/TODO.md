@@ -18,6 +18,23 @@ Audited against the v2.2 tree on 2026-12-06. For working rules see
   "Name:" box prints `\@author` as it is, and `\and` ends a table that is not
   there. The chemistry and prelab forms print "A, B" (tried 2026-12-23).
 
+- **Footer rule and page badge as one drawing.** They are drawn separately, so a
+  small picture of the page can show the rule about a pixel above the badge. Draw
+  both as one path. The look must not change: compare the rendered pages at
+  several resolutions before and after. Low priority, fragile code.
+- **Roles beside the names on the title page.** The cover prints "Student:" with
+  the authors and "Instructor in charge:". Wanted: one name per line, each with
+  its role in small type in brackets. Open: how a role is written in the front
+  matter, and whether lab mates are a list of their own.
+- **Physics cover in Word.** The Word cover of `look: latex` has a fixed space
+  above the title, so it does not rebalance when the block grows the way the PDF
+  does. Possible fix: work out the space from the block's number of lines.
+- **The manual runs into the margin** in 13 places by more than 10 pt, most of
+  them long inline code or wide tables (measured 2026-12-24). Let inline code
+  break at braces, commas and `=`, or rephrase.
+- **Biochemistry report in Word, by hand.** Compare a `.docx` with its PDF in Word:
+  the form, the headings, the tab stop and rule. The running head is not drawn.
+
 ## Build routes and dependencies
 
 - **Three independent routes (pdfmd 3dw, 3dk, 3du).** Direct LaTeX and
@@ -39,6 +56,14 @@ Audited against the v2.2 tree on 2026-12-06. For working rules see
   UV-Vis coverage (no instrument data exists for a transmittance spectrum, a
   multi-spectrum file or another instrument's quantitation, so those cases stay
   untested and no synthetic data should be invented).
+
+- **SMILES cache.** When pdfmd can cache drawings made with chemfig, add
+  `smiles: true` to the `cache:` line of the three metadata files (approved).
+
+## Ideas, not agreed
+
+- Wording for universities that do not write in English, which also bears on
+  Chinese, Japanese and Korean names in the form.
 
 ## Decisions
 
